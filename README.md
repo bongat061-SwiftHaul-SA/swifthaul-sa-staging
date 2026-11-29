@@ -55,3 +55,5 @@ Staging refresh: bump Driver onboarding script cache after direct-submit fix; ap
 Driver onboarding submit form-scope fix: 2026-11-23.
 
 Staging refresh: driver onboarding validation diagnostics 2026-11-23 16:30 SAST.
+
+Staging refresh: Customer Your bookings redesign with searchable status filters and graphite/silver delivery cards, 2026-11-29. Source: `feature/reference-image-mobile-apps-staging`.
