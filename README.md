@@ -62,3 +62,6 @@ Staging refresh: Customer Your bookings redesign with searchable status filters 
 ## Current staging publisher
 
 The single active publisher is `.github/workflows/publish-staging-pages.yml`. It builds the Customer, Driver and Company Admin apps from `staging/customer-quote-vehicle-visual-refresh-20261206` and deploys only to this isolated GitHub Pages site. Production domain and Namhost are not modified.
+
+
+Staging rebuild: Customer payment preference is now rendered as explicit buttons, Terms modal and consent text use enforced high-contrast styling, vehicle selection artwork has been refreshed, and referral codes are entered at new-account registration only (source updates 6c114158, 81a51db4, d262ec16, 271475d0, 739752ba, 1687da95).
