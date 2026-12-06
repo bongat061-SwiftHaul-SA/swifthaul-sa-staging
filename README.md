@@ -57,3 +57,8 @@ Driver onboarding submit form-scope fix: 2026-11-23.
 Staging refresh: driver onboarding validation diagnostics 2026-11-23 16:30 SAST.
 
 Staging refresh: Customer Your bookings redesign with searchable status filters and graphite/silver delivery cards, 2026-11-29. Source: `feature/reference-image-mobile-apps-staging`.
+
+
+## Current staging publisher
+
+The single active publisher is `.github/workflows/publish-staging-pages.yml`. It builds the Customer, Driver and Company Admin apps from `staging/customer-quote-vehicle-visual-refresh-20261206` and deploys only to this isolated GitHub Pages site. Production domain and Namhost are not modified.
