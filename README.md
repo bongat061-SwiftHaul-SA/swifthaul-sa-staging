@@ -65,3 +65,6 @@ The single active publisher is `.github/workflows/publish-staging-pages.yml`. It
 
 
 Staging rebuild: Customer payment preference is now rendered as explicit buttons, Terms modal and consent text use enforced high-contrast styling, vehicle selection artwork has been refreshed, and referral codes are entered at new-account registration only (source updates 6c114158, 81a51db4, d262ec16, 271475d0, 739752ba, 1687da95).
+
+
+Staging refresh: align Customer booking wizard panels, inputs, vehicle cards and payment/terms surfaces with the graphite-silver app theme; selected vehicle gets full-card silver-blue glow. Source commit c1a6b87b.
