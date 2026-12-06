@@ -68,3 +68,5 @@ Staging rebuild: Customer payment preference is now rendered as explicit buttons
 
 
 Staging refresh: align Customer booking wizard panels, inputs, vehicle cards and payment/terms surfaces with the graphite-silver app theme; selected vehicle gets full-card silver-blue glow. Source commit c1a6b87b.
+
+Staging refresh: apply verified Customer booking navy/silver-blue theme, 2x2 vehicle picker, and full-card selected glow; update stylesheet cache key. Source commits 17a4bd65 and 386c53d6. Production unchanged.
