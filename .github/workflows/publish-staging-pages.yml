@@ -38,7 +38,7 @@ jobs:
         working-directory: source
         run: node scripts/build-pages.cjs
 
-      - name: Verify all three app and portal entry points
+      - name: Verify all three app entry points and staging isolation
         working-directory: source
         run: |
           test -f dist/index.html
