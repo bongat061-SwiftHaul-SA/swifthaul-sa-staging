@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: bongat061-SwiftHaul-SA/swifthaul-sa
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_ref || 'staging/customer-quote-vehicle-visual-refresh-20261206' }}
           path: source
 
       - name: Build independent platform bundles
