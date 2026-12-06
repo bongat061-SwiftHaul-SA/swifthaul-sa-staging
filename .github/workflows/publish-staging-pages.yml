@@ -1,3 +1,4 @@
+# Rebuild staging with Customer payment-method buttons and high-contrast Terms & Conditions UI (source commits 6e323a3, 6f872d6, 2b0d943).
 name: Publish SwiftHaul staging browser apps
 
 on:
