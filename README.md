@@ -73,3 +73,6 @@ Staging refresh: apply verified Customer booking navy/silver-blue theme, 2x2 veh
 
 
 Latest staging update (7 December 2026): interactive Game Boost shop controls are being tested in the Customer app. Costs: extra life 100, continue +30 seconds 150, add 100 game-score points 100, skip one stage for the current run 300. Purchased game score and bonus play time do not count toward Dash Rewards or cash-out.
+
+
+Game Boost shop implementation update: server-verified spending is enabled in the isolated staging backend. The Customer app offers 100-point extra life, 150-point +30-second continue, 100-point +100 game score (excluded from Dash Rewards), and 300-point one-stage skip for the current run only.
