@@ -47,6 +47,7 @@ jobs:
           test -f dist/driver/index.html
           test -f dist/company/index.html
           test -f dist/.nojekyll
+          node --check dist/customer/driver-dash.js
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
