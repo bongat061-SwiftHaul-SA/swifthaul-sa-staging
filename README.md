@@ -70,3 +70,6 @@ Staging rebuild: Customer payment preference is now rendered as explicit buttons
 Staging refresh: align Customer booking wizard panels, inputs, vehicle cards and payment/terms surfaces with the graphite-silver app theme; selected vehicle gets full-card silver-blue glow. Source commit c1a6b87b.
 
 Staging refresh: apply verified Customer booking navy/silver-blue theme, 2x2 vehicle picker, and full-card selected glow; update stylesheet cache key. Source commits 17a4bd65 and 386c53d6. Production unchanged.
+
+
+Latest staging update (7 December 2026): interactive Game Boost shop controls are being tested in the Customer app. Costs: extra life 100, continue +30 seconds 150, add 100 game-score points 100, skip one stage for the current run 300. Purchased game score and bonus play time do not count toward Dash Rewards or cash-out.
