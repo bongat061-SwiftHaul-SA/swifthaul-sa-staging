@@ -76,3 +76,5 @@ Latest staging update (7 December 2026): interactive Game Boost shop controls ar
 
 
 Game Boost shop implementation update: server-verified spending is enabled in the isolated staging backend. The Customer app offers 100-point extra life, 150-point +30-second continue, 100-point +100 game score (excluded from Dash Rewards), and 300-point one-stage skip for the current run only.
+
+Staging source refreshed after the final active-run eligibility guard for the Extra Life purchase.
