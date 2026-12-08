@@ -1,4 +1,4 @@
-# Rebuild staging with linked-domain Supabase routing for swifthaul-sa.co.za (source commit d486db8).
+# Rebuild all three staging apps with linked-domain Supabase routing (source commit 87575af).
 name: Publish SwiftHaul staging browser apps
 
 on:
