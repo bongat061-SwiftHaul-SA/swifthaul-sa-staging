@@ -1,4 +1,4 @@
-# Rebuild all three staging apps with linked-domain Supabase routing (source commit 87575af).
+# Rebuild all three staging apps with live-tracking refresh preservation (source commits e3a8684, d46d596, b7668e0).
 name: Publish SwiftHaul staging browser apps
 
 on:
