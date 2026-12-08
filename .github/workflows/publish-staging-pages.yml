@@ -48,7 +48,7 @@ jobs:
           test -f dist/company/index.html
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
-          node --check dist/customer/live-location-view.js
+          node --input-type=module --check < dist/customer/live-location-view.js
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
