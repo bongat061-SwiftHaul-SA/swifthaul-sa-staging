@@ -1,4 +1,4 @@
-# Rebuild staging with secure Driver-to-Customer live GPS sharing and the shared Google Maps loader (source commits cf3c20a, 9eac9ef, 9305f3c, d9a352b).
+# Rebuild staging with secure Driver-to-Customer live GPS sharing, Google Maps loader, and Customer tracking module fix (source commit 0480770).
 name: Publish SwiftHaul staging browser apps
 
 on:
