@@ -1,4 +1,4 @@
-# Rebuild staging with secure Driver-to-Customer live GPS sharing (source commit cf3c20a).
+# Rebuild staging with secure Driver-to-Customer live GPS sharing and a fresh Driver script cache key (source commits cf3c20a, 9eac9ef).
 name: Publish SwiftHaul staging browser apps
 
 on:
