@@ -13,13 +13,14 @@
   <link rel="preload" href="./landing/assets/logo-horizontal.svg" as="image">
   <link rel="stylesheet" href="./landing/landing.css">
   <script src="./landing/landing.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="#home" aria-label="SwiftHaul SA home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a>
     <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#platform">Platform</a><a href="#how-it-works">How it works</a><a href="#drivers">Drive with us</a><a href="#driver-dash">Driver Dash</a>
+      <a href="#platform">Platform</a><a href="#how-it-works">How it works</a><a href="#drivers">Drive with us</a><a href="#driver-dash">Driver Dash</a><a href="#contact">Contact</a>
       <a class="nav-cta" href="./customer/customer.html">Book a delivery <span>↗</span></a>
     </nav>
   </header>
@@ -136,8 +137,26 @@
     <section class="closing section-shell">
       <div class="closing-inner reveal"><div class="eyebrow"><i></i> YOUR NEXT MOVE STARTS HERE</div><h2>Make room for<br><span>better deliveries.</span></h2><p>Book a delivery, explore the platform or join the driver network.</p><div class="closing-actions"><a class="button button-light" href="./customer/customer.html">Book a delivery ↗</a><a class="button button-outline" href="./driver/">Become a driver ↗</a></div><div class="closing-orb orb-a"></div><div class="closing-orb orb-b"></div></div>
     </section>
-  </main>
-  <footer class="site-footer"><a class="footer-brand" href="#home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a><span>Moving your world. One delivery at a time.</span><div><a href="./customer/customer.html">Customer</a><a href="./driver/">Driver</a><a href="#home">Back to top ↑</a></div><small>© <span id="year"></span> SwiftHaul//SA. All rights reserved.</small></footer>
+  
+    <section class="contact section-shell" id="contact">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i> WE'RE HERE TO HELP</div><h2>Talk to<br><span>SwiftHaul.</span></h2></div><p>Send your question directly to the right team. Choose the type of enquiry and we'll route your message to the appropriate department.</p></div>
+      <div class="contact-layout reveal">
+        <div class="contact-intro"><span class="contact-kicker">CONTACT THE RIGHT TEAM</span><h3>One message.<br>To the right place.</h3><p>For general information, account and booking assistance, or PAIA-related information requests, use the secure form.</p><div class="contact-departments"><div><b>01</b><span><strong>General information</strong><small>Connect team</small></span></div><div><b>02</b><span><strong>Account or booking support</strong><small>Account team</small></span></div><div><b>03</b><span><strong>PAIA information requests</strong><small>PAIA support</small></span></div></div></div>
+        <form class="contact-form" id="swift-haul-contact-form" novalidate>
+          <div class="contact-form-heading"><strong>Send us a message</strong><span>Fields marked * are required.</span></div>
+          <label for="contact-name">Full name *</label><input id="contact-name" name="name" type="text" autocomplete="name" maxlength="100" required placeholder="Your full name">
+          <label for="contact-email">Email address *</label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com">
+          <label for="contact-department">What is your enquiry about? *</label><select id="contact-department" name="department" required><option value="">Choose a department</option><option value="general">General information</option><option value="account">Account or booking support</option><option value="paia">PAIA information request</option></select>
+          <label for="contact-message">Your message *</label><textarea id="contact-message" name="message" rows="5" maxlength="5000" required placeholder="Tell us how we can help..."></textarea>
+          <div class="cf-turnstile" data-sitekey="0x4AAAAAAGmtxaHDEWKXpf9p" data-theme="dark"></div>
+          <p class="contact-privacy">Your details will be used to respond to this enquiry. Please don't include passwords or payment card details.</p>
+          <button class="button button-light contact-submit" type="submit"><span>Send message</span><span aria-hidden="true">↗</span></button>
+          <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+</main>
+  <footer class="site-footer"><a class="footer-brand" href="#home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a><span>Moving your world. One delivery at a time.</span><div><a href="./customer/customer.html">Customer</a><a href="./driver/">Driver</a><a href="#contact">Contact</a><a href="#home">Back to top ↑</a></div><small>© <span id="year"></span> SwiftHaul//SA. All rights reserved.</small></footer>
 
   <button id="swift-haul-ai-launcher" type="button" aria-haspopup="dialog" aria-controls="swift-haul-ai-panel">
     <span class="support-launcher-icon" aria-hidden="true">✦</span>
