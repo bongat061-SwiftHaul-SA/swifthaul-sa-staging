@@ -1,4 +1,4 @@
-# Rebuild all three staging apps with compact mobile maps and automatic Company Admin live GPS refresh (source commits 168061a, 861d426, eac8d04, f938ee0, c87f274).
+# Rebuild all three staging apps with compact mobile maps, automatic Company Admin live GPS refresh and refreshed asset URLs (source commits 168061a, 861d426, eac8d04, f938ee0, c87f274, aac7573, a779892, 4d01053).
 name: Publish SwiftHaul staging browser apps
 
 on:
