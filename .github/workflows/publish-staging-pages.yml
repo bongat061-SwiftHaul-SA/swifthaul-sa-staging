@@ -41,17 +41,17 @@ jobs:
 
       - name: Overlay the approved silver public landing page
         run: |
-          test -f website/index.html
-          test -f website/landing.css
-          test -f website/landing.js
-          test -f website/assets/favicon.svg
-          test -f website/assets/logo-horizontal.svg
-          cp website/index.html source/dist/index.html
+          test -f index.html
+          test -f landing/landing.css
+          test -f landing/landing.js
+          test -f landing/assets/favicon.svg
+          test -f landing/assets/logo-horizontal.svg
+          cp index.html source/dist/index.html
           mkdir -p source/dist/landing/assets
-          cp website/landing.css source/dist/landing/landing.css
-          cp website/landing.js source/dist/landing/landing.js
-          cp website/assets/favicon.svg source/dist/landing/assets/favicon.svg
-          cp website/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          cp landing/landing.css source/dist/landing/landing.css
+          cp landing/landing.js source/dist/landing/landing.js
+          cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
+          cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
 
       - name: Verify all three app entry points and staging isolation
         working-directory: source
