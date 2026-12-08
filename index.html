@@ -138,5 +138,53 @@
     </section>
   </main>
   <footer class="site-footer"><a class="footer-brand" href="#home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a><span>Moving your world. One delivery at a time.</span><div><a href="./customer/customer.html">Customer</a><a href="./driver/">Driver</a><a href="#home">Back to top ↑</a></div><small>© <span id="year"></span> SwiftHaul//SA. All rights reserved.</small></footer>
+
+  <button id="swift-haul-ai-launcher" type="button" aria-haspopup="dialog" aria-controls="swift-haul-ai-panel">
+    <span class="support-launcher-icon" aria-hidden="true">✦</span>
+    <span><strong>Need help?</strong><small>Chat with SwiftHaul AI</small></span>
+    <span class="support-launcher-arrow" aria-hidden="true">↗</span>
+  </button>
+  <section id="swift-haul-ai-panel" role="dialog" aria-modal="false" aria-labelledby="swift-haul-ai-title" hidden>
+    <header class="swift-haul-ai-header">
+      <div class="swift-haul-ai-avatar" aria-hidden="true">✦</div>
+      <div><strong id="swift-haul-ai-title">SwiftHaul AI Support</strong><small>Help with bookings, payments and deliveries</small></div>
+      <button id="swift-haul-ai-close" type="button" aria-label="Close AI support">×</button>
+    </header>
+    <div id="swift-haul-ai-frame"></div>
+    <a class="swift-haul-human-link" href="https://wa.me/27615083880?text=Hello%20SwiftHaul%20Support%2C%20I%20need%20help." target="_blank" rel="noopener noreferrer">Need a person? Contact our support team on WhatsApp ↗</a>
+  </section>
+  <script>window.zEMessenger = { autorender: false };</script>
+  <script id="ze-snippet" src="https://static.zdassets.com/ekr/snippet.js?key=5b8ade67-5ecc-46a4-a58f-9f9d3c79c479"></script>
+  <script>
+  (() => {
+    const launcher = document.getElementById('swift-haul-ai-launcher');
+    const panel = document.getElementById('swift-haul-ai-panel');
+    const close = document.getElementById('swift-haul-ai-close');
+    let rendered = false;
+    function openSupport() {
+      panel.hidden = false;
+      launcher.setAttribute('aria-expanded', 'true');
+      if (!rendered && typeof window.zE === 'function') {
+        window.zE('messenger', 'render', {
+          mode: 'embedded',
+          widget: { targetElement: '#swift-haul-ai-frame' }
+        });
+        rendered = true;
+      }
+      close.focus();
+    }
+    function closeSupport() {
+      panel.hidden = true;
+      launcher.setAttribute('aria-expanded', 'false');
+      launcher.focus();
+    }
+    launcher.addEventListener('click', openSupport);
+    close.addEventListener('click', closeSupport);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !panel.hidden) closeSupport();
+    });
+  })();
+  </script>
+
 </body>
 </html>
