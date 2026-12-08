@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c11">
+  <meta name="description" content="SwiftHaul SA connects customers with delivery drivers. Book, follow and manage deliveries with one convenient platform.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SwiftHaul//SA — Moving your world">
+  <meta property="og:description" content="A smarter way to book and follow deliveries.">
+  <title>SwiftHaul//SA | Moving your world</title>
+  <link rel="icon" href="./landing/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./landing/assets/logo-horizontal.svg" as="image">
+  <link rel="stylesheet" href="./landing/landing.css">
+  <script src="./landing/landing.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="SwiftHaul SA home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a>
+    <button class="menu-toggle" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#platform">Platform</a><a href="#how-it-works">How it works</a><a href="#drivers">Drive with us</a><a href="#driver-dash">Driver Dash</a>
+      <a class="nav-cta" href="./customer/customer.html">Book a delivery <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section-shell" id="home">
+      <div class="hero-copy reveal">
+        <div class="eyebrow"><i></i> THE SMARTER WAY TO MOVE</div>
+        <h1>Every delivery.<br><span>One smarter move.</span></h1>
+        <p class="hero-lead">From a quick parcel to a bigger load, SwiftHaul//SA connects you with delivery options that fit the job — all through one convenient platform.</p>
+        <div class="hero-actions">
+          <a class="button button-light" href="./customer/customer.html">Book a delivery <span>↗</span></a>
+          <a class="button button-quiet" href="#how-it-works">Explore the platform <span>↓</span></a>
+        </div>
+        <div class="hero-proof"><span class="proof-icon">✦</span><span>Book simply</span><b></b><span>Follow progress</span><b></b><span>Move with confidence</span></div>
+      </div>
+      <div class="hero-visual reveal" aria-label="Illustrative delivery route map">
+        <div class="visual-top"><span><i class="live-dot"></i> YOUR DELIVERY, IN MOTION</span><span class="visual-tag">SWIFTHAUL NETWORK</span></div>
+        <div class="map-stage">
+          <svg class="map-art" viewBox="0 0 620 500" role="img" aria-label="Stylised city map with an animated delivery route">
+            <defs>
+              <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#8793a4" stroke-opacity=".12" stroke-width="1"/></pattern>
+              <linearGradient id="route" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e8edf4"/><stop offset="1" stop-color="#8b9aaa"/></linearGradient>
+              <filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <rect width="620" height="500" fill="url(#grid)"/>
+            <g fill="none" stroke="#8995a5" stroke-opacity=".18" stroke-width="18" stroke-linecap="round">
+              <path d="M-30 112L160 190 275 128 410 190 660 92"/><path d="M70 530L150 350 265 270 350 300 480 235 650 310"/><path d="M-20 390L120 320 230 355 340 430 520 395 650 440"/>
+            </g>
+            <g fill="none" stroke="#b8c1cc" stroke-opacity=".17" stroke-width="2">
+              <path d="M-30 112L160 190 275 128 410 190 660 92"/><path d="M70 530L150 350 265 270 350 300 480 235 650 310"/><path d="M-20 390L120 320 230 355 340 430 520 395 650 440"/>
+              <path d="M80 0L125 500M225 0L255 500M390 0L370 500M535 0L510 500"/>
+            </g>
+            <g fill="#c9d1dc" fill-opacity=".09" stroke="#aeb9c7" stroke-opacity=".14">
+              <rect x="34" y="42" width="80" height="48" rx="8"/><rect x="190" y="38" width="74" height="56" rx="8"/><rect x="430" y="38" width="104" height="54" rx="8"/>
+              <rect x="40" y="230" width="66" height="58" rx="8"/><rect x="360" y="360" width="88" height="52" rx="8"/><rect x="500" y="345" width="72" height="42" rx="8"/>
+              <rect x="450" y="130" width="90" height="48" rx="8"/><rect x="160" y="390" width="80" height="55" rx="8"/>
+            </g>
+            <path class="route-base" d="M105 360C145 345 160 285 225 286S300 355 365 300 425 190 510 160"/>
+            <path class="route-flow" d="M105 360C145 345 160 285 225 286S300 355 365 300 425 190 510 160"/>
+            <g class="map-pin pickup" transform="translate(105 360)"><circle r="17"/><circle r="5"/></g>
+            <g class="map-pin destination" transform="translate(510 160)"><circle r="20"/><path d="M-5 0h10M0-5v10"/></g>
+            <g class="vehicle-marker" transform="translate(365 300)"><circle r="28"/><circle r="21"/><path d="M-12 5h24l-3-12h-18zM-8 5v5m16-5v5" fill="none" stroke="#10151d" stroke-width="2.5" stroke-linejoin="round"/></g>
+          </svg>
+          <div class="map-label label-pickup"><small>PICKUP</small><strong>Collection point</strong></div>
+          <div class="map-label label-drop"><small>DELIVERY</small><strong>On the way</strong></div>
+          <div class="map-coordinates">SOUTH AFRICA · ROUTE PREVIEW</div>
+        </div>
+        <div class="visual-bottom"><div class="mini-status"><span class="status-symbol">↗</span><div><small>YOUR DELIVERY</small><strong>Connected from pickup to drop-off</strong></div></div><span class="status-pill">Platform preview</span></div>
+      </div>
+      <div class="hero-scroll">SCROLL TO DISCOVER <span>↓</span></div>
+    </section>
+
+    <section class="ticker" aria-label="SwiftHaul platform benefits"><div class="ticker-track"><span>BOOK WITH EASE</span><b>✦</b><span>CHOOSE YOUR VEHICLE</span><b>✦</b><span>FOLLOW YOUR DELIVERY</span><b>✦</b><span>MOVE WITH SWIFTHAUL</span><b>✦</b><span>BOOK WITH EASE</span><b>✦</b><span>CHOOSE YOUR VEHICLE</span><b>✦</b><span>FOLLOW YOUR DELIVERY</span><b>✦</b><span>MOVE WITH SWIFTHAUL</span></div></section>
+
+    <section class="platform section-shell" id="platform">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i> ONE CONNECTED PLATFORM</div><h2>Moving made<br><span>more manageable.</span></h2></div><p>SwiftHaul//SA brings the delivery journey into one place — from arranging a collection to keeping an eye on progress.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card feature-large reveal"><div class="feature-icon">⌁</div><div class="feature-number">01 / BOOK</div><h3>Make a booking<br>without the back-and-forth.</h3><p>Tell us what needs moving, add your collection and delivery details, and select a vehicle that suits your delivery.</p><div class="feature-art booking-art"><div class="booking-line"><span>FROM</span><b>Collection address</b><i>●</i></div><div class="booking-line"><span>TO</span><b>Delivery address</b><i>◎</i></div><div class="booking-foot"><span>Vehicle selected</span><strong>Ready to review ↗</strong></div></div></article>
+        <article class="feature-card reveal"><div class="feature-icon">⌖</div><div class="feature-number">02 / FOLLOW</div><h3>Stay in the loop.</h3><p>Follow delivery progress and see journey updates through the customer platform.</p><div class="tracking-art"><div class="tracking-route"><i></i><span></span><b></b></div><div><small>DELIVERY STATUS</small><strong>Journey updates</strong></div><em>LIVE VIEW</em></div></article>
+        <article class="feature-card reveal"><div class="feature-icon">▤</div><div class="feature-number">03 / CHOOSE</div><h3>The right vehicle<br>for the right job.</h3><p>From smaller parcels to larger loads, choose from available delivery vehicle options.</p><div class="vehicle-chips"><span>Motorbike</span><span>Bakkie / Van</span><span>Commercial truck</span></div></article>
+      </div>
+    </section>
+
+    <section class="vehicles section-shell">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i> DELIVERY OPTIONS</div><h2>Find your<br><span>right fit.</span></h2></div><p>Choose a vehicle to explore the kind of delivery it suits. Final pricing is confirmed in the booking flow based on your selected vehicle and trip details.</p></div>
+      <div class="vehicle-selector reveal" role="tablist" aria-label="Choose a delivery vehicle">
+        <button class="vehicle-tab active" role="tab" aria-selected="true" data-vehicle="bike">01 <span>Motorbike</span><b>R49<span> from</span></b></button>
+        <button class="vehicle-tab" role="tab" aria-selected="false" data-vehicle="van">02 <span>Bakkie / Van</span><b>R89<span> from</span></b></button>
+        <button class="vehicle-tab" role="tab" aria-selected="false" data-vehicle="truck4">03 <span>4-ton truck</span><b>R249<span> from</span></b></button>
+        <button class="vehicle-tab" role="tab" aria-selected="false" data-vehicle="truck8">04 <span>8-ton truck</span><b>R349<span> from</span></b></button>
+      </div>
+      <div class="vehicle-showcase reveal">
+        <div class="vehicle-copy"><span class="eyebrow">SELECTED DELIVERY OPTION</span><h3 id="vehicle-title">Motorbike delivery.</h3><p id="vehicle-description">A nimble option for smaller parcels and quick point-to-point deliveries.</p><div class="vehicle-price"><strong id="vehicle-price">R49</strong><span>starting fare<br><small>Under 1 km minimum</small></span></div><a class="text-link" href="./customer/customer.html">Get a delivery quote <span>↗</span></a></div>
+        <div class="vehicle-illustration" id="vehicle-illustration" aria-hidden="true"><div class="vehicle-orbit"></div><div class="vehicle-glow"></div><div class="bike-drawing">◉━━━━◉<span>▰</span></div><div class="vehicle-caption">SWIFTHAUL / DELIVERY FLEET</div></div>
+      </div>
+      <p class="pricing-note">Displayed fares are starting prices and may vary with the delivery distance and selected vehicle. Confirm your quote before placing a booking.</p>
+    </section>
+
+    <section class="how section-shell" id="how-it-works">
+      <div class="section-heading reveal"><div><div class="eyebrow"><i></i> A SIMPLE JOURNEY</div><h2>From request<br><span>to delivered.</span></h2></div><p>A clear flow helps you arrange a delivery and keep track of what happens next.</p></div>
+      <div class="steps">
+        <article class="step reveal"><span>01</span><div class="step-line"></div><h3>Tell us what<br>you need moved.</h3><p>Enter the collection and delivery details, plus a description of your items.</p></article>
+        <article class="step reveal"><span>02</span><div class="step-line"></div><h3>Choose your<br>delivery option.</h3><p>Select the available vehicle that fits your parcel or load and review your quote.</p></article>
+        <article class="step reveal"><span>03</span><div class="step-line"></div><h3>Confirm and<br>follow progress.</h3><p>Complete your booking and use the customer platform for delivery updates.</p></article>
+      </div>
+      <div class="how-cta reveal"><div><strong>Ready to arrange your delivery?</strong><span>Start with the SwiftHaul customer platform.</span></div><a class="button button-light" href="./customer/customer.html">Start a booking ↗</a></div>
+    </section>
+
+    <section class="drivers section-shell" id="drivers">
+      <div class="driver-visual reveal"><div class="driver-visual-grid"></div><div class="driver-orbit orbit-one"></div><div class="driver-orbit orbit-two"></div><div class="driver-bike">✦</div><div class="driver-visual-note"><span class="live-dot"></span> YOUR NEXT OPPORTUNITY</div><div class="driver-visual-bottom"><strong>DRIVE WITH PURPOSE.</strong><span>Join the SwiftHaul driver network.</span></div></div>
+      <div class="driver-copy reveal"><div class="eyebrow"><i></i> FOR DELIVERY DRIVERS</div><h2>Make your vehicle<br><span>part of the journey.</span></h2><p>Join the SwiftHaul//SA driver network and access delivery opportunities through the Driver app. If you have an eligible vehicle and the required documents, you can start an application online.</p>
+        <div class="driver-benefits"><div><b>75%</b><span>Driver share of the delivery fare*</span></div><div><b>Flexible</b><span>Choose when to make yourself available</span></div></div>
+        <h3 class="requirements-title">What you need to apply</h3>
+        <ul class="requirements"><li>Valid driver's licence</li><li>PrDP, where required</li><li>Vehicle certificate</li><li>Valid vehicle licence disc</li></ul>
+        <p class="fine-print">*Driver/platform split is 75/25, subject to the applicable platform terms. Applications are subject to document verification and approval. Optional driver subscriptions are separate.</p>
+        <a class="button button-light" href="./driver/">Become a delivery driver <span>↗</span></a>
+      </div>
+    </section>
+
+    <section class="dash section-shell" id="driver-dash">
+      <div class="dash-copy reveal"><div class="eyebrow"><i></i> PLAY INSIDE SWIFTHAUL</div><div class="dash-mark"><span>SWIFTHAUL</span><b>DRIVER<br>DASH</b><i>ARCADE MODE</i></div><h2>Take a break.<br><span>Beat the road.</span></h2><p>Driver Dash is a driving mini-game inside the SwiftHaul Customer app. Dodge traffic, collect points, clear stages and build your Dash Rewards balance as you play.</p>
+        <div class="dash-facts"><div><strong>60 sec</strong><span>Game rounds</span></div><div><strong>300 pts</strong><span>Verified rewarded ad</span></div><div><strong>3 / day</strong><span>Rewarded ads maximum</span></div></div>
+        <a class="button button-light" href="./customer/customer.html">Open SwiftHaul app <span>↗</span></a><small class="dash-note">Open the Game section inside the Customer app. Driver Dash is not a separate app download.</small>
+      </div>
+      <div class="game-screen reveal" aria-label="Illustrative Driver Dash game artwork">
+        <div class="game-top"><span>DRIVER DASH</span><span class="game-score">SCORE <b>2 480</b></span></div>
+        <div class="game-road"><div class="road-side side-left"></div><div class="road-side side-right"></div><div class="road-line"></div><div class="road-line road-line-two"></div><div class="coin coin-one">✦</div><div class="coin coin-two">✦</div><div class="traffic traffic-one"></div><div class="traffic traffic-two"></div><div class="player-car"><i></i><b></b></div><div class="game-spark">+20</div></div>
+        <div class="game-bottom"><div><small>STAGE IN PROGRESS</small><strong>Keep moving forward.</strong></div><div class="game-progress"><i></i></div></div>
+      </div>
+      <div class="dash-rules reveal"><div><span>01</span><p><b>Play the round</b>Steer through traffic and collect in-game points.</p></div><div><span>02</span><p><b>Reach new stages</b>Build your score and take on more challenging stages.</p></div><div><span>03</span><p><b>Earn verified ad rewards</b>Successfully complete a rewarded ad to receive 300 Dash Rewards points, up to three times daily.</p></div><div><span>04</span><p><b>Use points in-game</b>Eligible Dash Rewards points can support non-cash in-app benefits. They are not cash and cannot be withdrawn.</p></div></div>
+    </section>
+
+    <section class="closing section-shell">
+      <div class="closing-inner reveal"><div class="eyebrow"><i></i> YOUR NEXT MOVE STARTS HERE</div><h2>Make room for<br><span>better deliveries.</span></h2><p>Book a delivery, explore the platform or join the driver network.</p><div class="closing-actions"><a class="button button-light" href="./customer/customer.html">Book a delivery ↗</a><a class="button button-outline" href="./driver/">Become a driver ↗</a></div><div class="closing-orb orb-a"></div><div class="closing-orb orb-b"></div></div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="footer-brand" href="#home"><img src="./landing/assets/logo-horizontal.svg" alt="SwiftHaul//SA"></a><span>Moving your world. One delivery at a time.</span><div><a href="./customer/customer.html">Customer</a><a href="./driver/">Driver</a><a href="#home">Back to top ↑</a></div><small>© <span id="year"></span> SwiftHaul//SA. All rights reserved.</small></footer>
+</body>
+</html>
