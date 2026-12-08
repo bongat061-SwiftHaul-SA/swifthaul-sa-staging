@@ -1,4 +1,4 @@
-# Rebuild staging with secure Driver-to-Customer live GPS sharing, Google Maps loader, and Customer tracking module fix (source commit 0480770).
+# Rebuild staging with linked-domain Supabase routing for swifthaul-sa.co.za (source commit d486db8).
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -89,7 +89,7 @@ jobs:
           const configs = ['customer/supabase-config.js', 'driver/supabase-config.js', 'company/supabase-config.js'];
           for (const file of configs) {
             const source = fs.readFileSync(path.join(root, file), 'utf8');
-            if (!source.includes("startsWith('/swifthaul-sa-staging/')") || !source.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
+            if (!source.includes("startsWith('/swifthaul-sa-staging/')") || !source.includes("window.location.hostname === 'swifthaul-sa.co.za'") || !source.includes("window.location.hostname === 'www.swifthaul-sa.co.za'") || !source.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
               throw new Error('Staging Supabase routing check failed for ' + file);
             }
           }
