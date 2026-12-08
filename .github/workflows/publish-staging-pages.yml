@@ -1,4 +1,4 @@
-# Fix Driver availability approval messaging and apply dark route maps with moving vehicle markers.
+# Fix Customer dark maps and delivery route line; improve Driver map controls and vehicle marker.
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -52,6 +52,7 @@ jobs:
           node --check dist/public/google-tracking-map.js
           node --check dist/customer/location-picker.js
           node --check dist/customer/customer-availability.js
+          node --check dist/customer/customer.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
           node --check dist/company/operations.js
