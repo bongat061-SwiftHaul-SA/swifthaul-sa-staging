@@ -165,11 +165,16 @@
       panel.hidden = false;
       launcher.setAttribute('aria-expanded', 'true');
       if (!rendered && typeof window.zE === 'function') {
-        window.zE('messenger', 'render', {
-          mode: 'embedded',
-          widget: { targetElement: '#swift-haul-ai-frame' }
+        // Start each landing-page visit with a clean visitor-side conversation state.
+        // The reset runs once on the first open; closing/reopening during this visit
+        // keeps the conversation the visitor has just started.
+        window.zE('messenger', 'resetWidget', function () {
+          window.zE('messenger', 'render', {
+            mode: 'embedded',
+            widget: { targetElement: '#swift-haul-ai-frame' }
+          });
+          rendered = true;
         });
-        rendered = true;
       }
       close.focus();
     }
