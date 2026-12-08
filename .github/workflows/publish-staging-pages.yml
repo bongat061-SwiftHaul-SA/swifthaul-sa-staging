@@ -1,4 +1,4 @@
-# Rebuild staging with authenticated Customer delivery route preview (source commits d31f46e, 35d6843).
+# Rebuild staging with assigned-driver tracking details and arrival status (source commits f3e9b89, 8e9c2cb, dc94fc0).
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -48,6 +48,7 @@ jobs:
           test -f dist/company/index.html
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
+          node --check dist/customer/live-location-view.js
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
