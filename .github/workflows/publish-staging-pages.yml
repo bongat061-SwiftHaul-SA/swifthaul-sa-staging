@@ -1,4 +1,4 @@
-# Rebuild staging with assigned-driver tracking details and arrival status (source commits f3e9b89, 8e9c2cb, dc94fc0).
+# Rebuild staging with secure Driver-to-Customer live GPS sharing (source commit cf3c20a).
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -49,6 +49,9 @@ jobs:
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
+          node --check dist/driver/operations.js
+          node --check dist/driver/live-location.js
+          node --check dist/driver/availability.js
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
