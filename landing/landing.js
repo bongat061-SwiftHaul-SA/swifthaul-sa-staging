@@ -39,5 +39,42 @@
     }), {threshold:0.12});
     revealItems.forEach(item => observer.observe(item));
   } else revealItems.forEach(item => item.classList.add('visible'));
+  const contactForm = document.getElementById('swift-haul-contact-form');
+  const contactStatus = document.getElementById('contact-status');
+  contactForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    contactStatus.textContent = '';
+    contactStatus.className = 'contact-status';
+    if (!contactForm.reportValidity()) return;
+    const turnstileToken = window.turnstile?.getResponse();
+    if (!turnstileToken) {
+      contactStatus.textContent = 'Please complete the “I’m not a robot” check.';
+      contactStatus.classList.add('error');
+      return;
+    }
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.querySelector('span').textContent = 'Sending...';
+    const data = Object.fromEntries(new FormData(contactForm).entries());
+    data.turnstileToken = turnstileToken;
+    try {
+      const response = await fetch('https://api.swifthaul-sa.co.za/submit.php', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.success) throw new Error(result.message || 'We could not send your message. Please try again.');
+      contactForm.reset();
+      window.turnstile?.reset();
+      contactStatus.textContent = 'Thank you! Your message has been sent successfully. Our team will be in touch.';
+      contactStatus.classList.add('success');
+    } catch (error) {
+      contactStatus.textContent = error.message || 'Something went wrong. Please try again.';
+      contactStatus.classList.add('error');
+      window.turnstile?.reset();
+    } finally {
+      submitButton.disabled = false;
+      submitButton.querySelector('span').textContent = 'Send message';
+    }
+  });
   document.getElementById('year').textContent = new Date().getFullYear();
 })();
