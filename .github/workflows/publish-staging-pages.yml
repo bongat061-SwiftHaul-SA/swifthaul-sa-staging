@@ -50,6 +50,8 @@ jobs:
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/public/google-tracking-map.js
+          node --check dist/customer/location-picker.js
+          node --check dist/customer/customer-availability.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
           node --check dist/company/operations.js
