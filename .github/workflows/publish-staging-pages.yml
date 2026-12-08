@@ -1,4 +1,4 @@
-# Rebuild all three staging apps with refined Driver Show Route sizing and Customer map overlay coordination (source commits a58b737, 6b93456, 54a9025, 18d59f6).
+# Publish visible expand controls for Driver and Company dispatch maps (source commits abce0ad, 3b24f29, ef32e89, 0bd87d1, e3cd681).
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -50,6 +50,7 @@ jobs:
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
+          node --check dist/company/operations.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
           node - <<'NODE'
