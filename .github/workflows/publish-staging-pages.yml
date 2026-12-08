@@ -1,4 +1,4 @@
-# Separate Recenter and Enlarge controls across Driver, Company and Customer maps (latest map-control source updates).
+# Fix Customer full-screen close control, Driver map fitting and Driver Share Location; add Admin availability map.
 name: Publish SwiftHaul staging browser apps
 
 on:
@@ -53,6 +53,8 @@ jobs:
           node --check dist/company/operations.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
+          node --check dist/driver/customer-map-consent.js
+          node --check dist/company/availability-map.js
           node - <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
