@@ -1,4 +1,4 @@
-# Publish visible expand controls for Driver and Company dispatch maps (source commits abce0ad, 3b24f29, ef32e89, 0bd87d1, e3cd681).
+# Separate Recenter and Enlarge controls across Driver, Company and Customer maps (latest map-control source updates).
 name: Publish SwiftHaul staging browser apps
 
 on:
