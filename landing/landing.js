@@ -58,7 +58,7 @@
     const data = Object.fromEntries(new FormData(contactForm).entries());
     data.turnstileToken = turnstileToken;
     try {
-      const response = await fetch('https://api.swifthaul-sa.co.za/submit.php', {
+      const response = await fetch('https://swifthaul-contact-api.swifthaul-sa.workers.dev/', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
       });
       const result = await response.json().catch(() => ({}));
