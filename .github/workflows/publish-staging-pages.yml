@@ -69,6 +69,7 @@ jobs:
           node --check dist/customer/customer.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
+          node --input-type=module --check < dist/driver/auth.js
           node --check dist/company/operations.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
