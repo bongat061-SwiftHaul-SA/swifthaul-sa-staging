@@ -59,6 +59,10 @@ jobs:
           test -f support-inbox.js
           cp support-inbox.html source/dist/support-inbox.html
           cp support-inbox.js source/dist/support-inbox.js
+          test -f support-reset-password.html
+          test -f support-reset-password.js
+          cp support-reset-password.html source/dist/support-reset-password.html
+          cp support-reset-password.js source/dist/support-reset-password.js
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
           test -f source/dist/privacy/index.html
@@ -73,6 +77,8 @@ jobs:
           test -f dist/support-inbox.html
           test -f dist/support-inbox.js
           node --check dist/support-inbox.js
+          test -f dist/support-reset-password.html
+          test -f dist/support-reset-password.js
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
