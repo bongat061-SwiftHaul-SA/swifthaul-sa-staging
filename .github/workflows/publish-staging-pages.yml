@@ -55,6 +55,10 @@ jobs:
           cp landing/assistant.js source/dist/landing/assistant.js
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          test -f support-inbox.html
+          test -f support-inbox.js
+          cp support-inbox.html source/dist/support-inbox.html
+          cp support-inbox.js source/dist/support-inbox.js
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
           test -f source/dist/privacy/index.html
@@ -66,6 +70,9 @@ jobs:
           test -f dist/customer/index.html
           test -f dist/driver/index.html
           test -f dist/company/index.html
+          test -f dist/support-inbox.html
+          test -f dist/support-inbox.js
+          node --check dist/support-inbox.js
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
