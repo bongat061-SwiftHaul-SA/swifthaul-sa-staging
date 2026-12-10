@@ -63,6 +63,7 @@ jobs:
           test -f dist/.nojekyll
           node --check dist/customer/driver-dash.js
           node --input-type=module --check < dist/customer/live-location-view.js
+          node --input-type=module --check < dist/customer/auth.js
           node --check dist/public/google-tracking-map.js
           node --check dist/customer/location-picker.js
           node --check dist/customer/customer-availability.js
@@ -70,6 +71,10 @@ jobs:
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
           node --input-type=module --check < dist/driver/auth.js
+          grep -q "turnstile_token: signupCaptchaToken" dist/customer/auth.js
+          grep -q "turnstile_token: signupCaptchaToken" dist/driver/auth.js
+          grep -q "terms-acceptance input\[type=\\"checkbox\\"\]" dist/customer/app.css
+          grep -q "terms-acceptance input\[type=\\"checkbox\\"\]" dist/driver/app.css
           node --check dist/company/operations.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
