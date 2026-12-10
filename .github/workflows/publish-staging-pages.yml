@@ -93,6 +93,8 @@ jobs:
           grep -q 'legal-register-document' dist/company/index.html
           grep -q 'legal-register-pdf' dist/company/index.html
           grep -q 'function downloadPdf' dist/company/legal-acceptance-admin.js
+          grep -q 'legal-register-email-send' dist/company/index.html
+          grep -q 'async function emailPdf' dist/company/legal-acceptance-admin.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
           node --check dist/driver/customer-map-consent.js
