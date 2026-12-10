@@ -68,3 +68,15 @@
 .contact-submit{justify-content:space-between;width:max-content;min-width:170px;margin-top:7px}.contact-submit:disabled{opacity:.6;cursor:wait}
 .contact-status{min-height:18px;margin:0;font-size:10px;line-height:1.6}.contact-status.success{color:#a9d9bd}.contact-status.error{color:#f0a7a7}
 @media(max-width:700px){.contact{padding-top:80px;padding-bottom:85px}.contact-layout{grid-template-columns:1fr}.contact-intro{padding:25px;border-right:0;border-bottom:1px solid var(--line)}.contact-intro h3{font-size:30px}.contact-departments{margin-top:22px}.contact-form{padding:24px 20px}.contact-form-heading{display:grid;gap:5px}}
+
+
+/* In-chat human support controls */
+#swift-haul-ai-frame{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+.swift-ai-status{padding:8px 12px;background:#e9edf2;border-bottom:1px solid #d7dee7;color:#455365;font-size:9px;font-weight:800;letter-spacing:.02em}
+.swift-ai-actions{display:flex;gap:8px;padding:9px 12px;background:#fff;border-top:1px solid #e1e6ed}
+.swift-ai-human-button,.swift-ai-return-button{border:1px solid #aeb9c7;border-radius:7px;background:#eef2f6;color:#17212d;padding:9px 11px;font:700 9px Manrope,sans-serif;cursor:pointer}
+.swift-ai-human-button{flex:1;background:#202b39;border-color:#202b39;color:#f4f7fb}
+.swift-ai-human-button:disabled{opacity:.55;cursor:wait}
+.swift-ai-return-button{background:#fff}
+.swift-ai-human-button[hidden],.swift-ai-return-button[hidden]{display:none}
+.swift-haul-human-link{display:block;margin:0;padding:9px 12px;border-top:1px solid #344252;background:#17212c;color:#d8e1eb;text-align:center;font-size:9px;line-height:1.5}
