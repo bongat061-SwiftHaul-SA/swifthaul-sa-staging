@@ -1,4 +1,4 @@
-# Publish verified Customer/Driver consent capture and filtered Legal Register PDF email controls.
+# Publish verified Customer/Driver consent capture and filtered Legal Register PDF email controls (retry).
 name: Publish SwiftHaul staging browser apps
 
 on:
