@@ -1,8 +1,5 @@
 const ALLOWED_ORIGINS = new Set([
-  "https://bongat061-swift-haul-sa.github.io",
   "https://bongat061-swifthaul-sa.github.io",
-  "https://swifthaul-sa.co.za",
-  "https://www.swifthaul-sa.co.za",
   "http://localhost:8788"
 ]);
 
