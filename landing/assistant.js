@@ -80,7 +80,7 @@
         body: JSON.stringify({ messages: history.slice(-12) })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "The assistant is temporarily unavailable.");
+      if (!response.ok) throw new Error(data.error || data.message || "The assistant is temporarily unavailable.");
       pending.textContent = data.reply || "I couldn't prepare a reply just now. Please try again.";
       pending.classList.remove("pending");
       history.push({ role: "assistant", content: pending.textContent });
