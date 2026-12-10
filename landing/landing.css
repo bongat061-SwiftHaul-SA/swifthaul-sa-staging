@@ -7,7 +7,7 @@
 @media(max-width:650px){.section-shell{width:calc(100% - 36px)}.site-header{height:70px;padding:0 18px}.brand img{width:178px}.menu-toggle{display:grid;gap:5px;padding:9px}.menu-toggle span{width:22px;height:1px;background:#e5ebf2}.main-nav{display:none;position:absolute;top:69px;left:0;right:0;padding:20px;background:#0c1118;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;gap:0}.main-nav.open{display:flex}.main-nav a{padding:13px 5px;border-bottom:1px solid var(--line)}.main-nav .nav-cta{margin-top:12px;text-align:center}.hero{padding-top:55px;padding-bottom:75px;min-height:auto;gap:30px}.hero h1{font-size:clamp(46px,12vw,65px);margin:22px 0}.hero-lead{font-size:13px}.hero-actions{flex-wrap:wrap}.button{padding:14px 16px;font-size:10px}.hero-proof{flex-wrap:wrap;font-size:8px;gap:8px}.hero-visual{padding:11px}.visual-top,.visual-bottom{font-size:7px}.map-label{padding:6px 8px}.map-label strong{font-size:8px}.map-label small{font-size:7px}.map-coordinates{font-size:6px}.hero-scroll{bottom:25px}.ticker{padding:15px 0}.ticker-track{gap:24px;font-size:8px}.platform,.vehicles,.how{padding-top:85px;padding-bottom:75px}.section-heading{display:block;margin-bottom:30px}.section-heading h2,.driver-copy h2,.dash-copy h2{font-size:44px}.section-heading>p{margin-top:18px;font-size:11px}.feature-grid{grid-template-columns:1fr}.feature-large{grid-column:auto}.feature-card{min-height:280px;padding:23px}.vehicle-selector{grid-template-columns:1fr 1fr}.vehicle-tab{border-bottom:1px solid var(--line);padding:14px}.vehicle-tab:nth-child(2){border-right:0}.vehicle-tab:nth-child(3),.vehicle-tab:nth-child(4){border-bottom:0}.vehicle-tab>b{font-size:20px}.vehicle-showcase{grid-template-columns:1fr}.vehicle-copy{padding:25px}.vehicle-illustration{min-height:230px}.steps{grid-template-columns:1fr;gap:12px}.step{padding:17px 0}.step-line{margin:14px 0}.step h3{font-size:19px}.how-cta{display:grid;gap:18px;padding:20px}.how-cta .button{justify-self:start}.drivers{grid-template-columns:1fr;padding-top:80px;padding-bottom:80px;gap:32px}.driver-visual{min-height:350px}.orbit-one{width:260px;height:180px}.orbit-two{width:340px;height:240px}.driver-copy h2{font-size:42px}.driver-benefits{gap:12px}.requirements{grid-template-columns:1fr 1fr}.dash{grid-template-columns:1fr;padding-top:80px;padding-bottom:85px;gap:28px}.dash-copy h2{font-size:45px}.dash-facts{gap:15px}.dash-facts strong{font-size:16px}.game-road{height:270px}.dash-rules{grid-column:auto;grid-template-columns:1fr 1fr;gap:20px 13px}.closing{padding-bottom:65px}.closing-inner{padding:36px 24px;min-height:370px}.closing h2{font-size:48px}.closing-actions{align-items:flex-start;flex-direction:column}.site-footer{padding:28px 18px;grid-template-columns:1fr;gap:13px}.site-footer>span{text-align:left}.site-footer>div{flex-wrap:wrap;gap:17px}.site-footer>small{justify-self:start}.footer-brand img{width:165px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
 
-/* SwiftHaul Zendesk AI Support — public landing page */
+/* SwiftHaul AI Support — custom chat interface */
 #swift-haul-ai-launcher{position:fixed;right:22px;bottom:22px;z-index:80;display:flex;align-items:center;gap:12px;min-width:218px;padding:12px 15px;border:1px solid #d8e1eb;border-radius:9px;background:linear-gradient(145deg,#f0f4f8,#cbd5e1);color:#111923;box-shadow:0 14px 42px #0009;cursor:pointer;text-align:left;transition:transform .2s,box-shadow .2s}
 #swift-haul-ai-launcher:hover{transform:translateY(-3px);box-shadow:0 18px 48px #000b}
 #swift-haul-ai-launcher .support-launcher-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#17212d;color:#edf3f9;font-size:18px}
@@ -30,6 +30,21 @@
 #swift-haul-ai-launcher.support-ui-obscured,#swift-haul-ai-panel.support-ui-obscured{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 @media(max-width:600px){#swift-haul-ai-launcher{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));min-width:0;padding:10px 12px;gap:9px}#swift-haul-ai-panel{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:auto;height:min(560px,calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:320px}}
 
+
+
+#swift-haul-ai-frame{display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:#f5f7fa;color:#17212d}
+.swift-ai-messages{display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:16px;background:#f5f7fa}
+.swift-ai-message{max-width:88%;padding:10px 12px;border-radius:11px;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.swift-ai-message.assistant{align-self:flex-start;background:#e4e9ef;color:#17212d;border:1px solid #d2dae4}
+.swift-ai-message.user{align-self:flex-end;background:#202b39;color:#f4f7fb}
+.swift-ai-message.pending{opacity:.7}
+.swift-ai-form{display:flex;align-items:flex-end;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #dce2e9}
+.swift-ai-form textarea{flex:1;min-width:0;max-height:100px;resize:vertical;border:1px solid #cbd4df;border-radius:8px;padding:10px;color:#17212d;background:#fff;font:11px Manrope,sans-serif;line-height:1.5}
+.swift-ai-form textarea:focus{outline:2px solid #9aaabd;outline-offset:1px}
+.swift-ai-form button{border:0;border-radius:8px;padding:11px 13px;background:#17212d;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
+.swift-ai-form button:disabled{opacity:.55;cursor:wait}
+.swift-ai-note{margin:0;padding:0 12px 10px;background:#fff;color:#657386;font-size:8px;line-height:1.5}
+.swift-ai-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 /* SwiftHaul contact form */
 .contact{padding-top:115px;padding-bottom:120px;border-top:1px solid var(--line)}
