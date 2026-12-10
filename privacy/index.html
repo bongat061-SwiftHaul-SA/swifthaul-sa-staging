@@ -13,7 +13,7 @@
 </style>
 </head>
 <body>
-<header class="topbar"><a class="wordmark" href="https://www.swifthaul-sa.co.za/">SwiftHaul<span>//SA</span></a><a href="https://www.swifthaul-sa.co.za/">Back to SwiftHaul SA</a></header>
+<header class="topbar"><a class="wordmark" href="https://www.swifthaul-sa.co.za/">SwiftHaul<span>//SA</span></a><a id="privacy-back-link" href="https://www.swifthaul-sa.co.za/">Back to SwiftHaul SA</a></header>
 <main class="page">
 <p class="eyebrow">Privacy &amp; data protection · POPIA</p>
 <h1>Privacy Policy</h1>
@@ -87,5 +87,27 @@
 </section>
 </main>
 <footer class="footer">© 2026 DUMA BRANDS t/a SWIFTHAUL SA · POPIA Privacy Policy</footer>
+<script>
+(function () {
+  const allowed = new Set(["/", "/customer/customer.html", "/driver/"]);
+  const requested = new URLSearchParams(window.location.search).get("returnTo");
+  let destination = allowed.has(requested) ? requested : null;
+
+  if (!destination && document.referrer) {
+    try {
+      const referrer = new URL(document.referrer);
+      if (referrer.origin === window.location.origin) {
+        const path = referrer.pathname;
+        if (allowed.has(path)) destination = path;
+        else if (path.startsWith("/customer/")) destination = "/customer/customer.html";
+        else if (path.startsWith("/driver/")) destination = "/driver/";
+      }
+    } catch (_) {}
+  }
+
+  const backLink = document.getElementById("privacy-back-link");
+  if (backLink) backLink.href = destination || "/";
+})();
+</script>
 </body>
 </html>
