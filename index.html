@@ -180,6 +180,21 @@
     const panel = document.getElementById('swift-haul-ai-panel');
     const close = document.getElementById('swift-haul-ai-close');
     let rendered = false;
+    const header = document.querySelector('.site-header');
+    const footer = document.querySelector('.site-footer');
+    if ('IntersectionObserver' in window) {
+      const pageChromeObserver = new IntersectionObserver(entries => {
+        const pageChromeVisible = entries.some(entry => entry.isIntersecting);
+        launcher.classList.toggle('support-ui-obscured', pageChromeVisible);
+        panel.classList.toggle('support-ui-obscured', pageChromeVisible);
+        if (pageChromeVisible && !panel.hidden) {
+          panel.hidden = true;
+          launcher.setAttribute('aria-expanded', 'false');
+        }
+      }, { threshold: 0.01 });
+      if (header) pageChromeObserver.observe(header);
+      if (footer) pageChromeObserver.observe(footer);
+    }
     function openSupport() {
       panel.hidden = false;
       launcher.setAttribute('aria-expanded', 'true');
