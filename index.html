@@ -172,58 +172,7 @@
     <div id="swift-haul-ai-frame"></div>
     <a class="swift-haul-human-link" href="https://wa.me/27615083880?text=Hello%20SwiftHaul%20Support%2C%20I%20need%20help." target="_blank" rel="noopener noreferrer">Need a person? Contact our support team on WhatsApp ↗</a>
   </section>
-  <script>window.zEMessenger = { autorender: false };</script>
-  <script id="ze-snippet" src="https://static.zdassets.com/ekr/snippet.js?key=5b8ade67-5ecc-46a4-a58f-9f9d3c79c479"></script>
-  <script>
-  (() => {
-    const launcher = document.getElementById('swift-haul-ai-launcher');
-    const panel = document.getElementById('swift-haul-ai-panel');
-    const close = document.getElementById('swift-haul-ai-close');
-    let rendered = false;
-    const header = document.querySelector('.site-header');
-    const footer = document.querySelector('.site-footer');
-    if ('IntersectionObserver' in window) {
-      const pageChromeObserver = new IntersectionObserver(entries => {
-        const pageChromeVisible = entries.some(entry => entry.isIntersecting);
-        launcher.classList.toggle('support-ui-obscured', pageChromeVisible);
-        panel.classList.toggle('support-ui-obscured', pageChromeVisible);
-        if (pageChromeVisible && !panel.hidden) {
-          panel.hidden = true;
-          launcher.setAttribute('aria-expanded', 'false');
-        }
-      }, { threshold: 0.01 });
-      if (header) pageChromeObserver.observe(header);
-      if (footer) pageChromeObserver.observe(footer);
-    }
-    function openSupport() {
-      panel.hidden = false;
-      launcher.setAttribute('aria-expanded', 'true');
-      if (!rendered && typeof window.zE === 'function') {
-        // Start each landing-page visit with a clean visitor-side conversation state.
-        // The reset runs once on the first open; closing/reopening during this visit
-        // keeps the conversation the visitor has just started.
-        window.zE('messenger', 'resetWidget', function () {
-          window.zE('messenger', 'render', {
-            mode: 'embedded',
-            widget: { targetElement: '#swift-haul-ai-frame' }
-          });
-          rendered = true;
-        });
-      }
-      close.focus();
-    }
-    function closeSupport() {
-      panel.hidden = true;
-      launcher.setAttribute('aria-expanded', 'false');
-      launcher.focus();
-    }
-    launcher.addEventListener('click', openSupport);
-    close.addEventListener('click', closeSupport);
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !panel.hidden) closeSupport();
-    });
-  })();
-  </script>
+  <script src="./landing/assistant.js" defer></script>
 
 </body>
 </html>
