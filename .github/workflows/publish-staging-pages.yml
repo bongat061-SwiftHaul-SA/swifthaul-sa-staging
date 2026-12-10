@@ -52,6 +52,9 @@ jobs:
           cp landing/landing.js source/dist/landing/landing.js
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          mkdir -p source/dist/privacy
+          cp -R privacy/. source/dist/privacy/
+          test -f source/dist/privacy/index.html
 
       - name: Verify all three app entry points and staging isolation
         working-directory: source
