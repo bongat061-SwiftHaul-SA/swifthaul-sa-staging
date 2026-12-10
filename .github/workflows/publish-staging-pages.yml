@@ -88,7 +88,7 @@ jobs:
           node --check dist/company/operations.js
           node --check dist/company/legal-acceptance-admin.js
           grep -q 'Document version' dist/company/index.html
-          grep -q 'document_type==="privacy"' dist/company/legal-acceptance-admin.js
+          grep -q 'v==="privacy"' dist/company/legal-acceptance-admin.js
           grep -q 'legal-register-party' dist/company/index.html
           grep -q 'legal-register-document' dist/company/index.html
           grep -q 'legal-register-pdf' dist/company/index.html
