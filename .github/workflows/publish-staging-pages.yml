@@ -1,3 +1,4 @@
+# Rebuild staging for Legal Register selection and email validation.
 # Publish verified Customer/Driver consent capture and filtered Legal Register PDF email controls (retry).
 name: Publish SwiftHaul staging browser apps
 
