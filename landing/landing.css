@@ -27,6 +27,7 @@
 #swift-haul-ai-frame iframe{width:100%!important;height:100%!important;min-height:100%!important;border:0!important}
 .swift-haul-human-link{padding:11px 13px;border-top:1px solid #344252;background:#17212c;color:#e6edf5;text-align:center;font-size:9px;font-weight:700}
 .swift-haul-human-link:hover{background:#243342;color:#fff}
+#swift-haul-ai-launcher.support-ui-obscured,#swift-haul-ai-panel.support-ui-obscured{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 @media(max-width:600px){#swift-haul-ai-launcher{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));min-width:0;padding:10px 12px;gap:9px}#swift-haul-ai-panel{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:auto;height:min(560px,calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:320px}}
 
 
