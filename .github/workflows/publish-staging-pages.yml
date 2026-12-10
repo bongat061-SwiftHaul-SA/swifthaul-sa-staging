@@ -77,6 +77,8 @@ jobs:
           grep -q "turnstile_token: signupCaptchaToken" dist/customer/auth.js
           grep -q "turnstile_token: signupCaptchaToken" dist/driver/auth.js
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/customer/app.css
+          grep -q 'privacy-acceptance' dist/customer/index.html
+          grep -q 'customer-popia-ack-20261210-v1' dist/customer/bootstrap.js
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/driver/app.css
           node --check dist/company/operations.js
           node --check dist/driver/live-location.js
