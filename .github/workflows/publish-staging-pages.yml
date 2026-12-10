@@ -89,6 +89,10 @@ jobs:
           node --check dist/company/legal-acceptance-admin.js
           grep -q 'Document version' dist/company/index.html
           grep -q 'document_type==="privacy"' dist/company/legal-acceptance-admin.js
+          grep -q 'legal-register-party' dist/company/index.html
+          grep -q 'legal-register-document' dist/company/index.html
+          grep -q 'legal-register-pdf' dist/company/index.html
+          grep -q 'function downloadPdf' dist/company/legal-acceptance-admin.js
           node --check dist/driver/live-location.js
           node --check dist/driver/availability.js
           node --check dist/driver/customer-map-consent.js
