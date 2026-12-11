@@ -1,0 +1,1 @@
+Republish the guided-tour CSS and JS with a new cache-busting version in the Customer and Driver app pages. No other app behavior is changed.
