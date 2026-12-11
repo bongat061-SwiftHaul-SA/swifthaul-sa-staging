@@ -1,0 +1,1 @@
+Publish approved follow-up to the SwiftHaul guided tour: raise the tour overlay above page stacking layers and reduce the welcome/step card dimensions and spacing. No other source changes are included.
