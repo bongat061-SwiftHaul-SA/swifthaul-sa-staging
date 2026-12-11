@@ -81,6 +81,14 @@ jobs:
           node --check dist/support-inbox.js
           node --check dist/customer/ai-support.js
           node --check dist/customer/cookie-preferences.js
+          test -f dist/customer/privacy-policy-modal.js
+          test -f dist/customer/privacy-policy-modal.css
+          node --check dist/customer/privacy-policy-modal.js
+          test -f dist/public/privacy-policy-modal.js
+          test -f dist/public/privacy-policy-modal.css
+          node --check dist/public/privacy-policy-modal.js
+          grep -q 'privacy-policy-modal.js' dist/customer/index.html
+          grep -q '../public/privacy-policy-modal.js' dist/driver/index.html
           node --check dist/public/ai-support.js
           node --check dist/public/cookie-preferences.js
           test -f dist/support-reset-password.html
