@@ -1,0 +1,5 @@
+Publishing the approved SwiftHaul guided-tour refinements from source branch fix/legal-register-selected-pdf-20261210.
+
+Scope: smaller top-positioned tour pop-up, persistent Take a Tour launcher in the app footer, and a Customer tour step for SwiftHaul Driver Dash Game.
+
+No other source changes are included in this deployment note.
