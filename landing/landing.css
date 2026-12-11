@@ -91,3 +91,8 @@
 .legal-links-actions .text-link{font-size:11px}
 .site-footer>div{flex-wrap:wrap}
 @media(max-width:650px){.legal-links{grid-template-columns:1fr;gap:20px;padding-top:38px;padding-bottom:42px}.legal-links-actions{gap:14px}.site-footer{grid-template-columns:1fr;gap:14px;padding:28px 18px}.site-footer>span{text-align:left}.site-footer>div{gap:12px 18px;flex-wrap:wrap}.site-footer>small{justify-self:start}}
+
+/* Direct human-support handoff beside Zendesk AI chat */
+#swift-haul-human-support{position:fixed;right:22px;bottom:88px;z-index:79;padding:10px 14px;border:1px solid #738295;border-radius:7px;background:#17212d;color:#eaf0f7;box-shadow:0 10px 30px #0008;font:700 9px Manrope,system-ui,sans-serif;letter-spacing:.02em}
+#swift-haul-human-support:hover{background:#273646;color:#fff}
+@media(max-width:600px){#swift-haul-human-support{right:14px;bottom:calc(70px + env(safe-area-inset-bottom));padding:9px 12px}}
