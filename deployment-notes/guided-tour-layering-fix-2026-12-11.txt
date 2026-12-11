@@ -1,0 +1,9 @@
+Guided tour overlay stacking correction.
+
+Source branch: fix/legal-register-selected-pdf-20261210
+Source commits:
+- a44f62ae2096d07ef95b1cd22e68739844894936 (overlay z-index above app content; highlighted target no longer outranks overlay)
+- 177d8035e84557ac3352edc90d989b4c4b1e5a86 (Customer stylesheet cache version v3)
+- 36eb27c2346951712b05a4f3bba7ca3b823a36af (Driver stylesheet cache version v3)
+
+Publish through the existing verified staging Pages workflow. No other app or landing-page changes are included.
