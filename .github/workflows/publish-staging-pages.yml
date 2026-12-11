@@ -84,6 +84,8 @@ jobs:
           test -f dist/customer/privacy-policy-modal.js
           test -f dist/customer/privacy-policy-modal.css
           node --check dist/customer/privacy-policy-modal.js
+          grep -Fq "#terms-acceptance a[href]" dist/customer/privacy-policy-modal.js
+          grep -Fq "Terms and Conditions" dist/customer/privacy-policy-modal.js
           test -f dist/public/privacy-policy-modal.js
           test -f dist/public/privacy-policy-modal.css
           node --check dist/public/privacy-policy-modal.js
