@@ -80,3 +80,14 @@
 .swift-ai-return-button{background:#fff}
 .swift-ai-human-button[hidden],.swift-ai-return-button[hidden]{display:none}
 .swift-haul-human-link{display:block;margin:0;padding:9px 12px;border-top:1px solid #344252;background:#17212c;color:#d8e1eb;text-align:center;font-size:9px;line-height:1.5}
+
+
+/* Landing-page legal document links */
+.legal-links{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;padding-top:55px;padding-bottom:60px;border-top:1px solid var(--line)}
+.legal-links h2{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:16px 0}
+.legal-links h2 span{color:#aebdce}
+.legal-links p{max-width:520px;color:#9aa8b8;font-size:11px;line-height:1.8}
+.legal-links-actions{display:grid;gap:18px;justify-items:start}
+.legal-links-actions .text-link{font-size:11px}
+.site-footer>div{flex-wrap:wrap}
+@media(max-width:650px){.legal-links{grid-template-columns:1fr;gap:20px;padding-top:38px;padding-bottom:42px}.legal-links-actions{gap:14px}.site-footer{grid-template-columns:1fr;gap:14px;padding:28px 18px}.site-footer>span{text-align:left}.site-footer>div{gap:12px 18px;flex-wrap:wrap}.site-footer>small{justify-self:start}}
