@@ -1,6 +1,5 @@
-# Rebuild staging for Legal Register selection and email validation.
-# Publish verified Customer/Driver consent capture and filtered Legal Register PDF email controls (retry).
-name: Build SwiftHaul staging browser apps without publishing
+# Build and publish the verified SwiftHaul browser apps to the isolated staging Pages site.
+name: Publish SwiftHaul staging browser apps
 
 on:
   workflow_dispatch:
@@ -10,6 +9,8 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
   group: swift-haul-staging-pages
@@ -136,7 +137,7 @@ jobs:
           const missing = [];
           for (const htmlFile of htmlFiles) {
             if (path.relative(root, htmlFile).startsWith('public' + path.sep)) continue;
-          const html = fs.readFileSync(htmlFile, 'utf8');
+            const html = fs.readFileSync(htmlFile, 'utf8');
             for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
               const value = match[1].trim();
               if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(value)) continue;
@@ -173,3 +174,14 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: source/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy verified staging artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
