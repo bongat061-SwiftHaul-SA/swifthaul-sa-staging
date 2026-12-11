@@ -1,20 +1,25 @@
 # SwiftHaul AI Worker
 
-This Worker powers the SwiftHaul staging landing-page assistant with Cloudflare Workers AI. It does not use an OpenAI API key.
+This Worker powers the SwiftHaul staging AI support chat using the Google Gemini API. The Google API key stays server-side as a Cloudflare Worker secret and is never sent to the browser.
 
 ## Cloudflare setup
-1. Create or open the Worker named `swifthaul-ai-api`.
-2. Paste `src/index.js` into the Worker editor.
-3. In **Settings → Bindings**, add an AI binding named exactly `AI`.
-4. Add a variable `AI_ENABLED` with value `false` while testing configuration.
-5. Deploy and check `/health`. It should report `enabled:false`.
-6. After the staging assistant and support handover have been tested, set `AI_ENABLED=true`.
+1. Open the Worker named \`swifthaul-ai-api\`.
+2. Replace its code with \`src/index.js\`.
+3. Add a Worker secret named \`GEMINI_API_KEY\` containing the Google AI Studio API key. Do not commit the key to GitHub or place it in frontend code.
+4. Add a variable named \`AI_ENABLED\` with value \`false\` while testing configuration.
+5. Keep the model set to \`gemini-3.5-flash-lite\`. This is a Flash-Lite model selected for a free-tier-first configuration.
+6. Deploy and check \`/health\`. It should report provider \`Google Gemini API\`, \`configured:true\` and \`enabled:false\`.
+7. Test the chat while \`AI_ENABLED=false\` (it must remain unavailable). Only set \`AI_ENABLED=true\` after the secret and Google project access have been verified.
 
-## Free allowance and safeguards
-Cloudflare Workers AI currently includes 10,000 Neurons per day at no charge. On the Workers Free plan, requests fail after the free daily allowance is exhausted; they do not automatically become paid usage. Do not switch this Worker to a paid usage plan or enable paid fallback without separate approval. The selected model is `@cf/zai-org/glm-4.7-flash`, listed by Cloudflare among models available on Workers Free.
+## Cost and quota safeguards
+- The Worker uses the Gemini API model \`gemini-3.5-flash-lite\`.
+- Do not attach billing, enable paid usage, add a paid fallback, or change to a paid-only model without separate approval.
+- If Google returns a quota or service error, the Worker returns a friendly unavailable message. It does not retry through a paid provider or fallback.
+- Google AI Studio free-tier access is subject to Google's project eligibility and per-project quota. A model's free-tier pricing does not guarantee that every project is eligible. Verify the project's actual status in AI Studio before enabling the Worker.
+- Keep \`AI_ENABLED=false\` until the Google key and project access are tested.
 
-## Origins
-The Worker only accepts the staging GitHub Pages origin and localhost development. Add another origin only after verifying the exact staging hostname. Do not add the live SwiftHaul domain until explicitly approved.
+## Staging origins
+The Worker only accepts the staging GitHub Pages origin and localhost development. Do not add the live SwiftHaul domain until explicitly approved.
 
 ## Human support
-The intended agent identity is `support@swifthaul-sa.co.za`. The in-chat human-support inbox, authenticated agent access, message persistence and real-time replies require the separate support-inbox backend and agent interface. Do not represent the handover as operational until those components have been deployed and tested.
+The Customer and Driver chat provides a separate WhatsApp handover for human support. Do not represent WhatsApp as an in-chat agent connection.
