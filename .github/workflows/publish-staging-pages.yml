@@ -36,6 +36,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify Gemini Worker source syntax
+        run: node --check cloudflare/swifthaul-ai-worker/src/index.js
+
       - name: Build three independent browser apps
         working-directory: source
         run: node scripts/build-pages.cjs
@@ -77,6 +80,10 @@ jobs:
           test -f dist/support-inbox.html
           test -f dist/support-inbox.js
           node --check dist/support-inbox.js
+          node --check dist/customer/ai-support.js
+          node --check dist/customer/cookie-preferences.js
+          node --check dist/public/ai-support.js
+          node --check dist/public/cookie-preferences.js
           test -f dist/support-reset-password.html
           test -f dist/support-reset-password.js
           test -f dist/.nojekyll
