@@ -1,3 +1,4 @@
+# Rebuild staging with Customer Zendesk Guest Mode conversation isolation fix (source commit 55ae91cdf4fd81c01477c351943b15e90f4eb9d2).
 # Build and publish the verified SwiftHaul browser apps to the isolated staging Pages site.
 name: Publish SwiftHaul staging browser apps
 
