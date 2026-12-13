@@ -81,3 +81,5 @@ Staging source refreshed after the final active-run eligibility guard for the Ex
 
 
 Staging rebuild: Customer and Driver full-screen EULA read-through overlay with fixed bottom acceptance, locked until the agreement is scrolled to the end; signup acceptance version and timestamp are recorded in the Supabase Auth account metadata. Source branch: fix/legal-register-selected-pdf-20261210. 2026-12-13.
+
+Staging rebuild: align the legal-register terms acceptance timestamp with the exact EULA checkbox acceptance time for both Customer and Driver. 2026-12-13.
