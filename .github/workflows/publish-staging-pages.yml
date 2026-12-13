@@ -43,13 +43,20 @@ jobs:
         working-directory: source
         run: node scripts/build-pages.cjs
 
-      - name: Apply Company Admin mobile navigation column fix
+      - name: Apply Company Admin navigation and Dispatch Control Centre fixes
         run: |
           set -euxo pipefail
           test -f overrides/company-admin-bottom-nav.css
           test -f source/dist/public/workspace-courier-nav.css
           cat overrides/company-admin-bottom-nav.css >> source/dist/public/workspace-courier-nav.css
           grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' source/dist/public/workspace-courier-nav.css
+          node overrides/apply-company-admin-navigation-and-dispatch.cjs
+          node --check source/dist/company/section-pages.js
+          node --check source/dist/company/operations.js
+          node --check source/dist/public/workspace-courier-nav.js
+          grep -Fq 'window.swiftHaulCompanyNavigate' source/dist/company/section-pages.js
+          grep -Fq 'dispatch-lane-cards' source/dist/company/operations.js
+          grep -Fq 'dispatch-kanban' source/dist/company/company-section-pages.css
 
       - name: Overlay the approved silver public landing page
         run: |
