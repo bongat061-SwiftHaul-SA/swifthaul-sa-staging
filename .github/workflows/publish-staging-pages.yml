@@ -95,6 +95,7 @@ jobs:
           grep -q 'privacy-policy-modal.js' dist/customer/index.html
           grep -q '../public/privacy-policy-modal.js' dist/driver/index.html
           node --check dist/public/ai-support.js
+          grep -q 'data-swift-escalate' dist/public/ai-support.js
           node --check dist/public/cookie-preferences.js
           test -f dist/public/email-preferences.html
           test -f dist/public/email-preferences.js
@@ -133,6 +134,7 @@ jobs:
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/driver/app.css
           grep -q 'terms_accepted_at: consentAcceptedAt' dist/driver/auth.js
           grep -q 'privacy_policy_accepted_at: consentAcceptedAt' dist/driver/auth.js
+          node --check dist/company/support-admin.js
           node --check dist/company/operations.js
           node --check dist/company/legal-acceptance-admin.js
           grep -q 'Document version' dist/company/index.html
