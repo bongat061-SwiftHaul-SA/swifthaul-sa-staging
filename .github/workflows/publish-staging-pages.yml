@@ -73,6 +73,7 @@ jobs:
       - name: Verify all three app entry points and staging isolation
         working-directory: source
         run: |
+          set -euxo pipefail
           test -f dist/index.html
           test -f dist/customer/index.html
           test -f dist/driver/index.html
