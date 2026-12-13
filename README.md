@@ -89,3 +89,5 @@ Legal read-through update (2026-12-13): Customer and Driver sign-up now use one 
 
 
 Staging rebuild: retire legacy legal modal and enforce one capture-phase full-screen legal reader.
+
+Staging build retry trigger: ensure the latest single legal-reader patch is published.
