@@ -50,6 +50,7 @@ jobs:
           test -f source/dist/public/workspace-courier-nav.css
           cat overrides/company-admin-bottom-nav.css >> source/dist/public/workspace-courier-nav.css
           grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' source/dist/public/workspace-courier-nav.css
+          node --check overrides/apply-company-admin-navigation-and-dispatch.cjs
           node overrides/apply-company-admin-navigation-and-dispatch.cjs
           node --check source/dist/company/section-pages.js
           node --check source/dist/company/operations.js
@@ -57,6 +58,8 @@ jobs:
           grep -Fq 'window.swiftHaulCompanyNavigate' source/dist/company/section-pages.js
           grep -Fq 'dispatch-lane-cards' source/dist/company/operations.js
           grep -Fq 'dispatch-kanban' source/dist/company/company-section-pages.css
+          grep -Fq 'dispatch-lane{display:contents!important}' source/dist/company/company-section-pages.css
+          grep -Fq 'Refresh proof photo' source/dist/company/operations.js
           cp overrides/industry-briefing.js source/dist/company/industry-briefing.js
           cp overrides/industry-briefing.css source/dist/company/industry-briefing.css
           node overrides/add-company-industry-briefing.cjs
