@@ -141,7 +141,7 @@ const css = [
 'body[data-app="company"] #dispatches .dispatch-toolbar{position:sticky;top:8px;z-index:3;padding:8px;background:#101821;border:1px solid #344151;border-radius:13px}',
 '@media(max-width:600px){body[data-app="company"] #dispatches .dispatch-toolbar{grid-template-columns:minmax(0,1fr)}body[data-app="company"] #dispatches .dispatch-lane-cards>.order{padding:12px}}',
 ''
-].join('\\n');
+].join('\n');
 fs.appendFileSync(path.join(root, 'company/company-section-pages.css'), css);
 let companyHtml = read('company/index.html');
 for (const [before,after] of [
