@@ -1,0 +1,15 @@
+/* SwiftHaul Company Admin — weekly industry briefing */
+body[data-app="company"] #industry-briefing-admin .briefing-hero{padding:18px;border:1px solid #3b4654;border-radius:14px;background:linear-gradient(145deg,#1b2633,#111821);color:#edf2f7;margin:14px 0}
+body[data-app="company"] #industry-briefing-admin .briefing-kicker{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#aeb9c6;font-weight:800}
+body[data-app="company"] #industry-briefing-admin .briefing-item{padding:15px 0;border-bottom:1px solid #303b48}
+body[data-app="company"] #industry-briefing-admin .briefing-item h3{font-size:14px;margin:0 0 8px;color:#edf2f7}
+body[data-app="company"] #industry-briefing-admin .briefing-item p{font-size:12px;line-height:1.65;color:#c7d0da;margin:6px 0}
+body[data-app="company"] #industry-briefing-admin .briefing-item a{color:#cbd6e2;text-decoration:underline}
+body[data-app="company"] #industry-briefing-admin .briefing-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:16px 0}
+body[data-app="company"] #industry-briefing-admin .briefing-toolbar label{flex:1 1 240px;min-width:180px}
+body[data-app="company"] #industry-briefing-admin .briefing-toolbar input{width:100%}
+body[data-app="company"] #industry-briefing-admin .briefing-action{border:1px solid #9eabb9;background:#d9e0e7;color:#18212b;border-radius:9px;padding:11px 15px;font-weight:800;cursor:pointer}
+body[data-app="company"] #industry-briefing-admin .briefing-action.secondary{background:#202b38;color:#e5ebf1;border-color:#536273}
+body[data-app="company"] #industry-briefing-admin .briefing-watch{display:grid;gap:8px;padding-left:18px;color:#c7d0da;font-size:12px;line-height:1.6}
+body[data-app="company"] #industry-briefing-admin .briefing-note{font-size:10px;color:#9eabb9;line-height:1.6}
+body[data-app="company"] #industry-briefing-admin [role="status"]{min-height:18px;color:#cbd4de;font-size:11px}
