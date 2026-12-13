@@ -78,3 +78,6 @@ Latest staging update (7 December 2026): interactive Game Boost shop controls ar
 Game Boost shop implementation update: server-verified spending is enabled in the isolated staging backend. The Customer app offers 100-point extra life, 150-point +30-second continue, 100-point +100 game score (excluded from Dash Rewards), and 300-point one-stage skip for the current run only.
 
 Staging source refreshed after the final active-run eligibility guard for the Extra Life purchase.
+
+
+Staging rebuild: Customer and Driver full-screen EULA read-through overlay with fixed bottom acceptance, locked until the agreement is scrolled to the end; signup acceptance version and timestamp are recorded in the Supabase Auth account metadata. Source branch: fix/legal-register-selected-pdf-20261210. 2026-12-13.
