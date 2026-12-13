@@ -83,18 +83,21 @@ jobs:
           node --check dist/support-inbox.js
           node --check dist/customer/ai-support.js
           node --check dist/customer/cookie-preferences.js
-          test -f dist/customer/privacy-policy-modal.js
-          test -f dist/customer/privacy-policy-modal.css
-          node --check dist/customer/privacy-policy-modal.js
-          grep -Fq "#terms-acceptance a[href]" dist/customer/privacy-policy-modal.js
-          grep -Fq "Terms and Conditions" dist/customer/privacy-policy-modal.js
-          grep -Fq "label.includes('terms')" dist/customer/privacy-policy-modal.js
-          grep -Fq 'SWIFTHAUL SA · LEGAL' dist/customer/privacy-policy-modal.js
-          test -f dist/public/privacy-policy-modal.js
-          test -f dist/public/privacy-policy-modal.css
-          node --check dist/public/privacy-policy-modal.js
-          grep -q 'privacy-policy-modal.js' dist/customer/index.html
-          grep -q '../public/privacy-policy-modal.js' dist/driver/index.html
+          test -f dist/customer/terms-modal.js
+          test -f dist/public/terms-modal.js
+          node --check dist/customer/terms-modal.js
+          node --check dist/public/terms-modal.js
+          grep -Fq "#terms-acceptance a[href], #privacy-acceptance a[href]" dist/customer/terms-modal.js
+          grep -Fq "activeType==='privacy'" dist/customer/terms-modal.js
+          grep -Fq "content.scrollTop+content.clientHeight>=content.scrollHeight-8" dist/customer/terms-modal.js
+          grep -Fq "swift-terms-dialog-foot" dist/customer/terms-modal.js
+          grep -q 'terms-modal.js' dist/customer/index.html
+          grep -q '../public/terms-modal.js' dist/driver/index.html
+          grep -q 'name="acceptTerms" value="true" disabled' dist/customer/index.html
+          grep -q 'name="acceptPrivacy" value="true" disabled' dist/customer/index.html
+          grep -q 'name="acceptTerms" value="true" disabled' dist/driver/index.html
+          grep -q 'name="acceptPrivacy" value="true" disabled' dist/driver/index.html
+          test -f dist/privacy/index.html
           node --check dist/public/ai-support.js
           grep -q 'data-swift-escalate' dist/public/ai-support.js
           node --check dist/public/cookie-preferences.js
@@ -129,12 +132,12 @@ jobs:
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/customer/app.css
           grep -q 'privacy-acceptance' dist/customer/index.html
           grep -q 'acceptPrivacy.checked' dist/customer/auth.js
-          grep -q 'terms_accepted_at: consentAcceptedAt' dist/customer/auth.js
-          grep -q 'privacy_policy_accepted_at: consentAcceptedAt' dist/customer/auth.js
+          grep -q 'terms_accepted_at: form.elements.acceptTerms.dataset.eulaAcceptedAt' dist/customer/auth.js
+          grep -q 'privacy_policy_accepted_at: form.elements.acceptPrivacy.dataset.privacyAcceptedAt' dist/customer/auth.js
           grep -q 'customer-popia-ack-20261210-v1' dist/customer/bootstrap.js
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/driver/app.css
-          grep -q 'terms_accepted_at: consentAcceptedAt' dist/driver/auth.js
-          grep -q 'privacy_policy_accepted_at: consentAcceptedAt' dist/driver/auth.js
+          grep -q 'terms_accepted_at: form.elements.acceptTerms.dataset.eulaAcceptedAt' dist/driver/auth.js
+          grep -q 'privacy_policy_accepted_at: form.elements.acceptPrivacy.dataset.privacyAcceptedAt' dist/driver/auth.js
           node --check dist/company/support-admin.js
           node --check dist/company/operations.js
           node --check dist/company/legal-acceptance-admin.js
