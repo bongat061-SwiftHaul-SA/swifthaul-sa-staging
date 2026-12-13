@@ -91,6 +91,11 @@ jobs:
           grep -Fq "activeType==='privacy'" dist/customer/terms-modal.js
           grep -Fq "content.scrollTop+content.clientHeight>=content.scrollHeight-8" dist/customer/terms-modal.js
           grep -Fq "swift-terms-dialog-foot" dist/customer/terms-modal.js
+          grep -Fq "event.stopImmediatePropagation()" dist/customer/terms-modal.js
+          grep -Fq "},true);" dist/customer/terms-modal.js
+          grep -Fq "Retired compatibility stub" dist/public/privacy-policy-modal.js
+          ! grep -q "privacy-policy-modal.js" dist/customer/index.html
+          ! grep -q "privacy-policy-modal.js" dist/driver/index.html
           grep -q 'terms-modal.js' dist/customer/index.html
           grep -q '../public/terms-modal.js' dist/driver/index.html
           grep -q 'name="acceptTerms" value="true" disabled' dist/customer/index.html
