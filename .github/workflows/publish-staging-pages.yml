@@ -195,7 +195,7 @@ jobs:
             console.log('Supabase routing checks for ' + file + ': ' + JSON.stringify(checks));
             const failed = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
             if (failed.length) {
-              throw new Error('Staging Supabase routing check failed for ' + file + ': ' + failed.join(', '));
+              throw new Error('Staging Supabase routing check failed for ' + file + ': ' + JSON.stringify(checks));
             }
           }
           console.log('Verified all three browser apps route GitHub Pages traffic to the isolated staging Supabase project.');
