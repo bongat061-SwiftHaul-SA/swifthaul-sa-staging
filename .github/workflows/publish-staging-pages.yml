@@ -1,5 +1,5 @@
 # Rebuild staging with robust document-level Company Admin navigation (source commits 462797b6160d0f3468e677c78f34db8380bbeb8d, 6171a0691996b8bd58dc1cf321bb44d7ed40597f).
-# Build and publish verified SwiftHaul apps, including waybill-linked Company Admin finance summaries, conditional refund review and Customer invoice review, to isolated staging.
+# Build and publish verified SwiftHaul apps, including waybill-linked Company Admin finance summaries, linked approved driver payout visibility, conditional refund review and Customer invoice review, to isolated staging.
 name: Publish SwiftHaul staging browser apps
 
 on:
