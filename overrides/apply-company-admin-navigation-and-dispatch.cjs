@@ -116,4 +116,15 @@ const css = [
 ''
 ].join('\n');
 fs.appendFileSync(path.join(root, 'company/company-section-pages.css'), css);
+let companyHtml = read('company/index.html');
+for (const [before,after] of [
+  ['operations.js?v=company-dispatch-shell-20261213-v3','operations.js?v=company-dispatch-control-centre-20261213-v1'],
+  ['company-section-pages.css?v=company-dispatch-workspace-redesign-20261213-v2','company-section-pages.css?v=company-dispatch-control-centre-20261213-v1'],
+  ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-section-navigation-fix-20261213-v1'],
+  ['workspace-courier-nav.js?v=company-bottom-navigation-20261213-v1','workspace-courier-nav.js?v=company-bottom-navigation-20261213-v2']
+]) {
+  companyHtml = replaceOnce(companyHtml,before,after,'Company Admin cache-bust ' + before);
+}
+write('company/index.html',companyHtml);
+
 console.log('Applied Company Admin direct section navigation and four-lane Dispatch Control Centre.');
