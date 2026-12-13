@@ -83,3 +83,6 @@ Staging source refreshed after the final active-run eligibility guard for the Ex
 Staging rebuild: Customer and Driver full-screen EULA read-through overlay with fixed bottom acceptance, locked until the agreement is scrolled to the end; signup acceptance version and timestamp are recorded in the Supabase Auth account metadata. Source branch: fix/legal-register-selected-pdf-20261210. 2026-12-13.
 
 Staging rebuild: align the legal-register terms acceptance timestamp with the exact EULA checkbox acceptance time for both Customer and Driver. 2026-12-13.
+
+
+Legal read-through update (2026-12-13): Customer and Driver sign-up now use one full-screen graphite document overlay with silver accents for the EULA/Terms and POPIA Privacy Notice. Each document has its own fixed bottom acceptance panel and checkbox; acceptance remains disabled until that document is scrolled to its end. Exact acceptance timestamps are recorded separately in signup metadata. Staging source: `bongat061-SwiftHaul-SA/swifthaul-sa` branch `fix/legal-register-selected-pdf-20261210`.
