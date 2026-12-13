@@ -186,8 +186,16 @@ jobs:
           const configs = ['customer/supabase-config.js', 'driver/supabase-config.js', 'company/supabase-config.js'];
           for (const file of configs) {
             const source = fs.readFileSync(path.join(root, file), 'utf8');
-            if (!source.includes("startsWith('/swifthaul-sa-staging/')") || !source.includes("window.location.hostname === 'swifthaul-sa.co.za'") || !source.includes("window.location.hostname === 'www.swifthaul-sa.co.za'") || !source.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
-              throw new Error('Staging Supabase routing check failed for ' + file);
+            const checks = {
+              githubPagesStagingPath: source.includes("startsWith('/swifthaul-sa-staging/')"),
+              apexDomain: source.includes("window.location.hostname === 'swifthaul-sa.co.za'"),
+              wwwDomain: source.includes("window.location.hostname === 'www.swifthaul-sa.co.za'"),
+              stagingProject: source.includes('https://tagkbropgzthsbjlhyvz.supabase.co')
+            };
+            console.log('Supabase routing checks for ' + file + ': ' + JSON.stringify(checks));
+            const failed = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
+            if (failed.length) {
+              throw new Error('Staging Supabase routing check failed for ' + file + ': ' + failed.join(', '));
             }
           }
           console.log('Verified all three browser apps route GitHub Pages traffic to the isolated staging Supabase project.');
