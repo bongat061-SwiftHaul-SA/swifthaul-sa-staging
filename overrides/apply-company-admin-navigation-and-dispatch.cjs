@@ -92,7 +92,7 @@ ops = replaceOnce(ops,
   "        (app === 'company' ? dispatchLanes.get('pending') : list).append(empty);\n      }\n" +
   "      for (const order of data.orders || []) render(order, data.driverOrderCounts || {}, data.orders || [], data.fleetRouteStops || [], data.approvedDrivers || [], data.stagingTestDrivers || []);\n" +
   "      for (const [key,cards] of dispatchLanes) {\n" +
-  "        const count = list.querySelector('[data-dispatch-lane="' + key + '"] .dispatch-lane-count');\n" +
+  "        const count = [...list.querySelectorAll('.dispatch-lane')].find(lane => lane.dataset.dispatchLane === key)?.querySelector('.dispatch-lane-count');\n" +
   "        if (count) count.textContent = String(cards.querySelectorAll('.order').length);\n      }\n" +
   "      message.textContent = '';",
   'Company dispatch lane counts');
