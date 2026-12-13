@@ -103,23 +103,50 @@ ops = replaceOnce(ops,
   "    else list.append(card);\n  }\n\n  refresh.addEventListener('click', load);",
   'Place Company delivery cards in status lanes');
 write('company/operations.js', ops);
+ops = replaceOnce(ops,
+  "        image.src = order.proof.review_url;\n" +
+  "        image.alt = 'Proof-of-delivery photograph for ' + order.waybill;\n" +
+  "        image.loading = 'lazy';\n" +
+  "        image.className = 'admin-proof-image';\n" +
+  "        const open = document.createElement('a');",
+  "        image.src = order.proof.review_url;\n" +
+  "        image.alt = 'Proof-of-delivery photograph for ' + order.waybill;\n" +
+  "        image.loading = 'lazy';\n" +
+  "        image.className = 'admin-proof-image';\n" +
+  "        image.onerror = () => {\n" +
+  "          image.hidden = true;\n" +
+  "          const unavailable = document.createElement('p'); unavailable.textContent = 'The secure photo link expired or could not load.';\n" +
+  "          const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Refresh proof photo';\n" +
+  "          retry.addEventListener('click', async () => { retry.disabled = true; retry.textContent = 'Refreshing…'; await load(); });\n" +
+  "          proofPanel.append(unavailable,retry);\n" +
+  "        };\n" +
+  "        const open = document.createElement('a');",
+  'Proof-of-delivery secure image retry');
+write('company/operations.js', ops);
 
 const css = [
-'/* Company Admin Dispatch Control Centre: status lanes, independent of Driver UI. */',
-'body[data-app="company"] #dispatches .dispatch-kanban{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}',
-'body[data-app="company"] #dispatches .dispatch-lane{min-width:0;padding:12px;border:1px solid #354151;border-radius:14px;background:linear-gradient(155deg,#18212c,#111821)}',
-'body[data-app="company"] #dispatches .dispatch-lane-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 11px;padding:0 0 10px;border-bottom:1px solid #344151;color:#edf2f7;font-size:12px}',
-'body[data-app="company"] #dispatches .dispatch-lane-count{display:grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border:1px solid #657487;border-radius:999px;background:#273443;color:#f2f5f8;font-size:10px}',
-'body[data-app="company"] #dispatches .dispatch-lane-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}',
-'body[data-app="company"] #dispatches .dispatch-lane-cards>.order{min-width:0;margin:0}',
-'@media(max-width:760px){body[data-app="company"] #dispatches .dispatch-kanban{grid-template-columns:minmax(0,1fr)}}',
+'/* Company Admin Dispatch: simplified mobile-first list, with advanced details inside each booking. */',
+'body[data-app="company"] #dispatches .dispatch-overview{display:none!important}',
+'body[data-app="company"] #dispatches .dispatch-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:9px;margin:12px 0}',
+'body[data-app="company"] #dispatches .dispatch-toolbar input,body[data-app="company"] #dispatches .dispatch-toolbar select{width:100%;min-width:0;min-height:44px;border-radius:11px}',
+'body[data-app="company"] #dispatches .dispatch-kanban{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;align-items:start}',
+'body[data-app="company"] #dispatches .dispatch-lane{display:contents!important}',
+'body[data-app="company"] #dispatches .dispatch-lane-heading{display:none!important}',
+'body[data-app="company"] #dispatches .dispatch-lane-cards{display:contents!important}',
+'body[data-app="company"] #dispatches .dispatch-lane-cards>.order{min-width:0;margin:0;padding:14px;border-radius:14px}',
+'body[data-app="company"] #dispatches .admin-delivery-progress{margin-top:10px}',
+'body[data-app="company"] #dispatches .admin-proof-review{margin-top:12px;padding:12px;border:1px solid #526174;border-radius:12px;background:#151e29}',
+'body[data-app="company"] #dispatches .admin-proof-image{display:block;width:100%;height:auto;max-height:360px;object-fit:contain;object-position:center;border-radius:10px;background:#0b1118}',
+'body[data-app="company"] #dispatches .admin-proof-review a{display:inline-block;margin-top:8px}',
+'body[data-app="company"] #dispatches .dispatch-toolbar{position:sticky;top:8px;z-index:3;padding:8px;background:#101821;border:1px solid #344151;border-radius:13px}',
+'@media(max-width:600px){body[data-app="company"] #dispatches .dispatch-toolbar{grid-template-columns:minmax(0,1fr)}body[data-app="company"] #dispatches .dispatch-lane-cards>.order{padding:12px}}',
 ''
-].join('\n');
+].join('\\n');
 fs.appendFileSync(path.join(root, 'company/company-section-pages.css'), css);
 let companyHtml = read('company/index.html');
 for (const [before,after] of [
-  ['operations.js?v=company-dispatch-shell-20261213-v3','operations.js?v=company-dispatch-control-centre-20261213-v1'],
-  ['company-section-pages.css?v=company-dispatch-workspace-redesign-20261213-v2','company-section-pages.css?v=company-dispatch-control-centre-20261213-v1'],
+  ['operations.js?v=company-dispatch-shell-20261213-v3','operations.js?v=company-dispatch-mobile-simple-20261213-v2'],
+  ['company-section-pages.css?v=company-dispatch-workspace-redesign-20261213-v2','company-section-pages.css?v=company-dispatch-mobile-simple-20261213-v2'],
   ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-section-navigation-fix-20261213-v1'],
   ['workspace-courier-nav.js?v=company-bottom-navigation-20261213-v1','workspace-courier-nav.js?v=company-bottom-navigation-20261213-v2']
 ]) {
@@ -127,4 +154,4 @@ for (const [before,after] of [
 }
 write('company/index.html',companyHtml);
 
-console.log('Applied Company Admin direct section navigation and four-lane Dispatch Control Centre.');
+console.log('Applied Company Admin direct section navigation, simplified mobile Dispatch list and resilient proof-photo preview.');
