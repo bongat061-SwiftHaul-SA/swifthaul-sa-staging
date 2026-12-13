@@ -86,3 +86,6 @@ Staging rebuild: align the legal-register terms acceptance timestamp with the ex
 
 
 Legal read-through update (2026-12-13): Customer and Driver sign-up now use one full-screen graphite document overlay with silver accents for the EULA/Terms and POPIA Privacy Notice. Each document has its own fixed bottom acceptance panel and checkbox; acceptance remains disabled until that document is scrolled to its end. Exact acceptance timestamps are recorded separately in signup metadata. Staging source: `bongat061-SwiftHaul-SA/swifthaul-sa` branch `fix/legal-register-selected-pdf-20261210`.
+
+
+Staging rebuild: retire legacy legal modal and enforce one capture-phase full-screen legal reader.
