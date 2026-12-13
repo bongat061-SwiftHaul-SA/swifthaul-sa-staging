@@ -9,6 +9,7 @@ function replaceOnce(source, before, after, label) {
   return source.replace(before, after);
 }
 let sections = read('company/section-pages.js');
+sections = replaceOnce(sections, "join('\\r\n');", "join('\\\\r\\\\n');", 'Repair Company CSV export line ending');
 sections = replaceOnce(sections,
   "  render(new URLSearchParams(location.search).get('page') || 'overview',false);\n})();",
   "  render(new URLSearchParams(location.search).get('page') || 'overview',false);\n" +
