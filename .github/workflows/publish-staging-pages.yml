@@ -43,6 +43,14 @@ jobs:
         working-directory: source
         run: node scripts/build-pages.cjs
 
+      - name: Apply Company Admin mobile navigation column fix
+        run: |
+          set -euxo pipefail
+          test -f overrides/company-admin-bottom-nav.css
+          test -f source/dist/public/workspace-courier-nav.css
+          cat overrides/company-admin-bottom-nav.css >> source/dist/public/workspace-courier-nav.css
+          grep -Fq 'grid-template-columns:repeat(6,minmax(0,1fr))' source/dist/public/workspace-courier-nav.css
+
       - name: Overlay the approved silver public landing page
         run: |
           test -f index.html
