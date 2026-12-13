@@ -57,6 +57,14 @@ jobs:
           grep -Fq 'window.swiftHaulCompanyNavigate' source/dist/company/section-pages.js
           grep -Fq 'dispatch-lane-cards' source/dist/company/operations.js
           grep -Fq 'dispatch-kanban' source/dist/company/company-section-pages.css
+          cp overrides/industry-briefing.js source/dist/company/industry-briefing.js
+          cp overrides/industry-briefing.css source/dist/company/industry-briefing.css
+          node overrides/add-company-industry-briefing.cjs
+          node --check source/dist/company/industry-briefing.js
+          node --check source/dist/company/section-pages.js
+          grep -Fq 'data-page="industry-briefing"' source/dist/company/index.html
+          grep -Fq 'industry-briefing-admin' source/dist/company/index.html
+          grep -Fq 'industry-briefing.js' source/dist/company/index.html
 
       - name: Overlay the approved silver public landing page
         run: |
