@@ -95,7 +95,20 @@ jobs:
           grep -q 'privacy-policy-modal.js' dist/customer/index.html
           grep -q '../public/privacy-policy-modal.js' dist/driver/index.html
           node --check dist/public/ai-support.js
-          node --check dist/public/cookie-preferences.js\n          test -f dist/public/email-preferences.html\n          test -f dist/public/email-preferences.js\n          node --input-type=module --check < dist/public/email-preferences.js\n          test -f dist/customer/settings.html\n          node --check dist/customer/settings.js\n          grep -q "marketing-email-opt-in" dist/customer/settings.html\n          grep -q "marketing-email-save" dist/customer/settings.js\n          node --check dist/driver/account-settings.js\n          grep -q "driver-marketing-email-opt-in" dist/driver/account-settings.js\n          grep -q "marketing-consent-admin.js" dist/company/index.html\n          node --check dist/company/marketing-consent-admin.js\n          grep -q "marketing-consent-admin" dist/company/index.html\n          grep -q "marketing-consent" dist/company/section-pages.js
+          node --check dist/public/cookie-preferences.js
+          test -f dist/public/email-preferences.html
+          test -f dist/public/email-preferences.js
+          node --input-type=module --check < dist/public/email-preferences.js
+          test -f dist/customer/settings.html
+          node --check dist/customer/settings.js
+          grep -q "marketing-email-opt-in" dist/customer/settings.html
+          grep -q "marketing-email-save" dist/customer/settings.js
+          node --check dist/driver/account-settings.js
+          grep -q "driver-marketing-email-opt-in" dist/driver/account-settings.js
+          grep -q "marketing-consent-admin.js" dist/company/index.html
+          node --check dist/company/marketing-consent-admin.js
+          grep -q "marketing-consent-admin" dist/company/index.html
+          grep -q "marketing-consent" dist/company/section-pages.js
           test -f dist/support-reset-password.html
           test -f dist/support-reset-password.js
           test -f dist/.nojekyll
