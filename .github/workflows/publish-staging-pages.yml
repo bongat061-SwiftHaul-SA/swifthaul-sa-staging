@@ -1,4 +1,4 @@
-# Rebuild staging with full Company Admin navigation and immediate redesigned dispatch shell (source commits bb553a3f6b6cbddaad71a5e6d0b6498b0efb9e5c, e3397b7ec6f9d87bd72683643a7677d47fca8961, ec0f97cef5d4de0df1e0a38b11e067b835527756, f73751b6cffce694ed0d65a76a5df64d2e52a1b4).
+# Rebuild staging with robust document-level Company Admin navigation (source commits 462797b6160d0f3468e677c78f34db8380bbeb8d, 6171a0691996b8bd58dc1cf321bb44d7ed40597f).
 # Build and publish the verified SwiftHaul browser apps to the isolated staging Pages site.
 name: Publish SwiftHaul staging browser apps
 
