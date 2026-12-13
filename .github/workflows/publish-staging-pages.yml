@@ -1,4 +1,4 @@
-# Rebuild staging with explicit Zendesk escalation marker (source commit ec5a086ec6a8aeddf66f0736d87069006a8f61bb).
+# Rebuild staging with Company Admin navigation, dispatch control-centre and Zendesk escalation updates (source commit 1c5c91177bc42175916559cd2d65f2b8cf46817f).
 # Build and publish the verified SwiftHaul browser apps to the isolated staging Pages site.
 name: Publish SwiftHaul staging browser apps
 
