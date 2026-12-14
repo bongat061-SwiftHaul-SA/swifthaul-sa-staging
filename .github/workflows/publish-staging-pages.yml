@@ -129,7 +129,9 @@ jobs:
           grep -q 'name="acceptTerms" value="true" disabled' dist/driver/index.html
           grep -q 'name="acceptPrivacy" value="true" disabled' dist/driver/index.html
           test -f dist/privacy/index.html
-          grep -Fq 'For live Customer bookings' dist/customer/terms.html
+          grep -Fq 'approved delivery tariffs' dist/customer/terms.html
+          grep -Fq 'subject to confirmation by SwiftHaul' dist/customer/terms.html
+          ! grep -Fq 'calculates 15% VAT on the combined' dist/customer/terms.html
           grep -Fq 'tax invoice issued for the booking' dist/customer/terms.html
           ! grep -Fq 'Staging prices are for testing' dist/customer/terms.html
           node --check dist/public/ai-support.js
