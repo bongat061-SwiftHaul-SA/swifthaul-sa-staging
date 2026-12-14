@@ -96,3 +96,5 @@ Staging build retry trigger: ensure the latest single legal-reader patch is publ
 Staging rebuild: publish Company Admin EULA acceptance labels and per-record document links from the legal register.
 
 Staging rebuild: publish Customer Terms version 2026-12-14-customer-eula-v2 with live booking prices and tax invoice wording.
+
+Staging rebuild: Customer Terms now state approved commercial tariffs and reserve VAT/tax-invoice treatment for accountant confirmation.
