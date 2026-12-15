@@ -8,31 +8,32 @@
     if (label) label.textContent = text;
   };
 
-  const hideZendeskLauncher = () => {
-    if (typeof window.zE === "function") {
-      window.zE("messenger", "hide");
-      return true;
-    }
-    return false;
+  const invokeZendesk = command => {
+    if (typeof window.zE !== "function") return false;
+    window.zE("messenger", command);
+    return true;
   };
 
-  // The Zendesk snippet queues these commands until Web Messenger is ready.
-  hideZendeskLauncher();
+  // Keep Zendesk's default launcher hidden; the website's branded button is
+  // the entry point. A hidden Messenger must be shown again before it can open.
+  invokeZendesk("hide");
+
+  const openSupportChat = () => {
+    if (!invokeZendesk("show")) return false;
+    invokeZendesk("open");
+    return true;
+  };
 
   launcher.addEventListener("click", () => {
-    if (typeof window.zE === "function") {
-      window.zE("messenger", "open");
-      return;
-    }
+    if (openSupportChat()) return;
 
     setLauncherText("Loading support chat…");
     launcher.disabled = true;
     const started = Date.now();
     const retry = () => {
-      if (typeof window.zE === "function") {
+      if (openSupportChat()) {
         launcher.disabled = false;
         setLauncherText("Chat with SwiftHaul Support");
-        window.zE("messenger", "open");
       } else if (Date.now() - started < 15000) {
         window.setTimeout(retry, 250);
       } else {
@@ -43,5 +44,5 @@
     window.setTimeout(retry, 250);
   });
 
-  window.addEventListener("load", hideZendeskLauncher, { once: true });
+  window.addEventListener("load", () => invokeZendesk("hide"), { once: true });
 })();
