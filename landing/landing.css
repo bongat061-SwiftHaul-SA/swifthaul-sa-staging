@@ -96,3 +96,24 @@
 #swift-haul-human-support{position:fixed;right:22px;bottom:88px;z-index:79;padding:10px 14px;border:1px solid #738295;border-radius:7px;background:#17212d;color:#eaf0f7;box-shadow:0 10px 30px #0008;font:700 9px Manrope,system-ui,sans-serif;letter-spacing:.02em}
 #swift-haul-human-support:hover{background:#273646;color:#fff}
 @media(max-width:600px){#swift-haul-human-support{right:14px;bottom:calc(70px + env(safe-area-inset-bottom));padding:9px 12px}}
+
+
+/* Customer and Driver app-store download section */
+.app-downloads{padding-top:100px;padding-bottom:105px;border-top:1px solid var(--line)}
+.app-download-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.app-download-card{padding:30px;border:1px solid var(--line);background:linear-gradient(145deg,#151d27,#0d131b)}
+.app-download-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #748295;border-radius:10px;color:#e5ebf2;font-size:22px}
+.app-download-label{margin-top:24px;font:9px 'DM Mono',monospace;letter-spacing:.16em;color:#9eacbc}
+.app-download-card h3{font-size:25px;letter-spacing:-.04em;margin:9px 0}
+.app-download-card>p{font-size:11px;line-height:1.8;color:#a3afbd;max-width:380px}
+.store-badges{display:flex;flex-wrap:wrap;gap:10px;margin:23px 0}
+.store-badge{display:flex;align-items:center;gap:10px;min-width:155px;padding:9px 12px;border:1px solid #667487;border-radius:6px;background:#090e14;color:#f0f4f8}
+.store-badge.coming-soon{opacity:.78}
+.store-symbol{font-size:21px;color:#e2e9f1}
+.store-badge>span{display:grid;gap:2px}
+.store-badge small{font:7px 'DM Mono',monospace;color:#a5b2c1;letter-spacing:.08em}
+.store-badge strong{font-size:13px;line-height:1.1}
+.store-badge em{font:8px 'DM Mono',monospace;color:#aebdce;font-style:normal}
+.app-download-card .text-link{display:inline-block;margin-top:3px}
+.app-store-note{margin:17px 0 0;font-size:9px;line-height:1.7;color:#7f8c9c}
+@media(max-width:650px){.app-downloads{padding-top:75px;padding-bottom:80px}.app-download-grid{grid-template-columns:1fr}.app-download-card{padding:24px}.store-badges{gap:8px}.store-badge{min-width:0;flex:1;padding:8px}.store-badge strong{font-size:12px}}
