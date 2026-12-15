@@ -1,48 +1,60 @@
 (() => {
   "use strict";
   const launcher = document.getElementById("swift-haul-ai-launcher");
-  if (!launcher) return;
+  const popup = document.getElementById("swift-haul-ai-popup");
+  const closeButton = document.getElementById("swift-haul-ai-close");
+  const frame = document.getElementById("swift-haul-ai-frame");
+  if (!launcher || !popup || !closeButton || !frame) return;
 
-  const setLauncherText = text => {
-    const label = launcher.querySelector("small");
-    if (label) label.textContent = text;
+  let rendered = false;
+  let rendering = false;
+
+  const setOpen = open => {
+    popup.hidden = !open;
+    launcher.setAttribute("aria-expanded", String(open));
+    if (open) closeButton.focus({ preventScroll: true });
+    else launcher.focus({ preventScroll: true });
   };
 
-  const invokeZendesk = command => {
-    if (typeof window.zE !== "function") return false;
-    window.zE("messenger", command);
-    return true;
+  const renderChat = () => {
+    if (rendered || rendering) return;
+    if (typeof window.zE !== "function") return;
+    rendering = true;
+    window.zE("messenger", "render", {
+      mode: "embedded",
+      widget: { targetElement: "#swift-haul-ai-frame" }
+    }, error => {
+      rendering = false;
+      if (error) {
+        frame.innerHTML = '<p class="support-chat-error">Support chat could not load. Please close this window and try again.</p>';
+        return;
+      }
+      rendered = true;
+    });
   };
 
-  // Keep Zendesk's default launcher hidden; the website's branded button is
-  // the entry point. A hidden Messenger must be shown again before it can open.
-  invokeZendesk("hide");
-
-  const openSupportChat = () => {
-    if (!invokeZendesk("show")) return false;
-    invokeZendesk("open");
-    return true;
+  const openChat = () => {
+    setOpen(true);
+    if (rendered || rendering) return;
+    const started = Date.now();
+    const attempt = () => {
+      if (typeof window.zE === "function") {
+        renderChat();
+      } else if (Date.now() - started < 15000) {
+        window.setTimeout(attempt, 250);
+      } else {
+        frame.innerHTML = '<p class="support-chat-error">Support chat is taking too long to load. Please try again.</p>';
+      }
+    };
+    attempt();
   };
 
   launcher.addEventListener("click", () => {
-    if (openSupportChat()) return;
-
-    setLauncherText("Loading support chat…");
-    launcher.disabled = true;
-    const started = Date.now();
-    const retry = () => {
-      if (openSupportChat()) {
-        launcher.disabled = false;
-        setLauncherText("Chat with SwiftHaul Support");
-      } else if (Date.now() - started < 15000) {
-        window.setTimeout(retry, 250);
-      } else {
-        launcher.disabled = false;
-        setLauncherText("Support chat unavailable — try again");
-      }
-    };
-    window.setTimeout(retry, 250);
+    if (popup.hidden) openChat();
+    else setOpen(false);
   });
-
-  window.addEventListener("load", () => invokeZendesk("hide"), { once: true });
+  closeButton.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !popup.hidden) setOpen(false);
+  });
 })();
