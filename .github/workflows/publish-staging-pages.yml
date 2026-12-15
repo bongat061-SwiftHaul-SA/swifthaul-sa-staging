@@ -154,6 +154,14 @@ jobs:
           ! grep -Fq 'calculates 15% VAT on the combined' dist/customer/terms.html
           grep -Fq 'VAT rate, whether VAT is chargeable, the taxable amount and the required invoice wording are subject to confirmation' dist/customer/terms.html
           grep -Fq 'must not be described as a VAT tax invoice unless' dist/customer/terms.html
+          grep -Fq 'R49 first 5 km + R8/km thereafter' dist/customer/index.html
+          grep -Fq 'R249 first 5 km + R18/km thereafter' dist/customer/index.html
+          grep -Fq 'R599 first 5 km + R25/km thereafter' dist/customer/index.html
+          grep -Fq 'Approved commercial tariff' dist/customer/customer.js
+          grep -Fq 'platform_fee_cents' dist/customer/customer.js
+          grep -Fq '2026-12-15-approved-commercial-tariffs-v1' dist/customer/customer.js
+          ! grep -Fq 'VAT (15%)' dist/customer/index.html
+          grep -Fq 'Customer total ' dist/company/operations.js
           ! grep -Fq 'tax invoice issued for the booking' dist/customer/terms.html
           ! grep -Fq 'Staging prices are for testing' dist/customer/terms.html
           node --check dist/public/ai-support.js
