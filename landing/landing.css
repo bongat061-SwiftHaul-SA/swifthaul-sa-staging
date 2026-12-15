@@ -32,3 +32,25 @@
 .app-download-card .text-link{display:inline-block;margin-top:3px}
 .app-store-note{margin:17px 0 0;font-size:9px;line-height:1.7;color:#7f8c9c}
 @media(max-width:650px){.app-downloads{padding-top:75px;padding-bottom:80px}.app-download-grid{grid-template-columns:1fr}.app-download-card{padding:24px}.store-badges{gap:8px}.store-badge{min-width:0;flex:1;padding:8px}.store-badge strong{font-size:12px}}
+
+/* Zendesk AI embedded popup: compact on desktop and mobile */
+#swift-haul-ai-launcher{position:fixed;right:18px;bottom:18px;z-index:100000;display:flex;align-items:center;gap:11px;min-width:210px;padding:11px 14px;border:1px solid #d8e1eb;border-radius:10px;background:linear-gradient(145deg,#f0f4f8,#cbd5e1);color:#111923;box-shadow:0 12px 36px #0009;cursor:pointer;text-align:left}
+#swift-haul-ai-launcher .support-launcher-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#17212d;color:#edf3f9;font-size:18px}
+#swift-haul-ai-launcher>span:nth-child(2){display:grid;gap:3px}
+#swift-haul-ai-launcher strong{font-size:12px;font-weight:800}
+#swift-haul-ai-launcher small{font-size:10px;color:#4d5a69}
+#swift-haul-ai-launcher .support-launcher-arrow{margin-left:auto}
+.support-chat-popup[hidden]{display:none!important}
+.support-chat-popup{position:fixed;z-index:100001;right:18px;bottom:86px;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 112px));min-height:320px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;border:1px solid #738295;border-radius:14px;background:#fff;box-shadow:0 22px 65px #000b}
+.support-chat-popup-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#101923;color:#f3f6fa}
+.support-chat-popup-header>span{display:grid;gap:3px}
+.support-chat-popup-header strong{font-size:13px}
+.support-chat-popup-header small{font-size:10px;color:#b4c0ce}
+#swift-haul-ai-close{width:32px;height:32px;border:1px solid #647386;border-radius:50%;background:#1b2835;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.support-chat-popup-frame{min-height:0;min-width:0;overflow:hidden;background:#fff}
+.support-chat-popup-frame iframe{width:100%!important;height:100%!important;min-height:100%!important;border:0!important}
+.support-chat-error{padding:20px;color:#263342;font-size:13px}
+@media(max-width:600px){
+ #swift-haul-ai-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-width:0;padding:9px 11px;gap:8px}
+ .support-chat-popup{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:390px;height:min(560px,68dvh);min-height:300px}
+}
