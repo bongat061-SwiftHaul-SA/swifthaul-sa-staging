@@ -110,6 +110,10 @@ jobs:
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
           test -f source/dist/privacy/index.html
+          # Publish Company Admin at the established public /admin route.
+          rm -rf source/dist/admin
+          cp -R source/dist/company source/dist/admin
+          test -f source/dist/admin/index.html
 
       - name: Verify all three app entry points and staging isolation
         working-directory: source
@@ -119,6 +123,7 @@ jobs:
           test -f dist/customer/index.html
           test -f dist/driver/index.html
           test -f dist/company/index.html
+          test -f dist/admin/index.html
           test -f dist/support-inbox.html
           test -f dist/support-inbox.js
           node --check dist/support-inbox.js
