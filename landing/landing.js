@@ -12,9 +12,8 @@
   }));
   const items = {
     bike: {title:'Motorbike delivery.', description:'A nimble option for smaller parcels and quick point-to-point deliveries.', price:'R49', art:'bike-drawing', symbol:'◉━━━━◉'},
-    van: {title:'Bakkie / Van delivery.', description:'A flexible option for everyday parcels, boxes and medium-sized items.', price:'R89', art:'van-drawing', symbol:'▰━━━━▰'},
-    truck4: {title:'4-ton truck delivery.', description:'More room for larger loads and deliveries that need extra carrying capacity.', price:'R249', art:'truck-drawing', symbol:'▰━━━▰'},
-    truck8: {title:'8-ton truck delivery.', description:'A larger-capacity option for substantial loads and bigger delivery requirements.', price:'R349', art:'truck-drawing', symbol:'▰━━━━▰'}
+    van: {title:'Bakkie / Van delivery.', description:'A flexible option for everyday parcels, boxes and medium-sized items.', price:'R249', art:'van-drawing', symbol:'▰━━━━▰'},
+    truck4: {title:'4-ton truck delivery.', description:'More room for larger loads and deliveries that need extra carrying capacity.', price:'R599', art:'truck-drawing', symbol:'▰━━━▰'}
   };
   document.querySelectorAll('.vehicle-tab').forEach(tab => tab.addEventListener('click', () => {
     document.querySelectorAll('.vehicle-tab').forEach(item => {
