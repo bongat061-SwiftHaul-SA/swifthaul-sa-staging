@@ -147,7 +147,9 @@ jobs:
           grep -Fq 'approved delivery tariffs' dist/customer/terms.html
           grep -Fq 'subject to confirmation by SwiftHaul' dist/customer/terms.html
           ! grep -Fq 'calculates 15% VAT on the combined' dist/customer/terms.html
-          grep -Fq 'tax invoice issued for the booking' dist/customer/terms.html
+          grep -Fq 'VAT rate, whether VAT is chargeable, the taxable amount and the required invoice wording are subject to confirmation' dist/customer/terms.html
+          grep -Fq 'must not be described as a VAT tax invoice unless' dist/customer/terms.html
+          ! grep -Fq 'tax invoice issued for the booking' dist/customer/terms.html
           ! grep -Fq 'Staging prices are for testing' dist/customer/terms.html
           node --check dist/public/ai-support.js
           grep -q 'data-swift-escalate' dist/public/ai-support.js
