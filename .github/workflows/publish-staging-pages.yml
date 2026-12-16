@@ -112,12 +112,12 @@ jobs:
           const app = process.argv[2];
           const file = `source/dist/${app}/index.html`;
           let html = fs.readFileSync(file, 'utf8');
-          const link = '<link rel="stylesheet" href="../public/desktop-responsive-experience.css?v=desktop-workspace-20261216-v2">';
+          const link = '<link rel="stylesheet" href="../public/desktop-responsive-experience.css?v=desktop-workspace-20261216-v3">';
           if (!html.includes('desktop-responsive-experience.css')) {
             if (!html.includes('</head>')) throw new Error('Missing </head> in ' + file);
             html = html.replace('</head>', link + '</head>');
           }
-          const script = '<script>(function(){function syncWorkspaceNavigation(){var desktop=window.matchMedia("(min-width: 761px)").matches;document.querySelectorAll("#workspace details.workspace-navigation").forEach(function(menu){if(desktop){menu.open=true;menu.dataset.desktopExpanded="true";}else if(menu.dataset.desktopExpanded==="true"){menu.open=false;delete menu.dataset.desktopExpanded;}});}syncWorkspaceNavigation();window.addEventListener("resize",syncWorkspaceNavigation,{passive:true});if(window.matchMedia){var mq=window.matchMedia("(min-width: 761px)");if(mq.addEventListener)mq.addEventListener("change",syncWorkspaceNavigation);else if(mq.addListener)mq.addListener(syncWorkspaceNavigation);}})();</script>';
+          const script = '<script>(function(){var query="(min-width: 901px)";var mq=window.matchMedia(query);function syncWorkspaceNavigation(){var desktop=mq.matches;document.querySelectorAll("#workspace details.workspace-navigation").forEach(function(menu){if(desktop&&!menu.open){menu.open=true;menu.dataset.desktopExpanded="true";}else if(!desktop&&menu.dataset.desktopExpanded==="true"){menu.open=false;delete menu.dataset.desktopExpanded;}});}syncWorkspaceNavigation();var workspace=document.getElementById("workspace");if(workspace&&window.MutationObserver){new MutationObserver(syncWorkspaceNavigation).observe(workspace,{attributes:true,attributeFilter:["hidden"],childList:true,subtree:true});}if(window.MutationObserver){new MutationObserver(syncWorkspaceNavigation).observe(document.body,{childList:true,subtree:true});}window.addEventListener("resize",syncWorkspaceNavigation,{passive:true});if(mq.addEventListener)mq.addEventListener("change",syncWorkspaceNavigation);else if(mq.addListener)mq.addListener(syncWorkspaceNavigation);document.addEventListener("guest-preview",syncWorkspaceNavigation);document.addEventListener("DOMContentLoaded",syncWorkspaceNavigation);})();</script>';
           if (!html.includes('syncWorkspaceNavigation')) {
             if (!html.includes('</body>')) throw new Error('Missing </body> in ' + file);
             html = html.replace('</body>', script + '</body>');
@@ -129,7 +129,7 @@ jobs:
           done
           cp source/dist/company/index.html source/dist/admin/index.html
           for app in customer driver company admin; do
-            grep -Fq 'desktop-workspace-20261216-v2' "source/dist/$app/index.html"
+            grep -Fq 'desktop-workspace-20261216-v3' "source/dist/$app/index.html"
             grep -Fq 'syncWorkspaceNavigation' "source/dist/$app/index.html"
           done
 
