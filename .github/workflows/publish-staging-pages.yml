@@ -69,21 +69,6 @@ jobs:
           grep -Fq 'industry-briefing-admin' source/dist/company/index.html
           grep -Fq 'industry-briefing.js' source/dist/company/index.html
 
-      - name: Apply responsive desktop layouts to all three browser apps
-        run: |
-          set -euxo pipefail
-          test -f overrides/desktop-responsive-experience.css
-          for app in customer driver company; do
-            test -f "source/dist/$app/app.css"
-            cat overrides/desktop-responsive-experience.css >> "source/dist/$app/app.css"
-            grep -Fq '@media (min-width: 761px)' "source/dist/$app/app.css"
-            grep -Fq 'customer-bottom-nav' "source/dist/$app/app.css"
-            grep -Fq 'courier-bottom-nav' "source/dist/$app/app.css"
-          done
-          grep -Fq 'workspace-navigation > .section-links' source/dist/customer/app.css
-          grep -Fq 'workspace-navigation > .section-links' source/dist/driver/app.css
-          grep -Fq 'workspace-navigation > .section-links' source/dist/company/app.css
-
       - name: Overlay the approved silver public landing page
         run: |
           test -f index.html
@@ -114,6 +99,33 @@ jobs:
           rm -rf source/dist/admin
           cp -R source/dist/company source/dist/admin
           test -f source/dist/admin/index.html
+
+      - name: Load desktop layout overrides after every app stylesheet
+        run: |
+          set -euxo pipefail
+          mkdir -p source/dist/public
+          cp overrides/desktop-responsive-experience.css source/dist/public/desktop-responsive-experience.css
+          for app in customer driver company; do
+            test -f "source/dist/$app/index.html"
+            node - "$app" <<'NODE'
+          const fs = require('node:fs');
+          const app = process.argv[2];
+          const file = `source/dist/${app}/index.html`;
+          let html = fs.readFileSync(file, 'utf8');
+          const link = '<link rel="stylesheet" href="../public/desktop-responsive-experience.css?v=desktop-layout-20261216-v1">';
+          if (!html.includes('desktop-responsive-experience.css')) {
+            if (!html.includes('</head>')) throw new Error('Missing </head> in ' + file);
+            html = html.replace('</head>', link + '</head>');
+          }
+          fs.writeFileSync(file, html);
+          if (!fs.readFileSync(file, 'utf8').includes(link)) throw new Error('Desktop stylesheet not linked last in ' + file);
+          NODE
+          done
+          cp source/dist/company/index.html source/dist/admin/index.html
+          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/customer/index.html
+          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/driver/index.html
+          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/company/index.html
+          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/admin/index.html
 
       - name: Verify all three app entry points and staging isolation
         working-directory: source
