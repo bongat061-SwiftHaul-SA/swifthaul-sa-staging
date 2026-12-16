@@ -1,101 +1,49 @@
-/* SwiftHaul desktop experience — staging-only override.
-   Preserve the approved handset layouts below 761px; desktop browsers use
-   workspace navigation and content layouts rather than fixed phone controls. */
+/* SwiftHaul desktop workspace layout.
+   Mobile layouts remain unchanged at 760px and below. */
 @media (min-width: 761px) {
-  html, body { min-width: 0; width: 100%; overflow-x: auto; }
-  body[data-app] #workspace { width: 100%; min-width: 0; overflow: visible; }
-  body[data-app] #workspace .page { width: 100%; min-width: 0; }
-  body[data-app] #workspace .page > * { min-width: 0; }
+  html, body { width:100%; min-width:0; overflow-x:auto; }
+  body[data-app] #workspace { width:100%; min-width:0; min-height:100vh; overflow:visible; }
+  body[data-app] #workspace > .topbar { width:100%; box-sizing:border-box; padding-left:clamp(24px,4vw,72px)!important; padding-right:clamp(24px,4vw,72px)!important; }
+  body[data-app] #workspace main.page { box-sizing:border-box; width:100%; max-width:1680px!important; min-width:0; margin:0 auto!important; padding:30px clamp(24px,4vw,64px) 72px!important; }
+  body[data-app] #workspace .page-heading { grid-column:1/-1; display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:22px; }
+  body[data-app] #workspace .page-heading > * { min-width:0; }
   body[data-app] #workspace .customer-bottom-nav,
   body[data-app] #workspace .courier-bottom-nav,
   body[data-app] #workspace .customer-more-panel,
-  body[data-app] #workspace .courier-more-panel {
-    display: none !important;
-  }
-  body[data-app] #workspace main.page {
-    padding-bottom: clamp(44px, 5vw, 84px) !important;
-  }
+  body[data-app] #workspace .courier-more-panel { display:none!important; }
+  body[data-app] #workspace main.page { padding-bottom:64px!important; }
+  body[data-app] #workspace .workspace-navigation { display:block!important; min-width:0; }
+  body[data-app] #workspace .workspace-navigation > summary { display:none!important; }
+  body[data-app] #workspace .workspace-navigation > .section-links { display:flex!important; position:static!important; inset:auto!important; visibility:visible!important; opacity:1!important; height:auto!important; max-height:none!important; overflow:visible!important; white-space:normal!important; }
   body[data-app="customer"] #workspace .workspace-navigation,
-  body[data-app="driver"] #workspace .workspace-navigation {
-    margin: 0 0 24px !important;
-    width: 100%;
-  }
-  body[data-app="customer"] #workspace .workspace-navigation > summary,
-  body[data-app="driver"] #workspace .workspace-navigation > summary {
-    display: none !important;
-  }
-  body[data-app="customer"] #workspace .workspace-navigation > .section-links,
-  body[data-app="driver"] #workspace .workspace-navigation > .section-links {
-    display: flex !important;
-    position: static !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    align-items: center;
-    gap: 8px !important;
-    width: 100%;
-    max-width: none;
-    overflow: visible !important;
-    white-space: normal !important;
-    margin: 0 0 22px !important;
-  }
+  body[data-app="driver"] #workspace .workspace-navigation { width:100%; margin:0 0 22px!important; }
+  body[data-app="customer"] #workspace .section-links,
+  body[data-app="driver"] #workspace .section-links { flex-direction:row!important; flex-wrap:wrap!important; align-items:center!important; gap:8px!important; width:100%; padding:10px!important; border:1px solid #303946!important; border-radius:14px!important; background:#12161d!important; }
   body[data-app="customer"] #workspace .section-links a,
-  body[data-app="driver"] #workspace .section-links a {
-    flex: 0 0 auto;
-    min-height: 40px;
-    white-space: nowrap;
-  }
+  body[data-app="driver"] #workspace .section-links a { display:inline-flex!important; align-items:center; justify-content:center; flex:0 0 auto!important; min-height:40px!important; padding:10px 14px!important; white-space:nowrap!important; }
   body[data-app="customer"] #workspace .workspace-grid,
-  body[data-app="driver"] #workspace .workspace-grid {
-    align-items: start;
-    gap: clamp(18px, 2vw, 32px);
-  }
+  body[data-app="driver"] #workspace .workspace-grid { display:grid; align-items:start; gap:clamp(18px,2vw,32px)!important; width:100%; }
+  body[data-app="customer"] #workspace .workspace-grid { grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr)!important; }
+  body[data-app="driver"] #workspace .workspace-grid { grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr)!important; }
   body[data-app="customer"] #workspace .panel,
   body[data-app="driver"] #workspace .panel,
-  body[data-app="company"] #workspace .panel {
-    min-width: 0;
-  }
-  body[data-app] #workspace .table-wrap {
-    max-width: 100%;
-    overflow-x: auto;
-  }
+  body[data-app="company"] #workspace .panel { min-width:0; }
+  body[data-app] #workspace .table-wrap,
+  body[data-app] #workspace .table-scroll { max-width:100%; overflow-x:auto; }
   body[data-app] #workspace .maplibregl-map,
   body[data-app] #workspace .leaflet-container,
   body[data-app] #workspace [id*="map"],
-  body[data-app] #workspace [class*="map-container"] {
-    max-width: 100%;
-  }
-  body[data-app="company"] #workspace .workspace-navigation {
-    grid-column: 1;
-    grid-row: 1 / span 12;
-    position: sticky;
-    top: 94px;
-    align-self: start;
-    min-width: 0;
-  }
-  body[data-app="company"] #workspace .workspace-navigation > summary {
-    display: none !important;
-  }
-  body[data-app="company"] #workspace .workspace-navigation > .section-links {
-    display: flex !important;
-    position: static !important;
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
-    overflow: visible !important;
-    white-space: normal !important;
-    width: 100%;
-  }
+  body[data-app] #workspace [class*="map-container"] { max-width:100%; }
+  body[data-app="company"] #workspace main.page { display:grid!important; grid-template-columns:minmax(220px,260px) minmax(0,1fr)!important; grid-template-rows:auto auto minmax(0,1fr); column-gap:clamp(22px,2.5vw,40px)!important; row-gap:18px!important; align-items:start; }
+  body[data-app="company"] #workspace .page-heading { grid-column:1/-1!important; grid-row:1!important; }
+  body[data-app="company"] #workspace .workspace-navigation { grid-column:1!important; grid-row:2 / span 12!important; position:sticky!important; top:92px!important; align-self:start!important; width:100%; margin:0!important; }
+  body[data-app="company"] #workspace .workspace-navigation > .section-links { flex-direction:column!important; align-items:stretch!important; gap:5px!important; width:100%; max-height:calc(100vh - 130px)!important; overflow-y:auto!important; padding:12px!important; border:1px solid #303946!important; border-radius:15px!important; background:#12161d!important; }
+  body[data-app="company"] #workspace .workspace-navigation > .section-links a { display:flex!important; width:100%; min-height:38px!important; justify-content:flex-start!important; white-space:normal!important; }
+  body[data-app="company"] #workspace .stats { grid-column:2!important; grid-row:2!important; min-width:0; }
+  body[data-app="company"] #workspace .workspace-grid { grid-column:2!important; grid-row:3!important; display:grid; grid-template-columns:minmax(0,1fr)!important; min-width:0; width:100%; }
+  body[data-app] #workspace .page > * { min-width:0; }
 }
-@media (min-width: 1200px) {
-  body[data-app="customer"] #workspace .page,
-  body[data-app="driver"] #workspace .page {
-    max-width: 1680px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  body[data-app="customer"] #workspace .workspace-grid {
-    grid-template-columns: minmax(0, 1.2fr) minmax(360px, .8fr);
-  }
-  body[data-app="driver"] #workspace .workspace-grid {
-    grid-template-columns: minmax(0, 1.25fr) minmax(340px, .75fr);
-  }
+@media (min-width: 1400px) {
+  body[data-app="customer"] #workspace .workspace-grid { grid-template-columns:minmax(0,1.2fr) minmax(380px,.8fr)!important; }
+  body[data-app="driver"] #workspace .workspace-grid { grid-template-columns:minmax(0,1.25fr) minmax(360px,.75fr)!important; }
 }
