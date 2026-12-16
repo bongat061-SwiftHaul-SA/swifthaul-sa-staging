@@ -100,7 +100,7 @@ jobs:
           cp -R source/dist/company source/dist/admin
           test -f source/dist/admin/index.html
 
-      - name: Load desktop layout overrides after every app stylesheet
+      - name: Apply responsive desktop workspace and open desktop navigation
         run: |
           set -euxo pipefail
           mkdir -p source/dist/public
@@ -112,20 +112,26 @@ jobs:
           const app = process.argv[2];
           const file = `source/dist/${app}/index.html`;
           let html = fs.readFileSync(file, 'utf8');
-          const link = '<link rel="stylesheet" href="../public/desktop-responsive-experience.css?v=desktop-layout-20261216-v1">';
+          const link = '<link rel="stylesheet" href="../public/desktop-responsive-experience.css?v=desktop-workspace-20261216-v2">';
           if (!html.includes('desktop-responsive-experience.css')) {
             if (!html.includes('</head>')) throw new Error('Missing </head> in ' + file);
             html = html.replace('</head>', link + '</head>');
           }
+          const script = '<script>(function(){function syncWorkspaceNavigation(){var desktop=window.matchMedia("(min-width: 761px)").matches;document.querySelectorAll("#workspace details.workspace-navigation").forEach(function(menu){if(desktop){menu.open=true;menu.dataset.desktopExpanded="true";}else if(menu.dataset.desktopExpanded==="true"){menu.open=false;delete menu.dataset.desktopExpanded;}});}syncWorkspaceNavigation();window.addEventListener("resize",syncWorkspaceNavigation,{passive:true});if(window.matchMedia){var mq=window.matchMedia("(min-width: 761px)");if(mq.addEventListener)mq.addEventListener("change",syncWorkspaceNavigation);else if(mq.addListener)mq.addListener(syncWorkspaceNavigation);}})();</script>';
+          if (!html.includes('syncWorkspaceNavigation')) {
+            if (!html.includes('</body>')) throw new Error('Missing </body> in ' + file);
+            html = html.replace('</body>', script + '</body>');
+          }
           fs.writeFileSync(file, html);
-          if (!fs.readFileSync(file, 'utf8').includes(link)) throw new Error('Desktop stylesheet not linked last in ' + file);
+          const saved = fs.readFileSync(file, 'utf8');
+          if (!saved.includes(link) || !saved.includes('syncWorkspaceNavigation')) throw new Error('Desktop workspace assets missing from ' + file);
           NODE
           done
           cp source/dist/company/index.html source/dist/admin/index.html
-          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/customer/index.html
-          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/driver/index.html
-          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/company/index.html
-          grep -Fq 'desktop-responsive-experience.css?v=desktop-layout-20261216-v1' source/dist/admin/index.html
+          for app in customer driver company admin; do
+            grep -Fq 'desktop-workspace-20261216-v2' "source/dist/$app/index.html"
+            grep -Fq 'syncWorkspaceNavigation' "source/dist/$app/index.html"
+          done
 
       - name: Verify all three app entry points and staging isolation
         working-directory: source
