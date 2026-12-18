@@ -185,6 +185,16 @@ jobs:
           node --check dist/public/ai-support.js
           grep -q 'data-swift-escalate' dist/public/ai-support.js
           node --check dist/public/cookie-preferences.js
+          node --check dist/public/first-use-setup.js
+          node --check dist/customer/push-notifications.js
+          node --check dist/driver/push-notifications.js
+          node --check dist/company/push-notifications.js
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/customer/customer.html
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/driver/index.html
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/company/index.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/customer/customer.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/driver/index.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/company/index.html
           test -f dist/public/email-preferences.html
           test -f dist/public/email-preferences.js
           node --input-type=module --check < dist/public/email-preferences.js
