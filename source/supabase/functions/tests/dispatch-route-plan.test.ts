@@ -20,6 +20,10 @@ Deno.test("route plan preserves stored stop order and appends pickup before drop
     nowMs: now,
   });
   assertEquals(plan.snapshot.orderedStopIds, ["s1", "s2"]);
+  assertEquals(plan.snapshot.locationUpdatedAtEpochMs, now - 30_000);
+  assertEquals(plan.snapshot.driverLocation, { latitude: -26.2041, longitude: 28.0473 });
+  assertEquals(plan.snapshot.orderedStops.map((stop) => stop.id), ["s1", "s2"]);
+  assertEquals(plan.snapshot.orderedStops.map((stop) => stop.status), ["arrived", "pending"]);
   assertEquals(plan.baselineStops.length, 3);
   assertEquals(plan.candidateStops.length, 5);
   assertEquals(plan.candidateStops[3], { lat: -26.18, lng: 28.02 });
