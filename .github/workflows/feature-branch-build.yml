@@ -48,3 +48,11 @@ jobs:
           node --check source/dist/driver/operations.js
           node --check source/dist/company/operations.js
           node --check source/dist/company/driver-admin.js
+
+      - name: Set up Deno for server-side Edge Function tests
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Test Google Routes dispatch verification adapter
+        run: deno test --allow-env source/supabase/functions/tests/google-routes-dispatch.test.ts
