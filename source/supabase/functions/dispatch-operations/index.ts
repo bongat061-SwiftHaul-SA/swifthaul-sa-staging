@@ -365,11 +365,13 @@ Deno.serve(async (req: Request) => {
     });
     if (assignmentError) {
       console.error("Atomic Admin dispatch assignment failed", assignmentError.message);
-      const conflict = /not_open_for_assignment|counter_offer_decision_required|driver_not_found|driver_not_approved|driver_account_not_active|onboarding_documents|capacity_reached|stacked_delivery_temporarily_disabled|not_authorized/i.test(assignmentError.message);
+      const conflict = /not_open_for_assignment|counter_offer_decision_required|payment_confirmation_required|driver_not_found|driver_not_approved|driver_account_not_active|onboarding_documents|capacity_reached|stacked_delivery_temporarily_disabled|not_authorized/i.test(assignmentError.message);
       const mapped = /stacked_delivery_temporarily_disabled/.test(assignmentError.message)
         ? "stacked_delivery_temporarily_disabled_until_road_route_verification"
-        : /counter_offer_decision_required/.test(assignmentError.message)
-          ? "counter_offer_decision_required_before_assignment"
+        : /payment_confirmation_required/.test(assignmentError.message)
+          ? "payment_confirmation_required_before_assignment"
+          : /counter_offer_decision_required/.test(assignmentError.message)
+            ? "counter_offer_decision_required_before_assignment"
           : /driver_not_approved/.test(assignmentError.message)
             ? "driver_not_approved"
             : /driver_account_not_active/.test(assignmentError.message)
