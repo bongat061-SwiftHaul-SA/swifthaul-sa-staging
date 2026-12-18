@@ -1,4 +1,4 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { buildAppendOnlyRoutePlan } from "../_shared/dispatch-route-plan.ts";
 
 const now = Date.parse("2026-12-19T10:00:00.000Z");
@@ -26,36 +26,36 @@ Deno.test("route plan preserves stored stop order and appends pickup before drop
   assertEquals(plan.candidateStops[4], { lat: -26.17, lng: 28.01 });
 });
 
-Deno.test("stale, future-dated, or inaccurate GPS fails closed", async () => {
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+Deno.test("stale, future-dated, or inaccurate GPS fails closed", () => {
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location: { ...location, updated_at: new Date(now - 91_000).toISOString() },
     existingStops: stops, newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+  }));
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location: { ...location, updated_at: new Date(now + 1_000).toISOString() },
     existingStops: stops, newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+  }));
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location: { ...location, accuracy_m: 51 },
     existingStops: stops, newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
+  }));
 });
 
-Deno.test("incomplete coordinates, ambiguous ordering, and excessive route size fail closed", async () => {
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+Deno.test("incomplete coordinates, ambiguous ordering, and excessive route size fail closed", () => {
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location, existingStops: [{ ...stops[0], lat: Number.NaN }],
     newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+  }));
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location, existingStops: [stops[0], { ...stops[1], sequence_order: 20 }],
     newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
-  await assertRejects(() => Promise.resolve(buildAppendOnlyRoutePlan({
+  }));
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location, existingStops: Array.from({ length: 24 }, (_, i) => ({
       id: "s" + i, order_id: "WB" + i,
       stop_type: i % 2 ? "dropoff" as const : "pickup" as const,
@@ -64,5 +64,5 @@ Deno.test("incomplete coordinates, ambiguous ordering, and excessive route size 
     })),
     newPickup: { lat: -26.18, lng: 28.02 },
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
-  })));
+  }));
 });
