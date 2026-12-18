@@ -1,0 +1,7 @@
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "./supabase-config.js";
+const status=document.getElementById("status"),form=document.getElementById("subscribe-form");
+const params=new URLSearchParams(location.search),token=params.get("token"),action=params.get("action");
+async function call(payload){const r=await fetch(SUPABASE_URL+"/functions/v1/email-marketing-preferences",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Unable to update email preferences.");return d;}
+if(token&&action==="confirm"){document.getElementById("subscribe-panel").hidden=true;call({action:"confirm",token}).then(d=>status.textContent=d.message).catch(e=>status.textContent=e.message);}
+if(token&&action==="unsubscribe"){document.getElementById("subscribe-panel").hidden=true;call({action:"unsubscribe_token",token}).then(d=>status.textContent=d.message).catch(e=>status.textContent=e.message);}
+form.addEventListener("submit",async e=>{e.preventDefault();const button=form.querySelector("button");button.disabled=true;status.textContent="Submitting your request…";try{const d=await call({action:"public_subscribe",email:form.elements.email.value,consent:form.elements.consent.checked,party_type:"visitor"});status.textContent=d.message||"Check your inbox to confirm.";form.reset();}catch(x){status.textContent=x.message;}finally{button.disabled=false;}});

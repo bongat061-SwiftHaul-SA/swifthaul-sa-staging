@@ -1,0 +1,57 @@
+name: SwiftHaul three-platform browser smoke tests
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/sa-sms-whatsapp-notifications-staging
+      - feature/customer-simple-estimator-driver-account
+    paths:
+      - "public/**"
+      - "apps/driver/public/**"
+      - "apps/company/public/**"
+      - "shared/**"
+      - "scripts/build-pages.cjs"
+      - "scripts/prepare-sites.cjs"
+      - "tests/three-platform-browser-smoke.cjs"
+      - "tests/customer-booking-session-regression.cjs"
+      - "tests/booking-wizard-static-check.cjs"
+      - ".github/workflows/validate-three-platform-browser.yml"
+  pull_request:
+    paths:
+      - "public/**"
+      - "apps/driver/public/**"
+      - "apps/company/public/**"
+      - "shared/**"
+      - "scripts/build-pages.cjs"
+      - "scripts/prepare-sites.cjs"
+      - "tests/three-platform-browser-smoke.cjs"
+      - ".github/workflows/validate-three-platform-browser.yml"
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build independent browser apps
+        run: npm run build:pages
+      - name: Install Playwright
+        run: npm install --no-save --no-audit --no-fund playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test Customer, Driver and Company Admin
+        run: node tests/three-platform-browser-smoke.cjs
+      - name: Check Customer booking and session regressions
+        run: node tests/customer-booking-session-regression.cjs
+      - name: Check booking wizard and Google Maps integration
+        run: node --check public/location-picker.js && node tests/booking-wizard-static-check.cjs
+      - name: Package isolated staging browser preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: swifthaul-staging-preview-${{ github.run_id }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

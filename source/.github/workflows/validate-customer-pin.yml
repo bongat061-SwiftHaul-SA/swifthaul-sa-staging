@@ -1,0 +1,59 @@
+name: Validate customer signup pin flow
+
+on:
+  pull_request:
+    paths:
+      - "public/customer.html"
+      - "public/index.html"
+      - "apps/driver/public/index.html"
+      - "apps/company/public/index.html"
+      - "public/auth.js"
+      - "public/location-picker.js"
+      - "public/address-autocomplete.js"
+      - "public/customer.js"
+      - "public/booking-wizard.js"
+      - "public/booking-wizard.css"
+      - "public/customer-pages.js"
+      - "public/customer-dashboard.css"
+      - "public/premium-shell.js"
+      - "tests/booking-wizard-static-check.cjs"
+      - "tests/customer-dashboard-static-check.cjs"
+      - "apps/driver/public/map.html"
+      - "apps/company/public/map.html"
+      - "apps/driver/public/auth.js"
+      - "apps/company/public/auth.js"
+      - "apps/driver/public/section-pages.js"
+      - "apps/company/public/section-pages.js"
+      - "tests/workspace-navigation-session-static-check.cjs"
+      - "tests/customer-pin-static-check.cjs"
+      - ".github/workflows/validate-customer-pin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-pin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check customer map and workspace scripts
+        run: |
+          node --input-type=module --check < public/location-picker.js
+          node --input-type=module --check < public/address-autocomplete.js
+          node --input-type=module --check < public/customer.js
+          node --check public/booking-wizard.js
+          node --check public/customer-pages.js
+          node --check public/premium-shell.js
+      - name: Verify booking wizard and in-app navigation
+        run: node tests/booking-wizard-static-check.cjs
+      - name: Verify signed-in customer dashboard
+        run: node tests/customer-dashboard-static-check.cjs
+      - name: Verify signup-to-pin wiring
+        run: node tests/customer-pin-static-check.cjs
+      - name: Verify session persistence and workspace navigation
+        run: node tests/workspace-navigation-session-static-check.cjs

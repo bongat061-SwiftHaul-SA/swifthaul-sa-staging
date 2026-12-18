@@ -1,0 +1,241 @@
+(() => {
+  const body = document.body;
+  if (body.dataset.app !== 'customer') return;
+
+  // Normalize the legacy direct-file URL to the Customer app directory URL.
+  if (/\/customer\.html$/i.test(location.pathname)) {
+    const canonical = new URL('./', location.href);
+    canonical.search = location.search;
+    canonical.hash = location.hash;
+    history.replaceState(history.state, '', canonical.pathname + canonical.search + canonical.hash);
+  }
+  const workspace = document.getElementById('workspace');
+  const root = workspace?.querySelector('main.page');
+  if (!root) return;
+  const nav = root.querySelector('.section-links');
+  const grid = root.querySelector('.workspace-grid');
+  const bookingColumn = root.querySelector('#new-delivery');
+  const activityColumn = root.querySelector('#bookings')?.parentElement;
+  const wallet = root.querySelector('#wallet');
+  const account = root.querySelector('#settings');
+  const heading = root.querySelector('.page-heading h1');
+  const description = root.querySelector('.page-heading .subtle');
+  const navCurrent = nav?.closest('.workspace-navigation')?.querySelector('[data-nav-current]');
+  if (!nav || !grid || !bookingColumn || !activityColumn) return;
+
+  nav.innerHTML = '';
+  const home = document.createElement('section');
+  home.className = 'customer-home';
+  home.id = 'customer-home';
+  home.innerHTML = '<div class="customer-home-intro"><span class="customer-kicker">YOUR CUSTOMER SPACE</span><h2>What can we move for you?</h2><p>Book a pickup, then follow your delivery from one simple place.</p><a class="customer-book-cta" data-page="book" href="?page=book"><span><small>READY WHEN YOU ARE</small><strong>Book a delivery</strong></span><b aria-hidden="true">→</b></a></div>';
+  grid.before(home);
+  const profileWelcome = document.createElement('div');
+  profileWelcome.className = 'customer-profile-welcome';
+  profileWelcome.innerHTML = '<img class="customer-profile-avatar" alt="" hidden><span class="customer-profile-fallback" aria-hidden="true">◎</span><span class="customer-profile-copy"><small>WELCOME BACK</small><strong data-customer-welcome-name>Your SwiftHaul account</strong></span>';
+  home.prepend(profileWelcome);
+  function applyCustomerProfile(user = {}) {
+    const name = String(user.name || user.full_name || user.email || 'Customer').trim();
+    profileWelcome.querySelector('[data-customer-welcome-name]').textContent = name.split(/\s+/)[0] || 'Customer';
+    const photo = user.photo_url || user.avatar_url || user.profile_photo_url || '';
+    const avatar = profileWelcome.querySelector('.customer-profile-avatar');
+    const fallback = profileWelcome.querySelector('.customer-profile-fallback');
+    if (photo) { avatar.src = photo; avatar.hidden = false; fallback.hidden = true; }
+    else { avatar.removeAttribute('src'); avatar.hidden = true; fallback.hidden = false; }
+  }
+  document.addEventListener('account-ready', event => applyCustomerProfile(event.detail || {}));
+  document.addEventListener('customer-profile-updated', event => applyCustomerProfile(event.detail || {}));
+  const trackingIntro = document.createElement('section');
+  trackingIntro.className = 'customer-tracking-intro';
+  trackingIntro.innerHTML = '<h2>Track your delivery</h2><p>Choose <strong>Track Delivery</strong> to open the mapped route, or <strong>Track driver live</strong> when the driver has enabled location sharing. Live location refreshes while tracking is active.</p>';
+  grid.before(trackingIntro);
+
+  const ordersContainer = root.querySelector('#ordersContainer');
+  const orderPicker = document.createElement('section');
+  orderPicker.className = 'customer-order-picker';
+  const pickerLabel = document.createElement('label');
+  pickerLabel.textContent = 'Choose a booking';
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label','Choose a booking');
+  const pickerHint = document.createElement('p');
+  pickerHint.className = 'subtle';
+  orderPicker.append(pickerLabel,picker,pickerHint);
+  activityColumn.insertBefore(orderPicker,activityColumn.firstChild);
+  const noTrackable = document.createElement('p');
+  noTrackable.className = 'customer-no-trackable';
+  noTrackable.textContent = 'Live tracking becomes available after your driver accepts the delivery.';
+  noTrackable.hidden = true;
+  activityColumn.append(noTrackable);
+  const requestedWaybill = new URLSearchParams(location.search).get('waybill') || '';
+  let selectedWaybill = requestedWaybill;
+  let pendingWaybill = requestedWaybill;
+  function syncOrderPicker() {
+    if (!ordersContainer) return;
+    const all = [...ordersContainer.querySelectorAll(':scope > .order')];
+    const trackingOrders = all.filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+    const page = body.dataset.customerPage;
+    const choices = page === 'tracking' ? trackingOrders : all;
+    const requestedCard = pendingWaybill && choices.find(card => card.dataset.waybill === pendingWaybill);
+    if (requestedCard) { selectedWaybill = pendingWaybill; pendingWaybill = ''; }
+    else if (!pendingWaybill && !choices.some(card => card.dataset.waybill === selectedWaybill)) selectedWaybill = choices[0]?.dataset.waybill || '';
+    picker.replaceChildren();
+    choices.forEach((card,index) => {
+      const option = document.createElement('option');
+      option.value = card.dataset.waybill;
+      const status = card.querySelector('.status')?.textContent?.trim() || 'Booking';
+      option.textContent = (index+1)+'. '+card.dataset.waybill+' · '+status;
+      picker.append(option);
+    });
+    picker.value = selectedWaybill;
+    pickerLabel.textContent = page === 'tracking' ? 'Choose delivery to track' : 'Choose a booking';
+    pickerHint.textContent = choices.length > 1 ? 'Select a booking to view it. Only one is shown at a time.' : page === 'tracking' ? 'Only accepted deliveries with live-tracking eligibility appear here.' : 'Your selected booking is shown below.';
+    orderPicker.hidden = !['activity','tracking'].includes(page) || choices.length === 0;
+    noTrackable.hidden = page !== 'tracking' || trackingOrders.length > 0;
+    all.forEach(card => {
+      const selected = choices.includes(card) && card.dataset.waybill === selectedWaybill;
+      card.hidden = !selected;
+      card.classList.toggle('is-tracking-view',page === 'tracking' && selected);
+    });
+  }
+  picker.addEventListener('change', () => { pendingWaybill = ''; selectedWaybill = picker.value; syncOrderPicker(); });
+  window.addEventListener('swifthaul:open-booking', event => {
+    const waybill = String(event.detail?.waybill || '');
+    if (!waybill) return;
+    selectedWaybill = waybill;
+    pendingWaybill = waybill;
+    render('activity', true);
+    const params = new URLSearchParams(location.search);
+    params.set('waybill', waybill);
+    history.replaceState({page:'activity',waybill},'',location.pathname+'?'+params.toString());
+    syncOrderPicker();
+    const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
+    if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+  if (ordersContainer) new MutationObserver(syncOrderPicker).observe(ordersContainer,{childList:true});
+
+  const pages = {
+    home: { title: 'Welcome to SwiftHaul.', description: 'Your deliveries, payments and account — all in one place.', current: 'Home' },
+    book: { title: 'Book a delivery.', description: 'Set your pickup and destination, review the route and confirm your delivery.', current: 'Book' },
+    activity: { title: 'Your bookings.', description: 'Choose one booking to view its details, payment and delivery progress.', current: 'Orders' },
+    tracking: { title: 'Track a delivery.', description: 'Follow the planned route and check live driver location when it is shared.', current: 'Tracking' },
+    wallet: { title: 'Your wallet.', description: 'Check refund balances, rewards, withdrawals and pay-later activity.', current: 'Wallet' },
+    account: { title: 'Your account.', description: 'Manage your profile, picture, sign-in details, PIN and preferences.', current: 'Account' }
+  };
+  const bottomNav = document.createElement('nav');
+  bottomNav.className = 'customer-bottom-nav';
+  bottomNav.setAttribute('aria-label','Customer navigation');
+  const navItems = [
+    ['home','Home','⌂'],['book','Book','＋'],['activity','Orders','↗'],['tracking','Track','⌖']
+  ];
+  navItems.forEach(([key,label,icon]) => {
+    const link = document.createElement('a');
+    const params = new URLSearchParams(location.search);
+    params.set('page',key);
+    link.href = location.pathname + '?' + params.toString();
+    link.className = 'customer-bottom-nav-link';
+    link.dataset.navPage = key;
+    link.dataset.page = key;
+    link.innerHTML = '<span aria-hidden="true">'+icon+'</span><small>'+label+'</small>';
+    bottomNav.append(link);
+  });
+  root.append(bottomNav);
+  const moreButton = document.createElement('button');
+  moreButton.type = 'button';
+  moreButton.className = 'customer-bottom-nav-link customer-more-button';
+  moreButton.setAttribute('aria-expanded','false');
+  moreButton.innerHTML = '<span aria-hidden="true">•••</span><small>More</small>';
+  bottomNav.append(moreButton);
+  const morePanel = document.createElement('div');
+  morePanel.className = 'customer-more-panel';
+  morePanel.hidden = true;
+  [['wallet','Wallet','R'],['account','Account','◎']].forEach(([key,label,icon]) => {
+    const link = document.createElement('a');
+    const params = new URLSearchParams(location.search); params.set('page',key);
+    link.href = location.pathname + '?' + params.toString();
+    link.className = 'customer-more-link'; link.dataset.morePage = key; link.dataset.page = key;
+    link.innerHTML = '<span aria-hidden="true">'+icon+'</span><span>'+label+'</span>';
+    morePanel.append(link);
+  });
+  const helpLink = document.createElement('a');
+  helpLink.className = 'customer-more-link';
+  helpLink.href = 'https://wa.me/27615083880';
+  helpLink.target = '_blank';
+  helpLink.rel = 'noopener noreferrer';
+  helpLink.innerHTML = '<span aria-hidden="true">↗</span><span>Help &amp; support</span>';
+  morePanel.append(helpLink);
+  const aiSupportButton = document.createElement('button');
+  aiSupportButton.type = 'button';
+  aiSupportButton.className = 'customer-more-link customer-ai-support-link';
+  aiSupportButton.innerHTML = '<span aria-hidden="true">✦</span><span>AI Chat Support</span>';
+  aiSupportButton.addEventListener('click', () => {
+    morePanel.hidden = true;
+    moreButton.setAttribute('aria-expanded','false');
+    if (window.SwiftHaulCustomerSupport) window.SwiftHaulCustomerSupport.open();
+  });
+  morePanel.append(aiSupportButton);
+  root.append(morePanel);
+  moreButton.addEventListener('click', () => {
+    const open = morePanel.hidden; morePanel.hidden = !open;
+    moreButton.setAttribute('aria-expanded',String(open));
+  });
+  document.addEventListener('click', event => {
+    if (!bottomNav.contains(event.target) && !morePanel.contains(event.target)) {
+      morePanel.hidden = true; moreButton.setAttribute('aria-expanded','false');
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { morePanel.hidden = true; moreButton.setAttribute('aria-expanded','false'); }
+  });
+  function render(key, updateUrl) {
+    const selected = pages[key] ? key : 'home';
+    const page = pages[selected];
+    home.hidden = selected !== 'home';
+    bookingColumn.hidden = selected !== 'book';
+    activityColumn.hidden = !['activity','tracking'].includes(selected);
+    syncOrderPicker();
+    trackingIntro.hidden = selected !== 'tracking';
+    grid.hidden = !['book','activity','tracking'].includes(selected);
+    wallet.hidden = selected !== 'wallet';
+    if (account) account.hidden = selected !== 'account';
+    if (heading) heading.textContent = page.title;
+    if (description) description.textContent = page.description;
+    if (navCurrent) navCurrent.textContent = page.current;
+    bottomNav.querySelectorAll('a[data-nav-page]').forEach(link => {
+      const active = link.dataset.navPage === selected;
+      link.classList.toggle('is-active',active);
+      if(active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    });
+    const moreActive = ['wallet','account'].includes(selected);
+    moreButton.classList.toggle('is-active',moreActive);
+    morePanel.querySelectorAll('a[data-more-page]').forEach(link => {
+      const active = link.dataset.morePage === selected;
+      link.classList.toggle('is-active',active);
+      if(active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    });
+    morePanel.hidden = true; moreButton.setAttribute('aria-expanded','false');
+    nav.querySelectorAll('a[data-page]').forEach(link => {
+      const active = link.dataset.page === selected;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    });
+    body.dataset.customerPage = selected;
+    syncOrderPicker();
+    document.title = 'SwiftHaul SA · Customer · ' + page.current;
+    if (updateUrl) {
+      const params = new URLSearchParams(location.search);
+      params.set('page', selected);
+      if (selected !== 'activity' && selected !== 'tracking') params.delete('waybill');
+      history.pushState({ page:selected }, '', location.pathname + '?' + params.toString());
+    }
+    window.scrollTo({ top:0, behavior:'instant' });
+  }
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-page]');
+    if (!link || link.target === '_blank' || event.defaultPrevented) return;
+    const destination = new URL(link.href, location.href);
+    if (destination.origin !== location.origin) return;
+    event.preventDefault();
+    render(link.dataset.page || 'home', true);
+  });
+  window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'home', false));
+  render(new URLSearchParams(location.search).get('page') || 'home', false);
+})();

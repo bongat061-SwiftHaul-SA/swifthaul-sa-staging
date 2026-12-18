@@ -1,0 +1,41 @@
+/* SwiftHaul Driver + Company graphite/silver theme override.
+   Loaded last to neutralise the legacy green palette without changing layout. */
+:root{
+ color-scheme:dark!important;
+ --shg-bg:#090b0f;--shg-panel:#12161d;--shg-panel2:#1b222c;--shg-line:#303946;--shg-text:#f4f6f8;--shg-muted:#aeb8c6;
+ --brand:#cbd2dc!important;--muted:#aeb8c6!important;--line:#303946!important;--surface:#12161d!important;--soft:#1b222c!important;--border:#303946!important;
+}
+html,body[data-app="driver"],body[data-app="company"]{background:#090b0f!important;color:#f4f6f8!important}
+body[data-app] a{color:#d7dde5!important}
+body[data-app] button,body[data-app] input,body[data-app] select,body[data-app] textarea{accent-color:#cbd2dc}
+body[data-app] .topbar,body[data-app] #workspace>.topbar{background:#0d1015!important;color:#f4f6f8!important;border-color:#303946!important}
+body[data-app] .wordmark,body[data-app] .wordmark span{color:#f4f6f8!important}
+body[data-app] .app-tag,body[data-app] .eyebrow,body[data-app] .story-bottom{color:#cbd2dc!important}
+body[data-app] #auth-screen{background:radial-gradient(ellipse at 50% -15%,#252d38 0%,#111720 42%,#090b0f 82%)!important;color:#f4f6f8!important}
+body[data-app] .auth-story{background:linear-gradient(145deg,#202936,#121923 62%,#0e131b)!important;color:#f4f6f8!important;border-color:#303946!important}
+body[data-app] .auth-story p{color:#c0cad6!important}
+body[data-app] .auth-panel{background:linear-gradient(155deg,#1b222d,#111720)!important;color:#f4f6f8!important;border:1px solid #3a4553!important;border-radius:22px}
+body[data-app] .auth-panel h1{color:#fff!important}
+body[data-app] .subtle,body[data-app] .auth-note{color:#aeb8c6!important}
+body[data-app] #auth-screen label{color:#dce2e9!important}
+body[data-app] #auth-screen input,body[data-app] #auth-screen select,body[data-app] #auth-screen textarea{background:#0b1017!important;color:#f5f7fa!important;border:1px solid #465160!important}
+body[data-app] .primary,body[data-app] button.primary,body[data-app] #auth-screen button[type=submit],body[data-app] #workspace button.primary,body[data-app] #workspace .primary{background:linear-gradient(180deg,#f7f8fa,#dce1e8)!important;color:#101318!important;border:1px solid #f7f8fa!important}
+body[data-app] .primary:hover,body[data-app] button.primary:hover{background:#cbd2dc!important;color:#101318!important}
+body[data-app] #workspace{background:#090b0f!important;color:#f4f6f8!important}
+body[data-app] #workspace .page,body[data-app] #workspace h1,body[data-app] #workspace h2,body[data-app] #workspace h3,body[data-app] #workspace strong{color:#f4f6f8!important}
+body[data-app] #workspace .panel,body[data-app] #workspace .stat,body[data-app] #workspace .empty,body[data-app] #workspace .help,body[data-app] #workspace .management-card,body[data-app] #workspace .operations-card,body[data-app] #workspace .accent-panel{background:linear-gradient(155deg,#1b222d,#121720)!important;color:#f4f6f8!important;border:1px solid #303946!important;box-shadow:none!important}
+body[data-app] #workspace .accent-panel h2,body[data-app] #workspace .accent-panel p,body[data-app] #workspace .accent-panel a{color:#dce2e9!important}
+body[data-app] #workspace .section-links,body[data-app] #workspace .workspace-navigation{background:#111720!important;border-color:#303946!important}
+body[data-app] #workspace .section-links a{color:#cbd2dc!important}
+body[data-app] #workspace button,body[data-app] #workspace .button,body[data-app] #workspace .quiet{background:#202733!important;color:#f4f6f8!important;border:1px solid #465160!important}
+body[data-app] #workspace button:hover,body[data-app] #workspace .button:hover{background:#303946!important}
+body[data-app] #workspace input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app] #workspace select,body[data-app] #workspace textarea{background:#0b0f15!important;color:#f3f5f8!important;border:1px solid #465160!important}
+body[data-app] #workspace table th{background:#1b222c!important;color:#cbd2dc!important;border-color:#303946!important}
+body[data-app] #workspace table td{background:transparent!important;color:#e4e8ee!important;border-color:#303946!important}
+body[data-app] #workspace .guest-banner{background:#202733!important;color:#e4e8ee!important;border-color:#465160!important}
+body[data-app] #workspace .footer{background:#0d1015!important;color:#9da7b5!important;border-color:#303946!important}
+body[data-app] .vehicle input:checked+span{border:2px solid #dce2e9!important;background:#252d38!important}
+body[data-app] .vehicle i,body[data-app] .section-number,body[data-app] .waybill,body[data-app] #message,body[data-app] .status-message{color:#cbd2dc!important}
+body[data-app] .status{color:#e4e8ee!important;background:#303946!important}
+body[data-app] .skeleton{background:#252d38!important}
+body[data-app] button:focus-visible,body[data-app] a:focus-visible,body[data-app] input:focus-visible{outline-color:#dce2e9!important}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080a0e"><meta name="description" content="SwiftHaul SA Customer platform">
+  <meta property="og:type" content="website"><meta property="og:title" content="SwiftHaul SA"><meta property="og:description" content="Your next move. Book and track deliveries with SwiftHaul SA."><meta property="og:image" content="./thumbnail.svg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="./thumbnail.svg"><title>SwiftHaul SA · Customer</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="app.css?v=customer-square-header-logo-20261129-v1"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-192.png"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><link rel="stylesheet" href="route-preview.css?v=customer-maplibre-route-20261107"><link rel="stylesheet" href="customer-simple-uber.css?v=customer-multi-pages-3d-20261107"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/openlocationcode/1.0.5/openlocationcode.min.js"></script><script defer src="map-utils.js?v=shared-google-loader-20261204-v1"></script><script defer src="google-maps-config.js?v=google-maps-config-mapid-20261114"></script><script defer src="google-tracking-map.js?v=silver-car-marker-20261208-v3"></script><script defer src="location-picker.js?v=customer-booking-dark-mapid-fix-20261208-v3"></script><script defer src="address-autocomplete.js?v=customer-google-places-data-api-20261126"></script><script defer src="route-preview.js"></script><script defer src="wallet.js?v=customer-wallet-bearer-token-fix-20261204-v1"></script><script defer src="cargo-estimator.js?v=preset-category-buttons-fix-20261126"></script><script defer src="customer.js?v=approved-tariffs-platform-fee-20261215-v1"></script><script type="module" src="live-location-view.js?v=customer-route-line-silver-car-20261208-v3"></script><script type="module" src="settings.js"></script><link rel="stylesheet" href="settings.css"><script defer src="connection-state.js?v=20261127-box-connection1"></script><script defer src="guest.js"></script><script defer src="push-notifications.js?v=first-use-popup-push-20261218-v2"></script><script defer src="first-use-setup.js?v=first-use-permissions-popup-20261218-v1"></script><script type="module" src="bootstrap.js?v=customer-session-navigation-20261130-v1"></script><link rel="stylesheet" href="dark-premium.css?v=dark-premium-staging-20261111-v2"><link rel="stylesheet" href="premium-shell.css?v=20261111-layout2"><link rel="stylesheet" href="post-login-controls.css?v=20261111-controls2"><script defer src="customer-pages.js?v=customer-ai-support-menu-20261204-v1"></script><script defer src="customer-availability.js?v=customer-availability-dark-silver-car-20261208-v3"></script><script defer src="driver-dash.js?v=20261207-wallclock-gameboost-v1"></script><script defer src="premium-shell.js?v=20261111-dashboard3"></script><link rel="stylesheet" href="customer-dashboard.css?v=customer-single-order-20261129-v1"><link rel="stylesheet" href="unified-workspace-dark.css?v=20261111-postlogin-refresh1"><script defer src="booking-wizard.js?v=booking-terms-popups-20261218-v1"></script><link rel="stylesheet" href="customer-simple-estimator.css?v=vehicle-fit-voucher-preview-20261206-v2"><link rel="stylesheet" href="booking-wizard.css?v=customer-navy-silver-blue-selection-20261206-v2"><link rel="stylesheet" href="responsive-premium.css?v=navy-responsive-20261122"><link rel="stylesheet" href="modern-depth.css?v=20261127-premium-depth1"><link rel="stylesheet" href="auth-welcome.css?v=20261127-box-welcome1"><link rel="stylesheet" href="connection-state.css?v=20261127-box-connection1"><link rel="stylesheet" href="driver-dash.css?v=20261207-wallclock-gameboost-v1"><link rel="stylesheet" href="customer-availability.css?v=20261127-map1"><link rel="stylesheet" href="customer-bookings.css?v=customer-order-compact-mobile-20261129-v1"><link rel="stylesheet" href="mobile-workspace-fit.css?v=mobile-nav-fullscreen-20261129-v1"><link rel="stylesheet" href="brand-splash.css?v=brand-splash-20261129-v1"><link rel="stylesheet" href="customer-graphite-silver.css?v=customer-wallet-redesign-20261204-v2"><script defer src="terms-modal.js?v=booking-terms-popups-20261218-v1"></script><link rel="stylesheet" href="interactive-tour.css?v=guided-tour-20261211-v3"></head>
+<body data-app="customer" data-auth-state="checking">
+<div id="brand-splash" role="status" aria-label="Loading SwiftHaul CUSTOMER"><img src="brand-splash-logo.svg" alt="SwiftHaul SA"><span class="brand-splash-app">CUSTOMER</span><span class="brand-splash-loader" aria-hidden="true"></span></div><section id="auth-screen" hidden><header class="topbar"><a href="./" class="wordmark">SWIFTHAUL <span>SA</span><small class="app-tag">Customer</small></a><span class="eyebrow">YOUR NEXT MOVE</span></header><main class="auth-layout"><section class="auth-story"><div><p class="eyebrow">SWIFTHAUL SOUTH AFRICA / CUSTOMER</p><h2>Every delivery.<br>A fresh start.</h2><p>Book a delivery, share the details, and keep the paperwork together.</p><figure class="auth-box-visual"><img src="mockup-box.webp" alt="SwiftHaul branded moving box, representing parcel and furniture deliveries"><figcaption>From everyday parcels to furniture moves — book, move and track with SwiftHaul SA.</figcaption></figure></div><div class="story-bottom">A LOCAL NETWORK. A SHARED DESTINATION.</div></section><section class="auth-panel" aria-labelledby="auth-title"><p class="eyebrow">CUSTOMER ACCOUNT</p><h1 id="auth-title">Welcome back.</h1><p class="subtle">Sign in to your customer workspace.</p><form id="auth-form"><label hidden>Your name<input name="name" autocomplete="name" maxlength="120"></label><label hidden>City / Town<input name="city" autocomplete="address-level2" maxlength="100" placeholder="e.g. Johannesburg"></label><label hidden>Province<select name="province" autocomplete="address-level1"><option value="">Choose province</option><option>Eastern Cape</option><option>Free State</option><option>Gauteng</option><option>KwaZulu-Natal</option><option>Limpopo</option><option>Mpumalanga</option><option>Northern Cape</option><option>North West</option><option>Western Cape</option></select></label><label id="referral-signup-field" hidden>Referral code from an existing SwiftHaul customer (optional)<input name="referralCode" maxlength="14" autocomplete="off" pattern="SH[A-Za-z0-9]{12}" placeholder="Enter the code they gave you"><small>Enter a code you received from a current customer when creating your account. Leave blank if you do not have one.</small></label><label>Email address<input name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="200"></label><label id="terms-acceptance" class="terms-acceptance" hidden><input type="checkbox" name="acceptTerms" value="true" disabled><span>I have reviewed the <a href="terms.html">End User License Agreement and Terms and Conditions</a>.</span></label><label id="privacy-acceptance" class="terms-acceptance" hidden><input type="checkbox" name="acceptPrivacy" value="true" disabled><span>I have read and acknowledge the <a href="../privacy/?returnTo=%2Fcustomer%2F">POPIA Privacy Notice</a>.</span></label><button class="primary" type="submit">Sign in</button><p class="status-message" id="auth-status" role="status" aria-live="polite"></p></form><button type="button" id="continue-as-guest" class="guest-button">Continue As Guest</button><div class="auth-links"><button type="button" data-auth-mode="signup">Create an account</button><button type="button" data-auth-mode="recovery">Forgot password</button><button type="button" data-auth-mode="login">Back to sign in</button></div><p class="auth-note">Your Customer account is separate from the other SwiftHaul platforms.</p><noscript><p>Enable JavaScript to sign in to your account.</p></noscript></section></main></section>
+<section id="session-restore" hidden class="session-restore" role="status" aria-live="polite"><div class="session-restore-mark"><img src="mockup-box.webp" alt="" aria-hidden="true"><span>SWIFTHAUL <b>SA</b></span></div><p data-session-message>Restoring your secure session…</p><p class="connection-status" data-connection-status>Checking your connection…</p><div class="session-restore-actions"><button type="button" data-session-retry hidden>Try again</button><button type="button" data-session-signin hidden>Return to sign in</button></div></section><div id="workspace" hidden><aside id="guest-banner" class="guest-banner" hidden aria-label="Guest preview"><p><strong>Guest preview</strong> · Explore the workspace. Sign in to access account data and create bookings.</p><button type="button" id="exit-guest">Sign in / Create account</button></aside><header class="topbar"><a href="./?page=home" data-page="home" class="wordmark">SWIFTHAUL <span>SA</span><small class="app-tag">Customer</small></a><div class="account"><span data-user-name></span><button id="sign-out" class="quiet">Sign out</button></div></header><div id="customer-alert-banner" class="customer-alert-banner" role="status" aria-live="assertive" hidden><span data-customer-alert-text></span><button type="button" data-customer-alert-dismiss aria-label="Dismiss notification">×</button></div><main class="page"><div class="page-heading"><div><p class="eyebrow">CUSTOMER</p><h1>Where should we deliver?</h1></div><p class="subtle">Set your pickup and drop-off, check the fare, and book.</p></div><details class="workspace-navigation"><summary><span>Navigate workspace</span><strong data-nav-current>Book a delivery</strong></summary><nav class="section-links" aria-label="Customer workspace"><a href="?page=book" data-page="book">Book</a><a href="?page=activity" data-page="activity">Activity</a><a href="?page=wallet" data-page="wallet">Wallet</a><a href="?page=account" data-page="account">Account</a><a href="https://wa.me/27615083880" target="_blank" rel="noopener noreferrer">Help</a></nav></details><div class="workspace-grid"><div id="new-delivery"><form id="booking-form" class="panel"><h2><span class="section-number">01 /</span> New delivery</h2>
+<div class="field"><label for="custPickup">Pickup Address</label><input id="custPickup" name="pickup" placeholder="Street, suburb and city" required maxlength="500"></div>
+<div class="field"><label for="custDropoff">Drop-off Address</label><input id="custDropoff" name="dropoff" placeholder="Destination address" required maxlength="500"></div>
+<div class="field"><label for="custRecip">Recipient Info &amp; Notes</label><input id="custRecip" name="recipient" placeholder="Name, phone number and delivery notes" required maxlength="500"></div>
+<fieldset><legend>Pickup time</legend><label><input type="checkbox" id="schedule-later"> Schedule for later</label><label id="schedule-field" hidden>Pickup date and time (South Africa)<input type="datetime-local" name="scheduled_at"></label></fieldset>
+<fieldset><legend>Return delivery</legend><label><input type="checkbox" id="request-return"> Request a return delivery</label><div id="return-fields" hidden><label>Return address<input name="return_address" maxlength="500" placeholder="Street, suburb and city"></label><label>Requested return date and time (South Africa, optional)<input type="datetime-local" name="return_at"></label><p class="subtle">Dispatch quotes and confirms the return separately. The displayed fare covers the outbound trip only.</p></div></fieldset>
+<fieldset class="parcel-fields"><legend>What are you sending?</legend><input type="hidden" name="weight" value=""><div class="load-grid"><label>Estimated length (cm, optional)<input type="number" name="length" min="0.001" max="100000" step="any" placeholder="Optional"></label><label>Estimated width (cm, optional)<input type="number" name="width" min="0.001" max="100000" step="any" placeholder="Optional"></label><label>Estimated height (cm, optional)<input type="number" name="height" min="0.001" max="100000" step="any" placeholder="Optional"></label></div><p id="load-summary" class="status-message" role="status" aria-live="polite">Add preset items or describe your own delivery.</p><label class="manual-items-label" for="customer-item-description">Or describe the items you need delivered<textarea id="customer-item-description" name="item_description" rows="3" maxlength="1000" placeholder="For example: one two-seater couch, a small fridge and three bags"></textarea></label></fieldset>
+<fieldset><legend>Choose your vehicle</legend><p class="subtle">Choose the vehicle you want to use. Your fare is based on mapped kilometres and this vehicle. Dispatch may contact you if the load needs a different arrangement.</p><div class="vehicles">
+<label class="vehicle vehicle-3d"><input type="radio" name="vehicle" value="motorbike" required><span class="vehicle-3d-art" aria-hidden="true"><svg viewBox="0 0 240 132" role="img"><defs><linearGradient id="bikeBody" x2="0" y2="1"><stop stop-color="#f8fafc"/><stop offset=".48" stop-color="#aeb9c7"/><stop offset="1" stop-color="#596779"/></linearGradient><linearGradient id="bikeGlass" x2="0" y2="1"><stop stop-color="#b9efff"/><stop offset="1" stop-color="#263d52"/></linearGradient><filter id="bikeShadow"><feGaussianBlur stdDeviation="4"/></filter></defs><ellipse cx="122" cy="113" rx="83" ry="7" fill="#000" opacity=".35" filter="url(#bikeShadow)"/><circle cx="61" cy="94" r="23" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="61" cy="94" r="8" fill="#d7e0e9"/><circle cx="181" cy="94" r="23" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="181" cy="94" r="8" fill="#d7e0e9"/><path d="M61 91 88 62 129 67 158 91 181 91 166 101 129 99 105 81 86 101Z" fill="url(#bikeBody)" stroke="#f6f8fb" stroke-width="2"/><path d="m87 62 25-23 34 5 18 24-35 4-24-8Z" fill="#394b5f" stroke="#cbd5e1" stroke-width="2"/><path d="m112 42 19-19 25 7-10 17Z" fill="url(#bikeGlass)" stroke="#e2e8f0" stroke-width="2"/><path d="m158 68 28-10 14 11-18 9-22-2Z" fill="#e6edf4"/><path d="m90 62-12-18 8-5 23 17" fill="none" stroke="#dbe4ed" stroke-width="5" stroke-linecap="round"/><path d="m105 82 24 16 20-2" fill="none" stroke="#536579" stroke-width="5"/><path d="m72 79 15-12" stroke="#fff" stroke-width="3" opacity=".7"/><circle cx="199" cy="69" r="4" fill="#f8e5b5"/></svg></span><span class="vehicle-copy"><strong>Motorbike</strong><small>R49 first 5 km + R8/km thereafter</small><em>Express parcels</em></span></label>
+<label class="vehicle vehicle-3d"><input type="radio" name="vehicle" value="light_commercial"><span class="vehicle-3d-art" aria-hidden="true"><svg viewBox="0 0 240 132" role="img"><defs><linearGradient id="vanBox" x2="0" y2="1"><stop stop-color="#f8fafc"/><stop offset=".55" stop-color="#c4ced9"/><stop offset="1" stop-color="#718096"/></linearGradient><linearGradient id="vanCab" x2="0" y2="1"><stop stop-color="#e8edf3"/><stop offset="1" stop-color="#718096"/></linearGradient></defs><ellipse cx="120" cy="113" rx="92" ry="7" fill="#000" opacity=".32"/><path d="m25 48 119-15 1 55-120 17Z" fill="url(#vanBox)" stroke="#f8fafc" stroke-width="2"/><path d="m144 33 44 14 26 25-1 26-68-10Z" fill="url(#vanCab)" stroke="#e2e8f0" stroke-width="2"/><path d="m157 42 28 9 15 17-36-4Z" fill="#24384c" stroke="#dbeafe" stroke-width="2"/><path d="m34 56 100-13v36L34 93Z" fill="#e9eef4" opacity=".45"/><path d="m25 98 119-15 68 10-1 9-185 18Z" fill="#4b596b"/><circle cx="65" cy="103" r="19" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="65" cy="103" r="7" fill="#dbe3ec"/><circle cx="184" cy="99" r="19" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="184" cy="99" r="7" fill="#dbe3ec"/><path d="m145 84 70 10" stroke="#fff" stroke-width="2" opacity=".5"/></svg></span><span class="vehicle-copy"><strong>Mini-Van / Light Commercial</strong><small>R249 first 5 km + R18/km thereafter</small><em>Everyday parcels &amp; small moves</em></span></label>
+<label class="vehicle vehicle-3d"><input type="radio" name="vehicle" value="closed_truck"><span class="vehicle-3d-art" aria-hidden="true"><svg viewBox="0 0 240 132" role="img"><defs><linearGradient id="truckBox" x2="0" y2="1"><stop stop-color="#f8fafc"/><stop offset=".52" stop-color="#c4ced9"/><stop offset="1" stop-color="#68788c"/></linearGradient></defs><ellipse cx="121" cy="114" rx="99" ry="7" fill="#000" opacity=".32"/><path d="m17 40 132-17v72L17 113Z" fill="url(#truckBox)" stroke="#f8fafc" stroke-width="2"/><path d="m149 23 48 14 29 27v42l-77-11Z" fill="#738296" stroke="#dfe7ef" stroke-width="2"/><path d="m164 34 28 9 20 19-46-7Z" fill="#263c52" stroke="#e2e8f0" stroke-width="2"/><path d="m24 48 117-15v47L24 96Z" fill="#f5f7fa" opacity=".35"/><path d="m17 106 132-14 77 11-1 9-208 16Z" fill="#4a5869"/><circle cx="58" cy="111" r="18" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="58" cy="111" r="7" fill="#dbe3ec"/><circle cx="190" cy="105" r="18" fill="#0b1119" stroke="#9aa8b8" stroke-width="5"/><circle cx="190" cy="105" r="7" fill="#dbe3ec"/></svg></span><span class="vehicle-copy"><strong>H1 / Closed Truck</strong><small>4-Ton · R599 first 5 km + R25/km thereafter</small><em>Bulky household &amp; business loads</em></span></label>
+<label class="vehicle vehicle-3d vehicle-unavailable"><input type="radio" name="vehicle" value="freight_truck" disabled><span class="vehicle-3d-art" aria-hidden="true"><svg viewBox="0 0 240 132" role="img"><defs><linearGradient id="freightBox" x2="0" y2="1"><stop stop-color="#b8c3d0"/><stop offset="1" stop-color="#596779"/></linearGradient></defs><ellipse cx="122" cy="113" rx="101" ry="7" fill="#000" opacity=".25"/><path d="m12 42 144-18v72L12 115Z" fill="url(#freightBox)" stroke="#aeb9c7" stroke-width="2"/><path d="m156 24 48 14 28 28v42l-76-12Z" fill="#66778a" stroke="#aeb9c7" stroke-width="2"/><path d="m172 35 28 9 18 19-44-7Z" fill="#26384b"/><path d="m12 107 144-11 76 12v8l-220 15Z" fill="#3e4b5c"/><circle cx="55" cy="112" r="17" fill="#0b1119" stroke="#8e9bab" stroke-width="5"/><circle cx="190" cy="106" r="17" fill="#0b1119" stroke="#8e9bab" stroke-width="5"/></svg></span><span class="vehicle-copy"><strong>8-Ton Freight Truck · Unavailable</strong><small>Not currently available for booking</small><em>Coming soon</em></span></label>
+</div></fieldset>><p class="subtle">Your item description helps dispatch understand the delivery. The selected vehicle and mapped road distance determine the delivery fare. A separate R60 SwiftHaul platform fee is added to the customer total. VAT is not included pending accountant confirmation. <a href="terms.html#pricing" target="_blank" rel="noopener noreferrer">View pricing</a>.</p>
+<button type="button" id="calculate-route">Calculate kilometres &amp; fare</button><p id="quote-status" class="status-message" role="status" aria-live="polite">Enter both addresses to calculate your driving distance. No manual kilometres needed.</p>
+<section id="quote-result" class="quote-result" hidden aria-label="Mapped delivery quote"><h3>Your mapped quote</h3><div class="quote-totals"><div><span>Driving distance</span><output id="quote-distance"></output></div><div><span>Customer total</span><strong id="quote-price"></strong></div></div><p id="quote-load" class="subtle"></p><p id="nearby-driver-summary" class="subtle" role="status" aria-live="polite"></p><div id="quote-breakdown" class="quote-breakdown" aria-label="Fare breakdown"><div class="fare-row"><span>Pickup approach charge</span><strong id="fare-approach">—</strong></div><div id="pickup-approach-box" class="pickup-approach-box" hidden><p id="pickup-approach-message" class="subtle" role="status" aria-live="polite"></p><label id="pickup-approach-approval-label" hidden><input type="checkbox" id="pickup-approach-approval"> I approve the additional pickup-travel charge shown above.</label><button type="button" id="wait-for-closer-driver" hidden>Wait for a suitable driver within 8 km</button></div><div class="fare-row"><span>Delivery base fare (first 5 km)</span><strong id="fare-callout">—</strong></div><div class="fare-row"><span>Additional distance rate</span><strong id="fare-rate">—</strong></div><div class="fare-row"><span>Additional mapped distance charge</span><strong id="fare-distance">—</strong></div><div class="fare-row"><span>Delivery fare</span><strong id="fare-delivery">—</strong></div><div class="fare-row"><span>SwiftHaul platform fee</span><strong id="fare-platform">—</strong></div><div class="fare-row"><span>VAT</span><strong id="fare-vat">Not included</strong></div><div class="fare-row"><span>Free loading / offloading window</span><strong id="fare-window">—</strong></div><div class="fare-row"><span>Total payable</span><strong id="fare-total">—</strong></div></div><details class="tariff-matrix"><summary>SwiftHaul vehicle tariffs (ZAR)</summary><div class="table-scroll"><table><thead><tr><th>Vehicle category</th><th>First 5 km</th><th>Each additional km</th></tr></thead><tbody><tr><td>Motorbike</td><td>R49.00</td><td>R8.00</td></tr><tr><td>Van</td><td>R249.00</td><td>R18.00</td></tr><tr><td>4-Ton Truck</td><td>R599.00</td><td>R25.00</td></tr><tr><td>8-Ton Truck</td><td colspan="2">Unavailable</td></tr></tbody></table></div><p class="subtle">The R60 SwiftHaul platform fee is added separately. VAT is not included in this quote pending confirmation of SwiftHaul's VAT status and tax treatment by its accountant. The first 5 km are included in the base fare; additional distance is charged proportionally using the unrounded mapped road distance.</p></details><p id="quote-band" class="subtle"></p><p id="quote-locations" class="subtle"></p><div id="quote-map" class="delivery-route-map" role="region" aria-label="Quoted delivery route map" hidden></div><p id="quote-map-note" class="subtle"></p><a id="quote-directions" target="_blank" rel="noopener noreferrer">Check locations in Google Maps ↗</a><p class="subtle">Check the matched pickup and drop-off locations before booking. Edit the addresses and recalculate if they are incorrect. The quote is valid for 15 minutes; the fare uses the unrounded mapped distance.</p><p id="truck-route-note" class="subtle" hidden>Truck access, height and weight restrictions are not included in this road-route preview. Confirm vehicle suitability with dispatch.</p></section>
+<fieldset><legend>Payment preference</legend><p class="subtle">Choose how you would prefer to pay. No payment is taken when you submit the booking. Payment is only requested after the booking is approved and your assigned driver accepts.</p><div class="payment-preference-buttons" role="group" aria-label="Choose preferred payment method"><button type="button" class="payment-preference-button is-selected" data-payment-value="paystack" aria-pressed="true"><span class="payment-preference-button-title">Paystack</span><span class="payment-preference-button-detail">Pay securely after driver acceptance</span></button><button type="button" class="payment-preference-button" data-payment-value="cash" aria-pressed="false" disabled><span class="payment-preference-button-title">Cash</span><span class="payment-preference-button-detail">Pay after delivery · available below 12 km</span></button></div><input type="hidden" name="payment_preference" id="payment-preference-value" value="paystack"><select name="payment_method" id="payment-method" hidden><option value="dispatch" selected>Payment selected after driver acceptance</option><option value="cash" id="cash-payment-option" disabled>Cash after acceptance</option><option value="wallet" id="wallet-payment-option" disabled>Legacy wallet option</option></select><p id="payment-eligibility" class="subtle">Your payment preference is saved with the booking. Paystack or cash is only actioned after driver acceptance.</p><label><input type="checkbox" id="make-counter-offer" disabled> Make a counter-offer · available for routes below 24 km</label><label id="counter-offer-field" hidden>Your proposed delivery fare (before the separate platform fee; VAT not included)<input name="counter_offer" type="number" min="0.01" max="9999999999.99" step="0.01" disabled></label><p id="counter-offer-note" class="subtle" hidden>Your offer is sent to SwiftHaul Admin for review. The original quoted fare remains until Admin accepts the offer.</p></fieldset>
+<fieldset id="handling-assistance" class="handling-assistance"><legend>Optional loading &amp; carrying assistance</legend><label><input type="checkbox" id="assistance-requested" name="assistance_requested" value="true"> I want help loading, unloading or carrying items</label><div id="assistance-options" hidden><label for="assistance-blocks">Assistance duration</label><select id="assistance-blocks" name="assistance_blocks"><option value="1">First 30 minutes</option><option value="2">Up to 60 minutes</option><option value="3">Up to 90 minutes</option><option value="4">Up to 120 minutes</option></select><p id="assistance-price" class="subtle">Calculate your vehicle quote to see the assistance fee.</p><p class="subtle">Mini-Van / Light Commercial or Bakkie: one helper, R180 for the first 30 minutes + R100 per extra 30 minutes. Closed / Freight Truck: two helpers, R350 for the first 30 minutes + R180 per extra 30 minutes. Stairs, long carries, unusually heavy items, dismantling and special equipment require a separate written dispatch quote.</p><p class="subtle">The fee shown is a request subject to dispatch confirmation. Assistance is not booked until dispatch accepts it.</p></div></fieldset>
+<fieldset class="customer-terms-acknowledgement"><legend>Customer protection &amp; optional handling</legend><p class="booking-terms-read"><a class="booking-terms-link" href="terms.html#goods-in-transit" target="_blank" rel="noopener noreferrer">Read Customer Protection &amp; Handling Terms and Conditions</a></p><p>Tick the box below to confirm you understand the cover period, R50,000 maximum and that optional lifting/loading assistance must be requested and quoted separately.</p><label><input type="checkbox" id="booking-terms-accepted" name="booking_terms_accepted" value="true" required> I have read and understand the customer protection, dispatch custody and optional handling terms.</label><p class="subtle">This acknowledgement does not waive any rights you have under applicable consumer law.</p></fieldset><button type="submit" id="submit" class="submit primary" disabled><span>Book delivery</span><span id="priceBadge">Calculate fare</span></button>
+<button type="submit" id="submit-counter-offer" class="submit primary" hidden disabled>Submit counteroffer &amp; book delivery</button>
+<p id="message" role="status" aria-live="polite"></p>
+</form><div class="help"><strong>Keep dispatch in the loop.</strong><br>WhatsApp opens with your delivery details. You choose when to send. Quotes do not confirm payment.</div></div><div><section class="panel" id="bookings"><h2><span class="section-number">02 /</span> Your bookings</h2><div id="legacy-import" hidden><p class="subtle">Booked before accounts were available? You can move bookings from this browser into your signed-in account.</p><button id="import-bookings" type="button">Import this browser’s bookings</button></div><div id="ordersContainer" aria-live="polite"><div class="skeleton" aria-label="Loading bookings"></div></div><button id="retry" hidden>Retry loading bookings</button></section><div class="help"><strong>All the details. Always at hand.</strong><br>Download an invoice from any booking. Your new bookings belong to your account and follow you across devices.</div></div></div><section id="wallet" class="panel customer-wallet" hidden>
+  <div class="wallet-heading-row"><div><p class="eyebrow">YOUR MONEY / YOUR REWARDS</p><h2>Your SwiftHaul wallet</h2><p class="subtle">Track delivery credits, referral rewards and eligible refunds in one place.</p></div><button type="button" id="refresh-wallet" class="wallet-refresh">↻ Refresh</button></div>
+  <p id="wallet-status" class="wallet-status" role="status" aria-live="polite"></p>
+  <div id="wallet-content">
+    <div class="wallet-balances wallet-balance-cards">
+      <div class="wallet-balance-card wallet-refund-card"><span>Refund balance</span><strong id="refund-balance"></strong><small>Available to spend or request withdrawal</small></div>
+      <div class="wallet-balance-card wallet-promo-card"><span>Promotional wallet</span><strong id="promo-balance"></strong><small>Use credits towards eligible deliveries</small></div>
+    </div>
+    <p id="promo-adjustment" class="subtle"></p><p id="wallet-provider-note" class="wallet-provider-note subtle"></p>
+    <section class="wallet-referral-card" aria-labelledby="wallet-referral-title">
+      <div class="wallet-referral-top"><div><p class="eyebrow">SHARE THE JOURNEY</p><h3 id="wallet-referral-title">Refer a friend. Both earn.</h3><p>Invite someone new to SwiftHaul. When they complete their first paid delivery, you both receive promotional wallet credit equal to 15% of that delivery fare.</p></div><div class="wallet-reward-mark">15%<small>each</small></div></div>
+      <div class="wallet-code-panel"><div><span>Your personal referral code</span><strong id="referral-code">—</strong></div><button type="button" id="copy-referral-code" class="wallet-secondary-action">Copy code</button></div>
+      <div class="wallet-referral-actions"><button type="button" id="copy-referral" class="primary">Copy referral link</button><button type="button" id="share-referral" class="wallet-secondary-action">Share invite</button></div>
+      <p class="wallet-referral-note">The reward is credited after the referred customer's first delivery is completed and payment is verified. Promotional rewards cannot be withdrawn as cash.</p>
+    </section>
+    <div class="wallet-grid wallet-tools-grid">
+      <section class="wallet-subcard"><p class="eyebrow">DELIVERY REWARDS</p><h3>Keep moving. Keep earning.</h3><p>From your fourth paid, completed delivery each calendar month, earn 20% of each paid fare as wallet credit. Months use South African time.</p><p class="subtle">Referral rewards and delivery rewards are promotional credits for future deliveries.</p><h3>Pay later</h3><p id="pay-later-summary"></p><p class="subtle">There is no automatic debit. Repayment options will be shown when secure PayFast repayments are enabled. Overdue accounts cannot borrow.</p><div id="wallet-loans"></div></section>
+      <form id="withdraw-form" class="wallet-subcard"><p class="eyebrow">REFUND BALANCE</p><h3>Request a withdrawal</h3><p class="subtle">Only eligible refund money can be withdrawn. Promotional credits cannot be cashed out. Save your bank details in Settings first.</p><label>Amount to withdraw, including fee (R)<input name="amount" type="number" min="0.01" step="0.01" max="9999999999.99" required></label><label>Your bank<select name="bank_code" required></select></label><label>Processing speed<select name="speed"><option value="instant">Within a few hours · 2.5% + R5 fee</option><option value="standard">Standard, 1–2 business days · R2 fee</option></select></label><p id="withdraw-fee" class="subtle" role="status"></p><p class="subtle">Fees are deducted from the requested amount. Timing is an estimate subject to the bank and provider. Funds stay reserved until the payout is confirmed or a failure is verified.</p><button type="submit" disabled>Request withdrawal</button><div id="wallet-withdrawals"></div></form>
+    </div>
+    <section class="wallet-activity-card"><p class="eyebrow">YOUR RECORD</p><h3>Wallet activity</h3><div id="wallet-entries" class="wallet-entries"></div></section>
+  </div>
+</section><section id="settings" class="panel customer-settings" hidden aria-labelledby="settings-title"><p class="eyebrow">YOUR ACCOUNT / YOUR DETAILS</p><h2 id="settings-title">Customer settings</h2><p class="subtle">Update your contact and delivery details. Your photo and banking details stay private to this account.</p><p id="settings-status" role="status" aria-live="polite"></p><button type="button" id="load-settings">Load / refresh settings</button><div id="settings-content" hidden>
+<form id="profile-form"><h3>Profile &amp; delivery details</h3><label>Full name<input name="full_name" maxlength="120" autocomplete="name"></label><label>Phone<input name="phone" maxlength="40" autocomplete="tel"></label><label>Additional details<textarea name="details" maxlength="2000" placeholder="Delivery preferences, access instructions or details for customer service"></textarea></label><h3>Banking details</h3><p class="subtle" id="bank-summary">No banking details saved.</p><label><input type="checkbox" name="replace_bank"> Replace or remove saved banking details</label><fieldset id="bank-fields" disabled><label>Bank name<input name="bank_name" maxlength="120" autocomplete="off"></label><label>Account holder<input name="account_holder" maxlength="120" autocomplete="off"></label><label>Account number<input name="account_number" inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off"></label><label>Branch code<input name="branch_code" inputmode="numeric" pattern="[0-9]{3,12}" maxlength="12" autocomplete="off"></label><p class="subtle">Leave all banking fields empty to remove them. These details do not authorize a payment. Never enter card details, PINs or banking passwords.</p></fieldset><button type="submit" class="primary">Save details</button></form>
+<div><form id="photo-form"><h3>Profile picture</h3><img id="profile-photo" alt="Your profile picture" width="120" height="120" hidden><label>Choose a picture<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label><p class="subtle">JPEG, PNG or WebP, up to 8 MB. Resized before uploading.</p><button type="submit">Upload picture</button></form><form id="email-form"><h3>Change sign-in email</h3><label>New email address<input name="email" type="email" maxlength="254" required autocomplete="email"></label><label>Current password<input name="password" type="password" required autocomplete="current-password"></label><button type="submit">Update email</button><p class="subtle">Check your inbox for the confirmation message before using the new email.</p></form><form id="password-form"><h3>Change password</h3><label>New password<input name="password" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></label><label>Confirm password<input name="confirmation" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></label><button type="submit">Update password</button></form><form id="delete-profile-form" class="delete-profile"><h3>Request account deletion</h3><p>Your request is reviewed before account closure. Active deliveries, unpaid wallet balances, repayments, withdrawals and legally required financial records must be reconciled first. Your account remains active until the review is complete. Download any invoices you need first and contact dispatch about active deliveries.</p><label>Type DELETE to confirm<input name="confirmation" pattern="DELETE" autocomplete="off" required></label><button type="submit">Delete my profile permanently</button></form></div></div></section></main><footer class="footer"><span>SwiftHaul South Africa · Customer</span><span>Built for the way you move.</span></footer></div><dialog id="delivery-route-dialog" class="route-dialog" aria-labelledby="delivery-route-title"><header class="route-dialog-header"><div><p class="eyebrow">PLANNED ROUTE</p><h2 id="delivery-route-title">Delivery route</h2><p id="route-waybill" class="route-waybill"></p></div><button type="button" id="close-delivery-route" aria-label="Close delivery route">Close</button></header><p class="route-preview-note">Planned route overview · driver GPS and live traffic are not included in this preview.</p><dl class="route-stops"><div><dt>Pickup</dt><dd id="route-pickup"></dd></div><div><dt>Drop-off</dt><dd id="route-dropoff"></dd></div></dl><p id="route-status" role="status" aria-live="polite"></p><div id="route-loading" class="skeleton" hidden aria-label="Loading route"></div><div id="delivery-route-map" class="delivery-route-map" hidden role="region" aria-label="Planned delivery route map"></div><p id="route-summary" class="route-summary" hidden></p><p id="route-locations" class="subtle" hidden></p><footer class="route-dialog-footer"><button type="button" id="retry-delivery-route" hidden>Retry route preview</button><a id="route-directions" target="_blank" rel="noopener noreferrer">Open directions in Google Maps ↗</a></footer></dialog><script defer src="order-chat.js?v=20261112"></script>
+<style>
+body.customer-live-map-open #swift-haul-ai-support-popup{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.customer-live-map-open .live-driver-view{position:relative;isolation:isolate;overflow:hidden}
+body.customer-live-map-open .live-driver-view .live-driver-map{height:clamp(190px,30dvh,250px);max-height:250px;min-height:180px}
+</style>
+<!-- SwiftHaul Customer AI support popup. -->
+<style>
+  #swift-haul-ai-support-popup {
+    position: fixed;
+    z-index: 1205;
+    right: 18px;
+    bottom: 92px;
+    width: min(390px, calc(100vw - 28px));
+    height: min(570px, calc(100dvh - 124px));
+    min-height: 300px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #465363;
+    border-radius: 16px;
+    background: #111821;
+    box-shadow: 0 18px 55px rgba(0,0,0,.48);
+    color: #f3f5f7;
+  }
+  #swift-haul-ai-support-popup[hidden] { display: none !important; }
+  #swift-haul-ai-support-popup .swift-haul-support-heading {
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px 9px 16px;
+    border-bottom: 1px solid #303b48;
+    background: #171f29;
+  }
+  #swift-haul-ai-support-popup .swift-haul-support-heading strong {
+    display: block;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  #swift-haul-ai-support-popup .swift-haul-support-heading small {
+    display: block;
+    margin-top: 2px;
+    color: #aab5c2;
+    font-size: 10px;
+  }
+  #swift-haul-ai-support-close {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #536171;
+    border-radius: 50%;
+    background: #273341;
+    color: #fff;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #swift-haul-ai-support-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: #fff;
+  }
+  #swift-haul-human-support {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-top: 1px solid #303b48;
+    background: #171f29;
+    color: #e8edf2;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+  #swift-haul-human-support:hover,
+  #swift-haul-human-support:focus-visible {
+    background: #243342;
+    color: #fff;
+    outline-offset: -3px;
+  }
+  @media (max-width: 600px) {
+    #swift-haul-ai-support-popup {
+      left: 12px;
+      right: 12px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      width: auto;
+      height: min(520px, calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      max-height: calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      border-radius: 14px;
+    }
+  }
+</style>
+<section id="swift-haul-ai-support-popup" role="dialog" aria-modal="false" aria-labelledby="swift-haul-ai-support-title" hidden>
+  <header class="swift-haul-support-heading">
+    <div>
+      <strong id="swift-haul-ai-support-title">SwiftHaul AI Support</strong>
+      <small>Help with bookings, payments and deliveries</small>
+    </div>
+    <button id="swift-haul-ai-support-close" type="button" aria-label="Close AI support">×</button>
+  </header>
+  <div id="swift-haul-ai-support-frame"></div>
+  <a id="swift-haul-human-support" href="https://wa.me/27615083880?text=Hello%20SwiftHaul%20Support%2C%20I%20need%20help%20with%20a%20delivery." target="_blank" rel="noopener noreferrer" aria-label="Talk to a human support team member on WhatsApp">
+    Need a person? Talk to our support team on WhatsApp ↗
+  </a>
+</section>
+<!-- Disable Zendesk's automatic floating launcher; the Customer app opens it from More instead. -->
+<script>window.zEMessenger = { autorender: false };</script>
+<!-- Start of swifthaulsahelp Zendesk Widget script -->
+<script id="ze-snippet" src="https://static.zdassets.com/ekr/snippet.js?key=5b8ade67-5ecc-46a4-a58f-9f9d3c79c479"></script>
+<script>
+(function () {
+  const popup = document.getElementById("swift-haul-ai-support-popup");
+  const closeButton = document.getElementById("swift-haul-ai-support-close");
+  const target = "#swift-haul-ai-support-frame";
+  let rendered = false;
+  let currentMode = "unknown";
+  let resetInProgress = Promise.resolve(false);
+
+  function resetMessengerSession() {
+    resetInProgress = resetInProgress.catch(() => {}).then(() => new Promise((resolve) => {
+      if (typeof window.zE !== "function") {
+        console.warn("Zendesk Messenger is unavailable; refusing to show a possibly shared conversation.");
+        resolve(false);
+        return;
+      }
+      let finished = false;
+      const finish = (ok) => {
+        if (finished) return;
+        finished = true;
+        resolve(ok);
+      };
+      try {
+        window.zE("messenger", "logoutUser");
+        window.zE("messenger", "resetWidget", function () { finish(true); });
+        window.setTimeout(() => finish(false), 10000);
+      } catch (error) {
+        console.warn("Zendesk Messenger reset failed:", error);
+        finish(false);
+      }
+    }));
+    return resetInProgress;
+  }
+
+  function closeSupport() { popup.hidden = true; }
+
+  async function openSupport() {
+    popup.hidden = false;
+    closeButton.focus();
+    const resetOk = await resetInProgress;
+    if (popup.hidden) return;
+    if (!resetOk) {
+      popup.hidden = true;
+      console.warn("Support remains closed because guest/account session isolation was not confirmed.");
+      return;
+    }
+    if (!rendered) {
+      window.zE("messenger", "render", {
+        mode: "embedded",
+        widget: { targetElement: target }
+      });
+      rendered = true;
+    }
+  }
+
+  function transitionTo(nextMode, forceReset = false) {
+    if (nextMode === currentMode && !forceReset) return;
+    currentMode = nextMode;
+    closeSupport();
+    resetMessengerSession();
+  }
+
+  document.addEventListener("account-cleared", function () {
+    transitionTo(document.body.dataset.guestPreview === "true" ? "guest" : "anonymous", true);
+  });
+  document.addEventListener("guest-preview", function () {
+    transitionTo("guest", true);
+  });
+  document.addEventListener("account-ready", function () {
+    transitionTo("authenticated", true);
+  });
+
+  window.SwiftHaulCustomerSupport = { open: openSupport, close: closeSupport };
+  closeButton.addEventListener("click", closeSupport);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !popup.hidden) closeSupport();
+  });
+})();
+</script>
+<!-- End of swifthaulsahelp Zendesk Widget script -->
+<script defer src="cookie-preferences.js?v=privacy-centre-20261211"></script>
+
+<script defer src="interactive-tour.js?v=guided-tour-20261211-v3"></script></body></html>

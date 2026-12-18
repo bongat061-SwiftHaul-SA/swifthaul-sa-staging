@@ -1,0 +1,157 @@
+name: Build SwiftHaul Android APKs
+
+on:
+  push:
+    branches:
+      - main
+      - feature/android-apk-packaging
+      - feature/uber-style-parcel-map-staging
+      - feature/dark-premium-customer-driver-staging
+      - feature/sa-sms-whatsapp-notifications-staging
+      - staging/customer-dash-auto-credit-voucher-terms
+      - staging/driver-dash-stages-boosts
+      - staging/customer-quote-game-boost-admob-20261207
+  pull_request:
+    paths:
+      - "public/**"
+      - "apps/driver/**"
+      - "apps/company/**"
+      - ".github/workflows/android-apks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Customer
+            path: .
+            artifact: swifthaul-customer-apk
+          - label: Driver
+            path: apps/driver
+            artifact: swifthaul-driver-apk
+          - label: Company-Admin
+            path: apps/company
+            artifact: swifthaul-company-admin-apk
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned app dependencies
+        working-directory: ${{ matrix.path }}
+        run: npm install --no-audit --no-fund
+
+      # Package the current customer website, not the legacy root entry point.
+      - name: Use current customer website as APK entry point
+        if: matrix.label == 'Customer'
+        run: |
+          cp public/customer.html public/index.html
+          npx esbuild public/admob-native-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_AD_TEST_MODE__="${{ github.ref != 'refs/heads/main' }}" --outfile=public/admob-native.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="admob-native.bundle.js"></script>'
+          if tag not in html:
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          PY
+
+      # PR/feature APKs must target the isolated staging backend. Main-branch
+      # release APKs retain the production configuration.
+      - name: Configure isolated staging backend for Customer preview APK
+        if: matrix.label == 'Customer' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Configure isolated staging backend for Driver preview APK
+        if: matrix.label == 'Driver' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > apps/driver/public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Configure isolated staging backend for Company Admin preview APK
+        if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > apps/company/public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Generate Android project and sync app assets
+        working-directory: ${{ matrix.path }}
+        run: |
+          npx cap add android
+          npx cap sync android
+
+
+      - name: Configure AdMob for the Customer Android app
+        if: matrix.label == 'Customer'
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app_id = 'ca-app-pub-3147406245010207~6916972457'
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          meta = f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{app_id}" />'
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in source:
+              source = source.replace('</application>', f'    {meta}\n    </application>')
+              manifest.write_text(source)
+
+          gradle = Path('android/app/build.gradle')
+          source = gradle.read_text()
+          source = re.sub(r'minSdkVersion\s+(?:rootProject\.ext\.minSdkVersion|[0-9]+)', 'minSdkVersion 24', source)
+          gradle.write_text(source)
+
+          print('Configured AdMob App ID; native SDK is supplied and registered by the Capacitor plugin.')
+          PY
+          grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'ca-app-pub-3147406245010207~6916972457' android/app/src/main/AndroidManifest.xml
+          echo 'Verified AdMob App ID in generated Customer Android manifest.'
+
+      - name: Build debug APK
+        working-directory: ${{ matrix.path }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

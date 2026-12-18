@@ -1,0 +1,18 @@
+{
+  "name": "swifthaul-driver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/identity": "^2.0.0",
+    "@netlify/functions": "^6.0.3",
+    "@capacitor/core": "7.6.10",
+    "@capacitor/android": "7.6.10"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.10"
+  },
+  "scripts": {
+    "android": "cap sync android"
+  }
+}

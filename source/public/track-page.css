@@ -1,0 +1,40 @@
+/* SwiftHaul public tracking — responsive silver/navy status experience */
+body[data-app="customer"]{background:#090d13;color:#edf1f5;font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif}
+.track-wrap{width:min(820px,100%);box-sizing:border-box;padding:clamp(18px,4vw,38px) 16px 56px}
+.track-brand{display:flex;align-items:center;gap:7px;font-size:14px;letter-spacing:.18em;color:#f1f4f7}
+.track-brand span{color:#aeb9c5}
+.track-card{margin-top:18px;padding:clamp(17px,3vw,25px);border:1px solid #303b49;border-radius:20px;background:linear-gradient(150deg,#17212d,#101720);box-shadow:0 16px 38px #0003}
+.track-card:first-of-type{margin-top:25px}
+.track-card h1{margin:7px 0 12px;font-size:clamp(26px,5vw,36px);line-height:1.12;letter-spacing:-1.2px}
+.track-card h2{margin:0 0 8px;font-size:19px;letter-spacing:-.45px;color:#f2f5f8}
+.track-eyebrow{margin:0;color:#aeb9c5;font-size:10px;font-weight:800;letter-spacing:.16em}
+.track-note{color:#aeb9c5;font-size:12px;line-height:1.7}
+.track-status{margin:10px 0 4px;color:#f3f6f8;font-size:clamp(22px,4vw,29px);font-weight:850;letter-spacing:-.6px}
+.track-error{padding:12px 14px;border:1px solid #76545a;border-radius:12px;background:#2a1b20;color:#ffd5d9}
+.track-route{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.track-stop{min-width:0;padding:14px;border:1px solid #344253;border-radius:14px;background:#0e151e}
+.track-stop small{color:#aeb9c5;font-size:9px;font-weight:800;letter-spacing:.14em}
+.track-stop p{margin:7px 0 0;color:#f0f3f6;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.track-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.track-actions button,.track-billing-form button{min-height:42px;padding:10px 15px;border:1px solid #dce2e8;border-radius:11px;background:#e7ecf1;color:#111923;font-size:11px;font-weight:850;cursor:pointer}
+.track-actions .track-refresh{border-color:#536274;background:#202c3a;color:#edf2f6}
+.track-actions button:disabled,.track-billing-form button:disabled{opacity:.55;cursor:wait}
+.track-progress-list{position:relative;list-style:none;display:grid;gap:9px;margin:18px 0 0;padding:0}
+.track-progress-step{position:relative;display:grid;gap:4px;min-width:0;padding:13px 14px 13px 43px;border:1px solid #303c4a;border-radius:13px;background:#101821}
+.track-progress-step:before{content:"";position:absolute;left:16px;top:18px;width:10px;height:10px;border:2px solid #758292;border-radius:50%;background:#111923}
+.track-progress-step.is-complete:before{border-color:#c5ced8;background:#c5ced8}
+.track-progress-step.is-current{border-color:#9eabb9;background:#202c39;box-shadow:inset 3px 0 #d9e0e7}
+.track-progress-step.is-current:before{border-color:#edf1f5;background:#edf1f5;box-shadow:0 0 0 4px #526171}
+.track-progress-step.is-terminal{border-color:#79565c;background:#251b20}
+.track-progress-step strong{color:#edf1f5;font-size:12px}
+.track-progress-step span{color:#aeb9c5;font-size:10px;line-height:1.5}
+.track-link{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:9px 12px;border:1px solid #59697b;border-radius:10px;color:#edf2f6;text-decoration:none;font-size:11px;font-weight:750}
+.track-billing-form{display:grid;gap:10px;margin-top:16px}
+.track-billing-form input,.track-billing-form textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #3b4857;border-radius:11px;background:#0d141d;color:#f2f5f8;font:inherit;font-size:12px}
+.track-billing-form textarea{min-height:78px}
+#track-tax-documents .track-actions{align-items:center}
+#track-rating-card textarea{box-sizing:border-box;width:100%;min-height:85px;margin-top:12px;padding:12px;border:1px solid #3b4857;border-radius:11px;background:#0d141d;color:#f2f5f8}
+#track-rating-card .track-actions button{border-color:#536274;background:#202c3a;color:#edf2f6}
+@media(max-width:540px){.track-route{grid-template-columns:1fr}.track-actions{display:grid;grid-template-columns:1fr}.track-actions button,.track-actions a{width:100%;justify-content:center}.track-progress-step{padding-right:11px}}
+@media(prefers-reduced-motion:no-preference){.track-card{animation:track-rise .28s ease both}@keyframes track-rise{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:reduce){.track-card{animation:none}}
