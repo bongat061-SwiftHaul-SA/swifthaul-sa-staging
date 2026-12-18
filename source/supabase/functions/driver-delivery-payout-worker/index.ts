@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-swifthaul-signature","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers});
 const norm=(v:string)=>v.toLowerCase().replace(/\\b(bank|limited|ltd)\\b/g,"").replace(/[^a-z0-9]/g,"");
+const bankAlias=(value:string)=>{const key=norm(value);return key==="fnb"||key==="firstnational"?"fnb":key==="tyme"?"tymebank":key;};
 const bankAlias=(value:string)=>{
   const key=norm(value);
   if(["fnb","firstnational"].includes(key))return "fnb";
@@ -83,7 +84,7 @@ Deno.serve(async(req:Request)=>{
 
     const banks=await ps("/bank?country=south%20africa&currency=ZAR&perPage=100",paystack);
     if(!banks.ok||!Array.isArray(banks.data))throw new Error("paystack_bank_list_unavailable");
-    const bank=banks.data.find((item:any)=>norm(String(item.name||""))===norm(String(request.bank_name||""))&&String(item.code||"").length>0);
+    const bank=banks.data.find((item:any)=>bankAlias(String(item.name||""))===bankAlias(String(request.bank_name||""))&&String(item.code||"").length>0);
     if(!bank)throw new Error("bank_name_not_mapped_to_paystack");
     const resolved=await ps("/bank/resolve?account_number="+encodeURIComponent(accountNumber)+"&bank_code="+encodeURIComponent(String(bank.code)),paystack);
     if(!resolved.ok||!resolved.data?.account_name)throw new Error("paystack_account_name_verification_unavailable");
