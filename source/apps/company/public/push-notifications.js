@@ -110,6 +110,7 @@
     banner.querySelector('[data-push-body]').textContent=String(payload.body||'').slice(0,240);
     banner.querySelector('[data-push-open]').onclick=()=>{const target=new URL(String(payload.url||'./'),location.href);location.assign(target.toString());};
   }
+  window.swiftHaulShowForegroundAlert=showForegroundAlert;
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='swifthaul:push-notification')showForegroundAlert(event.data.payload||{});});
   document.addEventListener('account-ready',mount);
   document.addEventListener('account-cleared',async()=>{
