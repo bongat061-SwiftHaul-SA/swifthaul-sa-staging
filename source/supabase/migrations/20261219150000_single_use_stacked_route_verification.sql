@@ -244,18 +244,29 @@ begin
   on conflict(order_id,stop_type) do nothing;
 
   update public.driver_delivery_offers
-  set status = 'accepted', responded_at = now()
+  set status = 'accepted',
+      responded_at = now(),
+      capacity_confirmed_at = coalesce(capacity_confirmed_at,now())
   where id = p_offer_id;
 
   update public.driver_delivery_offers
   set status = 'cancelled', responded_at = now()
   where waybill = p_waybill and status = 'offered' and id <> p_offer_id;
 
+  insert into public.delivery_status_events
+    (waybill,actor_user_id,previous_status,new_status,notes,metadata)
+  values
+    (p_waybill,p_driver_user_id,'pending','assigned',
+     'Driver accepted dispatch offer after confirming physical cargo space',
+     jsonb_build_object('route_verification_id',p_route_verification_id,
+                        'stacked_delivery',active_count > 0));
+
   return jsonb_build_object(
     'accepted',true,
     'waybill',p_waybill,
     'active_order_count',active_count+1,
     'capacity',coalesce(capacity,1),
+    'capacity_confirmed_at',now(),
     'route_verification_consumed',active_count>0
   );
 end;
