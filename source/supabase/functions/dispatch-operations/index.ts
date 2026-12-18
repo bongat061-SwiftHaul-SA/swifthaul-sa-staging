@@ -380,58 +380,36 @@ Deno.serve(async (req: Request) => {
     // the two designated staging test drivers, as proven by the eligibility RPC.
     if (typeof body.driver_id !== "string" || !/^[0-9a-f-]{36}$/i.test(body.driver_id))
       return reply(400, { error: "enter_valid_driver_account_id" });
-    const { data: driver, error } = await admin.from("driver_profiles")
-      .select("user_id,verification_status,can_go_online,vehicle_type,allow_stacked_orders,staging_test_access,staging_test_documents_due_at,staging_test_access_expires_at").eq("user_id", body.driver_id).maybeSingle();
-    if (error) return reply(500, { error: "driver_lookup_failed" });
-    if (!driver) return reply(404,{error:"driver_not_found"});
-    const {data:stagingTestEligible,error:stagingTestEligibilityError}=await admin.rpc("staging_driver_test_job_eligible",{
-      p_driver_user_id:driver.user_id,p_customer_owner_hash:String(order.owner_hash||"")
+    const assignedDriverId = body.driver_id;
+    const { data: assignmentResult, error: assignmentError } = await admin.rpc("dispatch_assign_booking_atomic", {
+      p_waybill: order.waybill,
+      p_driver_user_id: assignedDriverId,
+      p_actor_user_id: actorId
     });
-    if(stagingTestEligibilityError)return reply(500,{error:"staging_test_driver_eligibility_check_failed"});
-    const isStagingTestAssignment=stagingTestEligible===true;
-    // The staging helper is the sole authority for the two explicitly allowlisted
-    // test drivers and test customer accounts. No profile/document data is changed.
-    // Payment is intentionally collected after the assigned driver accepts.
-    // Assignment is therefore allowed before payment; pickup remains payment-gated.
-    if(!isStagingTestAssignment&&driver.verification_status!=="approved")
-      return reply(409,{error:"driver_not_approved"});
-    const { data: driverAccount, error: driverAccountError } = await admin.from("user_profiles").select("account_status").eq("id", driver.user_id).maybeSingle();
-    if (driverAccountError) return reply(500, { error: "driver_account_lookup_failed" });
-    if (!driverAccount || driverAccount.account_status !== "active") return reply(409, { error: "driver_account_not_active" });
-    if(!isStagingTestAssignment){
-      const {data:eligible,error:eligibilityError}=await admin.rpc("driver_can_accept_work",{p_driver_user_id:driver.user_id});
-      if(eligibilityError||eligible!==true) return reply(409,{error:"driver_onboarding_documents_or_background_clearance_incomplete"});
+    if (assignmentError) {
+      console.error("Atomic Admin dispatch assignment failed", assignmentError.message);
+      const conflict = /not_open_for_assignment|counter_offer_decision_required|driver_not_found|driver_not_approved|driver_account_not_active|onboarding_documents|capacity_reached|stacked_delivery_temporarily_disabled|not_authorized/i.test(assignmentError.message);
+      const mapped = /stacked_delivery_temporarily_disabled/.test(assignmentError.message)
+        ? "stacked_delivery_temporarily_disabled_until_road_route_verification"
+        : /counter_offer_decision_required/.test(assignmentError.message)
+          ? "counter_offer_decision_required_before_assignment"
+          : /driver_not_approved/.test(assignmentError.message)
+            ? "driver_not_approved"
+            : /driver_account_not_active/.test(assignmentError.message)
+              ? "driver_account_not_active"
+              : /onboarding_documents/.test(assignmentError.message)
+                ? "driver_onboarding_documents_or_background_clearance_incomplete"
+                : /capacity_reached/.test(assignmentError.message)
+                  ? "driver_capacity_reached"
+                  : /delivery_not_open_for_assignment/.test(assignmentError.message)
+                    ? "delivery_assignment_changed_retry"
+                    : "assignment_failed";
+      return reply(conflict ? 409 : 500, { error: mapped });
     }
-    // Staging test assignments are explicitly allowlisted by the database RPC.
-    // They may exceed normal capacity/stacking limits so the end-to-end test workflow
-    // can be exercised without changing verification or eligibility data. Production
-    // drivers always remain subject to the normal capacity and stacking rules.
-    if(!isStagingTestAssignment){
-      const {data:activeCount}=await admin.rpc("driver_active_order_count",{p_driver_id:driver.user_id});
-      const vehicleKey=/motor/i.test(driver.vehicle_type||"")?"motorbike":/bakkie|van|panel/i.test(driver.vehicle_type||"")?"bakkie/panel van":/truck|ton/i.test(driver.vehicle_type||"")?"truck":"hatchback/sedan";
-      const {data:vehicleClass}=await admin.from("vehicle_classes").select("max_concurrent_orders").eq("vehicle_type",vehicleKey).maybeSingle();
-      if(Number(activeCount||0)>=Number(vehicleClass?.max_concurrent_orders||1))return reply(409,{error:"driver_capacity_reached"});
-      if(Number(activeCount||0)>0&&!driver.allow_stacked_orders)return reply(409,{error:"stacked_orders_disabled"});
-    }
-    const { data: assignedBooking, error: updateError } = await admin.from("customer_bookings")
-      .update({ driver_user_id: driver.user_id, assigned_driver: driver.user_id, status: "assigned" })
-      .eq("waybill", order.waybill).eq("status", "pending").is("driver_user_id", null).is("refunded_at", null)
-      .select("waybill").maybeSingle();
-    if (updateError) return reply(500, { error: "assignment_failed" });
-    if (!assignedBooking) return reply(409, { error: "delivery_assignment_changed_retry" });
-    await admin.from("delivery_status_events").insert({
-      waybill: order.waybill, actor_user_id: actorId, previous_status: order.status,
-      new_status: "assigned", notes: "Assigned by dispatch",
-    });
-    const {data:lastStop}=await admin.from("driver_route_stops").select("sequence_order").eq("driver_id",driver.user_id).neq("status","completed").order("sequence_order",{ascending:false}).limit(1).maybeSingle();
-    const nextSequence=Number(lastStop?.sequence_order||0)+1;
-    await admin.from("driver_route_stops").upsert([
-      {driver_id:driver.user_id,order_id:order.waybill,stop_type:"pickup",sequence_order:nextSequence,address:order.pickup||"",lat:order.pickup_latitude,lng:order.pickup_longitude},
-      {driver_id:driver.user_id,order_id:order.waybill,stop_type:"dropoff",sequence_order:nextSequence+1,address:order.dropoff||"",lat:order.dropoff_latitude,lng:order.dropoff_longitude}
-    ],{onConflict:"order_id,stop_type"});
+    if (!assignmentResult?.assigned) return reply(409, { error: "delivery_assignment_changed_retry" });
     const [{data:sender},{data:driverContact},{data:driverUser}]=await Promise.all([
       admin.from("customer_profiles").select("phone").eq("owner_hash",order.owner_hash).maybeSingle(),
-      admin.from("driver_profiles").select("phone,vehicle_registration").eq("user_id",driver.user_id).maybeSingle(),
+      admin.from("driver_profiles").select("phone,vehicle_registration").eq("user_id",assignedDriverId).maybeSingle(),
       admin.from("user_profiles").select("full_name").eq("id",driver.user_id).maybeSingle()
     ]);
     const trackingCode=String(order.tracking_code||order.waybill||"");
@@ -440,7 +418,7 @@ Deno.serve(async (req: Request) => {
     const payload={driver_first_name:String(driverUser?.full_name||"Your driver").trim().split(/\s+/)[0],vehicle_registration:String(driverContact?.vehicle_registration||""),tracking_url:trackingUrl,pickup_area:String(order.pickup||""),dropoff_area:String(order.dropoff||"")};
     if(sender?.phone&&order.recipient_phone)await sendNotification({event_type:"order_dispatched",recipients:[{recipient_type:"sender",recipient_phone:sender.phone},{recipient_type:"recipient",recipient_phone:order.recipient_phone}],payload_json:payload});
     else console.error("Dispatch notification skipped: sender or recipient phone missing",order.waybill);
-    await sendPush(driver.user_id,"New delivery assigned","A new delivery is waiting for your acceptance.","./index.html?page=deliveries&waybill="+encodeURIComponent(String(order.waybill)),String(order.waybill)+"-assigned");
+    await sendPush(assignedDriverId,"New delivery assigned","A new delivery is waiting for your acceptance.","./index.html?page=deliveries&waybill="+encodeURIComponent(String(order.waybill)),String(order.waybill)+"-assigned");
     await sendPush(String(order.owner_hash||""),"Delivery assigned","Your delivery has been assigned. Your driver will accept shortly.","./customer.html?page=activity&waybill="+encodeURIComponent(String(order.waybill)),String(order.waybill)+"-assigned");
     return reply(200, { assigned: true });
   }
