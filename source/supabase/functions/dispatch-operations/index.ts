@@ -387,7 +387,7 @@ Deno.serve(async (req: Request) => {
     const [{data:sender},{data:driverContact},{data:driverUser}]=await Promise.all([
       admin.from("customer_profiles").select("phone").eq("owner_hash",order.owner_hash).maybeSingle(),
       admin.from("driver_profiles").select("phone,vehicle_registration").eq("user_id",assignedDriverId).maybeSingle(),
-      admin.from("user_profiles").select("full_name").eq("id",driver.user_id).maybeSingle()
+      admin.from("user_profiles").select("full_name").eq("id",assignedDriverId).maybeSingle()
     ]);
     const trackingCode=String(order.tracking_code||order.waybill||"");
     const appUrl=(Deno.env.get("CUSTOMER_APP_URL")||"https://bongat061-swifthaul-sa.github.io/swifthaul-sa-preview").replace(/\/$/,"");
