@@ -91,7 +91,7 @@
   automationPanel.className='panel';
   automationPanel.hidden=true;
   automationPanel.style.marginTop='28px';
-  automationPanel.innerHTML='<h2>Operations Automation &amp; Notification Centre</h2><p class="subtle">Review operational exceptions, control safe automation workflows and keep an audit trail. All automation switches start off until the workflow has been tested and approved.</p><div class="notification-toolbar"><label>Event status<select id="ops-event-status"><option value="">All events</option><option value="new">New</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select></label><label>Category<select id="ops-event-category"><option value="">All categories</option><option value="driver">Driver</option><option value="cargo">Cargo</option><option value="dispatch">Dispatch</option><option value="payments">Payments</option><option value="support">Support</option><option value="system">System</option></select></label><button type="button" id="ops-event-refresh">Refresh centre</button></div><p id="ops-centre-status" role="status" aria-live="polite">Sign in as a Company Admin to load automation settings and events.</p><h3>Automation and notification controls</h3><p class="subtle">Critical and attention push alerts are enabled as notification preferences. The operational automation workflows remain disabled by default.</p><div id="ops-automation-settings" class="notification-list"></div><h3>Operations event history</h3><div id="ops-automation-events" class="notification-list"></div>';
+  automationPanel.innerHTML='<h2>Operations Automation &amp; Notification Centre</h2><p class="subtle">Review operational exceptions, control safe automation workflows and keep an audit trail. All automation switches start off until the workflow has been tested and approved.</p><div class="notification-toolbar"><label>Event status<select id="ops-event-status"><option value="">All events</option><option value="new">New</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select></label><label>Category<select id="ops-event-category"><option value="">All categories</option><option value="driver">Driver</option><option value="cargo">Cargo</option><option value="dispatch">Dispatch</option><option value="payments">Payments</option><option value="support">Support</option><option value="system">System</option></select></label><button type="button" id="ops-event-refresh">Refresh centre</button></div><p id="ops-centre-status" role="status" aria-live="polite">Sign in as a Company Admin to load automation settings and events.</p><h3>Automation and notification controls</h3><p class="subtle">Critical and attention push alerts are notification preferences. Workflow switches are locked until each automation has been implemented and tested.</p><div id="ops-automation-settings" class="notification-list"></div><h3>Operations event history</h3><div id="ops-automation-events" class="notification-list"></div>';
   root.append(automationPanel);
   const automationNav=root.querySelector('.section-links');
   if(automationNav&&!automationNav.querySelector('[data-page="automation"]')){
@@ -115,16 +115,16 @@
     const label=document.createElement('strong');label.textContent=row.label;
     const state=document.createElement('span');state.className='notification-status';state.textContent=row.enabled?'Enabled':'Disabled';
     heading.append(label,state);
-    const description=document.createElement('p');description.className='subtle';description.textContent=row.description||'';
+    const description=document.createElement('p');description.className='subtle';const locked=row.setting_key.startsWith('automation_');description.textContent=(locked?'Not active yet — locked until its workflow is implemented and tested. ':'')+(row.description||'');
     const control=document.createElement('label');control.style.cssText='display:flex;gap:10px;align-items:center;margin-top:8px';
-    const input=document.createElement('input');input.type='checkbox';input.checked=Boolean(row.enabled);
+    const input=document.createElement('input');input.type='checkbox';input.checked=Boolean(row.enabled);input.disabled=locked;
     input.addEventListener('change',async()=>{
       input.disabled=true;
       try{await opsInvoke({action:'set_setting',setting_key:row.setting_key,enabled:input.checked});await loadAutomation();}
       catch(error){input.checked=!input.checked;opsStatus.textContent=error.message;}
       finally{input.disabled=false;}
     });
-    const text=document.createElement('span');text.textContent=input.checked?'On':'Off';control.append(input,text);
+    const text=document.createElement('span');text.textContent=locked?'Not yet active':(input.checked?'On':'Off');control.append(input,text);
     card.append(heading,description,control);return card;
   }
   function renderOpsEvent(row){
