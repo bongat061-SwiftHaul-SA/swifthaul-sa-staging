@@ -23,24 +23,75 @@ Deno.serve(async (req:Request) => {
   const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY");
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service) return reply(500,{error:"server_configuration_error"});
-  const token=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1];
-  if(!token) return reply(401,{error:"missing_bearer_token"});
+  const token=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1]||"";
   let body:Record<string,any>;
   try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}
+  const signedPush=body.action==="dispatch_event_push";
+  if(!token&&!signedPush)return reply(401,{error:"missing_bearer_token"});
   const internal=token===service;
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
-  let userId="";
+
+  if(signedPush){
+    const eventId=clean(body.event_id,60);
+    const signature=clean(req.headers.get("x-swifthaul-signature"),128);
+    if(!/^[0-9a-f-]{36}$/i.test(eventId)||!signature)return reply(400,{error:"invalid_signed_event"});
+    const verifier=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data:verified,error:verifyError}=await verifier.rpc("verify_swifthaul_ops_event_signature",{
+      p_event_id:eventId,p_signature:signature
+    });
+    if(verifyError||verified!==true)return reply(401,{error:"invalid_internal_signature"});
+    const now=new Date().toISOString();
+    const {data:event,error:claimError}=await db.from("admin_operations_events")
+      .update({push_status:"processing",push_last_attempt_at:now,push_last_error:null})
+      .eq("id",eventId).eq("push_status","queued")
+      .select("id,severity,title,message,push_status").maybeSingle();
+    if(claimError)return reply(500,{error:"event_push_claim_failed"});
+    if(!event)return reply(200,{success:true,skipped:true,reason:"already_claimed_or_dispatched"});
+    const prefKey=event.severity==="critical"?"push_critical":event.severity==="attention"?"push_attention":"push_info";
+    const {data:preference}=await db.from("admin_automation_settings").select("enabled")
+      .eq("setting_key",prefKey).maybeSingle();
+    if(!preference?.enabled){
+      await db.from("admin_operations_events").update({push_status:"skipped",push_last_error:null,updated_at:now}).eq("id",eventId);
+      return reply(200,{success:true,skipped:true,reason:"push_preference_disabled"});
+    }
+    const {data:admins,error:adminError}=await db.from("user_profiles").select("id")
+      .in("role",["admin","company_admin"]).eq("account_status","active");
+    if(adminError)return reply(500,{error:"admin_recipient_lookup_failed"});
+    let sent=0,failed=0;
+    for(const admin of admins||[]){
+      try{
+        const response=await fetch(url+"/functions/v1/push-notifications",{
+          method:"POST",
+          headers:{"Authorization":"Bearer "+service,"apikey":service,"Content-Type":"application/json"},
+          body:JSON.stringify({action:"send",user_id:admin.id,title:"SwiftHaul · "+event.title,body:event.message,
+            url:"./index.html?page=automation",tag:"ops-"+event.id})
+        });
+        if(response.ok){const result=await response.json();sent+=Number(result.sent||0);if(!Number(result.sent||0))failed++;}
+        else failed++;
+      }catch(error){failed++;console.error("Admin push delivery failed",String(error).slice(0,160));}
+    }
+    const finalStatus=sent>0?"sent":"failed";
+    await db.from("admin_operations_events").update({
+      push_status:finalStatus,push_sent_at:sent>0?new Date().toISOString():null,
+      push_last_error:sent>0?null:(failed?"No active Admin push subscription accepted the event":"No active Company Admin accounts found"),
+      updated_at:new Date().toISOString()
+    }).eq("id",eventId);
+    return reply(200,{success:true,push_status:finalStatus,sent,failed});
+  }
+
   if(!internal){
     const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data,error}=await auth.auth.getUser(token);
     if(error||!data.user)return reply(401,{error:"invalid_or_expired_session"});
-    userId=data.user.id;
+    const userId=data.user.id;
     const {data:profile,error:profileError}=await db.from("user_profiles")
       .select("role,account_status").eq("id",userId).maybeSingle();
     if(profileError||!profile||profile.account_status!=="active"||
       !["admin","company_admin"].includes(profile.role))
       return reply(403,{error:"company_admin_required"});
+    body.__actor=userId;
   }
+  const userId=internal?"":String(body.__actor||"");
 
   if(body.action==="record_event"){
     if(!internal)return reply(403,{error:"trusted_backend_call_required"});
@@ -55,42 +106,20 @@ Deno.serve(async (req:Request) => {
     const {data:inserted,error:insertError}=await db.from("admin_operations_events").insert({
       event_key:eventKey,category,severity,source,title,message,
       related_waybill:waybill||null,payload
-    }).select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at").maybeSingle();
+    }).select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at,push_status").maybeSingle();
     if(insertError&&insertError.code!=="23505")return reply(500,{error:"event_record_failed"});
     const {data:event,error:eventError}=await db.from("admin_operations_events")
-      .select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at")
+      .select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at,push_status")
       .eq("event_key",eventKey).single();
     if(eventError||!event)return reply(500,{error:"event_lookup_failed"});
-    let pushSent=0;
-    if(inserted&&(severity==="critical"||severity==="attention"||severity==="info")){
-      const pushKey=severity==="critical"?"push_critical":severity==="attention"?"push_attention":"push_info";
-      const {data:pref}=await db.from("admin_automation_settings").select("enabled")
-        .eq("setting_key",pushKey).maybeSingle();
-      if(pref?.enabled){
-        const {data:admins}=await db.from("user_profiles").select("id")
-          .in("role",["admin","company_admin"]).eq("account_status","active");
-        for(const admin of admins||[]){
-          try{
-            const response=await fetch(url+"/functions/v1/push-notifications",{
-              method:"POST",
-              headers:{"Authorization":"Bearer "+service,"apikey":service,"Content-Type":"application/json"},
-              body:JSON.stringify({action:"send",user_id:admin.id,title:"SwiftHaul · "+title,body:message,
-                url:"./index.html?page=automation",tag:"ops-"+event.id})
-            });
-            if(response.ok){const result=await response.json();pushSent+=Number(result.sent||0);}
-          }catch(error){console.error("Admin push delivery failed",String(error).slice(0,160));}
-        }
-      }
-    }
-    return reply(200,{success:true,event,created:Boolean(inserted),push_sent:pushSent});
+    return reply(200,{success:true,event,created:Boolean(inserted)});
   }
-
   if(internal)return reply(403,{error:"admin_session_required"});
 
   if(body.action==="list"){
     const status=clean(body.status,20), category=clean(body.category,30);
     let query=db.from("admin_operations_events")
-      .select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at,acknowledged_at,resolved_at")
+      .select("id,event_key,category,severity,status,source,title,message,related_waybill,created_at,acknowledged_at,resolved_at,push_status,push_sent_at,push_last_error")
       .order("created_at",{ascending:false}).limit(100);
     if(["new","acknowledged","resolved"].includes(status))query=query.eq("status",status);
     if(categories.has(category))query=query.eq("category",category);
