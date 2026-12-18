@@ -85,4 +85,96 @@
   document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;if(active){load();loadSignups();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';}});
   document.addEventListener('account-cleared',()=>{active=false;signupActive=false;request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';});
   window.swiftHaulNotificationAudit={load};
+
+  const automationPanel=document.createElement('section');
+  automationPanel.id='operations-automation-centre';
+  automationPanel.className='panel';
+  automationPanel.hidden=true;
+  automationPanel.style.marginTop='28px';
+  automationPanel.innerHTML='<h2>Operations Automation &amp; Notification Centre</h2><p class="subtle">Review operational exceptions, control safe automation workflows and keep an audit trail. All automation switches start off until the workflow has been tested and approved.</p><div class="notification-toolbar"><label>Event status<select id="ops-event-status"><option value="">All events</option><option value="new">New</option><option value="acknowledged">Acknowledged</option><option value="resolved">Resolved</option></select></label><label>Category<select id="ops-event-category"><option value="">All categories</option><option value="driver">Driver</option><option value="cargo">Cargo</option><option value="dispatch">Dispatch</option><option value="payments">Payments</option><option value="support">Support</option><option value="system">System</option></select></label><button type="button" id="ops-event-refresh">Refresh centre</button></div><p id="ops-centre-status" role="status" aria-live="polite">Sign in as a Company Admin to load automation settings and events.</p><h3>Automation and notification controls</h3><p class="subtle">Critical and attention push alerts are enabled as notification preferences. The operational automation workflows remain disabled by default.</p><div id="ops-automation-settings" class="notification-list"></div><h3>Operations event history</h3><div id="ops-automation-events" class="notification-list"></div>';
+  root.append(automationPanel);
+  const automationNav=root.querySelector('.section-links');
+  if(automationNav&&!automationNav.querySelector('[data-page="automation"]')){
+    const link=document.createElement('a');link.href='?page=automation';link.dataset.page='automation';link.textContent='Operations automation';automationNav.append(link);
+  }
+  const opsStatus=automationPanel.querySelector('#ops-centre-status');
+  const opsSettings=automationPanel.querySelector('#ops-automation-settings');
+  const opsEvents=automationPanel.querySelector('#ops-automation-events');
+  const opsStatusFilter=automationPanel.querySelector('#ops-event-status');
+  const opsCategoryFilter=automationPanel.querySelector('#ops-event-category');
+  let opsActive=false,opsBusy=false,opsRequest=0;
+  async function opsInvoke(body){
+    const api=client();if(!api)throw new Error('Secure administrator connection is unavailable.');
+    const {data,error}=await api.functions.invoke('operations-centre',{body});
+    if(error||data?.error)throw new Error(data?.error||error?.message||'Operations centre request failed.');
+    return data||{};
+  }
+  function renderOpsSetting(row){
+    const card=document.createElement('article');card.className='notification-row';
+    const heading=document.createElement('div');heading.className='notification-row-heading';
+    const label=document.createElement('strong');label.textContent=row.label;
+    const state=document.createElement('span');state.className='notification-status';state.textContent=row.enabled?'Enabled':'Disabled';
+    heading.append(label,state);
+    const description=document.createElement('p');description.className='subtle';description.textContent=row.description||'';
+    const control=document.createElement('label');control.style.cssText='display:flex;gap:10px;align-items:center;margin-top:8px';
+    const input=document.createElement('input');input.type='checkbox';input.checked=Boolean(row.enabled);
+    input.addEventListener('change',async()=>{
+      input.disabled=true;
+      try{await opsInvoke({action:'set_setting',setting_key:row.setting_key,enabled:input.checked});await loadAutomation();}
+      catch(error){input.checked=!input.checked;opsStatus.textContent=error.message;}
+      finally{input.disabled=false;}
+    });
+    const text=document.createElement('span');text.textContent=input.checked?'On':'Off';control.append(input,text);
+    card.append(heading,description,control);return card;
+  }
+  function renderOpsEvent(row){
+    const card=document.createElement('article');card.className='notification-row';
+    const heading=document.createElement('div');heading.className='notification-row-heading';
+    const title=document.createElement('strong');title.textContent=row.title;
+    const badge=document.createElement('span');badge.className='notification-status status-'+row.severity;badge.textContent=row.severity+' · '+row.status;
+    heading.append(title,badge);
+    const message=document.createElement('p');message.textContent=row.message;
+    const detail=document.createElement('p');detail.className='subtle';
+    detail.textContent=[row.category,row.source,row.related_waybill?'Waybill '+row.related_waybill:'',new Date(row.created_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})].filter(Boolean).join(' · ');
+    card.append(heading,message,detail);
+    if(row.status!=='resolved'){
+      const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+      if(row.status==='new'){
+        const ack=document.createElement('button');ack.type='button';ack.textContent='Acknowledge';
+        ack.addEventListener('click',()=>updateOpsEvent(row.id,'acknowledge',ack));actions.append(ack);
+      }
+      const resolve=document.createElement('button');resolve.type='button';resolve.textContent='Resolve';
+      resolve.addEventListener('click',()=>updateOpsEvent(row.id,'resolve',resolve));actions.append(resolve);card.append(actions);
+    }
+    return card;
+  }
+  async function updateOpsEvent(id,action,button){
+    button.disabled=true;
+    try{await opsInvoke({action,id});await loadAutomation();}
+    catch(error){opsStatus.textContent=error.message;button.disabled=false;}
+  }
+  async function loadAutomation(){
+    if(!opsActive||opsBusy)return;
+    opsBusy=true;const seq=++opsRequest;opsStatus.textContent='Loading operations events and automation settings…';
+    try{
+      const [events,settings]=await Promise.all([
+        opsInvoke({action:'list',status:opsStatusFilter.value,category:opsCategoryFilter.value}),
+        opsInvoke({action:'get_settings'})
+      ]);
+      if(seq!==opsRequest)return;
+      opsSettings.replaceChildren();opsEvents.replaceChildren();
+      (settings.settings||[]).forEach(row=>opsSettings.append(renderOpsSetting(row)));
+      (events.events||[]).forEach(row=>opsEvents.append(renderOpsEvent(row)));
+      if(!(events.events||[]).length){const empty=document.createElement('p');empty.className='subtle';empty.textContent='No operations events match these filters.';opsEvents.append(empty);}
+      opsStatus.textContent=(events.events||[]).length+' event(s) loaded. Settings and event actions are restricted to active Company Admin accounts.';
+    }catch(error){if(seq===opsRequest)opsStatus.textContent=error.message;}
+    finally{opsBusy=false;}
+  }
+  automationPanel.querySelector('#ops-event-refresh').addEventListener('click',loadAutomation);
+  opsStatusFilter.addEventListener('change',loadAutomation);
+  opsCategoryFilter.addEventListener('change',loadAutomation);
+  document.addEventListener('account-ready',event=>{opsActive=event.detail?.role==='admin'||event.detail?.role==='company_admin';if(opsActive)loadAutomation();});
+  document.addEventListener('account-cleared',()=>{opsActive=false;opsRequest++;opsSettings.replaceChildren();opsEvents.replaceChildren();opsStatus.textContent='';});
+  window.swiftHaulAutomationLoad=loadAutomation;
+
 })();
