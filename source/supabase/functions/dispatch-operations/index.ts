@@ -361,7 +361,7 @@ Deno.serve(async (req: Request) => {
     });
     if (reassignmentError) {
       console.error("Atomic failed-delivery reassignment failed", reassignmentError.message);
-      const conflict = /changed_refresh|not_eligible|delivery_not_found/i.test(reassignmentError.message);
+      const conflict = /changed_refresh|not_eligible|delivery_not_found|capacity_reached|stacked_delivery_temporarily_disabled|choose_a_different_driver|not_available_or_approved|account_not_active|not_cleared_to_accept_work/i.test(reassignmentError.message);
       return reply(conflict ? 409 : 500, {
         error: conflict ? reassignmentError.message : "failed_delivery_reassignment_transaction_failed"
       });
