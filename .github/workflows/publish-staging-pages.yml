@@ -226,6 +226,11 @@ jobs:
           grep -Fq 'const prdp=true' supabase/functions/driver-onboarding/index.ts
           grep -Fq 'const requiredGroups=["driver_licence","vehicle_registration","vehicle_licence_disc","prdp"]' supabase/functions/driver-onboarding/index.ts
           grep -Fq 'if(!has(["prdp"]))missing.push' supabase/functions/driver-admin/index.ts
+          grep -Fq 'whatsapp_updates_consent' dist/driver/driver-application.js
+          grep -Fq 'whatsapp_transactional_consent:whatsappConsent' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'driver_application_status' supabase/functions/notification-dispatch/shared.ts
+          grep -Fq 'await notifyDriver(admin,url,service,driverId' supabase/functions/driver-admin/index.ts
+          grep -Fq 'if(ae||!a.user)' supabase/functions/driver-application-notify/index.ts
           node --input-type=module --check < dist/driver/auth.js
           grep -q "turnstile_token: signupCaptchaToken" dist/customer/auth.js
           grep -q "turnstile_token: signupCaptchaToken" dist/driver/auth.js
@@ -327,3 +332,5 @@ jobs:
         uses: actions/deploy-pages@v4
 # Rebuild for customer booking legal read-through modal update (2026-12-18).
 # Rebuild for Company Admin automatic new-booking alerts (2026-12-18).
+
+# Rebuild staging for driver application notification channels and explicit WhatsApp opt-in (2026-12-18).
