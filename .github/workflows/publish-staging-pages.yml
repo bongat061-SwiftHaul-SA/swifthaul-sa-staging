@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: bongat061-SwiftHaul-SA/swifthaul-sa
-          ref: fix/legal-register-selected-pdf-20261210
+          ref: fix/mandatory-prdp-all-delivery-drivers-20261218
           path: source
 
       - name: Set up Node.js
@@ -220,6 +220,12 @@ jobs:
           node --check dist/customer/customer.js
           node --input-type=module --check < dist/customer/live-location-view.js
           node --check dist/driver/operations.js
+          node --check dist/driver/driver-application.js
+          grep -Fq 'current, valid PrDP' dist/driver/driver-application.js
+          grep -Fq 'Valid PrDP (mandatory for every delivery driver)' dist/company/driver-admin.js
+          grep -Fq 'const prdp=true' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'const requiredGroups=["driver_licence","vehicle_registration","vehicle_licence_disc","prdp"]' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'if(!has(["prdp"]))missing.push' supabase/functions/driver-admin/index.ts
           node --input-type=module --check < dist/driver/auth.js
           grep -q "turnstile_token: signupCaptchaToken" dist/customer/auth.js
           grep -q "turnstile_token: signupCaptchaToken" dist/driver/auth.js
