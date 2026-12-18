@@ -69,7 +69,7 @@ begin
     raise exception 'replacement_driver_account_not_active' using errcode = '23514';
   end if;
 
-  if not public.driver_can_accept_work(p_replacement_driver) then
+  if public.driver_can_accept_work(p_replacement_driver) is distinct from true then
     raise exception 'replacement_driver_not_cleared_to_accept_work' using errcode = '23514';
   end if;
 
