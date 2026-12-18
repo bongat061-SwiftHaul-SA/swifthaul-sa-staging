@@ -46,7 +46,7 @@ declare
 begin
   -- The settlement function writes this event only after its paid/delivered/PIN checks.
   if new.event_type <> 'earning'
-     or new.event_key <> 'paid-delivery:' || coalesce(new.waybill, '')
+     or new.event_key <> ('paid-delivery:' || coalesce(new.waybill, ''))
      or new.waybill is null
      or new.amount_cents <= 0 then
     return new;
