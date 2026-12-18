@@ -238,4 +238,6 @@ A disposable PostgreSQL 17 CI job now builds a minimal contract-test schema and 
 - the narrow staging test-Driver/customer allowlist boundary; and
 - service-role-only RPC grants.
 
+A separate two-session PostgreSQL test also holds one Driver's advisory transaction lock while checking that a second session for the same Driver waits and a different Driver proceeds independently.
+
 This harness validates SQL compilation and transaction behavior against a controlled schema, not full parity with the hosted staging database. Hosted staging remains unchanged. The disposable CI job must pass before requesting an isolated Supabase development branch or any hosted migration validation.
