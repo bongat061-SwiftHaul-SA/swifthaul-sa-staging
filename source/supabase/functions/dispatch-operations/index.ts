@@ -287,29 +287,6 @@ Deno.serve(async (req: Request) => {
     return reply(200, { updated: true, assistance_status: body.decision });
   }
 
-  const setStatus = async (next: string, notes?: string) => {
-    const update: Record<string, unknown> = { status: next };
-    if (next === "accepted") update.accepted_at = new Date().toISOString();
-    if (next === "picked_up") update.picked_up_at = new Date().toISOString();
-    if (next === "in_transit") update.in_transit_at = new Date().toISOString();
-    if (next === "failed") {
-      update.failed_at = new Date().toISOString();
-      update.failure_reason = notes ?? "Delivery failed";
-    }
-    if (next === "delivered") update.completed_at = new Date().toISOString();
-    const { data: saved, error } = await admin.from("customer_bookings")
-      .update(update).eq("waybill", order.waybill).eq("status", order.status)
-      .select("waybill,status").maybeSingle();
-    if (error) throw error;
-    if (!saved) throw new Error("delivery_status_not_saved");
-    const { error: eventError } = await admin.from("delivery_status_events").insert({
-      waybill: order.waybill, actor_user_id: actorId, previous_status: order.status,
-      new_status: next, notes: notes ?? null,
-    });
-    if (eventError) console.error("Status event insert failed", eventError.message);
-    return saved;
-  };
-
   if (isDispatcher && body.action === "failed_delivery_reassign") {
     if (order.status !== "failed") return reply(409, { error: "delivery_is_not_failed" });
     if (order.refunded_at || (order.payment_method !== "cash" && !order.paid_at))
@@ -428,116 +405,82 @@ Deno.serve(async (req: Request) => {
   if (order.refunded_at || ["delivered", "failed", "cancelled"].includes(order.status))
     return reply(409, { error: "delivery_is_closed" });
 
-  if(body.action==="arrive_pickup"){
-    if(order.status!=="accepted")return reply(409,{error:"driver_must_accept_delivery_before_pickup_arrival"});
-    if(!order.arrived_pickup_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_pickup_at:at}).eq("waybill",order.waybill).eq("status","accepted").is("arrived_pickup_at",null).select("arrived_pickup_at").maybeSingle();if(error)return reply(500,{error:"pickup_arrival_save_failed"});if(!savedArrival?.arrived_pickup_at)return reply(409,{error:"pickup_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at pickup"});}
-    await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","pickup").eq("status","pending");
-    if(!order.arrived_pickup_at)await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup","Your driver has arrived at the pickup address.");
+  const applyDriverProgress = async (action: string, pin?: string, reason?: string) => {
+    const { data, error } = await admin.rpc("driver_dispatch_progress_atomic", {
+      p_action: action,
+      p_waybill: order.waybill,
+      p_actor_user_id: actorId,
+      p_pin: pin ?? null,
+      p_reason: reason ?? null
+    });
+    if (error) {
+      console.error("Atomic Driver progress transition failed", error.message);
+      const conflict = /invalid_status_transition|must_accept_delivery|must_be_in_transit|confirm_arrived|payment_required|delivery_is_closed|not_found|account_not_active|not_cleared|PIN|pin/i.test(error.message);
+      return {
+        response: reply(conflict ? 409 : 500, {
+          error: conflict ? error.message : "driver_progress_transaction_failed"
+        }),
+        data: null as Record<string, unknown> | null
+      };
+    }
+    const result = (data ?? {}) as Record<string, unknown>;
+    if (typeof result.error === "string") {
+      const code = result.error;
+      const status = code === "pin_entry_locked_retry_later" ? 429
+        : code === "incorrect_recipient_pin" || code === "enter_recipient_four_digit_pin" ? 400
+        : 409;
+      return { response: reply(status, { error: code }), data: null as Record<string, unknown> | null };
+    }
+    return { response: null as Response | null, data: result };
+  };
+
+  if (body.action === "arrive_pickup") {
+    if (order.status !== "accepted") return reply(409, { error: "driver_must_accept_delivery_before_pickup_arrival" });
+    const { response, data } = await applyDriverProgress("arrive_pickup");
+    if (response) return response;
+    if (data?.first_arrival === true) {
+      await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup","Your driver has arrived at the pickup address.");
+    }
     return reply(200,{updated:true,checkpoint:"arrived_pickup"});
   }
-  if(body.action==="arrive_dropoff"){
-    if(order.status!=="in_transit")return reply(409,{error:"delivery_must_be_in_transit_before_dropoff_arrival"});
-    if(!order.arrived_dropoff_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_dropoff_at:at}).eq("waybill",order.waybill).eq("status","in_transit").is("arrived_dropoff_at",null).select("arrived_dropoff_at").maybeSingle();if(error)return reply(500,{error:"dropoff_arrival_save_failed"});if(!savedArrival?.arrived_dropoff_at)return reply(409,{error:"dropoff_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at drop-off"});}
-    await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","dropoff").eq("status","pending");
-    if(!order.arrived_dropoff_at)await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
-    if(order.recipient_phone&&/^\\d{4}$/.test(String(order.pin||"")))await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
-    return reply(200,{updated:true,checkpoint:"arrived_dropoff"});
-  }
-  const transitions: Record<string, { from: string[]; to: string }> = {
-    accept: { from: ["assigned"], to: "accepted" },
-    pickup: { from: ["accepted"], to: "picked_up" },
-    in_transit: { from: ["picked_up"], to: "in_transit" },
-  };
-  if (typeof body.action === "string" && transitions[body.action]) {
-    if(body.action==="accept"){
-      const {data:stagingEligible,error:stagingError}=await admin.rpc("staging_driver_test_job_eligible",{
-        p_driver_user_id:actorId,p_customer_owner_hash:String(order.owner_hash||"")
-      });
-      if(stagingError)return reply(500,{error:"staging_test_driver_eligibility_check_failed"});
-      if(stagingEligible!==true){
-        const {data:eligible,error:eligibilityError}=await admin.rpc("driver_can_accept_work",{p_driver_user_id:actorId});
-        if(eligibilityError||eligible!==true)return reply(403,{error:"driver_not_cleared_to_accept_trips"});
+  if (body.action === "arrive_dropoff") {
+    if (order.status !== "in_transit") return reply(409, { error: "delivery_must_be_in_transit_before_dropoff_arrival" });
+    const { response, data } = await applyDriverProgress("arrive_dropoff");
+    if (response) return response;
+    if (data?.first_arrival === true) {
+      await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
+      if (order.recipient_phone && /^\\d{4}$/.test(String(order.pin || ""))) {
+        await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
       }
     }
-    const transition = transitions[body.action];
-    if(body.action==="pickup"&&!order.arrived_pickup_at)return reply(409,{error:"confirm_arrived_at_pickup_first"});
-    if(body.action==="pickup"&&!order.paid_at&&order.payment_method!=="cash")
-      return reply(409,{error:"customer_payment_required_before_pickup"});
-    if (!transition.from.includes(order.status)) return reply(409, { error: "invalid_status_transition" });
-    let savedStatus: Record<string, unknown>;
-    try { savedStatus = await setStatus(transition.to); }
-    catch (error) {
-      console.error("Delivery status transition could not be saved", String(error));
-      return reply(500, { error: "delivery_status_save_failed" });
+    return reply(200,{updated:true,checkpoint:"arrived_dropoff"});
+  }
+  const transitions: Record<string, string> = {
+    accept: "accepted",
+    pickup: "picked_up",
+    in_transit: "in_transit",
+  };
+  if (typeof body.action === "string" && transitions[body.action]) {
+    const { response, data } = await applyDriverProgress(body.action);
+    if (response) return response;
+    if (body.action === "accept") {
+      await notifyCustomerMilestone("driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
     }
-    if(body.action==="accept")await notifyCustomerMilestone("driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
-    if(body.action==="in_transit")await notifyCustomerMilestone("driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
-    if(body.action==="pickup")await admin.from("driver_route_stops").update({status:"completed",completed_at:new Date().toISOString()}).eq("order_id",order.waybill).eq("driver_id",actorId).eq("stop_type","pickup");
-    return reply(200, { updated: true, status: savedStatus.status });
+    if (body.action === "in_transit") {
+      await notifyCustomerMilestone("driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
+    }
+    return reply(200, { updated: true, status: data?.status ?? transitions[body.action] });
   }
   if (body.action === "fail") {
-    if (!["accepted", "picked_up", "in_transit"].includes(order.status)) return reply(409, { error: "invalid_status_transition" });
-    if (typeof body.reason !== "string" || body.reason.trim().length < 3 || body.reason.length > 300)
-      return reply(400, { error: "provide_delivery_failure_reason" });
-    await setStatus("failed", body.reason.trim());
-    return reply(200, { updated: true, status: "failed" });
+    const { response, data } = await applyDriverProgress("fail", undefined, typeof body.reason === "string" ? body.reason.trim() : undefined);
+    if (response) return response;
+    return reply(200, { updated: true, status: data?.status ?? "failed" });
   }
   if (body.action === "complete") {
-    if (order.status !== "in_transit") return reply(409, { error: "delivery_must_be_in_transit" });
-    if(!order.arrived_dropoff_at)return reply(409,{error:"confirm_arrived_at_dropoff_first"});
-    const { data: proof } = await admin.from("proof_of_delivery").select("id").eq("waybill", order.waybill).maybeSingle();
-    if (!proof) return reply(409, { error: "upload_proof_of_delivery_first" });
-    if (typeof body.pin !== "string" || !/^\d{4}$/.test(body.pin)) return reply(400, { error: "enter_recipient_four_digit_pin" });
-    if (order.pin_locked_until && new Date(order.pin_locked_until).getTime() > Date.now())
-      return reply(429, { error: "pin_entry_locked_retry_later" });
-    if (order.pin !== body.pin) {
-      const attempts = Number(order.pin_attempts ?? 0) + 1;
-      await admin.from("customer_bookings").update({
-        pin_attempts: attempts,
-        pin_locked_until: attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null,
-      }).eq("waybill", order.waybill);
-      return reply(400, { error: "incorrect_recipient_pin" });
-    }
-    // Verify the recipient PIN on the proof record first. The database settlement
-    // trigger only credits earnings once the booking is also delivered, paid and
-    // has a verified recipient PIN. This ordering makes a partial retry safe.
-    const verifiedAt = new Date().toISOString();
-    const { data: verifiedProof, error: proofUpdateError } = await admin.from("proof_of_delivery")
-      .update({ recipient_pin_verified_at: verifiedAt })
-      .eq("waybill", order.waybill)
-      .select("id")
-      .maybeSingle();
-    if (proofUpdateError || !verifiedProof) {
-      console.error("Recipient PIN verification could not be saved", proofUpdateError?.message || "proof_not_updated");
-      return reply(500, { error: "recipient_pin_verification_save_failed" });
-    }
-    const { data: deliveredBooking, error: deliveryUpdateError } = await admin.from("customer_bookings")
-      .update({
-        status: "delivered", completed_at: verifiedAt,
-        pin_attempts: 0, pin_locked_until: null,
-      })
-      .eq("waybill", order.waybill)
-      .eq("driver_user_id", actorId)
-      .eq("status", "in_transit")
-      .select("waybill,status")
-      .maybeSingle();
-    if (deliveryUpdateError || !deliveredBooking) {
-      console.error("Delivery completion could not be saved", deliveryUpdateError?.message || "delivery_state_changed");
-      return reply(deliveryUpdateError ? 500 : 409, {
-        error: deliveryUpdateError ? "delivery_completion_save_failed" : "delivery_state_changed_refresh",
-      });
-    }
-    const { error: eventError } = await admin.from("delivery_status_events").insert({
-      waybill: order.waybill, actor_user_id: actorId, previous_status: order.status,
-      new_status: "delivered", notes: "Recipient PIN verified",
-    });
-    if (eventError) console.error("Delivery completion event insert failed", eventError.message);
-    const { error: stopError } = await admin.from("driver_route_stops")
-      .update({status:"completed",completed_at:verifiedAt})
-      .eq("order_id",order.waybill).eq("driver_id",actorId).eq("stop_type","dropoff");
-    if (stopError) console.error("Drop-off route stop completion failed", stopError.message);
+    const { response, data } = await applyDriverProgress("complete", typeof body.pin === "string" ? body.pin : undefined);
+    if (response) return response;
     await notifyCustomerMilestone("delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
-    return reply(200, { completed: true, status: deliveredBooking.status });
+    return reply(200, { completed: true, status: data?.status ?? "delivered" });
   }
   return reply(400, { error: "unknown_dispatch_action" });
 });
