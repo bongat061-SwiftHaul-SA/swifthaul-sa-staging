@@ -115,7 +115,7 @@
     const label=document.createElement('strong');label.textContent=row.label;
     const state=document.createElement('span');state.className='notification-status';state.textContent=row.enabled?'Enabled':'Disabled';
     heading.append(label,state);
-    const description=document.createElement('p');description.className='subtle';const locked=row.setting_key.startsWith('automation_');description.textContent=(locked?'Not active yet — locked until its workflow is implemented and tested. ':'')+(row.description||'');
+    const description=document.createElement('p');description.className='subtle';const locked=row.setting_key.startsWith('automation_')&&row.setting_key!=='automation_weekly_digest';description.textContent=(locked?'Not active yet — locked until its workflow is implemented and tested. ':'')+(row.description||'');
     const control=document.createElement('label');control.style.cssText='display:flex;gap:10px;align-items:center;margin-top:8px';
     const input=document.createElement('input');input.type='checkbox';input.checked=Boolean(row.enabled);input.disabled=locked;
     input.addEventListener('change',async()=>{
