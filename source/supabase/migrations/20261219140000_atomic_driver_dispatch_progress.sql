@@ -185,6 +185,7 @@ begin
     select id into v_proof_id
     from public.proof_of_delivery
     where waybill = p_waybill
+      and driver_user_id = p_actor_user_id
     for update;
     if not found then
       return jsonb_build_object('error','upload_proof_of_delivery_first');
