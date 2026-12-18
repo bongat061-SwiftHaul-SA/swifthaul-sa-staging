@@ -57,7 +57,7 @@ Before offering an add-on, dispatch must build both route sequences from trusted
 - Reject stale/missing Driver location, missing route stops, incomplete coordinates, and route sequences exceeding provider limits.
 - Recheck route, capacity, Driver eligibility, and booking state at acceptance. A route verified at offer time can become stale.
 
-The database acceptance RPC currently rejects every second active delivery until the complete verification contract is implemented. This atomic guard must not be removed merely because the Edge Function has checked a route.
+The database acceptance RPC currently rejects every second active delivery until the complete verification contract is implemented. This atomic guard must not be removed merely because the Edge Function has checked a route. The fail-closed migration must also preserve the original approved-driver check (`driver_profiles.verification_status = 'approved'`) and retain invoker security with an empty search path; service-role-only grants are not a reason to broaden function privileges.
 
 The route provider result must not expose the Driver's live location or other customers' stop details to a Customer.
 
@@ -87,3 +87,42 @@ The append-only policy is deliberately conservative and may not be commercially 
 ## Explicit non-goals
 
 This work does not authorise a new provider subscription, billing change, production secret change, Supabase deployment, live dispatch activation, or GitHub Pages deployment. It does not change the existing single-delivery dispatch flow.
+
+
+## Atomic verification-record protocol (design; not yet implemented)
+
+A route decision is not reusable merely because it was valid when an offer was first created. The server must persist a short-lived proof and the acceptance transaction must consume it against the exact current state.
+
+### Proof contents
+
+The proposed private record is tied to one Driver and one delivery offer and contains:
+- the offer ID, Driver user ID, and candidate waybill;
+- provider identifier, verification timestamp, expiry timestamp, and final decision;
+- baseline and candidate road distance and duration, plus additional distance/time and the exact configured limits used;
+- the Driver GPS latitude/longitude, accuracy, and exact `updated_at` timestamp used as route origin;
+- an ordered snapshot of every remaining route stop, including stop ID, waybill/order ID, stop type, sequence, latitude, longitude, and status;
+- the new booking's pickup/drop-off coordinates and the append-only candidate sequence.
+
+The record must be inserted only by service-role server code. Enable RLS, revoke table privileges from `anon` and `authenticated`, and grant only the service role. Do not accept proof contents, route metrics, decision flags, or verification IDs as trusted client-generated data.
+
+### Acceptance transaction
+
+The acceptance RPC must take the verification record ID as an explicit argument for an add-on acceptance. Within one transaction it must:
+1. Lock the Driver profile row, offer row, and candidate booking row; retain the approved/online/account/payment/counter-offer/cargo/PrDP eligibility checks.
+2. Lock the current Driver GPS row and all remaining route-stop rows in deterministic order.
+3. Recompute the active delivery count and capacity under the Driver lock.
+4. Require a non-expired, passing proof whose Driver, offer, and waybill exactly match the acceptance request.
+5. Compare the current GPS timestamp, accuracy, coordinates, and complete ordered route-stop snapshot with the proof. Any changed, missing, completed, or newly added stop invalidates the proof.
+6. Confirm the candidate booking pickup/drop-off coordinates still match the proof.
+7. Confirm the stored limits are still the enabled Admin-approved limits and the feature gate remains enabled.
+8. Mark the proof consumed and perform the booking assignment, route-stop insertion, offer acceptance, and sibling-offer cancellation in the same transaction.
+
+A failed check must raise a stable rejection code and make no assignment. The three-argument legacy RPC must continue to reject all add-on acceptances; only the new proof-requiring path may eventually accept them. Both RPCs must remain service-role-only. Do not add a default-null proof argument that would accidentally preserve an unverified call path.
+
+### Concurrency and freshness
+
+The Driver profile row is the serialization lock for all acceptance attempts. Every code path that mutates a Driver's route stops or active booking assignment must use the same lock discipline; otherwise a concurrent route change could race the snapshot comparison. Lock GPS and route-stop rows before comparing them. Use a short proof lifetime (initial target: 45 seconds, subject to offer expiry and real API latency) and consume each proof once. If the API call takes too long, the GPS changes, the offer expires, or the route changes, rebuild and verify; never extend the old proof.
+
+### Implementation boundary
+
+Before adding the table or changing RPC signatures, inspect the actual offer-table migration and all acceptance call sites to confirm status constraints, foreign keys, and argument use. The current Edge Function calls the three-argument RPC and still has explicit stacked-delivery rejection. The route planner and Google adapter remain helper modules only: neither currently creates a proof nor authorizes an offer. Keep stacked delivery disabled until the offer lifecycle can create, attach, and atomically consume a proof, and until concurrency tests cover all route-stop writers.
