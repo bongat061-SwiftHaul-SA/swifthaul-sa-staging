@@ -75,7 +75,7 @@ Deno.serve(async req => {
       const targetWaybills=[...new Set((deferredOffers??[]).map((o:any)=>o.waybill).filter(Boolean))];
       const [completedResult,targetResult,clearanceResult]=await Promise.all([
         db.from("customer_bookings").select("waybill,status,completed_at").in("waybill",completedWaybills).eq("status","delivered"),
-        db.from("customer_bookings").select("waybill,status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude").in("waybill",targetWaybills),
+        db.from("customer_bookings").select("waybill,status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,vehicle,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude").in("waybill",targetWaybills),
         db.rpc("driver_can_accept_work",{p_driver_user_id:actor})
       ]);
       if(completedResult.error||targetResult.error)return reply(500,{error:"deferred_offer_recheck_failed"});
@@ -95,6 +95,7 @@ Deno.serve(async req => {
           continue;
         }
         if(!loadIsComplete(booking.load))continue;
+        if(booking.vehicle&&vehicleType(String(profile.vehicle_type||""))!==vehicleType(String(booking.vehicle)))continue;
         const activeCount=(activeOrders??[]).length;
         if(activeCount>=capacity)continue;
         if(activeCount>0){
@@ -106,7 +107,7 @@ Deno.serve(async req => {
         }
         await db.from("driver_delivery_offers").update({
           status:"offered",offered_at:new Date().toISOString(),expires_at:new Date(Date.now()+30_000).toISOString(),
-          priority_tier:activeCount>0?"add_on":"standard",deferred_until_waybill:null,deferred_at:null
+          priority_tier:activeCount>0?"add_on":"standard",deferred_until_waybill:null,deferred_at:null,responded_at:null,capacity_confirmed_at:null
         }).eq("id",offer.id).eq("status","deferred");
       }
     }
