@@ -25,25 +25,108 @@ Deno.serve(async req => {
 
   if(req.method==="GET") {
     if(!driver) return reply(403,{error:"driver_account_required"});
-    const {data:profile}=await db.from("driver_profiles").select("is_online,online_updated_at,verification_status,allow_stacked_orders,vehicle_type").eq("user_id",actor).maybeSingle();
-    const {data:offers,error}=await db.from("driver_delivery_offers").select("id,waybill,priority_tier,priority_window_ends_at,distance_meters,offered_at,expires_at,status,customer_bookings(pickup,dropoff,vehicle,price,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_plus_code,dropoff_plus_code)").eq("driver_user_id",actor).eq("status","offered").gt("expires_at",new Date().toISOString()).order("offered_at",{ascending:false});
-    if(error) return reply(500,{error:"offer_list_failed"});
-    const {data:stops}=await db.from("driver_route_stops").select("lat,lng,sequence_order").eq("driver_id",actor).neq("status","completed").order("sequence_order");
-    const distanceKm=(a:any,b:any)=>{const r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));};
-    const route=(stops??[]).filter((x:any)=>x.lat!=null&&x.lng!=null).map((x:any)=>({lat:Number(x.lat),lng:Number(x.lng)}));
+    const {data:profile}=await db.from("driver_profiles")
+      .select("is_online,online_updated_at,verification_status,allow_stacked_orders,vehicle_type")
+      .eq("user_id",actor).maybeSingle();
+    if(!profile)return reply(404,{error:"driver_profile_not_found"});
+    const {data:stops}=await db.from("driver_route_stops")
+      .select("lat,lng,sequence_order").eq("driver_id",actor).neq("status","completed").order("sequence_order");
+    const route=(stops??[]).filter((x:any)=>x.lat!=null&&x.lng!=null)
+      .map((x:any)=>({lat:Number(x.lat),lng:Number(x.lng)}));
+    const distanceKm=(a:any,b:any)=>{
+      const r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r;
+      const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;
+      return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+    };
     const routeLength=(points:any[])=>points.slice(1).reduce((sum:any,p:any,i:number)=>sum+distanceKm(points[i],p),0);
+    const pointSegmentDistanceKm=(p:any,a:any,b:any)=>{
+      const lat0=p.lat*Math.PI/180,scaleX=Math.cos(lat0)*111.32,scaleY=110.574;
+      const x=(v:any)=>v.lng*scaleX,y=(v:any)=>v.lat*scaleY;
+      const px=x(p),py=y(p),ax=x(a),ay=y(a),bx=x(b),by=y(b),dx=bx-ax,dy=by-ay;
+      const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
+      return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+    };
+    const withinCorridor=(point:any)=>route.length>=2&&route.slice(0,-1).some((a:any,i:number)=>pointSegmentDistanceKm(point,a,route[i+1])<=3);
+    const vehicleType=(value:string)=>{
+      const v=value.toLowerCase();
+      if(v.includes("motor")||v==="bike")return "motorbike";
+      if(v.includes("bakkie")||v.includes("van")||v.includes("panel"))return "bakkie/panel van";
+      if(v.includes("truck")||v.includes("ton"))return "truck";
+      return "hatchback/sedan";
+    };
+    const loadIsComplete=(load:any)=>{
+      const values=["weight","length","width","height"].map(k=>Number(load?.[k]));
+      return values.every(v=>Number.isFinite(v)&&v>0);
+    };
+    const {data:classes}=await db.from("vehicle_classes").select("vehicle_type,max_concurrent_orders");
+    const capacityMap=new Map((classes??[]).map((v:any)=>[v.vehicle_type,Number(v.max_concurrent_orders)]));
+    const capacity=capacityMap.get(vehicleType(String(profile.vehicle_type||"")))||1;
+    const {data:activeOrders,error:activeError}=await db.from("customer_bookings")
+      .select("waybill,status,created_at").eq("driver_user_id",actor)
+      .in("status",["assigned","accepted","picked_up","in_transit"]).is("completed_at",null)
+      .order("created_at",{ascending:true});
+    if(activeError)return reply(500,{error:"active_order_lookup_failed"});
+    const {data:deferredOffers,error:deferredError}=await db.from("driver_delivery_offers")
+      .select("id,waybill,deferred_until_waybill")
+      .eq("driver_user_id",actor).eq("status","deferred").not("deferred_until_waybill","is",null);
+    if(deferredError)return reply(500,{error:"deferred_offer_lookup_failed"});
+    if((deferredOffers??[]).length){
+      const completedWaybills=[...new Set((deferredOffers??[]).map((o:any)=>o.deferred_until_waybill).filter(Boolean))];
+      const targetWaybills=[...new Set((deferredOffers??[]).map((o:any)=>o.waybill).filter(Boolean))];
+      const [completedResult,targetResult,clearanceResult]=await Promise.all([
+        db.from("customer_bookings").select("waybill,status,completed_at").in("waybill",completedWaybills).eq("status","delivered"),
+        db.from("customer_bookings").select("waybill,status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude").in("waybill",targetWaybills),
+        db.rpc("driver_can_accept_work",{p_driver_user_id:actor})
+      ]);
+      if(completedResult.error||targetResult.error)return reply(500,{error:"deferred_offer_recheck_failed"});
+      const completedSet=new Set((completedResult.data??[]).map((b:any)=>b.waybill));
+      const targetMap=new Map((targetResult.data??[]).map((b:any)=>[b.waybill,b]));
+      const cleared=!clearanceResult.error&&clearanceResult.data===true;
+      for(const offer of deferredOffers??[]){
+        if(!completedSet.has(offer.deferred_until_waybill)||!cleared||!profile.is_online)continue;
+        const booking:any=targetMap.get(offer.waybill);
+        if(!booking||booking.status!=="pending"||booking.driver_user_id||booking.refunded_at||
+          booking.counter_offer_status==="pending"||
+          (booking.payment_method!=="cash"&&!booking.paid_at)){
+          if(!booking||booking.status!=="pending"||booking.driver_user_id||booking.refunded_at){
+            await db.from("driver_delivery_offers").update({status:"expired",deferred_until_waybill:null,deferred_at:null})
+              .eq("id",offer.id).eq("status","deferred");
+          }
+          continue;
+        }
+        if(!loadIsComplete(booking.load))continue;
+        const activeCount=(activeOrders??[]).length;
+        if(activeCount>=capacity)continue;
+        if(activeCount>0){
+          if(!profile.allow_stacked_orders)continue;
+          const pickup={lat:Number(booking.pickup_latitude),lng:Number(booking.pickup_longitude)};
+          const dropoff={lat:Number(booking.dropoff_latitude),lng:Number(booking.dropoff_longitude)};
+          if(!Number.isFinite(pickup.lat)||!Number.isFinite(pickup.lng)||!Number.isFinite(dropoff.lat)||!Number.isFinite(dropoff.lng)||
+            !withinCorridor(pickup)||!withinCorridor(dropoff))continue;
+        }
+        await db.from("driver_delivery_offers").update({
+          status:"offered",offered_at:new Date().toISOString(),expires_at:new Date(Date.now()+30_000).toISOString(),
+          priority_tier:activeCount>0?"add_on":"standard",deferred_until_waybill:null,deferred_at:null
+        }).eq("id",offer.id).eq("status","deferred");
+      }
+    }
+    const {data:offers,error}=await db.from("driver_delivery_offers")
+      .select("id,waybill,priority_tier,priority_window_ends_at,distance_meters,offered_at,expires_at,status,capacity_confirmed_at,customer_bookings(pickup,dropoff,vehicle,price,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_plus_code,dropoff_plus_code)")
+      .eq("driver_user_id",actor).eq("status","offered").gt("expires_at",new Date().toISOString())
+      .order("offered_at",{ascending:false});
+    if(error)return reply(500,{error:"offer_list_failed"});
     const baseline=routeLength(route);
     const enriched=(offers??[]).map((offer:any)=>{
       const b=offer.customer_bookings||{},pickup={lat:Number(b.pickup_latitude),lng:Number(b.pickup_longitude)},dropoff={lat:Number(b.dropoff_latitude),lng:Number(b.dropoff_longitude)};
       let detour:number|null=null;
       if(route.length&&Number.isFinite(pickup.lat)&&Number.isFinite(pickup.lng)&&Number.isFinite(dropoff.lat)&&Number.isFinite(dropoff.lng)){
-        const appended=[...route,pickup,dropoff];
-        const added=routeLength(appended)-baseline;
+        const appended=[...route,pickup,dropoff],added=routeLength(appended)-baseline;
         detour=Number.isFinite(added)?Math.max(0,Number(added.toFixed(2))):null;
       }
-      return {...offer,add_on_order:offer.priority_tier==="add_on",net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:detour};
+      return {...offer,add_on_order:offer.priority_tier==="add_on",
+        net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:detour};
     });
-    return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length});
+    return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length,active_order_count:(activeOrders??[]).length});
   }
 
   let body:Record<string,unknown>;
@@ -92,20 +175,40 @@ Deno.serve(async req => {
     return reply(200,{is_online:body.online,status_changed:changed,email_sent:emailSent,whatsapp_sent:whatsappSent});
   }
   if(body.action==="respond_offer") {
-    if(!driver||typeof body.offer_id!=="string"||!["accept","decline"].includes(String(body.response))) return reply(400,{error:"invalid_offer_response"});
-    const {data:driverAccount,error:driverAccountError}=await db.from("user_profiles").select("account_status").eq("id",actor).maybeSingle();
+    if(!driver||typeof body.offer_id!=="string"||!["accept","decline","defer"].includes(String(body.response)))
+      return reply(400,{error:"invalid_offer_response"});
+    const {data:driverAccount,error:driverAccountError}=await db.from("user_profiles")
+      .select("account_status").eq("id",actor).maybeSingle();
     if(driverAccountError)return reply(500,{error:"driver_account_lookup_failed"});
     if(!driverAccount||driverAccount.account_status!=="active")return reply(403,{error:"driver_account_not_active"});
+    const {data:offer,error}=await db.from("driver_delivery_offers")
+      .select("id,waybill,status,expires_at,driver_user_id").eq("id",body.offer_id)
+      .eq("driver_user_id",actor).maybeSingle();
+    if(error||!offer)return reply(404,{error:"offer_not_found"});
+    if(offer.status!=="offered"||new Date(offer.expires_at).getTime()<=Date.now())
+      return reply(409,{error:"offer_expired_or_closed"});
+
+    if(body.response==="defer"){
+      const {data:active,error:activeError}=await db.from("customer_bookings")
+        .select("waybill,created_at").eq("driver_user_id",actor)
+        .in("status",["assigned","accepted","picked_up","in_transit"]).is("completed_at",null)
+        .order("created_at",{ascending:true}).limit(1).maybeSingle();
+      if(activeError)return reply(500,{error:"active_delivery_lookup_failed"});
+      if(!active)return reply(409,{error:"active_delivery_required_to_defer"});
+      const now=new Date().toISOString();
+      const {error:updateError}=await db.from("driver_delivery_offers").update({
+        status:"deferred",deferred_until_waybill:active.waybill,deferred_at:now,responded_at:now
+      }).eq("id",offer.id).eq("status","offered");
+      if(updateError)return reply(500,{error:"offer_defer_failed"});
+      return reply(200,{deferred:true,after_waybill:active.waybill});
+    }
+
     if(body.response==="accept"){
+      if(body.capacity_confirmed!==true)return reply(400,{error:"physical_capacity_confirmation_required"});
       const {data:cleared,error:clearanceError}=await db.rpc("driver_can_accept_work",{p_driver_user_id:actor});
       if(clearanceError||cleared!==true)return reply(403,{error:"driver_not_cleared_to_accept_trips"});
-    }
-    const {data:offer,error}=await db.from("driver_delivery_offers").select("id,waybill,status,expires_at").eq("id",body.offer_id).eq("driver_user_id",actor).maybeSingle();
-    if(error||!offer) return reply(404,{error:"offer_not_found"});
-    if(offer.status!=="offered"||new Date(offer.expires_at).getTime()<=Date.now()) return reply(409,{error:"offer_expired_or_closed"});
-    if(body.response==="accept"){
       const {data:booking,error:bookingError}=await db.from("customer_bookings")
-        .select("status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status")
+        .select("status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,load")
         .eq("waybill",offer.waybill).maybeSingle();
       if(bookingError)return reply(500,{error:"booking_eligibility_lookup_failed"});
       if(!booking||booking.status!=="pending"||booking.driver_user_id||booking.refunded_at)
@@ -114,15 +217,30 @@ Deno.serve(async req => {
         return reply(409,{error:"counter_offer_decision_required_before_acceptance"});
       if(booking.payment_method!=="cash"&&!booking.paid_at)
         return reply(409,{error:"payment_confirmation_required_before_acceptance"});
+      const load=booking.load||{};
+      const loadValues=["weight","length","width","height"].map(k=>Number(load[k]));
+      if(!loadValues.every(v=>Number.isFinite(v)&&v>0))
+        return reply(409,{error:"cargo_details_incomplete_admin_review_required"});
     }
-    if(body.response==="decline") {
-      await db.from("driver_delivery_offers").update({status:"declined",responded_at:new Date().toISOString()}).eq("id",offer.id).eq("status","offered");
+    if(body.response==="decline"){
+      const {error:updateError}=await db.from("driver_delivery_offers")
+        .update({status:"declined",responded_at:new Date().toISOString()})
+        .eq("id",offer.id).eq("status","offered");
+      if(updateError)return reply(500,{error:"offer_decline_failed"});
       return reply(200,{declined:true});
     }
-    const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id});
-    if(acceptError||!accepted?.accepted) return reply(409,{error:acceptError?.message||"delivery_already_assigned"});
-    await db.from("delivery_status_events").insert({waybill:offer.waybill,actor_user_id:actor,previous_status:"pending",new_status:"assigned",notes:"Accepted driver dispatch offer"});
-    return reply(200,{accepted:true,waybill:offer.waybill});
+    const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{
+      p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id
+    });
+    if(acceptError||!accepted?.accepted)return reply(409,{error:acceptError?.message||"delivery_already_assigned"});
+    const confirmedAt=new Date().toISOString();
+    await db.from("driver_delivery_offers").update({capacity_confirmed_at:confirmedAt})
+      .eq("id",offer.id).eq("status","accepted");
+    await db.from("delivery_status_events").insert({
+      waybill:offer.waybill,actor_user_id:actor,previous_status:"pending",
+      new_status:"assigned",notes:"Accepted driver dispatch offer after confirming physical cargo space"
+    });
+    return reply(200,{accepted:true,waybill:offer.waybill,capacity_confirmed_at:confirmedAt});
   }
   if(body.action==="next_offer") {
     if(!dispatcher||typeof body.waybill!=="string") return reply(403,{error:"dispatcher_access_required"});
