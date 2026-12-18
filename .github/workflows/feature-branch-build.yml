@@ -1,0 +1,50 @@
+name: SwiftHaul feature branch build smoke test
+
+on:
+  push:
+    branches:
+      - feat/operations-automation-notification-centre
+
+permissions:
+  contents: read
+
+jobs:
+  browser-app-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check build scripts
+        run: |
+          node --check source/scripts/prepare-sites.cjs
+          node --check source/scripts/build-pages.cjs
+
+      - name: Build the three independent browser apps
+        run: node source/scripts/build-pages.cjs
+
+      - name: Verify built app entry points and shared assets
+        run: |
+          set -euo pipefail
+          test -f source/dist/index.html
+          test -f source/dist/customer/index.html
+          test -f source/dist/driver/index.html
+          test -f source/dist/company/index.html
+          test -f source/dist/public/logo-horizontal.svg
+          test -f source/dist/public/live-location-view.js
+          ! test -e source/dist/supabase
+
+      - name: Check critical browser JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check source/dist/customer/customer.js
+          node --check source/dist/customer/driver-dash.js
+          node --check source/dist/driver/driver-application.js
+          node --check source/dist/driver/operations.js
+          node --check source/dist/company/operations.js
+          node --check source/dist/company/driver-admin.js
