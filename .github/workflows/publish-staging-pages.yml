@@ -24,12 +24,17 @@ jobs:
       - name: Check out staging publisher
         uses: actions/checkout@v4
 
-      - name: Check out SwiftHaul application staging branch
-        uses: actions/checkout@v4
-        with:
-          repository: bongat061-SwiftHaul-SA/swifthaul-sa
-          ref: fix/mandatory-prdp-all-delivery-drivers-20261218
-          path: source
+      - name: Verify consolidated application and Supabase source
+        run: |
+          set -euo pipefail
+          test -f source/SOURCE-REVISION.md
+          test -f source/scripts/build-pages.cjs
+          test -f source/package-lock.json
+          test -f source/supabase/functions/driver-onboarding/index.ts
+          test -f source/supabase/functions/driver-admin/index.ts
+          test -f source/supabase/functions/paystack-webhook/index.ts
+          test -f source/supabase/functions/paystack-driver-payout/index.ts
+          test -f source/supabase/migrations/20261218193400_require_prdp_for_all_delivery_drivers.sql
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
