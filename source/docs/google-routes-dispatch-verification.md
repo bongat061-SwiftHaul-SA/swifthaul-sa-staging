@@ -222,3 +222,20 @@ The Edge Function keeps its existing action names and success response shapes. C
 ### Remaining verification before route proofs
 
 The shared-lock protocol now covers Driver offer acceptance, Company Admin assignment, failed-delivery reassignment and Driver progress. However, this milestone has not yet been exercised against a live/staging database, and no Supabase deployment has been made. Run migration validation and end-to-end concurrency tests against an isolated staging database before relying on these RPCs. Stacked delivery remains disabled. Do not create route proofs or activate stacked dispatch until these tests, route snapshot invalidation checks and full dispatch offer integration are complete.
+
+
+### Isolated database validation milestone — test harness added
+
+The staging database was inspected read-only before preparing validation. The deployed migration history currently ends on 18 December 2026; none of the new 19 December route-lock/progress migrations are deployed. The live schema confirms the booking, Driver, proof, event and route-stop columns used by the proposed RPCs, including the unique (order_id, stop_type) route-stop key. No schema, function, Edge Function or data changes were made to the live project.
+
+A disposable PostgreSQL 17 CI job now builds a minimal contract-test schema and applies the four dispatch migrations in order. Its assertions cover:
+- Driver offer acceptance and sibling-offer cancellation;
+- Admin assignment and the database-side non-cash payment guard;
+- failed-delivery reassignment and moving both route stops;
+- the complete Driver progress sequence;
+- rejection of proof uploaded by a different Driver;
+- incorrect recipient PIN accounting followed by valid PIN completion;
+- the narrow staging test-Driver/customer allowlist boundary; and
+- service-role-only RPC grants.
+
+This harness validates SQL compilation and transaction behavior against a controlled schema, not full parity with the hosted staging database. Hosted staging remains unchanged. The disposable CI job must pass before requesting an isolated Supabase development branch or any hosted migration validation.
