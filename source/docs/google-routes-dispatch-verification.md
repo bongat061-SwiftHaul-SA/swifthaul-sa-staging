@@ -176,20 +176,20 @@ The remaining Driver-side writes in `source/supabase/functions/dispatch-operatio
 
 | Driver action | Current writes | Route-snapshot impact |
 |---|---|---|
-| `arrive_pickup` | Updates `customer_bookings.arrived_pickup_at`, inserts a status event, then updates the pickup stop to `arrived` | Changes route-stop status outside the route lock |
-| `arrive_dropoff` | Updates `customer_bookings.arrived_dropoff_at`, inserts a status event, then updates the drop-off stop to `arrived` | Changes route-stop status outside the route lock |
-| `pickup` | Uses the shared Edge Function status helper to update booking status/event, then separately marks pickup stop completed | Booking milestone and stop mutation are not one transaction |
-| `fail` | Uses the shared Edge Function status helper to update booking status/event | Active-job state changes outside the route lock |
-| `complete` | Verifies proof and recipient PIN, updates proof verification, booking completion, status event, and drop-off stop in separate requests | Completion and stop mutation are not atomic; PIN/proof ordering must be preserved |
+| `arrive_pickup` | Uses `driver_dispatch_progress_atomic` to update arrival timestamp, event and pickup-stop status together | Serialized by the shared Driver route lock |
+| `arrive_dropoff` | Uses `driver_dispatch_progress_atomic` to update arrival timestamp, event and drop-off-stop status together | Serialized by the shared Driver route lock |
+| `pickup` | Uses `driver_dispatch_progress_atomic` to update booking status, event and pickup-stop completion together | Serialized and atomic |
+| `fail` | Uses `driver_dispatch_progress_atomic` to update failure state/event and remove failed-job route stops together | Serialized and atomic |
+| `complete` | Uses `driver_dispatch_progress_atomic` to lock proof, verify recipient PIN, update proof/booking/event and complete the drop-off stop together | Serialized and atomic; PIN attempt lockout and proof verification remain enforced |
 | `failed_delivery_reassign` | Calls `reassign_failed_delivery_atomic`; the replacement RPC now acquires old- and new-Driver route locks in deterministic UUID order and commits booking, route-stop and audit changes together | Covered by the shared route lock and database-side eligibility/capacity checks |
 
-The Edge Function still performs prechecks to provide useful user-facing errors, but those checks are not the concurrency boundary. Failed-delivery reassignment now repeats replacement Driver eligibility, active count and capacity checks inside its transaction. The remaining Driver progress actions still require the same treatment.
+The Edge Function still performs prechecks to provide useful user-facing errors, but those checks are not the concurrency boundary. Failed-delivery reassignment now repeats replacement Driver eligibility, active count and capacity checks inside its transaction. The Driver progress actions have now been moved onto the same transactional lock protocol.
 
 ### Safe implementation boundary
 
 Do not add a route-proof table or enable stacked dispatch yet. Before implementing replacement RPCs, inspect the exact definition and grants of `reassign_failed_delivery_atomic`, all relevant table constraints/triggers, and the complete booking/route-stop schema. Then move each action above to a service-role-only transaction RPC that obtains `lock_driver_dispatch_route(driver_user_id)` first, locks rows in a consistent order, rechecks the expected booking state and Driver ownership, updates booking + route stop + audit event atomically, and returns a structured result. Preserve the existing recipient PIN, proof-of-delivery, failed-delivery reason, and staging test-driver rules without weakening them.
 
-The current Driver screen and Company Admin interface do not need redesign for this work. The Edge Function can retain the existing action names and response shapes so the existing screens continue to work. If any response contract must change, update only the corresponding existing caller and add a compatibility test.
+The current Driver screen and Company Admin interface do not need redesign for this work. The Edge Function retains the existing action names and success response shapes so the existing screens continue to work.
 
 ### Failed-delivery reassignment milestone — implemented on the feature branch
 
@@ -207,3 +207,18 @@ CI now checks that the reassignment RPC uses both route locks, row locking, the 
 This milestone closes the reassignment route-writer gap only. Driver progress actions (`arrive_pickup`, `arrive_dropoff`, `pickup`, `fail` and `complete`) still perform booking and/or route-stop mutations through separate requests and remain outside the shared transaction lock. They are the next required milestone. Do not create route proofs or activate stacked delivery until those progress transitions are transactional and concurrency-tested.
 
 No Driver or Company Admin interface redesign is part of this work. The existing action names and response shape are retained.
+
+
+### Transactional Driver progress milestone — implemented on the feature branch
+
+Migration `20261219140000_atomic_driver_dispatch_progress.sql` adds the service-role-only `driver_dispatch_progress_atomic` RPC. The existing Driver actions (`accept`, `arrive_pickup`, `pickup`, `in_transit`, `arrive_dropoff`, `fail`, and `complete`) now call this RPC instead of making separate booking and route-stop writes.
+
+Every transition acquires the shared per-Driver advisory lock, locks the Driver profile and booking, then locks that booking's route stops in stable ID order. The transaction validates Driver ownership and account state, preserves the narrow staging eligibility helper for acceptance, and commits the booking milestone, route-stop change and status event together.
+
+Completion retains proof-of-delivery and recipient PIN checks. PIN attempts and the 15-minute lockout are updated transactionally; proof verification, delivered status, drop-off completion and the audit event commit together. Failed deliveries have their route stops removed from the active route; the existing failed-delivery reassignment RPC can recreate them for the replacement Driver.
+
+The Edge Function keeps its existing action names and success response shapes. Customer notifications and recipient OTP notification are sent only after the transaction succeeds. CI now checks that Driver progress uses the RPC and no longer directly updates route-stop rows from the Edge Function.
+
+### Remaining verification before route proofs
+
+The shared-lock protocol now covers Driver offer acceptance, Company Admin assignment, failed-delivery reassignment and Driver progress. However, this milestone has not yet been exercised against a live/staging database, and no Supabase deployment has been made. Run migration validation and end-to-end concurrency tests against an isolated staging database before relying on these RPCs. Stacked delivery remains disabled. Do not create route proofs or activate stacked dispatch until these tests, route snapshot invalidation checks and full dispatch offer integration are complete.
