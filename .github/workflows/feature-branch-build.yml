@@ -61,6 +61,23 @@ jobs:
           grep -q "set search_path = ''" "$migration"
           grep -q "grant execute on function public.accept_driver_delivery_offer(uuid,text,uuid) to service_role" "$migration"
 
+      - name: Verify atomic Admin assignment and shared Driver route lock
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219120000_atomic_admin_dispatch_assignment.sql
+          edge=source/supabase/functions/dispatch-operations/index.ts
+          test -f "$migration"
+          grep -q "create or replace function public.lock_driver_dispatch_route" "$migration"
+          grep -q "pg_catalog.hashtextextended(p_driver_user_id::text, 20261219::bigint)" "$migration"
+          grep -q "perform public.lock_driver_dispatch_route(p_driver_user_id)" "$migration"
+          grep -q "create or replace function public.dispatch_assign_booking_atomic" "$migration"
+          grep -q "public.staging_driver_test_job_eligible(p_driver_user_id, v_booking.owner_hash::text)" "$migration"
+          grep -q "stacked_delivery_temporarily_disabled_until_road_route_verification" "$migration"
+          grep -q "grant execute on function public.dispatch_assign_booking_atomic(text,uuid,uuid) to service_role" "$migration"
+          grep -q 'admin.rpc("dispatch_assign_booking_atomic"' "$edge"
+          ! grep -q 'admin.from("driver_route_stops").upsert' "$edge"
+          ! grep -q 'admin.from("customer_bookings").update({ driver_user_id: driver.user_id' "$edge"
+
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
         with:
