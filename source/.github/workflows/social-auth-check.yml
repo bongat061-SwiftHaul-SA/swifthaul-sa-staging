@@ -1,0 +1,40 @@
+name: Social authentication checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - staging/driver-upload-preview-integration
+    paths:
+      - 'public/**'
+      - 'apps/driver/public/**'
+      - 'apps/company/public/**'
+      - 'supabase/functions/driver-signup-intent/**'
+      - 'supabase/functions/driver-signup-claim/**'
+      - 'supabase/migrations/*secure_driver_oauth_signup.sql'
+      - 'tests/social-auth-static-check.cjs'
+      - '.github/workflows/social-auth-check.yml'
+  push:
+    branches:
+      - feature/google-apple-social-auth
+      - staging/restore-customer-driver-google-passkey-20261206
+
+permissions:
+  contents: read
+
+jobs:
+  validate-social-auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Customer and Driver Google/passkey regression checks
+        run: node tests/social-auth-static-check.cjs
+      - name: Check browser JavaScript syntax
+        shell: bash
+        run: |
+          for file in public/auth.js apps/driver/public/auth.js apps/company/public/auth.js; do
+            node --input-type=module --check < "$file"
+          done

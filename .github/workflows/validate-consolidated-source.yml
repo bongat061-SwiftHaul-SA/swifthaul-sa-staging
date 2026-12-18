@@ -1,0 +1,265 @@
+name: Validate self-contained SwiftHaul staging source
+
+on:
+  push:
+    branches:
+      - chore/consolidate-platform-source-into-staging
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out consolidated staging repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify imported application and backend source
+        run: |
+          set -euo pipefail
+          test -f source/scripts/build-pages.cjs
+          test -f source/supabase/functions/driver-onboarding/index.ts
+          test -f source/supabase/functions/driver-admin/index.ts
+          test -f source/supabase/functions/paystack-webhook/index.ts
+          test -f source/supabase/functions/paystack-driver-payout/index.ts
+          test -f source/supabase/migrations/20261218193400_require_prdp_for_all_delivery_drivers.sql
+          grep -Fq 'const prdp=true' source/supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'Valid PrDP (mandatory for every delivery driver)' source/apps/company/public/driver-admin.js
+          grep -Fq 'current, valid PrDP' source/apps/driver/public/driver-application.js
+          node --check cloudflare/swifthaul-ai-worker/src/index.js
+          node --check overrides/apply-company-admin-navigation-and-dispatch.cjs
+
+      - name: Build the three independent browser apps from local source
+        working-directory: source
+        run: node scripts/build-pages.cjs
+
+      - name: Apply existing Company Admin staging overrides
+        run: |
+          set -euo pipefail
+          test -f overrides/company-admin-bottom-nav.css
+          test -f source/dist/public/workspace-courier-nav.css
+          cat overrides/company-admin-bottom-nav.css >> source/dist/public/workspace-courier-nav.css
+          node overrides/apply-company-admin-navigation-and-dispatch.cjs
+          cp overrides/industry-briefing.js source/dist/company/industry-briefing.js
+          cp overrides/industry-briefing.css source/dist/company/industry-briefing.css
+          node overrides/add-company-industry-briefing.cjs
+          node --check source/dist/company/section-pages.js
+          node --check source/dist/company/operations.js
+          node --check source/dist/company/industry-briefing.js
+          grep -Fq 'data-page="industry-briefing"' source/dist/company/index.html
+
+      - name: Overlay established landing page, privacy and support pages
+        run: |
+          set -euo pipefail
+          test -f index.html
+          test -f landing/landing.css
+          test -f landing/landing.js
+          test -f landing/assistant.js
+          cp index.html source/dist/index.html
+          mkdir -p source/dist/landing/assets
+          cp landing/landing.css landing/landing.js landing/assistant.js source/dist/landing/
+          cp landing/assets/favicon.svg landing/assets/logo-horizontal.svg source/dist/landing/assets/
+          cp support-inbox.html support-inbox.js support-reset-password.html support-reset-password.js source/dist/
+          mkdir -p source/dist/privacy
+          cp -R privacy/. source/dist/privacy/
+          rm -rf source/dist/admin
+          cp -R source/dist/company source/dist/admin
+
+      - name: Verify all established app routes and source isolation
+        run: |
+          set -euo pipefail
+          for app in customer driver company admin; do
+            test -f "source/dist/$app/index.html"
+          done
+          test -f source/dist/index.html
+          test -f source/dist/privacy/index.html
+          test -f source/dist/support-inbox.html
+          test -f source/dist/support-reset-password.html
+          test -f source/supabase/functions/paystack-driver-payout/index.ts
+          test -f source/supabase/migrations/20261218193400_require_prdp_for_all_delivery_drivers.sql
+          ! test -e source/dist/supabase
+          echo "All app entry points and backend source are present; backend source is not included in the Pages artifact."
+
+      # Run the exact comprehensive verification step retained by the Pages publisher.
+      - name: Verify all three app entry points and staging isolation
+        working-directory: source
+        run: |
+          set -euxo pipefail
+          test -f dist/index.html
+          test -f dist/customer/index.html
+          test -f dist/driver/index.html
+          test -f dist/company/index.html
+          test -f dist/admin/index.html
+          test -f dist/support-inbox.html
+          test -f dist/support-inbox.js
+          node --check dist/support-inbox.js
+          node --check dist/customer/ai-support.js
+          node --check dist/customer/cookie-preferences.js
+          test -f dist/customer/terms-modal.js
+          test -f dist/public/terms-modal.js
+          node --check dist/customer/terms-modal.js
+          node --check dist/public/terms-modal.js
+          grep -Fq "#terms-acceptance a[href], #privacy-acceptance a[href]" dist/customer/terms-modal.js
+          grep -Fq "activeType==='privacy'" dist/customer/terms-modal.js
+          grep -Fq "content.scrollTop+content.clientHeight>=content.scrollHeight-8" dist/customer/terms-modal.js
+          grep -Fq "swift-terms-dialog-foot" dist/customer/terms-modal.js
+          grep -Fq "event.stopImmediatePropagation()" dist/customer/terms-modal.js
+          grep -Fq "},true);" dist/customer/terms-modal.js
+          grep -Fq "Retired compatibility stub" dist/public/privacy-policy-modal.js
+          ! grep -q "privacy-policy-modal.js" dist/customer/index.html
+          ! grep -q "privacy-policy-modal.js" dist/driver/index.html
+          grep -q 'terms-modal.js' dist/customer/index.html
+          grep -q '../public/terms-modal.js' dist/driver/index.html
+          grep -q 'name="acceptTerms" value="true" disabled' dist/customer/index.html
+          grep -q 'name="acceptPrivacy" value="true" disabled' dist/customer/index.html
+          grep -q 'name="acceptTerms" value="true" disabled' dist/driver/index.html
+          grep -q 'name="acceptPrivacy" value="true" disabled' dist/driver/index.html
+          test -f dist/privacy/index.html
+          grep -Fq 'approved delivery tariffs' dist/customer/terms.html
+          grep -Fq 'subject to confirmation by SwiftHaul' dist/customer/terms.html
+          ! grep -Fq 'calculates 15% VAT on the combined' dist/customer/terms.html
+          grep -Fq 'VAT rate, whether VAT is chargeable, the taxable amount and the required invoice wording are subject to confirmation' dist/customer/terms.html
+          grep -Fq 'must not be described as a VAT tax invoice unless' dist/customer/terms.html
+          grep -Fq 'R49 first 5 km + R8/km thereafter' dist/customer/index.html
+          grep -Fq 'R249 first 5 km + R18/km thereafter' dist/customer/index.html
+          grep -Fq 'R599 first 5 km + R25/km thereafter' dist/customer/index.html
+          grep -Fq 'Approved commercial tariff' dist/customer/customer.js
+          grep -Fq 'platform_fee_cents' dist/customer/customer.js
+          grep -Fq '2026-12-15-approved-commercial-tariffs-v1' dist/customer/customer.js
+          ! grep -Fq 'VAT (15%)' dist/customer/index.html
+          grep -Fq 'Customer total ' dist/company/operations.js
+          ! grep -Fq 'tax invoice issued for the booking' dist/customer/terms.html
+          ! grep -Fq 'Staging prices are for testing' dist/customer/terms.html
+          node --check dist/public/ai-support.js
+          grep -q 'data-swift-escalate' dist/public/ai-support.js
+          node --check dist/public/cookie-preferences.js
+          node --check dist/public/first-use-setup.js
+          node --check dist/customer/push-notifications.js
+          node --check dist/driver/push-notifications.js
+          node --check dist/company/push-notifications.js
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/customer/customer.html
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/driver/index.html
+          grep -q 'first-use-setup.js?v=first-use-permissions-popup-20261218-v1' dist/company/index.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/customer/customer.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/driver/index.html
+          grep -q 'first-use-popup-push-20261218-v2' dist/company/index.html
+          test -f dist/public/email-preferences.html
+          test -f dist/public/email-preferences.js
+          node --input-type=module --check < dist/public/email-preferences.js
+          test -f dist/customer/settings.html
+          node --check dist/customer/settings.js
+          grep -q "marketing-email-opt-in" dist/customer/settings.html
+          grep -q "marketing-email-save" dist/customer/settings.js
+          node --check dist/driver/account-settings.js
+          grep -q "driver-marketing-email-opt-in" dist/driver/account-settings.js
+          grep -q "marketing-consent-admin.js" dist/company/index.html
+          node --check dist/company/marketing-consent-admin.js
+          grep -q "marketing-consent-admin" dist/company/index.html
+          grep -q "marketing-consent" dist/company/section-pages.js
+          test -f dist/support-reset-password.html
+          test -f dist/support-reset-password.js
+          test -f dist/.nojekyll
+          node --check dist/customer/driver-dash.js
+          node --input-type=module --check < dist/customer/live-location-view.js
+          node --input-type=module --check < dist/customer/auth.js
+          node --check dist/public/google-tracking-map.js
+          node --check dist/customer/location-picker.js
+          node --check dist/customer/customer-availability.js
+          node --check dist/customer/customer.js
+          node --input-type=module --check < dist/customer/live-location-view.js
+          node --check dist/driver/operations.js
+          node --check dist/driver/driver-application.js
+          grep -Fq 'current, valid PrDP' dist/driver/driver-application.js
+          grep -Fq 'Valid PrDP (mandatory for every delivery driver)' dist/company/driver-admin.js
+          grep -Fq 'const prdp=true' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'const requiredGroups=["driver_licence","vehicle_registration","vehicle_licence_disc","prdp"]' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'if(!has(["prdp"]))missing.push' supabase/functions/driver-admin/index.ts
+          grep -Fq 'whatsapp_updates_consent' dist/driver/driver-application.js
+          grep -Fq 'whatsapp_transactional_consent:whatsappConsent' supabase/functions/driver-onboarding/index.ts
+          grep -Fq 'driver_application_status' supabase/functions/notification-dispatch/shared.ts
+          grep -Fq 'await notifyDriver(admin,url,service,driverId' supabase/functions/driver-admin/index.ts
+          grep -Fq 'if(ae||!a.user)' supabase/functions/driver-application-notify/index.ts
+          node --input-type=module --check < dist/driver/auth.js
+          grep -q "turnstile_token: signupCaptchaToken" dist/customer/auth.js
+          grep -q "turnstile_token: signupCaptchaToken" dist/driver/auth.js
+          grep -Fq 'terms-acceptance input[type="checkbox"]' dist/customer/app.css
+          grep -q 'privacy-acceptance' dist/customer/index.html
+          grep -q 'acceptPrivacy.checked' dist/customer/auth.js
+          grep -q 'terms_accepted_at: form.elements.acceptTerms.dataset.eulaAcceptedAt' dist/customer/auth.js
+          grep -q 'privacy_policy_accepted_at: form.elements.acceptPrivacy.dataset.privacyAcceptedAt' dist/customer/auth.js
+          grep -q 'customer-popia-ack-20261210-v1' dist/customer/bootstrap.js
+          grep -Fq 'terms-acceptance input[type="checkbox"]' dist/driver/app.css
+          grep -q 'terms_accepted_at: form.elements.acceptTerms.dataset.eulaAcceptedAt' dist/driver/auth.js
+          grep -q 'privacy_policy_accepted_at: form.elements.acceptPrivacy.dataset.privacyAcceptedAt' dist/driver/auth.js
+          node --check dist/company/support-admin.js
+          node --check dist/company/operations.js
+          node --check dist/company/legal-acceptance-admin.js
+          grep -q 'Document version' dist/company/index.html
+          grep -q 'v==="privacy"' dist/company/legal-acceptance-admin.js
+          grep -q 'legal-register-party' dist/company/index.html
+          grep -q 'legal-register-document' dist/company/index.html
+          grep -q 'legal-register-pdf' dist/company/index.html
+          grep -q 'function downloadPdf' dist/company/legal-acceptance-admin.js
+          grep -q 'legal-register-email-send' dist/company/index.html
+          grep -q 'async function emailPdf' dist/company/legal-acceptance-admin.js
+          node --check dist/driver/live-location.js
+          node --check dist/driver/availability.js
+          node --check dist/driver/customer-map-consent.js
+          node --check dist/company/availability-map.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = path.resolve('dist');
+          const htmlFiles = [];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) walk(file);
+              else if (entry.isFile() && entry.name.endsWith('.html')) htmlFiles.push(file);
+            }
+          }
+          walk(root);
+          const missing = [];
+          for (const htmlFile of htmlFiles) {
+            if (path.relative(root, htmlFile).startsWith('public' + path.sep)) continue;
+            const html = fs.readFileSync(htmlFile, 'utf8');
+            for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
+              const value = match[1].trim();
+              if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(value)) continue;
+              const pathname = decodeURIComponent(value.split(/[?#]/, 1)[0]);
+              if (!pathname) continue;
+              const target = path.resolve(path.dirname(htmlFile), pathname);
+              const safe = target === root || target.startsWith(root + path.sep);
+              const exists = safe && (fs.existsSync(target) || fs.existsSync(path.join(target, 'index.html')));
+              if (!exists) missing.push(path.relative(root, htmlFile) + ' -> ' + value);
+            }
+          }
+          if (missing.length) {
+            console.error('Missing local HTML assets or links:');
+            for (const item of missing) console.error(' - ' + item);
+            process.exit(1);
+          }
+          console.log('Checked ' + htmlFiles.length + ' HTML pages: all local assets and links resolve.');
+          const configs = ['customer/supabase-config.js', 'driver/supabase-config.js', 'company/supabase-config.js'];
+          for (const file of configs) {
+            const source = fs.readFileSync(path.join(root, file), 'utf8');
+            const checks = {
+              githubPagesStagingPath: source.includes("startsWith('/swifthaul-sa-staging/')"),
+              apexDomain: source.includes("window.location.hostname === 'swifthaul-sa.co.za'"),
+              wwwDomain: source.includes("window.location.hostname === 'www.swifthaul-sa.co.za'"),
+              stagingProject: source.includes('https://tagkbropgzthsbjlhyvz.supabase.co')
+            };
+            console.log('Supabase routing checks for ' + file + ': ' + JSON.stringify(checks));
+            const failed = Object.entries(checks).filter(([, passed]) => !passed).map(([name]) => name);
+            if (failed.length) {
+              throw new Error('Staging Supabase routing check failed for ' + file + ': ' + JSON.stringify(checks));
+            }
+          }
+          console.log('Verified all three browser apps route GitHub Pages traffic to the isolated staging Supabase project.');
+          NODE

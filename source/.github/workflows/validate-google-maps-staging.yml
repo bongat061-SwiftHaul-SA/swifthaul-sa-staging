@@ -1,0 +1,51 @@
+name: Validate SwiftHaul Google Maps staging integration
+on:
+  push:
+    branches:
+      - staging/driver-upload-preview-integration
+    paths:
+      - 'public/google-tracking-map.js'
+      - 'public/location-picker.js'
+      - 'public/map-utils.js'
+      - 'public/customer.html'
+      - 'apps/driver/public/**'
+      - 'apps/company/public/**'
+      - 'scripts/build-pages.cjs'
+      - '.github/workflows/validate-google-maps-staging.yml'
+permissions:
+  contents: read
+jobs:
+  validate-maps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check shared Google Maps JavaScript syntax
+        run: |
+          node --check public/google-tracking-map.js
+          node --check public/location-picker.js
+          node --check public/map-utils.js
+      - name: Verify one shared loader is used
+        run: |
+          grep -q 'window.__swiftHaulGoogleMapsPromise' public/google-tracking-map.js
+          grep -q 'window.SwiftHaulGoogleMaps?.load' public/location-picker.js
+          grep -q 'window.SwiftHaulGoogleMaps?.load' public/map-utils.js
+          ! grep -q 'maps.googleapis.com/maps/api/js' public/location-picker.js public/map-utils.js
+          grep -q 'google-tracking-map.js?v=shared-google-loader-20261204-v1' public/customer.html
+      - name: Verify Driver and Company standalone maps use Google Maps
+        run: |
+          grep -q 'google-tracking-map.js?v=shared-google-loader-20261204-v1' apps/driver/public/map.html
+          grep -q 'google-tracking-map.js?v=shared-google-loader-20261204-v1' apps/company/public/map.html
+          ! grep -q 'maplibregl' apps/driver/public/map.html apps/company/public/map.html
+      - name: Build all three staging apps
+        run: npm run build:pages
+      - name: Verify built map entry points and shared assets
+        run: |
+          test -f dist/customer/index.html
+          test -f dist/driver/index.html
+          test -f dist/company/index.html
+          test -f dist/public/google-tracking-map.js
+          grep -q 'shared-google-loader-20261204-v1' dist/company/map.html
+          grep -q 'shared-google-loader-20261204-v1' dist/driver/map.html

@@ -1,0 +1,289 @@
+/* Mobile-first viewport fit for SwiftHaul Customer and Driver workspaces.
+   Keeps the approved visual language; only prevents clipping and improves phone sizing. */
+@media (max-width: 760px) {
+  html, body {
+    width: 100%;
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  body[data-app="customer"], body[data-app="driver"] {
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+  body[data-app="customer"] #workspace,
+  body[data-app="driver"] #workspace {
+    width: 100%;
+    min-width: 0;
+    min-height: 100svh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  body[data-app="customer"] #workspace *,
+  body[data-app="driver"] #workspace * {
+    box-sizing: border-box;
+  }
+  body[data-app="customer"] #workspace main.page,
+  body[data-app="driver"] #workspace main.page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  body[data-app="customer"] #workspace .page-heading,
+  body[data-app="driver"] #workspace .page-heading {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  body[data-app="customer"] #workspace .page-heading > *,
+  body[data-app="driver"] #workspace .page-heading > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  body[data-app="customer"] #workspace > .topbar,
+  body[data-app="driver"] #workspace > .topbar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding-left: max(14px, env(safe-area-inset-left)) !important;
+    padding-right: max(14px, env(safe-area-inset-right)) !important;
+    gap: 8px;
+  }
+  body[data-app="customer"] #workspace > .topbar .wordmark,
+  body[data-app="driver"] #workspace > .topbar .wordmark {
+    min-width: 0;
+    max-width: 52%;
+    flex: 0 1 auto;
+  }
+  body[data-app="customer"] #workspace > .topbar .account,
+  body[data-app="driver"] #workspace > .topbar .account {
+    min-width: 0;
+    max-width: 48%;
+    flex: 0 1 auto;
+    justify-content: flex-end;
+  }
+  body[data-app="customer"] #workspace > .topbar .account [data-user-name],
+  body[data-app="driver"] #workspace > .topbar .account [data-user-name] {
+    display: block;
+    min-width: 0;
+    max-width: 24vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  body[data-app="customer"] #workspace .workspace-grid,
+  body[data-app="driver"] #workspace .workspace-grid,
+  body[data-app="customer"] #workspace .panel,
+  body[data-app="driver"] #workspace .panel,
+  body[data-app="customer"] #workspace form,
+  body[data-app="driver"] #workspace form,
+  body[data-app="customer"] #workspace fieldset,
+  body[data-app="driver"] #workspace fieldset,
+  body[data-app="customer"] #workspace .order,
+  body[data-app="driver"] #workspace .order {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body[data-app="customer"] #workspace input:not([type="checkbox"]):not([type="radio"]),
+  body[data-app="customer"] #workspace select,
+  body[data-app="customer"] #workspace textarea,
+  body[data-app="driver"] #workspace input:not([type="checkbox"]):not([type="radio"]),
+  body[data-app="driver"] #workspace select,
+  body[data-app="driver"] #workspace textarea {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body[data-app="customer"] #workspace img,
+  body[data-app="customer"] #workspace canvas,
+  body[data-app="customer"] #workspace video,
+  body[data-app="driver"] #workspace img,
+  body[data-app="driver"] #workspace canvas,
+  body[data-app="driver"] #workspace video {
+    max-width: 100%;
+  }
+  body[data-app="customer"] #workspace .table-scroll,
+  body[data-app="driver"] #workspace .table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-app="customer"] #workspace table,
+  body[data-app="driver"] #workspace table {
+    max-width: 100%;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-bottom: calc(9px + env(safe-area-inset-bottom));
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav-link,
+  body[data-app="driver"] #workspace .courier-bottom-link {
+    min-width: 0;
+    min-height: 52px;
+    touch-action: manipulation;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav-link > small,
+  body[data-app="driver"] #workspace .courier-bottom-link > small {
+    font-size: 10px;
+    line-height: 1.2;
+  }
+  body[data-app="customer"] #workspace .customer-more-panel,
+  body[data-app="driver"] #workspace .courier-more-panel {
+    left: max(11px, env(safe-area-inset-left));
+    right: max(11px, env(safe-area-inset-right));
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 560px;
+    max-height: min(58dvh, 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  body[data-app="customer"] #workspace main.page {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+  }
+  body[data-app="driver"] #workspace main.page {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (max-width: 380px) {
+  body[data-app="customer"] #workspace > .topbar .account [data-user-name],
+  body[data-app="driver"] #workspace > .topbar .account [data-user-name] {
+    display: none;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav-link > small,
+  body[data-app="driver"] #workspace .courier-bottom-link > small {
+    font-size: 9px;
+  }
+}
+
+/* More panels: keep the complete menu inside the handset viewport.
+   Reset the old centered translate when left and right edges are both set. */
+@media (max-width: 760px) {
+  body[data-app="customer"] #workspace .customer-more-panel,
+  body[data-app="driver"] #workspace .courier-more-panel {
+    position: fixed !important;
+    left: max(10px, env(safe-area-inset-left)) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    top: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    height: auto !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1101 !important;
+    padding: 12px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body[data-app="customer"] #workspace .customer-more-panel[hidden],
+  body[data-app="driver"] #workspace .courier-more-panel[hidden] {
+    display: none !important;
+  }
+  body[data-app="customer"] #workspace .customer-more-link,
+  body[data-app="driver"] #workspace .courier-more-link {
+    min-width: 0;
+    min-height: 48px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    box-sizing: border-box;
+  }
+}
+@media (max-width: 380px) {
+  body[data-app="customer"] #workspace .customer-more-panel,
+  body[data-app="driver"] #workspace .courier-more-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+}
+
+
+/* Full-width handset navigation: five equal destinations, no zoom-dependent overflow. */
+@media (max-width: 760px) {
+  html, body {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    box-sizing: border-box !important;
+    padding: 7px max(6px, env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-right)) !important;
+    border-radius: 16px 16px 0 0 !important;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav-link {
+    min-width: 0 !important;
+    min-height: 50px !important;
+    width: 100% !important;
+    padding: 5px 1px !important;
+    gap: 3px !important;
+    overflow: hidden !important;
+  }
+  body[data-app="customer"] #workspace .customer-bottom-nav-link > small {
+    max-width: 100% !important;
+    font-size: clamp(8px, 2.5vw, 10px) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  body[data-app="driver"] #workspace .courier-bottom-nav {
+    position: fixed !important;
+    left: max(6px, env(safe-area-inset-left)) !important;
+    right: max(6px, env(safe-area-inset-right)) !important;
+    bottom: calc(6px + env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    box-sizing: border-box !important;
+    padding: 6px !important;
+  }
+  body[data-app="driver"] #workspace .courier-bottom-link {
+    min-width: 0 !important;
+    min-height: 50px !important;
+    width: 100% !important;
+    padding: 4px 1px !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+  }
+  body[data-app="driver"] #workspace .courier-bottom-link > small {
+    max-width: 100% !important;
+    font-size: clamp(8px, 2.4vw, 9px) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+  }
+  body[data-app="customer"] #workspace main.page {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+  }
+  body[data-app="driver"] #workspace main.page {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+  }
+}

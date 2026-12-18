@@ -1,0 +1,28 @@
+import {NextRequest,NextResponse} from "next/server";
+import React from "react";
+import {Document,Page,Text,View,StyleSheet,renderToBuffer} from "@react-pdf/renderer";
+import {createClient} from "@supabase/supabase-js";
+import {and,desc,eq,gte,lt,inArray} from "drizzle-orm";
+import {db} from "@/db/client";
+import {taxDocuments} from "@/db/schema";
+export const runtime="nodejs";export const dynamic="force-dynamic";
+const styles=StyleSheet.create({page:{padding:36,fontSize:9,color:"#202a33"},title:{fontSize:18,marginBottom:8},muted:{color:"#687481",marginBottom:16},row:{flexDirection:"row",padding:7,borderBottomWidth:.5,borderBottomColor:"#ccd3da"},head:{backgroundColor:"#edf1f4",fontWeight:"bold"},a:{width:"28%"},b:{width:"24%"},c:{width:"16%",textAlign:"right"},d:{width:"16%",textAlign:"right"},e:{width:"16%",textAlign:"right"}});
+export async function GET(req:NextRequest){
+ const token=(req.headers.get("authorization")||"").replace(/^Bearer /,"");if(!token)return NextResponse.json({error:"Sign in required."},{status:401});
+ try{const url=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||"",anon=process.env.SUPABASE_ANON_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||"",key=process.env.SUPABASE_SERVICE_ROLE_KEY||"";
+ const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});const {data:{user},error}=await auth.auth.getUser(token);if(error||!user)return NextResponse.json({error:"Session expired."},{status:401});
+ const svc=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});const {data:profile}=await svc.from("user_profiles").select("role,account_status").eq("id",user.id).maybeSingle();if(!profile||profile.account_status!=="active")return NextResponse.json({error:"Active account required."},{status:403});
+ const params=req.nextUrl.searchParams,year=params.get("tax_year")||"";if(!/^\\d{4}-\\d{4}$/.test(year))return NextResponse.json({error:"tax_year must be YYYY-YYYY."},{status:400});
+ const [y1,y2]=year.split("-").map(Number);if(y2!==y1+1)return NextResponse.json({error:"Invalid South African tax year."},{status:400});
+ const from=new Date(Date.UTC(y1,2,1)),to=new Date(Date.UTC(y2,2,1)),taxYearEndDay=new Date(Date.UTC(y2,2,0)).getUTCDate();
+ let docs;
+ if(profile.role==="driver")docs=await db.select().from(taxDocuments).where(and(eq(taxDocuments.driverId,user.id),gte(taxDocuments.issuedAt,from),lt(taxDocuments.issuedAt,to))).orderBy(desc(taxDocuments.issuedAt));
+ else if(profile.role==="fleet_owner"){const {data:fleets}=await svc.from("fleets").select("id").eq("owner_user_id",user.id);const ids=(fleets||[]).map(f=>f.id);docs=ids.length?await db.select().from(taxDocuments).where(and(inArray(taxDocuments.fleetId,ids),gte(taxDocuments.issuedAt,from),lt(taxDocuments.issuedAt,to))).orderBy(desc(taxDocuments.issuedAt)):[];}
+ else return NextResponse.json({error:"Annual earnings export is for driver and fleet-owner accounts."},{status:403});
+ const rows=docs.filter(d=>d.documentType==="driver_remittance"||d.documentType==="fleet_statement");
+ if(params.get("format")==="csv"){const cols=["document_number","document_type","source_reference","subtotal_excl_vat_zar","vat_amount_zar","total_incl_vat_zar","issued_at"];const q=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=[cols.join(","),...rows.map(d=>[d.documentNumber,d.documentType,d.sourceReference,d.subtotalExclVatZar,d.vatAmountZar,d.totalInclVatZar,d.issuedAt.toISOString()].map(q).join(","))].join("\r\n");return new NextResponse(csv,{headers:{"Content-Type":"text/csv; charset=utf-8","Content-Disposition":'attachment; filename="swifthaul-tax-year-'+year+'.csv"'}});}
+ const total=rows.reduce((n,d)=>n+Number(d.totalInclVatZar||0),0);const vat=rows.reduce((n,d)=>n+Number(d.vatAmountZar||0),0);
+ const pdf=await renderToBuffer(React.createElement(Document,{title:"SwiftHaul South African Tax Year Summary"},React.createElement(Page,{size:"A4",style:styles},React.createElement(Text,{style:styles.title},"SwiftHaul · Tax Year Summary"),React.createElement(Text,{style:styles.muted},"South African tax year "+year+" · 1 March "+y1+" to "+taxYearEndDay+" February "+y2),React.createElement(View,{style:[styles.row,styles.head]},React.createElement(Text,{style:styles.a},"Document"),React.createElement(Text,{style:styles.b},"Type"),React.createElement(Text,{style:styles.c},"VAT"),React.createElement(Text,{style:styles.d},"Total"),React.createElement(Text,{style:styles.e},"Date")), ...rows.map(d=>React.createElement(View,{style:styles.row,key:d.id},React.createElement(Text,{style:styles.a},d.documentNumber),React.createElement(Text,{style:styles.b},d.documentType.replaceAll("_"," ")),React.createElement(Text,{style:styles.c},"R "+Number(d.vatAmountZar||0).toFixed(2)),React.createElement(Text,{style:styles.d},"R "+Number(d.totalInclVatZar||0).toFixed(2)),React.createElement(Text,{style:styles.e},d.issuedAt.toLocaleDateString("en-ZA")))),React.createElement(Text,{style:{marginTop:18,fontSize:11}},"Total remittances: R "+total.toFixed(2)),React.createElement(Text,{style:{marginTop:6}},"VAT shown on listed documents: R "+vat.toFixed(2)),React.createElement(Text,{style:styles.muted},"This is an earnings-document summary for record keeping, not a SARS assessment or a substitute for professional tax advice."))) as any);
+ return new NextResponse(Buffer.from(pdf),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="swifthaul-tax-year-'+year+'.pdf"'}});
+ }catch(e){console.error("Annual tax export failed",e);return NextResponse.json({error:"Could not create annual tax export."},{status:500});}
+}

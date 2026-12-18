@@ -1,0 +1,253 @@
+/* Customer bookings — clean delivery cards, responsive and consistent with the premium silver/navy interface. */
+body[data-app="customer"] #bookings{
+  position:static!important; padding:clamp(16px,2.2vw,26px)!important;
+  background:linear-gradient(155deg,#111925,#0c121b)!important;
+  border:1px solid #2c3745!important;border-radius:22px!important;
+  box-shadow:0 18px 44px #0003!important;color:#f2f5f8!important;
+}
+body[data-app="customer"] #bookings h2{
+  display:flex;align-items:center;gap:10px;margin:0 0 7px!important;
+  color:#f5f7fa!important;font-size:clamp(18px,2vw,22px)!important;letter-spacing:-.5px
+}
+body[data-app="customer"] #bookings h2 .section-number{
+  display:inline-grid;place-items:center;width:30px;height:30px;margin:0;
+  border:1px solid #465363;border-radius:9px;color:#d6dde6;font:700 10px 'Plus Jakarta Sans',sans-serif
+}
+body[data-app="customer"] #bookings::after{
+  content:"Your delivery requests, driver updates and payment actions — together in one place.";
+  display:block;margin:0 0 18px;color:#9eabb9;font-size:12px;line-height:1.6
+}
+body[data-app="customer"] #ordersContainer{display:grid;gap:12px;min-width:0}
+body[data-app="customer"] #ordersContainer>.order{
+  position:relative;display:grid;gap:12px;min-width:0;margin:0;padding:16px!important;
+  background:linear-gradient(145deg,#1a2431,#131b26)!important;
+  border:1px solid #344252!important;border-radius:17px!important;
+  box-shadow:0 8px 22px #0002!important;color:#e8edf3!important
+}
+body[data-app="customer"] #ordersContainer>.order:first-child{border-top:1px solid #344252!important}
+body[data-app="customer"] #ordersContainer .order-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+body[data-app="customer"] #ordersContainer .waybill{
+  color:#dce3eb!important;font:700 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:.07em
+}
+body[data-app="customer"] #ordersContainer .status{
+  border:1px solid #566273!important;border-radius:999px!important;
+  background:#263342!important;color:#e4eaf1!important;
+  padding:6px 10px!important;font-size:9px!important;font-weight:800!important;letter-spacing:.06em
+}
+body[data-app="customer"] #ordersContainer .route{
+  position:relative;margin:0!important;padding:12px 12px 12px 37px!important;
+  border:1px solid #303d4d!important;border-radius:12px!important;
+  background:#101823!important;color:#f1f4f7!important;
+  font-size:12px!important;font-weight:650!important;line-height:1.7!important
+}
+body[data-app="customer"] #ordersContainer .order-meta{
+  display:flex;justify-content:flex-start;gap:7px;align-items:center;flex-wrap:wrap;
+  margin:0!important;color:#aeb9c6!important;font-size:10px!important
+}
+body[data-app="customer"] #ordersContainer .order-meta span,
+body[data-app="customer"] #ordersContainer .order-meta strong{
+  display:inline-flex;align-items:center;min-height:28px;padding:5px 9px;
+  border:1px solid #344252;border-radius:8px;background:#1b2735;color:#d4dce5;
+  font-size:10px;font-weight:650
+}
+body[data-app="customer"] #ordersContainer .order>p:not(.route){
+  margin:0!important;padding:10px 11px;border-left:2px solid #aeb9c6;
+  border-radius:0 8px 8px 0;background:#1b2733;color:#c0cad5;
+  font-size:11px;line-height:1.6;overflow-wrap:anywhere
+}
+body[data-app="customer"] #ordersContainer .order>a:not(.order-actions a){
+  color:#cbd5df;font-size:10px;text-decoration:underline;text-underline-offset:3px
+}
+body[data-app="customer"] #ordersContainer .order-actions{
+  display:flex;gap:7px;align-items:stretch;flex-wrap:wrap;padding-top:3px
+}
+body[data-app="customer"] #ordersContainer .order-actions button,
+body[data-app="customer"] #ordersContainer .order-actions a{
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+  padding:9px 11px;border:1px solid #536174;border-radius:10px;
+  background:#202d3c;color:#f0f3f7;text-decoration:none;
+  font-size:10px;font-weight:750;line-height:1.3
+}
+body[data-app="customer"] #ordersContainer .order-actions .track-delivery,
+body[data-app="customer"] #ordersContainer .order-actions button:first-child{
+  background:#e6ebf0;color:#111923;border-color:#e6ebf0
+}
+body[data-app="customer"] #ordersContainer .order-actions button:disabled{opacity:.55}
+body[data-app="customer"] #ordersContainer .empty{
+  padding:24px 18px;border:1px dashed #485667;border-radius:14px;
+  background:#151f2b;color:#c3ccd6;text-align:center
+}
+body[data-app="customer"] #bookings #retry{
+  margin-top:12px;border-color:#596779;background:#202d3c;color:#eef2f6
+}
+body[data-app="customer"] #bookings #legacy-import{
+  margin:0 0 14px;padding:12px;border:1px solid #354353;border-radius:12px;background:#182331
+}
+body[data-app="customer"] #bookings #legacy-import p{color:#aeb9c6}
+@media(max-width:600px){
+  body[data-app="customer"] #bookings{padding:14px!important;border-radius:18px!important}
+  body[data-app="customer"] #ordersContainer>.order{padding:13px!important;gap:10px}
+  body[data-app="customer"] #ordersContainer .order-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-app="customer"] #ordersContainer .order-actions button,
+  body[data-app="customer"] #ordersContainer .order-actions a{width:100%;min-width:0;text-align:center;padding:9px 7px}
+  body[data-app="customer"] #ordersContainer .order-actions .track-delivery{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+  body[data-app="customer"] #ordersContainer>.order{transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+  body[data-app="customer"] #ordersContainer>.order:hover{border-color:#718094!important;transform:translateY(-1px);box-shadow:0 12px 26px #0003!important}
+}
+
+/* Delivery progress: status is derived only from the saved booking state. */
+body[data-app="customer"] #ordersContainer .customer-delivery-progress{
+  display:grid;gap:11px;margin:0;padding:13px;
+  border:1px solid #3b4858;border-radius:14px;
+  background:linear-gradient(145deg,#172332,#111a26);min-width:0
+}
+body[data-app="customer"] .customer-progress-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap
+}
+body[data-app="customer"] .customer-progress-heading strong{color:#f1f4f7;font-size:12px}
+body[data-app="customer"] .customer-progress-heading>span{
+  color:#e0e6ed;background:#263443;border:1px solid #526174;
+  border-radius:999px;padding:5px 9px;font-size:9px;font-weight:800
+}
+body[data-app="customer"] .customer-progress-steps{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
+  list-style:none;margin:0;padding:0
+}
+body[data-app="customer"] .customer-progress-steps li{
+  display:grid;justify-items:center;align-content:start;gap:7px;min-width:0;
+  color:#8996a5;text-align:center;font-size:9px;line-height:1.35
+}
+body[data-app="customer"] .customer-progress-marker{
+  display:block;width:12px;height:12px;border:2px solid #657386;border-radius:50%;
+  background:#172332;box-sizing:border-box
+}
+body[data-app="customer"] .customer-progress-steps li.is-complete .customer-progress-marker{
+  border-color:#cbd3dc;background:#cbd3dc;box-shadow:inset 0 0 0 2px #263443
+}
+body[data-app="customer"] .customer-progress-steps li.is-current .customer-progress-marker{
+  width:14px;height:14px;border:3px solid #f0f3f6;background:#7f8b99;
+  box-shadow:0 0 0 3px #65738644
+}
+body[data-app="customer"] .customer-progress-steps li.is-complete,
+body[data-app="customer"] .customer-progress-steps li.is-current{color:#e2e8ee;font-weight:750}
+body[data-app="customer"] .customer-progress-note{
+  margin:0!important;padding:9px 10px!important;border-left:2px solid #c0c9d3!important;
+  background:#202d3b!important;color:#cbd4de!important;font-size:10px!important
+}
+@media(max-width:520px){
+  body[data-app="customer"] .customer-progress-steps{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}
+}
+
+
+/* One-booking-at-a-time Customer Orders and dedicated Tracking views */
+body[data-app="customer"] .customer-order-picker{display:grid;gap:8px;margin:0 0 14px;padding:14px 16px;border:1px solid #344253;border-radius:15px;background:#151e29}
+body[data-app="customer"] .customer-order-picker label{font-size:11px;font-weight:800;color:#e5ebf1}
+body[data-app="customer"] .customer-order-picker select{width:100%;min-height:44px;border:1px solid #526174;border-radius:11px;background:#202b39;color:#f3f6fa;padding:10px 12px}
+body[data-app="customer"] .customer-order-picker .subtle{margin:0;font-size:10px;color:#aeb9c6;line-height:1.5}
+body[data-app="customer"] .customer-no-trackable{padding:18px;border:1px dashed #526174;border-radius:14px;color:#b8c3ce;font-size:12px;line-height:1.6}
+body[data-app="customer"] #ordersContainer>.order[hidden]{display:none!important}
+body[data-app="customer"] #bookings .order.is-tracking-view{padding:18px;border:1px solid #344253;border-radius:18px;background:#111a25}
+body[data-app="customer"] #bookings .order.is-tracking-view .order-meta,
+body[data-app="customer"] #bookings .order.is-tracking-view>p:not(.route),
+body[data-app="customer"] #bookings .order.is-tracking-view .order-actions>:not(.track-delivery){display:none!important}
+body[data-app="customer"] #bookings .order.is-tracking-view .order-head{margin-bottom:12px}
+body[data-app="customer"] #bookings .order.is-tracking-view .route{font-size:13px;line-height:1.7;color:#e6edf5}
+body[data-app="customer"] #bookings .order.is-tracking-view .customer-delivery-progress{margin:14px 0}
+body[data-app="customer"] #bookings .order.is-tracking-view .track-delivery{width:100%;margin-top:10px}
+@media(max-width:520px){body[data-app="customer"] .customer-order-picker{padding:12px}}
+
+body[data-app="customer"] .customer-order-picker[hidden]{display:none!important}
+
+
+/* Assigned driver identity — customer order card */
+body[data-app="customer"] .customer-assigned-driver{
+  display:flex;align-items:center;gap:12px;min-width:0;margin:12px 0;padding:12px;
+  border:1px solid #526174;border-radius:15px;background:#1b2735;color:#eef2f6
+}
+body[data-app="customer"] .customer-assigned-driver-avatar{
+  display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;overflow:hidden;
+  border:1px solid #7f8b99;border-radius:50%;background:#2c3948;color:#f4f6f8;
+  font-size:17px;font-weight:800
+}
+body[data-app="customer"] .customer-assigned-driver-avatar img{width:100%;height:100%;object-fit:cover}
+body[data-app="customer"] .customer-assigned-driver-info{display:grid;gap:3px;min-width:0;flex:1}
+body[data-app="customer"] .customer-assigned-driver-info>span:first-child{color:#aeb9c6;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+body[data-app="customer"] .customer-assigned-driver-info strong{font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+body[data-app="customer"] .customer-assigned-driver-vehicle{color:#cbd4de;font-size:11px;line-height:1.4}
+body[data-app="customer"] .customer-driver-plate{
+  flex:0 0 auto;padding:6px 8px;border:2px solid #cbd3dc;border-radius:6px;
+  background:#edf0f3;color:#172332;font-size:10px;font-weight:900;letter-spacing:.07em;
+  white-space:nowrap
+}
+@media(max-width:380px){
+  body[data-app="customer"] .customer-assigned-driver{gap:8px;padding:9px}
+  body[data-app="customer"] .customer-assigned-driver-avatar{flex-basis:46px;width:46px;height:46px}
+  body[data-app="customer"] .customer-driver-plate{font-size:9px;padding:5px}
+}
+
+
+/* Compact mobile-first order layout: driver, progress, then optional details. */
+body[data-app="customer"] #ordersContainer .customer-order-details{
+  min-width:0;margin:0;border:1px solid #344252;border-radius:12px;
+  background:#151f2b;color:#e8edf3;overflow:hidden
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:43px;padding:11px 13px;cursor:pointer;list-style:none;
+  color:#dce4ec;font-size:11px;font-weight:750
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>summary::-webkit-details-marker{display:none}
+body[data-app="customer"] #ordersContainer .customer-order-details>summary::after{
+  content:"+";display:grid;place-items:center;flex:0 0 22px;width:22px;height:22px;
+  border:1px solid #566579;border-radius:50%;color:#e5ebf1;font-size:15px;line-height:1
+}
+body[data-app="customer"] #ordersContainer .customer-order-details[open]>summary::after{content:"−"}
+body[data-app="customer"] #ordersContainer .customer-order-details[open]>summary{
+  border-bottom:1px solid #344252;background:#1b2735
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>p,
+body[data-app="customer"] #ordersContainer .customer-order-details>.order-meta,
+body[data-app="customer"] #ordersContainer .customer-order-details>a,
+body[data-app="customer"] #ordersContainer .customer-order-details>button{
+  display:block;margin:10px 12px!important
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>p{
+  padding:9px 10px;border-left:2px solid #9eabb9;border-radius:0 8px 8px 0;
+  background:#202d3b;color:#cbd4de;font-size:10px;line-height:1.6;overflow-wrap:anywhere
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>.route{
+  padding:11px!important;border:1px solid #303d4d;border-radius:9px;
+  background:#101823;color:#f1f4f7;font-size:11px;line-height:1.6
+}
+body[data-app="customer"] #ordersContainer .customer-order-details>a{
+  color:#d6e0e9;font-size:10px;text-underline-offset:3px
+}
+body[data-app="customer"] #ordersContainer .customer-order-actions-details{flex:1 1 100%}
+body[data-app="customer"] #ordersContainer .order-actions-secondary{
+  display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px
+}
+body[data-app="customer"] #ordersContainer .order-actions-secondary button,
+body[data-app="customer"] #ordersContainer .order-actions-secondary a{
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+  padding:9px 11px;border:1px solid #536174;border-radius:10px;
+  background:#202d3c;color:#f0f3f7;text-decoration:none;font-size:10px;font-weight:750
+}
+body[data-app="customer"] #ordersContainer .order-actions .track-delivery{
+  flex:1 1 100%;min-height:43px;background:#e6ebf0;color:#111923;border-color:#e6ebf0;
+  font-size:11px
+}
+body[data-app="customer"] #bookings .order.is-tracking-view>details{display:none!important}
+@media(max-width:600px){
+  body[data-app="customer"] #ordersContainer>.order{gap:9px}
+  body[data-app="customer"] #ordersContainer .customer-assigned-driver{margin:2px 0 0;padding:10px;gap:10px}
+  body[data-app="customer"] #ordersContainer .customer-delivery-progress{padding:11px;gap:9px}
+  body[data-app="customer"] #ordersContainer .customer-progress-heading strong{font-size:11px}
+  body[data-app="customer"] #ordersContainer .customer-progress-steps li{font-size:8px}
+  body[data-app="customer"] #ordersContainer .customer-order-details>summary{min-height:42px;padding:10px 11px}
+  body[data-app="customer"] #ordersContainer .order-actions{grid-template-columns:1fr}
+  body[data-app="customer"] #ordersContainer .order-actions .track-delivery{grid-column:auto}
+}

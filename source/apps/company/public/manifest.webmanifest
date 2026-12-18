@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "SwiftHaul SA Company Admin",
+  "short_name": "SH Admin",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080a0e",
+  "theme_color": "#080a0e",
+  "description": "SwiftHaul SA Company Admin workspace",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

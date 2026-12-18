@@ -1,0 +1,52 @@
+name: Validate SwiftHaul growth tracker
+on:
+  pull_request:
+    paths:
+      - "apps/fleet/src/app/admin/growth/**"
+      - "apps/fleet/src/app/admin/dashboard/**"
+      - "apps/fleet/src/app/api/admin/growth/**"
+      - "apps/fleet/src/db/schema.ts"
+      - "supabase/migrations/*customer_driver_growth_milestones*"
+      - "tests/growth-milestones-static-check.cjs"
+      - "public/auth.js"
+      - "public/customer.html"
+      - "apps/driver/public/auth.js"
+      - "apps/driver/public/index.html"
+      - ".github/workflows/validate-growth-tracker.yml"
+  push:
+    branches:
+      - feature/sa-sms-whatsapp-notifications-staging
+    paths:
+      - "public/auth.js"
+      - "public/customer.html"
+      - "apps/driver/public/auth.js"
+      - "apps/driver/public/index.html"
+      - "apps/fleet/src/app/admin/growth/**"
+      - "apps/fleet/src/app/admin/dashboard/**"
+      - "apps/fleet/src/app/api/admin/growth/**"
+      - "apps/fleet/src/db/schema.ts"
+      - "supabase/migrations/*customer_driver_growth_milestones*"
+      - "tests/growth-milestones-static-check.cjs"
+      - ".github/workflows/validate-growth-tracker.yml"
+permissions:
+  contents: read
+jobs:
+  growth-tracker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install fleet portal dependencies
+        working-directory: apps/fleet
+        run: npm install --no-audit --no-fund
+      - name: Syntax-check customer and driver signup modules
+        run: |
+          node --input-type=module --check < public/auth.js
+          node --input-type=module --check < apps/driver/public/auth.js
+      - name: Type-check fleet portal
+        working-directory: apps/fleet
+        run: npm run typecheck
+      - name: Verify growth milestone wiring
+        run: node tests/growth-milestones-static-check.cjs

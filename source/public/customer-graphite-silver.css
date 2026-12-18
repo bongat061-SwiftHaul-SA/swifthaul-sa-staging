@@ -1,0 +1,64 @@
+/* SwiftHaul Customer graphite/silver finishing layer.
+   Colour-only overrides: preserve the approved Customer layout, booking flow and map styling. */
+:root{color-scheme:dark;--shc-bg:#090b0f;--shc-panel:#12161d;--shc-panel2:#1b222c;--shc-line:#303946;--shc-text:#f4f6f8;--shc-muted:#aeb8c6}
+html,body[data-app="customer"]{background:var(--shc-bg)!important;color:var(--shc-text)!important}
+body[data-app="customer"] #auth-screen{background:radial-gradient(ellipse at 50% -15%,#252d38 0%,#111720 42%,#090b0f 82%)!important;color:var(--shc-text)!important}
+body[data-app="customer"] #auth-screen>.topbar,body[data-app="customer"] #workspace>.topbar{background:#0d1015!important;color:var(--shc-text)!important;border-color:var(--shc-line)!important}
+body[data-app="customer"] .wordmark,body[data-app="customer"] .wordmark span{color:#f4f6f8!important}
+body[data-app="customer"] .app-tag,body[data-app="customer"] .eyebrow,body[data-app="customer"] .story-bottom{color:#cbd2dc!important}
+body[data-app="customer"] .auth-story{background:linear-gradient(145deg,#202936,#121923 62%,#0e131b)!important;color:#f4f6f8!important;border-color:var(--shc-line)!important}
+body[data-app="customer"] .auth-story p{color:#c0cad6!important}
+body[data-app="customer"] .auth-panel{background:linear-gradient(155deg,#1b222d,#111720)!important;color:var(--shc-text)!important;border:1px solid #3a4553!important;border-radius:22px}
+body[data-app="customer"] .auth-panel h1{color:#fff!important}
+body[data-app="customer"] .subtle,body[data-app="customer"] .auth-note{color:var(--shc-muted)!important}
+body[data-app="customer"] #auth-screen label{color:#dce2e9!important}
+body[data-app="customer"] #auth-screen input,body[data-app="customer"] #auth-screen select,body[data-app="customer"] #auth-screen textarea{background:#0b1017!important;color:#f5f7fa!important;border:1px solid #465160!important}
+body[data-app="customer"] #workspace{background:var(--shc-bg)!important;color:var(--shc-text)!important}
+body[data-app="customer"] #workspace .page,body[data-app="customer"] #workspace h1,body[data-app="customer"] #workspace h2,body[data-app="customer"] #workspace h3,body[data-app="customer"] #workspace strong{color:var(--shc-text)!important}
+body[data-app="customer"] #workspace .panel,body[data-app="customer"] #workspace .stat,body[data-app="customer"] #workspace .empty,body[data-app="customer"] #workspace .help,body[data-app="customer"] #workspace .customer-settings,body[data-app="customer"] #workspace .settings-card{background:linear-gradient(155deg,#1b222d,#121720)!important;color:var(--shc-text)!important;border:1px solid var(--shc-line)!important;box-shadow:none!important}
+body[data-app="customer"] #workspace .section-links,body[data-app="customer"] #workspace .workspace-navigation{background:#111720!important;border-color:var(--shc-line)!important}
+body[data-app="customer"] #workspace .section-links a{color:#cbd2dc!important}
+body[data-app="customer"] #workspace button,body[data-app="customer"] #workspace .button{background:#202733!important;color:#f4f6f8!important;border:1px solid #465160!important}
+body[data-app="customer"] #workspace button.primary,body[data-app="customer"] #workspace .primary,body[data-app="customer"] #workspace button[type=submit]{background:linear-gradient(180deg,#f7f8fa,#dce1e8)!important;color:#101318!important;border-color:#f7f8fa!important}
+body[data-app="customer"] #workspace input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app="customer"] #workspace select,body[data-app="customer"] #workspace textarea{background:#0b0f15!important;color:#f3f5f8!important;border:1px solid #465160!important}
+body[data-app="customer"] #workspace table th{background:#1b222c!important;color:#cbd2dc!important;border-color:var(--shc-line)!important}
+body[data-app="customer"] #workspace table td{background:transparent!important;color:#e4e8ee!important;border-color:var(--shc-line)!important}
+body[data-app="customer"] #workspace .guest-banner{background:#202733!important;color:#e4e8ee!important;border-color:#465160!important}
+body[data-app="customer"] #workspace .footer{background:#0d1015!important;color:#9da7b5!important;border-color:var(--shc-line)!important}
+/* Preserve Google Maps/MapLibre cartography; only the surrounding SwiftHaul UI is themed. */
+body[data-app="customer"] #workspace .maplibregl-map,body[data-app="customer"] #workspace .gm-style{color:initial!important}
+
+/* Customer wallet refresh: compact graphite/silver cards, referral sharing and clear wallet sections. */
+body[data-app="customer"] #workspace .customer-wallet{display:block;max-width:100%;padding:clamp(16px,3vw,28px);border-radius:24px}
+body[data-app="customer"] .wallet-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+body[data-app="customer"] .wallet-heading-row h2{margin:4px 0 6px;font-size:clamp(1.45rem,4vw,2rem)}
+body[data-app="customer"] .wallet-refresh{white-space:nowrap;border-radius:999px!important;padding:10px 15px!important}
+body[data-app="customer"] .wallet-status{min-height:1.25em;color:#d5dbe3}
+body[data-app="customer"] .wallet-balance-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+body[data-app="customer"] .wallet-balance-card{display:flex;flex-direction:column;gap:7px;padding:18px;border:1px solid #465160;border-radius:18px;background:linear-gradient(145deg,#252e3a,#141a23)}
+body[data-app="customer"] .wallet-balance-card span{font-size:.88rem;color:#cbd2dc}
+body[data-app="customer"] .wallet-balance-card strong{font-size:clamp(1.5rem,5vw,2rem);letter-spacing:-.04em}
+body[data-app="customer"] .wallet-balance-card small{color:#aeb8c6;line-height:1.4}
+body[data-app="customer"] .wallet-promo-card{background:linear-gradient(145deg,#303943,#171d26)}
+body[data-app="customer"] .wallet-provider-note{padding:10px 13px;border:1px solid #3a4654;border-radius:12px;background:#111720}
+body[data-app="customer"] .wallet-referral-card{margin:20px 0;padding:clamp(16px,3vw,24px);border:1px solid #697585;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#3b4654 0%,#202936 40%,#141a22 100%)}
+body[data-app="customer"] .wallet-referral-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+body[data-app="customer"] .wallet-referral-top h3{font-size:1.3rem;margin:4px 0 8px}
+body[data-app="customer"] .wallet-referral-top p:not(.eyebrow){max-width:620px;color:#d0d7e0;line-height:1.55}
+body[data-app="customer"] .wallet-reward-mark{flex:0 0 68px;width:68px;height:68px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#f3f5f7,#b9c2cd);color:#111820;font-weight:800;font-size:1.35rem}
+body[data-app="customer"] .wallet-reward-mark small{font-size:.7rem;font-weight:700}
+body[data-app="customer"] .wallet-code-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;padding:14px 16px;border:1px dashed #8491a1;border-radius:15px;background:#0c1118}
+body[data-app="customer"] .wallet-code-panel span{display:block;color:#aeb8c6;font-size:.78rem;margin-bottom:5px}
+body[data-app="customer"] .wallet-code-panel strong{font-size:1.2rem;letter-spacing:.12em}
+body[data-app="customer"] .wallet-secondary-action{background:#252e39!important;color:#f4f6f8!important;border:1px solid #687587!important;border-radius:12px!important}
+body[data-app="customer"] .wallet-referral-actions{display:flex;flex-wrap:wrap;gap:10px}
+body[data-app="customer"] .wallet-referral-actions button{min-height:44px;border-radius:12px!important;padding:11px 16px!important}
+body[data-app="customer"] .wallet-referral-note{font-size:.82rem;color:#aeb8c6;line-height:1.5;margin:12px 0 0}
+body[data-app="customer"] .wallet-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+body[data-app="customer"] .wallet-subcard,.wallet-activity-card{min-width:0;padding:18px;border:1px solid #35404e;border-radius:18px;background:#121821}
+body[data-app="customer"] .wallet-subcard h3,.wallet-activity-card h3{margin:4px 0 10px}
+body[data-app="customer"] .wallet-subcard label{display:block;margin:12px 0}
+body[data-app="customer"] .wallet-subcard input,body[data-app="customer"] .wallet-subcard select{width:100%;box-sizing:border-box}
+body[data-app="customer"] .wallet-activity-card{margin-top:14px}
+body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals p{padding:10px 0;border-bottom:1px solid #303946;line-height:1.5}
+@media(max-width:640px){body[data-app="customer"] .wallet-heading-row{align-items:flex-start}body[data-app="customer"] .wallet-balance-cards,body[data-app="customer"] .wallet-tools-grid{grid-template-columns:1fr}body[data-app="customer"] .wallet-referral-top{gap:8px}body[data-app="customer"] .wallet-reward-mark{width:58px;height:58px;flex-basis:58px;border-radius:16px}body[data-app="customer"] .wallet-code-panel{align-items:flex-start}body[data-app="customer"] .wallet-code-panel strong{font-size:1.05rem}body[data-app="customer"] .wallet-referral-actions button{flex:1 1 100%}}

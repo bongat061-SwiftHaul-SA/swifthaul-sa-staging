@@ -1,0 +1,140 @@
+.driver-dash-launch{display:flex;align-items:center;gap:13px;width:100%;margin-top:14px;padding:14px 16px;border:1px solid #596575;border-radius:16px;background:linear-gradient(120deg,#252e39,#151a21);color:#f5f6f8;text-align:left;cursor:pointer}
+.driver-dash-launch[hidden]{display:none!important}.driver-dash-launch-icon{display:grid;place-items:center;width:42px;height:42px;border:1px solid #687585;border-radius:13px;background:#343e49;font-size:23px}.driver-dash-launch strong,.driver-dash-launch small{display:block}.driver-dash-launch strong{font-size:13px}.driver-dash-launch small{margin-top:4px;color:#b3bdc9;font-size:11px}.driver-dash-launch>span:nth-child(2){flex:1}
+.driver-dash-overlay{position:fixed;z-index:10050;inset:0;display:grid;place-items:center;padding:14px;background:#080b10b8;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}.driver-dash-overlay[hidden]{display:none!important}
+.driver-dash-panel{width:min(100%,440px);max-height:min(94dvh,820px);overflow:auto;padding:18px;border:1px solid #596575;border-radius:22px;background:#151b23;color:#f5f6f8;box-shadow:0 28px 90px #000a}
+.driver-dash-header{display:flex;justify-content:space-between;gap:12px}.driver-dash-kicker{margin:0 0 5px;color:#c4ccd5;font-size:9px;font-weight:800;letter-spacing:1.7px}.driver-dash-header h2{margin:0;font-size:25px}.driver-dash-header p:last-child{margin:5px 0 0;color:#aeb8c4;font-size:12px}.driver-dash-close{width:38px;height:38px;border:1px solid #46515e;border-radius:50%;background:#222a34;color:#fff;font-size:24px}
+.driver-dash-stats{display:flex;justify-content:space-between;margin:15px 0 9px;padding:10px 12px;border:1px solid #36414e;border-radius:12px;background:#1d2530;font-size:11px;color:#c1cad4}.driver-dash-stats strong{margin-left:5px;color:#fff;font-variant-numeric:tabular-nums}
+.driver-dash-canvas{display:block;width:min(100%,320px);height:auto;max-height:48dvh;margin:auto;border:1px solid #526071;border-radius:14px;background:#222a33;touch-action:pan-y}
+.driver-dash-message{min-height:34px;margin:10px 0;text-align:center;color:#e0e5eb;font-size:12px}.driver-dash-controls{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:9px}.driver-dash-controls button{min-height:46px;border:1px solid #667383;border-radius:12px;background:#252f3b;color:#fff;font-size:19px;font-weight:700}.driver-dash-controls [data-dash-start]{background:#f2f4f6;color:#151a20;font-size:13px}.driver-dash-footnote{margin:12px 0 0;color:#8793a1;text-align:center;font-size:10px;line-height:1.5}
+body.driver-dash-open{overflow:hidden}
+@media(prefers-reduced-motion:no-preference){.driver-dash-launch{transition:transform .18s ease,border-color .18s ease}.driver-dash-launch:hover{transform:translateY(-2px);border-color:#f0f2f5}}
+
+.driver-dash-rewards{margin:12px 0 16px;padding:13px 15px;border:1px solid rgba(190,198,208,.22);border-radius:16px;background:rgba(255,255,255,.045);text-align:left}.driver-dash-rewards>strong{display:block;color:#e8edf2;font-size:13px;letter-spacing:.04em}.driver-dash-rewards p{margin:7px 0;color:#d6dce3;font-size:12px}.driver-dash-reward-track{height:7px;border-radius:99px;background:#303943;overflow:hidden}.driver-dash-reward-track span{display:block;height:100%;width:0;background:#b9c2cc;border-radius:99px;transition:width .25s}.driver-dash-rewards small{display:block;margin-top:7px;color:#c2cbd4}.driver-dash-reward-note{color:#9ca7b2!important;font-size:11px!important}
+
+.driver-dash-reward-history{font-size:11px!important;color:#d7dde4!important;line-height:1.5}
+
+/* Dash Rewards Terms acceptance */
+.driver-dash-terms-overlay{position:fixed;z-index:10060;inset:0;display:grid;place-items:center;padding:14px;background:#05080dcf;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.driver-dash-terms-dialog{display:grid;gap:14px;width:min(100%,460px);max-height:min(88dvh,760px);overflow:auto;padding:20px;border:1px solid #687585;border-radius:20px;background:#151b23;color:#f5f6f8;box-shadow:0 24px 80px #000b}
+.driver-dash-terms-heading h3{margin:0;font-size:20px;line-height:1.25}
+.driver-dash-terms-copy{color:#d4dbe3;font-size:12px;line-height:1.6}
+.driver-dash-terms-copy p{margin:0 0 9px}
+.driver-dash-terms-copy ul{margin:0;padding-left:20px}
+.driver-dash-terms-copy li{margin:0 0 8px}
+.driver-dash-terms-check{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #596575;border-radius:12px;background:#202936;color:#fff;font-size:12px;line-height:1.5}
+.driver-dash-terms-check input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#c6d0da}
+.driver-dash-terms-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:9px}
+.driver-dash-terms-actions button{min-height:44px;padding:10px;border:1px solid #667383;border-radius:11px;background:#252f3b;color:#fff;font-size:12px;font-weight:700}
+.driver-dash-terms-actions [data-terms-accept]{background:#f2f4f6;color:#151a20}
+.driver-dash-terms-actions [data-terms-accept]:disabled{opacity:.42;cursor:not-allowed}
+
+/* Immersive Driver Dash: occupy the complete available screen while the game is open. */
+.driver-dash-overlay.driver-dash-immersive{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;min-height:100%;padding:0;display:grid;place-items:stretch;background:#080b10;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-panel{width:100%;height:100%;max-width:none;max-height:none;min-height:0;box-sizing:border-box;overflow:auto;border:0;border-radius:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:center;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-canvas{width:auto;height:min(56dvh,560px);max-width:100%;max-height:56dvh;aspect-ratio:3/4;object-fit:contain;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-header{flex:0 0 auto;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-controls{flex:0 0 auto;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-close{flex:0 0 38px;}
+@media(max-height:620px){.driver-dash-overlay.driver-dash-immersive .driver-dash-panel{justify-content:flex-start;padding-top:max(8px,env(safe-area-inset-top));}.driver-dash-overlay.driver-dash-immersive .driver-dash-header h2{font-size:20px}.driver-dash-overlay.driver-dash-immersive .driver-dash-header p:last-child{display:none}.driver-dash-overlay.driver-dash-immersive .driver-dash-rewards{max-height:20vh;overflow:auto;margin:6px 0;padding:8px}.driver-dash-overlay.driver-dash-immersive .driver-dash-canvas{height:min(42dvh,360px);max-height:42dvh}.driver-dash-overlay.driver-dash-immersive .driver-dash-stats{margin:7px 0;padding:7px}}
+
+
+/* Clean immersive controls: keep reward points and rules out of the driving area. */
+.driver-dash-overlay.driver-dash-immersive .driver-dash-panel{position:relative;justify-content:flex-start;gap:8px;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-header{align-items:flex-start;gap:10px;}
+.driver-dash-heading{min-width:0;flex:1;}
+.driver-dash-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto;}
+.driver-dash-top-actions button{min-height:38px;border:1px solid #596575;border-radius:10px;background:#222b36;color:#f5f6f8;font-weight:700;}
+.driver-dash-menu-toggle{padding:0 11px;font-size:11px;white-space:nowrap;}
+.driver-dash-minimize,.driver-dash-close{width:38px;padding:0;font-size:22px;line-height:1;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-header h2{font-size:22px;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-header p:last-child{font-size:11px;}
+.driver-dash-info{width:min(100%,620px);max-height:34dvh;overflow:auto;align-self:center;padding:10px 12px;border:1px solid #46515e;border-radius:13px;background:#171f29;}
+.driver-dash-info[hidden]{display:none!important;}
+.driver-dash-info .driver-dash-rewards{margin:0 0 9px;padding:10px;border:0;background:transparent;}
+.driver-dash-rules{padding:9px 10px;border-top:1px solid #36414e;color:#d6dce3;font-size:11px;line-height:1.5;}
+.driver-dash-rules strong{display:block;margin-bottom:5px;color:#f5f6f8;font-size:12px;}
+.driver-dash-rules ul{margin:0;padding-left:18px;}
+.driver-dash-rules li{margin:3px 0;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-stats{margin:4px 0;padding:8px 11px;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-canvas{height:min(62dvh,620px);max-height:62dvh;flex:0 1 auto;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-message{margin:4px 0;min-height:26px;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized{inset:auto 12px 12px auto;width:auto;height:auto;min-height:0;padding:0;background:transparent;overflow:visible;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-panel{width:auto;height:auto;max-width:min(92vw,340px);max-height:none;padding:8px;border:1px solid #667383;border-radius:14px;background:#151b23;box-shadow:0 12px 36px #000b;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-heading p,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-info,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-stats,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-canvas,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-message,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-controls,.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-footnote{display:none!important;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-header{align-items:center;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-header h2{font-size:14px;}
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized .driver-dash-kicker{display:none;}
+@media(max-width:430px){.driver-dash-top-actions{gap:5px}.driver-dash-menu-toggle{padding:0 8px;font-size:10px}.driver-dash-minimize,.driver-dash-close{width:34px;min-height:34px!important}.driver-dash-overlay.driver-dash-immersive .driver-dash-header h2{font-size:19px}.driver-dash-overlay.driver-dash-immersive .driver-dash-canvas{height:min(59dvh,560px);max-height:59dvh}}
+@media(max-height:620px){.driver-dash-overlay.driver-dash-immersive .driver-dash-info{max-height:26dvh}.driver-dash-overlay.driver-dash-immersive .driver-dash-canvas{height:min(52dvh,380px);max-height:52dvh}}
+
+
+/* Full-screen points and rules sheet with its own close control. */
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info{position:fixed;z-index:5;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;align-self:stretch;padding:max(20px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));border:0;border-radius:0;background:#101720;color:#f5f6f8;}
+.driver-dash-info-header{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:760px;margin:0 auto 18px;padding-bottom:14px;border-bottom:1px solid #3b4653;}
+.driver-dash-info-header h3{margin:0;color:#f5f6f8;font-size:clamp(23px,5vw,32px);}
+.driver-dash-info-close{width:44px;height:44px;flex:0 0 44px;border:1px solid #667383;border-radius:50%;background:#252f3b;color:#fff;font-size:28px;line-height:1;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rewards,.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rules{width:min(100%,720px);box-sizing:border-box;margin:0 auto 16px;padding:18px;border:1px solid #46515e;border-radius:16px;background:#1a2430;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rewards>strong{font-size:16px;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rewards p,.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rules{font-size:14px;line-height:1.65;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rules strong{font-size:16px;margin-bottom:10px;}
+.driver-dash-overlay.driver-dash-immersive .driver-dash-info .driver-dash-rules li{margin:8px 0;}
+/* Minimise now removes the game overlay completely and returns to the customer app. */
+.driver-dash-overlay.driver-dash-immersive.driver-dash-minimized{display:none!important;}
+
+/* Dash Rewards milestone celebration */
+.driver-dash-milestone-overlay{position:fixed;z-index:10080;inset:0;display:grid;place-items:center;padding:18px;background:#05080ddc;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.driver-dash-milestone-card{position:relative;display:grid;gap:12px;width:min(100%,440px);padding:28px 22px 22px;border:1px solid #aeb8c3;border-radius:22px;background:linear-gradient(155deg,#293542,#151b23 72%);color:#f5f6f8;text-align:center;box-shadow:0 24px 90px #000b}
+.driver-dash-milestone-card h3{margin:0;font-size:clamp(25px,7vw,34px)}
+.driver-dash-milestone-card p:not(.driver-dash-kicker){margin:0;color:#eef2f6;font-size:15px;line-height:1.55}
+.driver-dash-milestone-card small{color:#c3ccd5;font-size:12px;line-height:1.6}
+.driver-dash-milestone-close{position:absolute;top:10px;right:10px;width:38px;height:38px;border:1px solid #758292;border-radius:50%;background:#202a35;color:#fff;font-size:25px;line-height:1}
+.driver-dash-milestone-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:5px}
+.driver-dash-milestone-actions button{min-height:46px;padding:10px;border:1px solid #8793a0;border-radius:12px;background:#e8edf2;color:#17202a;font-size:13px;font-weight:800}
+.driver-dash-milestone-actions button+button{background:#26313d;color:#f5f6f8}
+
+
+/* Premium 3D-style R150 cash-out progress showcase */
+.driver-dash-cashout-showcase{display:grid;grid-template-columns:minmax(112px, .72fr) minmax(0,1.5fr);align-items:center;gap:18px;width:min(100%,720px);box-sizing:border-box;margin:18px auto;padding:20px;border:1px solid #788795;border-radius:20px;background:radial-gradient(ellipse at 20% 15%,#536273 0%,#273441 36%,#151d27 78%);color:#f6f8fb;box-shadow:inset 0 1px 0 #ffffff24,0 14px 35px #0006;overflow:hidden}
+.driver-dash-cashout-visual{position:relative;min-height:150px;display:grid;place-items:center;perspective:650px}
+.driver-dash-cashout-vault{position:relative;z-index:2;width:112px;height:112px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 30% 24%,#f7fbff,#aeb9c5 28%,#536273 52%,#1b2632 72%);box-shadow:inset -9px -10px 18px #0a111b99,inset 7px 6px 12px #fff9,0 15px 20px #0009;transform:rotateX(13deg) rotateY(-16deg)}
+.driver-dash-vault-ring{position:absolute;inset:12px;border:5px ridge #dce3eb;border-radius:50%;box-shadow:0 0 0 3px #536171,inset 0 0 10px #111a}
+.driver-dash-vault-core{position:relative;padding:11px 9px;border:1px solid #f8fbff;border-radius:10px;background:linear-gradient(145deg,#f8fbff,#9daab8 48%,#536171);color:#1b2632;font-size:22px;font-weight:950;text-shadow:0 1px #fff;box-shadow:0 5px 9px #0008}
+.driver-dash-cashout-coins{position:absolute;z-index:3;left:0;bottom:8px;display:flex;transform:rotate(-15deg)}
+.driver-dash-cashout-coin{display:grid;place-items:center;width:31px;height:31px;margin-left:-7px;border:2px solid #f1f5fa;border-radius:50%;background:linear-gradient(145deg,#fff,#b8c4d0 48%,#68798a);color:#273441;font-size:13px;font-weight:950;box-shadow:2px 4px 5px #0008,inset 1px 1px 2px #fff}
+.driver-dash-cashout-details{min-width:0;display:grid;gap:8px}
+.driver-dash-cashout-tag{color:#d5dee8;font-size:10px;font-weight:900;letter-spacing:2px}
+.driver-dash-cashout-details h4{margin:0;color:#fff;font-size:clamp(19px,4vw,25px);line-height:1.15}
+.driver-dash-cashout-details>p{margin:0;color:#d7e0e9;font-size:13px;line-height:1.5}
+.driver-dash-cashout-progress-label{display:flex;justify-content:space-between;gap:8px;margin-top:5px;color:#f7f9fc;font-size:12px}
+.driver-dash-cashout-progress-label span{color:#dce5ed;font-weight:800}
+.driver-dash-cashout-track{height:12px;overflow:hidden;border:1px solid #9eacba;border-radius:99px;background:#0c141e;box-shadow:inset 0 2px 5px #000a}
+.driver-dash-cashout-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7d8fa2,#e7edf3,#a8b7c5);box-shadow:0 0 12px #dce7f4aa;transition:width .45s ease}
+.driver-dash-cashout-details .driver-dash-cashout-remaining{color:#fff;font-weight:850}
+.driver-dash-cashout-details small{color:#bdc9d5;font-size:10px;line-height:1.5}
+@media(max-width:480px){.driver-dash-cashout-showcase{grid-template-columns:1fr;gap:8px;padding:16px}.driver-dash-cashout-visual{min-height:126px}.driver-dash-cashout-vault{width:96px;height:96px}.driver-dash-cashout-coins{left:calc(50% - 72px);bottom:2px}}
+
+/* Clear customer-facing outcomes for R150 cash-out requests. */
+.driver-dash-cashout-history{display:grid;gap:5px;padding:11px 12px;border:1px solid rgba(190,198,208,.28);border-radius:12px;background:rgba(255,255,255,.055);text-align:left}
+.driver-dash-cashout-history strong{color:#eef2f6;font-size:12px}
+.driver-dash-cashout-history p{margin:0;color:#c5ced8;font-size:11px;line-height:1.5}
+.driver-dash-cashout-history small{color:#9eabb8;font-size:10px;line-height:1.45}
+
+.driver-dash-game-boost{margin:10px 0;padding:12px;border:1px solid rgba(190,198,208,.32);border-radius:14px;background:linear-gradient(135deg,rgba(220,226,233,.09),rgba(255,255,255,.025));color:#e8edf2;font-size:12px;line-height:1.5}
+.driver-dash-game-boost-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.driver-dash-game-boost-heading strong{font-size:13px;letter-spacing:.04em}
+.driver-dash-game-boost-heading span{padding:5px 9px;border:1px solid #7f8b99;border-radius:999px;background:#252e39;color:#f5f6f8;font-weight:800;font-variant-numeric:tabular-nums}
+.driver-dash-game-boost p{margin:8px 0;color:#c4ccd5}
+.driver-dash-game-boost-subtitle{display:block;margin-top:8px;color:#f5f6f8}
+.driver-dash-game-boost ul{margin:5px 0 0;padding-left:18px;color:#d4dbe3}
+.driver-dash-game-boost li{margin:3px 0}
+
+.driver-dash-game-boost-locked{margin:10px 0;padding:10px 12px;border:1px dashed #778392;border-radius:12px;color:#d4dbe3;font-size:11px;line-height:1.5}
+.driver-dash-game-boost-locked[hidden],.driver-dash-game-boost[hidden]{display:none!important}
+
+.driver-dash-game-boost-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.driver-dash-game-boost-button{min-height:40px;padding:9px 10px;border:1px solid #aeb8c4;border-radius:10px;background:#dce2e9;color:#17212c;font:700 11px/1.3 system-ui,sans-serif;text-align:center;cursor:pointer}
+.driver-dash-game-boost-button:disabled{opacity:.42;cursor:not-allowed}
+.driver-dash-game-boost-button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.driver-dash-game-boost-actions small{grid-column:1/-1}
+.driver-dash-message .driver-dash-continue-offer{display:inline-block;margin:8px 0;max-width:100%}
+@media(max-width:420px){.driver-dash-game-boost-actions{grid-template-columns:1fr}}

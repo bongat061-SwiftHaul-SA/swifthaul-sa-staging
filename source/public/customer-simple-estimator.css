@@ -1,0 +1,231 @@
+/* Compact customer estimator: reference-led, dark premium UI. */
+body[data-app="customer"] #cargo-estimator{
+  margin:10px 0;padding:16px;background:#0c121b!important;color:#f4f6f9!important;
+  border:1px solid #303b49!important;border-radius:18px!important;box-shadow:none!important
+}
+body[data-app="customer"] #cargo-estimator h3{margin:0;color:#fff!important;font-size:18px;font-weight:800;letter-spacing:-.45px}
+body[data-app="customer"] #cargo-estimator .cargo-intro{margin:5px 0 14px;color:#aab5c3!important;font-size:12px;line-height:1.5}
+body[data-app="customer"] #cargo-estimator .cargo-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body[data-app="customer"] #cargo-estimator .cargo-category{
+  min-height:62px;padding:10px 7px;border:1px solid #354252!important;border-radius:12px!important;
+  background:#151d28!important;color:#e9edf3!important;gap:3px;box-shadow:none!important
+}
+body[data-app="customer"] #cargo-estimator .cargo-category svg{display:none}
+body[data-app="customer"] #cargo-estimator .cargo-category strong{font-size:12px;font-weight:800}
+body[data-app="customer"] #cargo-estimator .cargo-category small{font-size:9px;color:#9eabba!important}
+body[data-app="customer"] #cargo-estimator .cargo-category[aria-pressed=true]{
+  border:2px solid #dce2e9!important;padding:9px 6px;background:#222b36!important;
+  color:#fff!important;box-shadow:0 0 0 2px #dce2e922!important;transform:none
+}
+body[data-app="customer"] #cargo-estimator .cargo-choice-row{grid-template-columns:minmax(0,1fr) 84px;gap:9px;margin-top:13px}
+body[data-app="customer"] #cargo-estimator label{margin-bottom:6px;color:#aeb9c7!important;font-size:10px;letter-spacing:.03em}
+body[data-app="customer"] #cargo-estimator select,
+body[data-app="customer"] #cargo-estimator input{
+  height:46px;padding:10px 12px;background:#080d15!important;color:#f7f9fc!important;
+  border:1px solid #354252!important;border-radius:12px!important;font-size:13px
+}
+body[data-app="customer"] #cargo-estimator .cargo-add-item{
+  width:100%;min-height:43px;margin-top:10px;background:#eaf0f5!important;color:#10151c!important;
+  border:1px solid #eaf0f5!important;border-radius:11px!important;font-weight:800
+}
+body[data-app="customer"] #cargo-estimator .cargo-selected-list{display:grid;gap:6px;margin-top:10px}
+body[data-app="customer"] #cargo-estimator .cargo-selected-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;
+  background:#151d28;border:1px solid #303b49;border-radius:10px;color:#e9edf3;font-size:11px
+}
+body[data-app="customer"] #cargo-estimator .cargo-remove-item{min-height:30px;padding:5px 9px;background:#222d3a!important;color:#dbe3ec!important;border-radius:8px}
+body[data-app="customer"] #cargo-estimator .cargo-estimate-note{
+  margin:10px 0 0;padding:10px 11px;background:#18212c!important;border:1px solid #394554;
+  border-radius:11px;color:#c2cad4!important;font-size:11px;line-height:1.5
+}
+body[data-app="customer"] #cargo-estimator .cargo-dimensions{
+  margin-top:12px;padding-top:10px;border-top:1px solid #303b49
+}
+body[data-app="customer"] #cargo-estimator .cargo-dimensions-title{color:#aeb9c7;font-size:10px}
+body[data-app="customer"] #cargo-estimator .cargo-vehicle{
+  margin-top:10px;padding:11px 12px;background:#151d28!important;border:1px solid #354252!important;border-radius:12px!important
+}
+body[data-app="customer"] #cargo-estimator .cargo-vehicle-head strong{color:#eef2f7!important;font-size:11px}
+body[data-app="customer"] #cargo-estimator .cargo-vehicle-head span{
+  color:#11151b!important;background:#dce2e9!important;border-radius:8px;font-size:10px;padding:6px 9px
+}
+body[data-app="customer"] #cargo-estimator .cargo-vehicle-visual{display:none}
+body[data-app="customer"] #cargo-estimator .cargo-vehicle-copy{margin:6px 0 0;color:#aab5c3!important;text-align:left;font-size:10px}
+body[data-app="customer"] #booking-form #quote-result{
+  margin-top:12px;padding:18px;background:#080e17!important;border:1px solid #354252!important;
+  border-radius:18px!important;color:#f5f7fa!important
+}
+body[data-app="customer"] #booking-form #quote-result h3{color:#fff!important;font-size:15px}
+body[data-app="customer"] #booking-form #quote-result .quote-totals{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid #283341}
+body[data-app="customer"] #booking-form #quote-distance{display:block;color:#dce4ed;font-size:18px;font-weight:750}
+body[data-app="customer"] #booking-form #quote-price{color:#f4f6f8!important;font-size:clamp(27px,7vw,38px);font-weight:850;letter-spacing:-1px;white-space:nowrap}
+body[data-app="customer"] #booking-form #quote-load,
+body[data-app="customer"] #booking-form #quote-breakdown,
+body[data-app="customer"] #booking-form #quote-band,
+body[data-app="customer"] #booking-form #quote-locations,
+body[data-app="customer"] #booking-form #quote-map-note{color:#9eabba!important;font-size:11px;line-height:1.55}
+body[data-app="customer"] #booking-form #quote-map{min-height:180px;border-radius:13px}
+body[data-app="customer"] #booking-form #calculate-route{width:100%;min-height:46px;border-radius:12px;font-weight:800}
+@media(max-width:560px){
+ body[data-app="customer"] #cargo-estimator{padding:13px}
+ body[data-app="customer"] #cargo-estimator .cargo-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ body[data-app="customer"] #cargo-estimator .cargo-category{min-height:54px}
+ body[data-app="customer"] #booking-form #quote-result .quote-totals{grid-template-columns:minmax(0,1fr) auto}
+ body[data-app="customer"] #booking-form #quote-price{font-size:29px}
+}
+
+/* Match the approved midnight-navy / cyan booking reference. */
+body[data-app="customer"] #cargo-estimator .cargo-vehicle-visual{background:#0b2038;border-radius:12px}
+
+/* Customer tariff matrix and four selectable vehicle classes. */
+body[data-app="customer"] #booking-form .tariff-matrix{margin-top:14px;padding:12px;background:#0c1521;border:1px solid #354252;border-radius:14px;color:#e8edf4}
+body[data-app="customer"] #booking-form .tariff-matrix summary{cursor:pointer;font-weight:800;font-size:12px;color:#f3f6fa}
+body[data-app="customer"] #booking-form .tariff-matrix .table-scroll{overflow-x:auto;margin-top:12px}
+body[data-app="customer"] #booking-form .tariff-matrix table{width:100%;min-width:620px;border-collapse:collapse;font-size:10px}
+body[data-app="customer"] #booking-form .tariff-matrix th,body[data-app="customer"] #booking-form .tariff-matrix td{padding:9px 8px;border-bottom:1px solid #344252;text-align:left;white-space:normal}
+body[data-app="customer"] #booking-form .tariff-matrix th{color:#9fbed8;font-weight:800}
+body[data-app="customer"] #booking-form .tariff-matrix p{margin:12px 0 0;font-size:10px;line-height:1.55;color:#aab7c6}
+body[data-app="customer"] #booking-form .vehicles{grid-template-columns:repeat(2,minmax(0,1fr))}
+body[data-app="customer"] #booking-form .vehicle:has(input:disabled){opacity:.42;cursor:not-allowed}
+body[data-app="customer"] #booking-form .vehicle input:checked+span{border-color:#3ce3f6}
+@media(max-width:560px){body[data-app="customer"] #booking-form .vehicles{grid-template-columns:1fr}}
+
+/* More options, customer-written item descriptions and in-app alerts. */
+body[data-app="customer"] .booking-more-options{margin:10px 0;padding:13px 14px;border:1px solid #46515e;border-radius:14px;background:#101722;color:#f2f5f8}
+body[data-app="customer"] .booking-more-options>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800;font-size:13px;list-style:none}
+body[data-app="customer"] .booking-more-options>summary::-webkit-details-marker{display:none}
+body[data-app="customer"] .booking-more-options>summary span{font-size:10px;color:#aeb8c5;font-weight:600;text-align:right}
+body[data-app="customer"] .booking-more-options[open]>summary{padding-bottom:10px;border-bottom:1px solid #34404e}
+body[data-app="customer"] .booking-more-options fieldset{margin:10px 0 0}
+body[data-app="customer"] .customer-counteroffer-panel{margin:12px 0;padding:14px;border:1px solid #65717e;border-radius:14px;background:#151e29;color:#f3f5f8}
+body[data-app="customer"] .customer-counteroffer-panel h3{margin:0 0 8px;font-size:14px}
+body[data-app="customer"] .customer-counteroffer-panel>label{display:block;margin:8px 0}
+body[data-app="customer"] .manual-items-label,body[data-app="customer"] .manual-weight-label{display:block;margin-top:12px;color:#e2e8ef;font-size:12px;font-weight:700}
+body[data-app="customer"] .manual-items-label textarea,body[data-app="customer"] .manual-weight-label input{display:block;box-sizing:border-box;width:100%;margin-top:7px;padding:11px 12px;border:1px solid #465363;border-radius:11px;background:#080e17;color:#f5f7fa;font:inherit}
+body[data-app="customer"] .manual-weight-label span{display:block;color:#9eabba;font-size:10px;font-weight:500;margin-top:3px}
+body[data-app="customer"] .customer-alert-banner{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 12px;padding:12px 15px;border:1px solid #c5d0dc;border-radius:12px;background:#e7edf3;color:#111820;font-weight:800;box-shadow:0 6px 22px #0005}
+body[data-app="customer"] .customer-alert-banner[hidden]{display:none}
+body[data-app="customer"] .customer-alert-banner button{border:0;background:transparent;color:#111820;font-size:22px;line-height:1;cursor:pointer}
+body[data-app="customer"] .customer-alert-banner.is-flashing{animation:customerAlertFlash 1s ease-in-out 3}
+@keyframes customerAlertFlash{0%,100%{filter:brightness(1)}50%{filter:brightness(1.45);box-shadow:0 0 0 3px #c5d0dc66,0 6px 22px #0008}}
+
+/* Customer-selected vehicle, visible counter-offer action and simplified item list. */
+body[data-app="customer"] #booking-form fieldset:has(.vehicles){display:block!important;visibility:visible!important;opacity:1!important}
+body[data-app="customer"] #booking-form .vehicles{display:grid;gap:8px;margin-top:12px}
+body[data-app="customer"] #booking-form .vehicle{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #354252;border-radius:12px;background:#151d28;color:#f0f3f7;cursor:pointer}
+body[data-app="customer"] #booking-form .vehicle:has(input:checked){border:2px solid #dce2e9;background:#222b36}
+body[data-app="customer"] #booking-form .vehicle input{accent-color:#dce2e9;flex:0 0 auto}
+body[data-app="customer"] #cargo-estimator .cargo-intro{margin-bottom:10px}
+body[data-app="customer"] #cargo-estimator .cargo-estimate-note{background:#18212c;color:#c2cad4}
+body[data-app="customer"] .customer-counteroffer-panel{display:grid;gap:9px}
+body[data-app="customer"] .customer-counteroffer-button{width:100%;min-height:46px;padding:11px 14px;border:1px solid #dce2e9;border-radius:11px;background:#e8edf2;color:#121820;font-weight:850;cursor:pointer}
+body[data-app="customer"] .customer-counteroffer-button:disabled{opacity:.45;cursor:not-allowed}
+body[data-app="customer"] .customer-counteroffer-button[aria-pressed="true"]{background:#cfd7df;border-color:#aeb9c5}
+body[data-app="customer"] .counter-offer-help{margin:0;color:#9eabba;font-size:10px;line-height:1.4}
+body[data-app="customer"] .booking-more-options[open]{margin-bottom:12px}
+
+
+/* Compact, dark-surface More options layout matching the supplied mobile reference. */
+body[data-app="customer"] #booking-form .booking-more-options fieldset{
+  display:grid!important;gap:8px!important;margin:10px 0 0!important;padding:12px!important;
+  min-width:0!important;border:1px solid #354252!important;border-radius:12px!important;
+  background:#151d28!important;color:#edf1f5!important;box-shadow:none!important
+}
+body[data-app="customer"] #booking-form .booking-more-options fieldset legend{
+  float:none!important;width:auto!important;padding:0 3px!important;margin:0!important;
+  color:#dce2e9!important;font-size:12px!important;font-weight:800!important
+}
+body[data-app="customer"] #booking-form .booking-more-options fieldset>label{
+  display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;
+  padding:8px 2px!important;color:#e3e8ee!important;font-size:12px!important;line-height:1.45!important
+}
+body[data-app="customer"] #booking-form .booking-more-options fieldset input:not([type=checkbox]),
+body[data-app="customer"] #booking-form .booking-more-options fieldset select{
+  box-sizing:border-box!important;width:100%!important;min-height:44px!important;padding:10px 12px!important;
+  border:1px solid #465363!important;border-radius:10px!important;background:#080e17!important;
+  color:#f5f7fa!important;font:inherit!important
+}
+body[data-app="customer"] #booking-form .booking-more-options fieldset input[type=checkbox]{
+  width:19px!important;height:19px!important;min-width:19px!important;margin:0!important;accent-color:#dce2e9!important
+}
+body[data-app="customer"] #booking-form .booking-more-options fieldset p{
+  margin:2px 0 0!important;color:#aab5c3!important;font-size:11px!important;line-height:1.5!important
+}
+body[data-app="customer"] #booking-form .customer-counteroffer-panel{
+  background:#151d28!important;border-color:#354252!important;border-radius:14px!important
+}
+body[data-app="customer"] #booking-form .customer-counteroffer-button{
+  background:#e8edf2!important;color:#10151c!important;border-color:#dce2e9!important
+}
+body[data-app="customer"] #booking-form #handling-assistance,
+body[data-app="customer"] #booking-form .customer-terms-acknowledgement{display:none!important}
+
+/* SwiftHaul 3D-inspired silver vehicle selection. */
+body[data-app="customer"] #booking-form .vehicles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body[data-app="customer"] #booking-form .vehicle.vehicle-3d{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;padding:11px;border:1px solid #465363;border-radius:17px;background:linear-gradient(150deg,#202a36 0%,#111923 62%,#0b1119 100%);box-shadow:inset 0 1px 0 #ffffff16,0 9px 18px #0005;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+body[data-app="customer"] #booking-form .vehicle.vehicle-3d:before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,#eef3f8aa,transparent)}
+body[data-app="customer"] #booking-form .vehicle.vehicle-3d:has(input:checked){border:1px solid #f0f4f8;background:linear-gradient(150deg,#394655,#1a2531 65%,#101721);box-shadow:0 0 0 2px #dce4ec33,inset 0 1px 0 #fff6,0 14px 25px #0007;transform:translateY(-2px)}
+body[data-app="customer"] #booking-form .vehicle-3d-art{display:flex;align-items:center;justify-content:center;min-height:88px;margin:-2px -2px 0;border-radius:12px;background:radial-gradient(ellipse at 50% 65%,#8493a533,transparent 64%),linear-gradient(140deg,#293746,#101721 75%);perspective:650px;overflow:hidden}
+body[data-app="customer"] #booking-form .vehicle-3d-art svg{display:block;width:min(100%,190px);height:90px;filter:drop-shadow(0 10px 7px #0009);transform:perspective(500px) rotateY(-13deg) rotateX(3deg);transition:transform .2s}
+body[data-app="customer"] #booking-form .vehicle-3d:has(input:checked) .vehicle-3d-art svg{transform:perspective(500px) rotateY(-7deg) rotateX(0deg) translateY(-2px) scale(1.04)}
+body[data-app="customer"] #booking-form .vehicle-copy{display:grid;gap:4px;min-width:0;padding:0 2px}
+body[data-app="customer"] #booking-form .vehicle-copy strong{color:#f4f7fa;font-size:13px;letter-spacing:-.2px}
+body[data-app="customer"] #booking-form .vehicle-copy small{color:#bdc7d2;font-size:10px;line-height:1.4}
+body[data-app="customer"] #booking-form .vehicle-copy em{color:#8f9eae;font-size:9px;font-style:normal;letter-spacing:.02em}
+body[data-app="customer"] #booking-form .vehicle-3d input{position:absolute;top:12px;left:12px;z-index:2;accent-color:#e3e9ef}
+body[data-app="customer"] #booking-form .vehicle-3d.vehicle-unavailable{opacity:.45;filter:saturate(.5)}
+body[data-app="customer"] #booking-form .vehicle-3d:has(input:disabled){cursor:not-allowed}
+@media(max-width:560px){body[data-app="customer"] #booking-form .vehicles{grid-template-columns:1fr}body[data-app="customer"] #booking-form .vehicle.vehicle-3d{grid-template-columns:116px minmax(0,1fr);align-items:center;min-height:106px}body[data-app="customer"] #booking-form .vehicle-3d-art{min-height:88px;margin:0}body[data-app="customer"] #booking-form .vehicle-3d-art svg{height:82px}}
+/* Counter-offer modal calculator. */
+body[data-app="customer"] .counter-offer-dialog{width:min(540px,calc(100vw - 28px));max-width:none;max-height:min(86dvh,760px);overflow:auto;margin:auto;padding:22px;border:1px solid #637183;border-radius:22px;background:linear-gradient(155deg,#202a36,#0d141e 72%);color:#f4f7fa;box-shadow:0 28px 80px #000c}
+body[data-app="customer"] .counter-offer-dialog::backdrop{background:#03070dcc;backdrop-filter:blur(7px)}
+body[data-app="customer"] .counter-offer-dialog h3{margin:0 0 7px;font-size:20px;letter-spacing:-.5px}
+body[data-app="customer"] .counter-offer-dialog-intro{margin:0 0 16px;color:#b8c3cf;font-size:12px;line-height:1.55}
+body[data-app="customer"] .counter-offer-dialog .counter-offer-amount-field{display:grid;gap:7px;margin:14px 0;color:#e8edf3;font-size:12px;font-weight:750}
+body[data-app="customer"] .counter-offer-dialog input[type=number]{box-sizing:border-box;width:100%;min-height:52px;padding:12px 14px;border:1px solid #738294;border-radius:13px;background:#090f17;color:#fff;font-size:21px;font-weight:800}
+body[data-app="customer"] .counter-offer-calculator{padding:12px 14px;border:1px solid #435162;border-radius:15px;background:#0b121c}
+body[data-app="customer"] .counter-offer-calc-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #2b3745;color:#bdc7d2;font-size:12px}
+body[data-app="customer"] .counter-offer-calc-row strong{color:#f3f6f9;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+body[data-app="customer"] .counter-offer-grand-total{border:0;padding-top:14px;color:#fff;font-weight:850}
+body[data-app="customer"] .counter-offer-grand-total strong{font-size:21px;color:#fff}
+body[data-app="customer"] .counter-offer-dialog #counter-offer-note{display:block!important;margin:12px 0;color:#aab7c5;font-size:11px;line-height:1.5}
+body[data-app="customer"] .counter-offer-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+body[data-app="customer"] .counter-offer-dialog-actions button{min-height:48px;border-radius:12px;font-weight:850}
+body[data-app="customer"] .counter-offer-add{background:linear-gradient(180deg,#f7fafc,#cbd4de);color:#111821;border:1px solid #fff}
+body[data-app="customer"] .counter-offer-add:disabled{opacity:.4}
+body[data-app="customer"] .counter-offer-cancel{background:#182330;color:#e5ebf1;border:1px solid #586779}
+/* Booking terms acceptance and payment preference. */
+body[data-app="customer"] #booking-form .payment-preference-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #3a4655;border-radius:12px;background:#111923;color:#e6ebf1}
+body[data-app="customer"] #booking-form .payment-preference-option input{accent-color:#e4eaf0}
+body[data-app="customer"] #booking-form .booking-general-terms-block{display:grid;gap:10px;margin-top:16px;padding:14px;border:1px solid #536171;border-radius:14px;background:#111a25}
+body[data-app="customer"] #booking-form .booking-general-terms-block>a{color:#dce7f2;text-decoration:underline;font-size:12px;font-weight:800}
+body[data-app="customer"] #booking-form .booking-general-terms-consent{display:flex;align-items:flex-start;gap:10px;color:#e4eaf0;font-size:12px;line-height:1.5}
+body[data-app="customer"] #booking-form .booking-general-terms-consent input{flex:0 0 19px;width:19px;height:19px;margin:1px 0 0;accent-color:#e4eaf0}
+@media(max-width:430px){body[data-app="customer"] .counter-offer-dialog{padding:17px;border-radius:18px}body[data-app="customer"] .counter-offer-dialog-actions{grid-template-columns:1fr}}
+
+
+/* Mobile-safe silver vehicle cards: keep the full illustration visible above its copy. */
+@media(max-width:600px){
+ body[data-app="customer"] #booking-form .vehicles{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ body[data-app="customer"] #booking-form .vehicle.vehicle-3d{
+   display:grid!important;grid-template-columns:minmax(0,1fr)!important;align-items:start!important;
+   min-width:0!important;min-height:0!important;padding:10px!important;overflow:hidden!important
+ }
+ body[data-app="customer"] #booking-form .vehicle-3d-art{
+   box-sizing:border-box;width:100%;min-width:0;min-height:104px;height:104px;margin:0!important;
+   padding:4px 6px;overflow:hidden
+ }
+ body[data-app="customer"] #booking-form .vehicle-3d-art svg{
+   box-sizing:border-box;width:100%!important;max-width:220px;height:100px!important;
+   max-height:100px;object-fit:contain;transform:perspective(500px) rotateY(-7deg)!important
+ }
+ body[data-app="customer"] #booking-form .vehicle-copy{width:100%;min-width:0;overflow-wrap:anywhere}
+ body[data-app="customer"] #booking-form .vehicle-copy strong{font-size:12px;line-height:1.35}
+ body[data-app="customer"] #booking-form .vehicle-copy small{font-size:10px;line-height:1.45}
+}
+@media(max-width:360px){
+ body[data-app="customer"] #booking-form .vehicles{grid-template-columns:minmax(0,1fr)!important}
+ body[data-app="customer"] #booking-form .vehicle.vehicle-3d{grid-template-columns:112px minmax(0,1fr)!important;align-items:center!important}
+ body[data-app="customer"] #booking-form .vehicle-3d-art{height:94px;min-height:94px}
+ body[data-app="customer"] #booking-form .vehicle-3d-art svg{height:88px!important}
+}

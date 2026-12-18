@@ -1,0 +1,10 @@
+/* SwiftHaul branded startup screen — only shown while authentication is checking. */
+#brand-splash{display:none;position:fixed;inset:0;z-index:99999;background:#080a0e;color:#eef1f4;align-items:center;justify-content:center;flex-direction:column;padding:28px;gap:34px;animation:brand-splash-timeout 0s 12s forwards}
+body[data-auth-state="checking"] #brand-splash{display:flex}
+#brand-splash img{display:block;width:min(88vw,680px);max-height:180px;object-fit:contain}
+#brand-splash .brand-splash-app{font:700 10px/1.4 'Plus Jakarta Sans',sans-serif;letter-spacing:3px;text-transform:uppercase;color:#aeb6c0;margin-top:-12px}
+#brand-splash .brand-splash-loader{width:112px;height:3px;border-radius:99px;background:#252a31;overflow:hidden}
+#brand-splash .brand-splash-loader:after{content:"";display:block;width:42%;height:100%;border-radius:99px;background:#c7cdd4;animation:brand-splash-progress 1.25s ease-in-out infinite}
+@keyframes brand-splash-progress{0%{transform:translateX(-110%)}100%{transform:translateX(250%)}}
+@keyframes brand-splash-timeout{to{visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){#brand-splash .brand-splash-loader:after{animation:none;width:100%}}

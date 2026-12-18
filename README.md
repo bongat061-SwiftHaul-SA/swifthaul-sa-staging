@@ -61,7 +61,7 @@ Staging refresh: Customer Your bookings redesign with searchable status filters 
 
 ## Current staging publisher
 
-The single active publisher is `.github/workflows/publish-staging-pages.yml`. It builds the Customer, Driver and Company Admin apps from `staging/customer-quote-vehicle-visual-refresh-20261206` and deploys only to this isolated GitHub Pages site. Production domain and Namhost are not modified.
+The active publisher is `.github/workflows/publish-staging-pages.yml`. Until the source-consolidation pull request is merged, the `main` branch still checks out application source from the separate `swifthaul-sa` repository. The consolidation feature branch has imported that source into `source/` and switches the publisher to the local copy; see the section below for the exact source commit and validation result.
 
 
 Staging rebuild: Customer payment preference is now rendered as explicit buttons, Terms modal and consent text use enforced high-contrast styling, vehicle selection artwork has been refreshed, and referral codes are entered at new-account registration only (source updates 6c114158, 81a51db4, d262ec16, 271475d0, 739752ba, 1687da95).
@@ -101,3 +101,16 @@ Staging rebuild: Customer Terms now state approved commercial tariffs and reserv
 
 
 Staging publication verification updated for accountant-reviewed VAT and tax-invoice wording.
+
+
+## Consolidated source-of-truth architecture (feature branch)
+
+The consolidation work is being prepared on `chore/consolidate-platform-source-into-staging`. The complete application and Supabase source snapshot is now stored in the tracked `source/` directory, including the three browser apps, build scripts, Supabase Edge Functions, and migrations.
+
+- Imported from `bongat061-SwiftHaul-SA/swifthaul-sa`, branch `fix/mandatory-prdp-all-delivery-drivers-20261218`.
+- Exact imported source commit: `839722074891f9c0b543648fb19b8fceaf25925d`.
+- Import verification and the local browser build plus staging overlays passed in GitHub Actions.
+- The proposed Pages publisher now builds from the tracked local `source/` directory; it no longer needs to check out the other repository.
+- Existing root-level staging landing page, support/privacy files, Company Admin overrides, and build validations remain in place.
+
+This is still a feature-branch change. It does not become active until the pull request is reviewed and merged. GitHub Pages, the custom domain, Supabase database migrations, Edge Function deployments, and Paystack payout settings are not changed by the import itself.
