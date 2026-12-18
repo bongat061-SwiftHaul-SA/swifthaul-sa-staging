@@ -66,10 +66,12 @@ begin
     if v_order.status <> 'assigned' then
       raise exception 'invalid_status_transition' using errcode = '23514';
     end if;
-    if public.staging_driver_test_job_eligible(p_actor_user_id, coalesce(v_order.owner_hash::text,'')) is distinct from true then
-      if public.driver_can_accept_work(p_actor_user_id) is distinct from true then
-        raise exception 'driver_not_cleared_to_accept_trips' using errcode = '23514';
+    if public.is_swifthaul_staging_test_driver(p_actor_user_id) then
+      if public.staging_driver_test_job_eligible(p_actor_user_id, coalesce(v_order.owner_hash::text,'')) is distinct from true then
+        raise exception 'staging_test_driver_customer_restricted' using errcode = '23514';
       end if;
+    elsif public.driver_can_accept_work(p_actor_user_id) is distinct from true then
+      raise exception 'driver_not_cleared_to_accept_trips' using errcode = '23514';
     end if;
     update public.customer_bookings
     set status = 'accepted', accepted_at = v_at
