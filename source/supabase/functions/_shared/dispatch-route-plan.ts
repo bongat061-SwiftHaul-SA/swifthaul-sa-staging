@@ -20,9 +20,20 @@ export type RoutePlan = {
   candidateStops: RoutePoint[];
   snapshot: {
     locationUpdatedAt: string;
+    locationUpdatedAtEpochMs: number;
     locationAccuracyMeters: number | null;
+    driverLocation: { latitude: number; longitude: number };
     orderedStopIds: string[];
     orderedStopSequence: number[];
+    orderedStops: Array<{
+      id: string;
+      order_id: string;
+      stop_type: "pickup" | "dropoff";
+      sequence_order: number;
+      status: "pending" | "arrived";
+      lat: number;
+      lng: number;
+    }>;
   };
 };
 
@@ -102,9 +113,20 @@ export function buildAppendOnlyRoutePlan(input: {
     candidateStops,
     snapshot: {
       locationUpdatedAt: location.updated_at,
+      locationUpdatedAtEpochMs: Date.parse(location.updated_at),
       locationAccuracyMeters: location.accuracy_m,
+      driverLocation: { latitude: location.lat, longitude: location.lng },
       orderedStopIds: stops.map((stop) => stop.id),
       orderedStopSequence: stops.map((stop) => stop.sequence_order),
+      orderedStops: stops.map((stop) => ({
+        id: stop.id,
+        order_id: stop.order_id,
+        stop_type: stop.stop_type,
+        sequence_order: stop.sequence_order,
+        status: stop.status,
+        lat: stop.lat,
+        lng: stop.lng,
+      })),
     },
   };
 }
