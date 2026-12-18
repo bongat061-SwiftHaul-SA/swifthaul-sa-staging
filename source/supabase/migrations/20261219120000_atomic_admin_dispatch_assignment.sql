@@ -148,6 +148,11 @@ begin
     then raise exception 'counter_offer_decision_required_before_assignment'; end if;
 
   v_staging_eligible := public.staging_driver_test_job_eligible(p_driver_user_id, v_booking.owner_hash::text);
+  if not v_staging_eligible
+     and v_booking.payment_method is distinct from 'cash'
+     and v_booking.paid_at is null then
+    raise exception 'payment_confirmation_required_before_assignment' using errcode = '23514';
+  end if;
   if not v_staging_eligible and v_driver.verification_status <> 'approved'
     then raise exception 'driver_not_approved'; end if;
 
