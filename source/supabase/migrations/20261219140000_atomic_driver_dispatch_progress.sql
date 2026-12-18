@@ -20,7 +20,7 @@ declare
   v_attempts integer;
   v_first boolean := false;
 begin
-  if p_action not in ('accept','arrive_pickup','pickup','in_transit','arrive_dropoff','fail','complete')
+  if p_action is null or p_action not in ('accept','arrive_pickup','pickup','in_transit','arrive_dropoff','fail','complete')
      or p_waybill is null or length(p_waybill) > 100
      or p_actor_user_id is null then
     raise exception 'invalid_driver_progress_request' using errcode = '22023';
@@ -66,8 +66,8 @@ begin
     if v_order.status <> 'assigned' then
       raise exception 'invalid_status_transition' using errcode = '23514';
     end if;
-    if not public.staging_driver_test_job_eligible(p_actor_user_id, coalesce(v_order.owner_hash::text,'')) then
-      if not public.driver_can_accept_work(p_actor_user_id) then
+    if public.staging_driver_test_job_eligible(p_actor_user_id, coalesce(v_order.owner_hash::text,'')) is distinct from true then
+      if public.driver_can_accept_work(p_actor_user_id) is distinct from true then
         raise exception 'driver_not_cleared_to_accept_trips' using errcode = '23514';
       end if;
     end if;
