@@ -4,24 +4,32 @@
 
 `bongat061-SwiftHaul-SA/swifthaul-sa-staging` is the intended single source of truth for the SwiftHaul browser applications, Supabase functions and migrations, staging overrides, and the GitHub Pages publisher for `https://swifthaul-sa.co.za/`.
 
-## Verified current state
+## Imported source snapshot
 
-- The default branch is `main`.
-- `.github/workflows/publish-staging-pages.yml` currently checks out this repository as the publisher, then checks out `bongat061-SwiftHaul-SA/swifthaul-sa` branch `fix/mandatory-prdp-all-delivery-drivers-20261218` into `source/`.
-- The workflow builds from `source/`, applies this repository's overrides and landing-page files, validates the three apps and their staging Supabase routing, and publishes `source/dist/` to GitHub Pages.
-- The workflow includes staging-specific checks for Customer, Driver, Company Admin, mandatory PrDP onboarding, notifications, legal acceptance, responsive desktop workspaces, and local asset resolution. These checks and overrides must be retained.
-- The current workflow also checks a root-level `cloudflare/swifthaul-ai-worker/src/index.js` file in this repository.
-- The application and Supabase source are not yet self-contained in this repository. In particular, the current checkout step supplies `source/supabase/` and the build inputs.
+- Source repository: `bongat061-SwiftHaul-SA/swifthaul-sa`
+- Source branch: `fix/mandatory-prdp-all-delivery-drivers-20261218`
+- Exact source commit: `839722074891f9c0b543648fb19b8fceaf25925d`
+- Imported path in this repository: `source/`
+- The snapshot includes application files, three independent browser app source trees, build scripts, Supabase Edge Functions, and Supabase migrations.
+- Import automation verified required build inputs, mandatory PrDP functions and migration, Paystack webhook and payout functions, and committed the source snapshot to this feature branch.
 
-## Required consolidation sequence
+## Build and publisher changes
 
-1. Import the complete, verified application source from the exact source branch above into a tracked `source/` directory in this repository. Preserve its build scripts, package manifests/lockfiles, application folders, Supabase configuration, Edge Functions, and migrations. Record the imported source commit SHA.
-2. Compare the imported tree with the existing publisher overrides and verify there are no lost or conflicting files. Keep the existing landing page, privacy/support assets, Company Admin overrides, Cloudflare worker, and workflow checks.
-3. Change the publisher workflow to use the tracked local `source/` directory and remove the cross-repository checkout only after the local build passes all existing verification steps.
-4. Run a clean Node 22 build and the complete existing staging validation. Confirm the output still contains `/customer`, `/driver`, `/company`, and the established `/admin` alias, as well as the root landing page and support/privacy routes.
-5. Review Supabase migrations and Edge Functions independently. Do not apply migrations, deploy payout workers, enable payout schedules, or activate live Paystack transfers as part of a Pages build.
-6. Open a reviewed pull request and merge only after the staging artifact passes. Keep production and Namhost unchanged.
+- The existing publisher remains in `.github/workflows/publish-staging-pages.yml`.
+- On this feature branch, its external checkout of `swifthaul-sa` has been replaced with checks for the tracked local `source/` tree.
+- The build continues to run from `source/` and publishes only `source/dist/`.
+- Existing staging root assets and overlays remain in the repository root: public landing page, support/privacy pages, Company Admin navigation/dispatch fixes, industry briefing, desktop workspace styling, and existing staging checks.
+- A feature-branch validation workflow ran successfully: it verified source files, built the three apps from local source, applied the Company Admin overrides and landing/support/privacy overlays, and checked the established Customer, Driver, Company Admin and Admin output routes.
+- The publisher workflow remains restricted to pushes to `main` or manual dispatch; feature-branch validation does not deploy GitHub Pages.
+
+## Remaining review before merge
+
+1. Review the full existing publisher verification job against the new local source tree and confirm all original assertions remain unchanged.
+2. Review the PR diff and successful CI checks.
+3. Merge only after review. The merge will cause the existing Pages workflow on `main` to build from the local snapshot; do not merge if the artifact is not intended to publish at that time.
+4. Treat Supabase migrations and Edge Function deployment as a separate controlled release. Review migration order and schema state first; do not apply migrations automatically from the Pages workflow.
+5. Keep production and Namhost unchanged.
 
 ## Safety boundary
 
-This branch is a preparation record only. It does not change the active `main` branch, GitHub Pages deployment, custom domain, Supabase database, or payment settings. The repository is not considered self-contained until steps 1–4 are completed and verified.
+This feature branch does not itself change the active `main` branch, GitHub Pages deployment, custom domain, Supabase database, Edge Function deployment, or payment settings. No production transfers or Paystack settings are activated by this work.
