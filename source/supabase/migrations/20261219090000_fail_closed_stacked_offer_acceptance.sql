@@ -24,7 +24,7 @@ begin
   where user_id = p_driver_user_id
   for update;
 
-  if not found or not v.is_online or v.verification_status <> 'approved' then
+  if not found or not v.is_online then
     raise exception 'driver_not_eligible';
   end if;
 
