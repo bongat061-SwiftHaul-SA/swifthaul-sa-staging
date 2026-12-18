@@ -49,6 +49,15 @@ jobs:
           node --check source/dist/company/operations.js
           node --check source/dist/company/driver-admin.js
 
+      - name: Verify stacked dispatch database safety guard
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219090000_fail_closed_stacked_offer_acceptance.sql
+          test -f "$migration"
+          grep -q "stacked_delivery_temporarily_disabled_until_road_route_verification" "$migration"
+          grep -q "for update" "$migration"
+          grep -q "grant execute on function public.accept_driver_delivery_offer(uuid,text,uuid) to service_role" "$migration"
+
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
         with:
