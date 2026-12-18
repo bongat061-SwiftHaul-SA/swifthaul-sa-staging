@@ -309,3 +309,4 @@ jobs:
       - name: Deploy verified staging artifact
         id: deployment
         uses: actions/deploy-pages@v4
+# Rebuild for customer booking legal read-through modal update (2026-12-18).
