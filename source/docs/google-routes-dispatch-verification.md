@@ -204,7 +204,7 @@ The Edge Function keeps the existing `failed_delivery_reassign` action and reque
 
 CI now checks that the reassignment RPC uses both route locks, row locking, the established Driver eligibility helper, the fail-closed stacked guard, invoker security, an empty search path and a service-role-only execute grant.
 
-This milestone closes the reassignment route-writer gap only. Driver progress actions (`arrive_pickup`, `arrive_dropoff`, `pickup`, `fail` and `complete`) still perform booking and/or route-stop mutations through separate requests and remain outside the shared transaction lock. They are the next required milestone. Do not create route proofs or activate stacked delivery until those progress transitions are transactional and concurrency-tested.
+At the time of the initial route-writer audit, Driver progress actions (`arrive_pickup`, `arrive_dropoff`, `pickup`, `fail` and `complete`) still performed booking and/or route-stop mutations through separate requests. The subsequent transactional Driver progress milestone below resolves that gap. Do not create route proofs or activate stacked delivery until the full transaction set is validated and concurrency-tested.
 
 No Driver or Company Admin interface redesign is part of this work. The existing action names and response shape are retained.
 
