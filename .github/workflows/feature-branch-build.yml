@@ -56,6 +56,9 @@ jobs:
           test -f "$migration"
           grep -q "stacked_delivery_temporarily_disabled_until_road_route_verification" "$migration"
           grep -q "for update" "$migration"
+          grep -q "v.verification_status <> 'approved'" "$migration"
+          grep -q "security invoker" "$migration"
+          grep -q "set search_path = ''" "$migration"
           grep -q "grant execute on function public.accept_driver_delivery_offer(uuid,text,uuid) to service_role" "$migration"
 
       - name: Set up Deno for server-side Edge Function tests
