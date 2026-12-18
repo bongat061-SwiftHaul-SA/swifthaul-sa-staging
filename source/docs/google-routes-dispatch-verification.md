@@ -67,12 +67,18 @@ Do not hard-code a commercial detour allowance based on straight-line kilometres
 
 A candidate is eligible only when all configured limits pass. Fail closed when no route, no fresh Driver location, provider timeout, quota/billing error, or incomplete stop sequence occurs. Do not silently fall back to OSRM or straight-line geometry for acceptance.
 
+## Route-plan builder now present
+
+`source/supabase/functions/_shared/dispatch-route-plan.ts` builds a deterministic plan from service-role database rows. It requires a GPS fix no older than 90 seconds, a reported accuracy of 50 metres or better, complete coordinates for every remaining stop, and unambiguous stored stop ordering. It preserves every existing stop in sequence and uses a conservative append-only policy: the new pickup then drop-off are added after all existing remaining stops. It rejects plans that exceed the adapter's 26-point bound. This avoids combinatorial route permutations and caps each verification at two Google Routes API calls (baseline and candidate).
+
+The append-only policy is deliberately conservative and may not be commercially optimal; it must be reviewed against customer ETAs and Driver workflow before activation. The helper is currently unit-tested but is not yet wired into `dispatch-offers` or the acceptance RPC. The acceptance RPC continues to reject stacked deliveries.
+
 ## Remaining rollout
 
 1. Create and restrict the separate server-side Google Routes API key; store it as the Supabase Edge Function secret.
-2. Implement trusted route-stop reconstruction using the confirmed schema and fresh GPS location.
-3. Define a bounded pickup/drop-off insertion strategy and provider-call budget; preserve existing stop order.
-4. Add Admin-configurable distance/time thresholds and a separate disabled-by-default feature gate.
+2. Wire service-role reads of GPS presence and ordered route stops into the route-plan builder; reject any active booking whose remaining stops are missing or incomplete.
+3. Add Admin-configurable distance/time thresholds and a separate disabled-by-default feature gate.
+4. Persist a short-lived server-created verification snapshot tied to Driver, offer, route-stop IDs/order, GPS timestamp, and the candidate booking; acceptance must validate that snapshot atomically against current database state.
 5. Implement offer-time and acceptance-time verification without weakening the atomic database acceptance boundary.
 6. Add dispatch integration tests for stale GPS, GPS accuracy, missing stops, stop ordering, API quota/timeouts, capacity, and concurrent acceptance.
 7. Test against representative Johannesburg routes; inspect geometry, road distances, and durations.
