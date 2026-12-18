@@ -6,7 +6,7 @@ SwiftHaul already uses Google Maps JavaScript API in browser surfaces. The exist
 
 The Driver map's OSRM display fallback and browser-rendered DirectionsService route are not authoritative dispatch evidence. Browser-supplied route geometry, distance, duration, or detour values must never authorize a stacked delivery.
 
-The dispatch feature branch currently fails closed for stacked deliveries. Keep that behaviour until server-side road-route verification is configured and tested.
+Stacked deliveries remain disabled in the feature branch. This is enforced both in the Edge Function and in the database acceptance RPC, so a race between the Edge Function precheck and the atomic acceptance transaction cannot bypass the temporary restriction. Single-delivery acceptance remains available.
 
 ## Provider choice
 
@@ -34,9 +34,19 @@ The server-only adapter is `source/supabase/functions/_shared/google-routes-disp
 - Reads the server credential from `GOOGLE_ROUTES_API_KEY`.
 - Fails closed if either limit or the server credential is missing.
 
-Deno tests are in `source/supabase/functions/tests/google-routes-dispatch.test.ts`. They cover thresholds, route metrics, detour rejection, missing configuration, malformed coordinates, provider errors, and incomplete responses. They have been committed but have not yet been executed in CI or a local Deno runtime.
+Deno tests are in `source/supabase/functions/tests/google-routes-dispatch.test.ts`. The GitHub Actions run for commit `1a15c37b1d6ec5961dabcf3f9aee76b475ad12ec` passed the three-app build, browser checks, and Deno adapter tests.
 
-**Important:** the adapter is not yet wired into `dispatch-offers`. It does not activate stacked dispatch. The existing feature-branch guard remains in place and must remain until trusted route-stop reconstruction, pickup/drop-off insertion, Admin-configured limits, Driver UI confirmation, and end-to-end tests are complete.
+**Important:** the adapter is not yet wired into `dispatch-offers`. It does not activate stacked dispatch.
+
+## Confirmed database route data
+
+The feature-branch migration `20261112002000_stacked_driver_delivery_capacity.sql` defines `driver_route_stops` with:
+- `driver_id`, `order_id`, `stop_type` (`pickup` or `dropoff`), `sequence_order`
+- `address`, `lat`, `lng`, `status` (`pending`, `arrived`, `completed`)
+
+Rows are private to service role. Existing stop sequence is therefore available to the server and must be preserved when evaluating a new booking.
+
+The migration `20261125000100_add_driver_online_gps_presence.sql` defines private `driver_online_locations` fields `driver_user_id`, `latitude`, `longitude`, `accuracy_m`, and `updated_at`. This is the potential route origin, but integration must enforce freshness and acceptable accuracy.
 
 ## Required integration contract
 
@@ -46,6 +56,8 @@ Before offering an add-on, dispatch must build both route sequences from trusted
 - Never accept browser-supplied route geometry, distances, durations, or detour values.
 - Reject stale/missing Driver location, missing route stops, incomplete coordinates, and route sequences exceeding provider limits.
 - Recheck route, capacity, Driver eligibility, and booking state at acceptance. A route verified at offer time can become stale.
+
+The database acceptance RPC currently rejects every second active delivery until the complete verification contract is implemented. This atomic guard must not be removed merely because the Edge Function has checked a route.
 
 The route provider result must not expose the Driver's live location or other customers' stop details to a Customer.
 
@@ -58,11 +70,13 @@ A candidate is eligible only when all configured limits pass. Fail closed when n
 ## Remaining rollout
 
 1. Create and restrict the separate server-side Google Routes API key; store it as the Supabase Edge Function secret.
-2. Confirm the authoritative route-stop schema and live Driver location source, then implement trusted stop-sequence reconstruction and pickup/drop-off insertion.
-3. Add Admin-configurable distance/time thresholds and a separate disabled-by-default feature gate.
-4. Run the Deno tests and add dispatch integration tests for stale locations, stop ordering, capacity, and acceptance-time revalidation.
-5. Test against representative Johannesburg routes; inspect geometry, road distances, and durations.
-6. Keep stacked offers disabled until Driver/Admin UI and end-to-end tests pass.
+2. Implement trusted route-stop reconstruction using the confirmed schema and fresh GPS location.
+3. Define a bounded pickup/drop-off insertion strategy and provider-call budget; preserve existing stop order.
+4. Add Admin-configurable distance/time thresholds and a separate disabled-by-default feature gate.
+5. Implement offer-time and acceptance-time verification without weakening the atomic database acceptance boundary.
+6. Add dispatch integration tests for stale GPS, GPS accuracy, missing stops, stop ordering, API quota/timeouts, capacity, and concurrent acceptance.
+7. Test against representative Johannesburg routes; inspect geometry, road distances, and durations.
+8. Keep stacked offers disabled until Driver/Admin UI and end-to-end tests pass.
 
 ## Explicit non-goals
 
