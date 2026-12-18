@@ -3,7 +3,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-swifthaul-signature","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers});
-const norm=(v:string)=>v.toLowerCase().replace(/\b(bank|limited|ltd)\b/g,"").replace(/[^a-z0-9]/g,"");
+const norm=(v:string)=>v.toLowerCase().replace(/\\b(bank|limited|ltd)\\b/g,"").replace(/[^a-z0-9]/g,"");
+const bankAlias=(value:string)=>{
+  const key=norm(value);
+  if(["fnb","firstnational"].includes(key))return "fnb";
+  if(key==="tyme")return "tymebank";
+  return key;
+};
 async function ps(path:string,key:string,init:RequestInit={}){
   const response=await fetch("https://api.paystack.co"+path,{
     ...init,
