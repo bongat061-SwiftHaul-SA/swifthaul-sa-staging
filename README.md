@@ -101,3 +101,16 @@ Staging rebuild: Customer Terms now state approved commercial tariffs and reserv
 
 
 Staging publication verification updated for accountant-reviewed VAT and tax-invoice wording.
+
+
+## Consolidated source-of-truth architecture (feature branch)
+
+The consolidation work is being prepared on `chore/consolidate-platform-source-into-staging`. The complete application and Supabase source snapshot is now stored in the tracked `source/` directory, including the three browser apps, build scripts, Supabase Edge Functions, and migrations.
+
+- Imported from `bongat061-SwiftHaul-SA/swifthaul-sa`, branch `fix/mandatory-prdp-all-delivery-drivers-20261218`.
+- Exact imported source commit: `839722074891f9c0b543648fb19b8fceaf25925d`.
+- Import verification and the local browser build plus staging overlays passed in GitHub Actions.
+- The proposed Pages publisher now builds from the tracked local `source/` directory; it no longer needs to check out the other repository.
+- Existing root-level staging landing page, support/privacy files, Company Admin overrides, and build validations remain in place.
+
+This is still a feature-branch change. It does not become active until the pull request is reviewed and merged. GitHub Pages, the custom domain, Supabase database migrations, Edge Function deployments, and Paystack payout settings are not changed by the import itself.
