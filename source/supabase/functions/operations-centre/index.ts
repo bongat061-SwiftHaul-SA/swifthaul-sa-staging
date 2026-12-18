@@ -12,10 +12,6 @@ const reply = (status:number, body:Record<string,unknown>) =>
   new Response(JSON.stringify(body), { status, headers });
 const settingKeys = new Set([
   "push_critical","push_attention","push_info",
-  "automation_driver_eligibility","automation_cargo_validation",
-  "automation_dispatch_offers","automation_cash_reconciliation",
-  "automation_delivery_payouts","automation_support_triage",
-  "automation_daily_digest",
 ]);
 const categories = new Set(["driver","cargo","dispatch","payments","support","system"]);
 const severities = new Set(["critical","attention","info"]);
