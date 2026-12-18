@@ -8,8 +8,8 @@ create or replace function public.accept_driver_delivery_offer(
 )
 returns jsonb
 language plpgsql
-security definer
-set search_path = public
+security invoker
+set search_path = ''
 as $function$
 declare
   v public.driver_profiles%rowtype;
@@ -24,7 +24,7 @@ begin
   where user_id = p_driver_user_id
   for update;
 
-  if not found or not v.is_online then
+  if not found or not v.is_online or v.verification_status <> 'approved' then
     raise exception 'driver_not_eligible';
   end if;
 
