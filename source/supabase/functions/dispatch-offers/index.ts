@@ -202,6 +202,13 @@ Deno.serve(async req => {
 
     if(body.response==="accept"){
       if(body.capacity_confirmed!==true)return reply(400,{error:"physical_capacity_confirmation_required"});
+      // Fail closed: do not accept a second active delivery until road-route and detour verification is implemented.
+      const {data:activeStack,error:activeStackError}=await db.from("customer_bookings")
+        .select("waybill").eq("driver_user_id",actor)
+        .in("status",["assigned","accepted","picked_up","in_transit"]).is("completed_at",null)
+        .neq("waybill",offer.waybill).limit(1);
+      if(activeStackError)return reply(500,{error:"active_delivery_recheck_failed"});
+      if((activeStack??[]).length)return reply(409,{error:"stacked_delivery_temporarily_disabled_until_road_route_verification"});
       const {data:cleared,error:clearanceError}=await db.rpc("driver_can_accept_work",{p_driver_user_id:actor});
       if(clearanceError||cleared!==true)return reply(403,{error:"driver_not_cleared_to_accept_trips"});
       const {data:booking,error:bookingError}=await db.from("customer_bookings")
