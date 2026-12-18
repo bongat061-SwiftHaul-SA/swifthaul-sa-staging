@@ -1,0 +1,80 @@
+name: Import verified SwiftHaul application and Supabase source
+
+on:
+  push:
+    branches:
+      - chore/consolidate-platform-source-into-staging
+
+permissions:
+  contents: write
+
+concurrency:
+  group: swift-haul-source-import
+  cancel-in-progress: false
+
+jobs:
+  import-source:
+    if: "!contains(github.event.head_commit.message, '[source-import]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out staging repository feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/consolidate-platform-source-into-staging
+          fetch-depth: 1
+
+      - name: Check out the exact verified application source revision
+        env:
+          SOURCE_REPOSITORY: https://github.com/bongat061-SwiftHaul-SA/swifthaul-sa.git
+          SOURCE_BRANCH: fix/mandatory-prdp-all-delivery-drivers-20261218
+          SOURCE_COMMIT: 839722074891f9c0b543648fb19b8fceaf25925d
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$SOURCE_BRANCH" "$SOURCE_REPOSITORY" "$RUNNER_TEMP/swifthaul-source"
+          actual="$(git -C "$RUNNER_TEMP/swifthaul-source" rev-parse HEAD)"
+          test "$actual" = "$SOURCE_COMMIT"
+          echo "Imported source commit: $actual"
+
+      - name: Import source into this repository without touching publisher files
+        run: |
+          set -euo pipefail
+          test ! -e source
+          mkdir -p source
+          rsync -a --exclude='.git/' "$RUNNER_TEMP/swifthaul-source/" source/
+          cat > source/SOURCE-REVISION.md <<'EOF'
+          # Imported SwiftHaul source revision
+
+          - Source repository: https://github.com/bongat061-SwiftHaul-SA/swifthaul-sa
+          - Source branch: fix/mandatory-prdp-all-delivery-drivers-20261218
+          - Exact source commit: 839722074891f9c0b543648fb19b8fceaf25925d
+
+          This is a source snapshot imported into swifthaul-sa-staging for consolidation.
+          Do not edit this provenance record when updating the imported source; update it to the exact new source commit.
+          EOF
+
+      - name: Verify application build inputs and Supabase backend are present
+        run: |
+          set -euo pipefail
+          test -f source/scripts/build-pages.cjs
+          test -f source/package.json
+          test -f source/package-lock.json
+          test -f source/supabase/functions/driver-onboarding/index.ts
+          test -f source/supabase/functions/driver-admin/index.ts
+          test -f source/supabase/functions/paystack-webhook/index.ts
+          test -f source/supabase/functions/paystack-driver-payout/index.ts
+          test -f source/supabase/migrations/20261218193400_require_prdp_for_all_delivery_drivers.sql
+          test -f source/public/index.html
+          test -f source/apps/company/public/index.html
+          test -f source/apps/driver/public/index.html
+          test -f source/apps/fleet/package.json
+          echo "Imported files: $(find source -type f | wc -l)"
+          du -sh source
+
+      - name: Commit imported source snapshot to the feature branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/
+          git commit -m "[source-import] import verified application and Supabase source"
+          git push origin HEAD:chore/consolidate-platform-source-into-staging
