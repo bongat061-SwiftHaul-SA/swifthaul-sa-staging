@@ -126,3 +126,30 @@ The Driver profile row is the serialization lock for all acceptance attempts. Ev
 ### Implementation boundary
 
 Before adding the table or changing RPC signatures, inspect the actual offer-table migration and all acceptance call sites to confirm status constraints, foreign keys, and argument use. The current Edge Function calls the three-argument RPC and still has explicit stacked-delivery rejection. The route planner and Google adapter remain helper modules only: neither currently creates a proof nor authorizes an offer. Keep stacked delivery disabled until the offer lifecycle can create, attach, and atomically consume a proof, and until concurrency tests cover all route-stop writers.
+
+
+## Route-writer audit — additional blocker identified
+
+The current feature branch has more than one way to change a Driver's active route:
+
+- `dispatch-offers` calls the three-argument `accept_driver_delivery_offer` RPC for Driver acceptance. Its Edge Function rejects a second active delivery before calling the RPC.
+- `dispatch-operations` has a separate Company Admin `assign` action. It updates `customer_bookings` directly, then separately upserts pickup/drop-off rows into `driver_route_stops`. This is not one database transaction and does not acquire the Driver profile lock used by the acceptance RPC.
+- `dispatch-operations` also changes existing route-stop status as Drivers arrive, collect, and complete deliveries. These updates can change the exact stop snapshot used by a route proof.
+- The admin assignment path intentionally supports a narrowly allowlisted staging test-driver/customer exception. That exception must remain scoped to its existing database eligibility helper; it must not be turned into a general production stacking bypass.
+
+### Consequence
+
+A route-proof design that locks only the Driver profile and current stop rows is not yet race-safe while Company Admin assignment can update a booking and insert route stops outside the same transaction/lock discipline. A new stop can appear between the acceptance snapshot check and assignment, or an Admin assignment can change the active booking count without first acquiring the Driver lock.
+
+### Required change before route proofs can authorize add-ons
+
+Move normal Company Admin assignment into a single service-role-only database RPC that:
+- locks the target Driver profile first, then the booking and relevant offer/route state in a consistent order;
+- rechecks account/Driver eligibility, payment/counter-offer state, vehicle compatibility, capacity and current active count inside the transaction;
+- preserves the existing allowlisted staging test assignment path and its explicit exception without weakening production checks;
+- assigns the booking and inserts both route stops atomically;
+- returns a structured result for the Edge Function to send notifications only after commit.
+
+All route-stop writers must follow a consistent serialization contract. Driver progress updates must not bypass the lock/snapshot protocol. The acceptance RPC must acquire the same route-change serialization lock before reading the snapshot, then lock current GPS and stop rows in deterministic order. Consider a per-Driver advisory transaction lock (with a stable key derivation and documented collision handling) shared by acceptance, admin assignment, and route mutation RPCs; do not rely on a lock taken only by one caller. Route-stop row locks alone do not prevent phantom inserts.
+
+Until the normal Admin assignment path and route-progress writers follow that contract, stacked delivery remains disabled even if Google Routes API returns a passing detour result.
