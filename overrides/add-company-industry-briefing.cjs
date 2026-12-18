@@ -34,5 +34,5 @@ html=replaceOnce(html,'<script defer src="section-pages.js?v=company-section-nav
 write('index.html',html);
 let pages=read('section-pages.js');
 pages=replaceOnce(pages,"    'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },","    'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },\n    'industry-briefing': { title:'Weekly Industry Briefing.', description:'Review logistics and transport developments, management implications and upcoming industry signals.', show:['industry-briefing'] },",'Briefing page definition');
-pages=replaceOnce(pages,'"human-support": root.querySelector("#human-support-admin") };','"human-support": root.querySelector("#human-support-admin"), "industry-briefing": root.querySelector("#industry-briefing-admin") };','Briefing page node');
+pages=replaceOnce(pages,'"human-support": root.querySelector("#human-support-admin"),','"human-support": root.querySelector("#human-support-admin"), "industry-briefing": root.querySelector("#industry-briefing-admin"),','Briefing page node');
 write('section-pages.js',pages);
