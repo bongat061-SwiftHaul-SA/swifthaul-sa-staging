@@ -1,9 +1,21 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { buildAppendOnlyRoutePlan } from "../_shared/dispatch-route-plan.ts";
+import { readDetourLimits, verifyRoadDetour } from "../_shared/google-routes-dispatch.ts";
 
 const headers = { "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods":"GET, POST, OPTIONS", "Content-Type":"application/json" };
 const reply = (status:number, body:Record<string,unknown>) => new Response(JSON.stringify(body),{status,headers});
-const distance = (a:number,b:number,c:number,d:number) => { const r=Math.PI/180, x=(c-a)*r,y=(d-b)*r; const q=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 6371000*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q)); };
+const routeDetourLimits = () => readDetourLimits((name) => Deno.env.get(name));
+const routeVerificationConfigured = () =>
+  Boolean(Deno.env.get("GOOGLE_ROUTES_API_KEY")?.trim() && routeDetourLimits());
+const normalizeVehicleType = (value:string) => {
+  const v=value.toLowerCase();
+  if(v.includes("motor")||v==="bike")return "motorbike";
+  if(v.includes("bakkie")||v.includes("van")||v.includes("panel"))return "bakkie/panel van";
+  if(v.includes("truck")||v.includes("ton"))return "truck";
+  return "hatchback/sedan";
+};
+const coordinate = (value:unknown) => value == null ? Number.NaN : Number(value);
 
 Deno.serve(async req => {
   if(req.method==="OPTIONS") return new Response("ok",{headers});
@@ -33,21 +45,6 @@ Deno.serve(async req => {
       .select("lat,lng,sequence_order").eq("driver_id",actor).neq("status","completed").order("sequence_order");
     const route=(stops??[]).filter((x:any)=>x.lat!=null&&x.lng!=null)
       .map((x:any)=>({lat:Number(x.lat),lng:Number(x.lng)}));
-    const distanceKm=(a:any,b:any)=>{
-      const r=Math.PI/180,dl=(b.lat-a.lat)*r,dg=(b.lng-a.lng)*r;
-      const x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dg/2)**2;
-      return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
-    };
-    const routeLength=(points:any[])=>points.slice(1).reduce((sum:any,p:any,i:number)=>sum+distanceKm(points[i],p),0);
-    const pointSegmentDistanceKm=(p:any,a:any,b:any)=>{
-      const lat0=p.lat*Math.PI/180,scaleX=Math.cos(lat0)*111.32,scaleY=110.574;
-      const x=(v:any)=>v.lng*scaleX,y=(v:any)=>v.lat*scaleY;
-      const px=x(p),py=y(p),ax=x(a),ay=y(a),bx=x(b),by=y(b),dx=bx-ax,dy=by-ay;
-      const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
-      return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
-    };
-    // Safety gate: stop stacking until a road-routing provider can verify road distance, travel time and detour. Straight-line geometry is not route validation.
-    const withinCorridor=(_point:any)=>false;
     const vehicleType=(value:string)=>{
       const v=value.toLowerCase();
       if(v.includes("motor")||v==="bike")return "motorbike";
@@ -99,13 +96,7 @@ Deno.serve(async req => {
         if(booking.vehicle&&vehicleType(String(profile.vehicle_type||""))!==vehicleType(String(booking.vehicle)))continue;
         const activeCount=(activeOrders??[]).length;
         if(activeCount>=capacity)continue;
-        if(activeCount>0){
-          if(!profile.allow_stacked_orders)continue;
-          const pickup={lat:Number(booking.pickup_latitude),lng:Number(booking.pickup_longitude)};
-          const dropoff={lat:Number(booking.dropoff_latitude),lng:Number(booking.dropoff_longitude)};
-          if(!Number.isFinite(pickup.lat)||!Number.isFinite(pickup.lng)||!Number.isFinite(dropoff.lat)||!Number.isFinite(dropoff.lng)||
-            !withinCorridor(pickup)||!withinCorridor(dropoff))continue;
-        }
+        if(activeCount>0&&(!profile.allow_stacked_orders||!routeVerificationConfigured()))continue;
         await db.from("driver_delivery_offers").update({
           status:"offered",offered_at:new Date().toISOString(),expires_at:new Date(Date.now()+30_000).toISOString(),
           priority_tier:activeCount>0?"add_on":"standard",deferred_until_waybill:null,deferred_at:null,responded_at:null,capacity_confirmed_at:null
@@ -121,7 +112,7 @@ Deno.serve(async req => {
       const b=offer.customer_bookings||{};
       return {...offer,add_on_order:offer.priority_tier==="add_on",
         net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:null,
-        route_verification:"unavailable_stacking_disabled"};
+        route_verification:offer.priority_tier==="add_on"?(routeVerificationConfigured()?"verified_on_acceptance":"unavailable"): "not_required"};
     });
     return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length,active_order_count:(activeOrders??[]).length});
   }
@@ -201,19 +192,34 @@ Deno.serve(async req => {
       return reply(200,{deferred:true,after_waybill:active.waybill});
     }
 
+    let routeVerificationId:string|null=null;
     if(body.response==="accept"){
       if(body.capacity_confirmed!==true)return reply(400,{error:"physical_capacity_confirmation_required"});
-      // Fail closed: do not accept a second active delivery until road-route and detour verification is implemented.
       const {data:activeStack,error:activeStackError}=await db.from("customer_bookings")
         .select("waybill").eq("driver_user_id",actor)
         .in("status",["assigned","accepted","picked_up","in_transit"]).is("completed_at",null)
-        .neq("waybill",offer.waybill).limit(1);
+        .neq("waybill",offer.waybill);
       if(activeStackError)return reply(500,{error:"active_delivery_recheck_failed"});
-      if((activeStack??[]).length)return reply(409,{error:"stacked_delivery_temporarily_disabled_until_road_route_verification"});
+      const activeCount=(activeStack??[]).length;
+      const {data:driverProfile,error:driverProfileError}=await db.from("driver_profiles")
+        .select("is_online,allow_stacked_orders,vehicle_type").eq("user_id",actor).maybeSingle();
+      if(driverProfileError)return reply(500,{error:"driver_profile_lookup_failed"});
+      if(!driverProfile||!driverProfile.is_online)return reply(403,{error:"driver_not_online"});
+      if(activeCount>0){
+        if(driverProfile.allow_stacked_orders!==true)return reply(409,{error:"stacked_orders_disabled"});
+        const limits=routeDetourLimits();
+        if(!Deno.env.get("GOOGLE_ROUTES_API_KEY")?.trim()||!limits)
+          return reply(503,{error:"road_route_verification_not_configured"});
+        const {data:vehicleClass,error:vehicleClassError}=await db.from("vehicle_classes")
+          .select("max_concurrent_orders").eq("vehicle_type",normalizeVehicleType(String(driverProfile.vehicle_type||""))).maybeSingle();
+        if(vehicleClassError)return reply(503,{error:"driver_capacity_lookup_failed"});
+        if(activeCount>=Number(vehicleClass?.max_concurrent_orders||1))
+          return reply(409,{error:"driver_capacity_reached"});
+      }
       const {data:cleared,error:clearanceError}=await db.rpc("driver_can_accept_work",{p_driver_user_id:actor});
       if(clearanceError||cleared!==true)return reply(403,{error:"driver_not_cleared_to_accept_trips"});
       const {data:booking,error:bookingError}=await db.from("customer_bookings")
-        .select("status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,load")
+        .select("waybill,status,driver_user_id,refunded_at,payment_method,paid_at,counter_offer_status,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude")
         .eq("waybill",offer.waybill).maybeSingle();
       if(bookingError)return reply(500,{error:"booking_eligibility_lookup_failed"});
       if(!booking||booking.status!=="pending"||booking.driver_user_id||booking.refunded_at)
@@ -226,6 +232,72 @@ Deno.serve(async req => {
       const loadValues=["weight","length","width","height"].map(k=>Number(load[k]));
       if(!loadValues.every(v=>Number.isFinite(v)&&v>0))
         return reply(409,{error:"cargo_details_incomplete_admin_review_required"});
+
+      if(activeCount>0){
+        const [{data:location,error:locationError},{data:existingStops,error:stopsError}]=await Promise.all([
+          db.from("driver_online_locations").select("latitude,longitude,accuracy_m,updated_at")
+            .eq("driver_user_id",actor).maybeSingle(),
+          db.from("driver_route_stops").select("id,order_id,stop_type,sequence_order,status,lat,lng")
+            .eq("driver_id",actor).neq("status","completed").order("sequence_order")
+        ]);
+        if(locationError||stopsError)return reply(503,{error:"route_snapshot_lookup_failed"});
+        try{
+          const plan=buildAppendOnlyRoutePlan({
+            location:location?{
+              lat:coordinate(location.latitude),lng:coordinate(location.longitude),
+              updated_at:location.updated_at,accuracy_m:location.accuracy_m==null?null:Number(location.accuracy_m)
+            }:null,
+            existingStops:(existingStops??[]).map((stop:any)=>({
+              id:String(stop.id),order_id:String(stop.order_id),stop_type:stop.stop_type,
+              sequence_order:Number(stop.sequence_order),status:stop.status,
+              lat:coordinate(stop.lat),lng:coordinate(stop.lng)
+            })),
+            newPickup:{lat:coordinate(booking.pickup_latitude),lng:coordinate(booking.pickup_longitude)},
+            newDropoff:{lat:coordinate(booking.dropoff_latitude),lng:coordinate(booking.dropoff_longitude)}
+          });
+          const verification=await verifyRoadDetour(plan.baselineStops,plan.candidateStops,limits);
+          if(!verification.eligible){
+            return reply(409,{
+              error:"stacked_route_detour_exceeds_limits",
+              additional_meters:verification.additionalMeters,
+              additional_seconds:verification.additionalSeconds
+            });
+          }
+          const routeSnapshot={
+            ...plan.snapshot,
+            newBooking:{
+              waybill:booking.waybill,
+              pickup_latitude:coordinate(booking.pickup_latitude),
+              pickup_longitude:coordinate(booking.pickup_longitude),
+              dropoff_latitude:coordinate(booking.dropoff_latitude),
+              dropoff_longitude:coordinate(booking.dropoff_longitude)
+            }
+          };
+          const expiresAt=new Date(Date.parse(verification.checkedAt)+45_000).toISOString();
+          const {data:proof,error:proofError}=await db.from("driver_route_verifications").insert({
+            driver_user_id:actor,offer_id:offer.id,waybill:offer.waybill,
+            provider:verification.provider,decision:"approved",reason:verification.reason,
+            route_snapshot:routeSnapshot,
+            baseline_distance_meters:Math.round(verification.baseline.distanceMeters),
+            baseline_duration_seconds:verification.baseline.durationSeconds,
+            candidate_distance_meters:Math.round(verification.candidate.distanceMeters),
+            candidate_duration_seconds:verification.candidate.durationSeconds,
+            extra_route_meters:Math.round(verification.additionalMeters),
+            extra_route_seconds:verification.additionalSeconds,
+            max_extra_route_meters:limits.maxAdditionalMeters,
+            max_extra_route_seconds:limits.maxAdditionalSeconds,
+            checked_at:verification.checkedAt,expires_at:expiresAt
+          }).select("id").single();
+          if(proofError||!proof)return reply(503,{error:"route_verification_record_failed"});
+          routeVerificationId=proof.id;
+        }catch(error){
+          const reason=error instanceof Error?error.message:"route_verification_failed";
+          const unavailable=/google_routes_server_key_missing|route_detour_limits_not_configured|routes_provider_unavailable|routes_provider_quota|routes_provider_incomplete_response|route_detour_limits_invalid/.test(reason);
+          return reply(unavailable?503:409,{
+            error:unavailable?"road_route_verification_unavailable":reason
+          });
+        }
+      }
     }
     if(body.response==="decline"){
       const {data:declined,error:updateError}=await db.from("driver_delivery_offers")
@@ -235,18 +307,20 @@ Deno.serve(async req => {
       if(!declined)return reply(409,{error:"offer_response_already_processed"});
       return reply(200,{declined:true});
     }
-    const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{
-      p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id
+    const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer_with_route_proof",{
+      p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id,
+      p_route_verification_id:routeVerificationId
     });
-    if(acceptError||!accepted?.accepted)return reply(409,{error:acceptError?.message||"delivery_already_assigned"});
-    const confirmedAt=new Date().toISOString();
-    await db.from("driver_delivery_offers").update({capacity_confirmed_at:confirmedAt})
-      .eq("id",offer.id).eq("status","accepted");
-    await db.from("delivery_status_events").insert({
-      waybill:offer.waybill,actor_user_id:actor,previous_status:"pending",
-      new_status:"assigned",notes:"Accepted driver dispatch offer after confirming physical cargo space"
+    if(acceptError||!accepted?.accepted){
+      const message=acceptError?.message||"delivery_already_assigned";
+      const conflict=/route_verification|stacked|capacity|offer_expired|delivery_no_longer|payment_confirmation|counter_offer|driver_not_eligible/i.test(message);
+      return reply(conflict?409:500,{error:conflict?message:"delivery_acceptance_transaction_failed"});
+    }
+    return reply(200,{
+      accepted:true,waybill:offer.waybill,
+      capacity_confirmed_at:accepted.capacity_confirmed_at,
+      route_verification_consumed:accepted.route_verification_consumed===true
     });
-    return reply(200,{accepted:true,waybill:offer.waybill,capacity_confirmed_at:confirmedAt});
   }
   if(body.action==="next_offer") {
     if(!dispatcher||typeof body.waybill!=="string") return reply(403,{error:"dispatcher_access_required"});
@@ -270,18 +344,13 @@ Deno.serve(async req => {
     if(activeError)return reply(500,{error:"active_order_count_failed"});
     const activeByDriver=new Map<string,any[]>();
     for(const order of activeOrders??[]){const key=order.driver_user_id;activeByDriver.set(key,[...(activeByDriver.get(key)||[]),order]);}
-    const {data:routeStops}=await db.from("driver_route_stops").select("driver_id,lat,lng,status,sequence_order").in("driver_id",allDriverIds).neq("status","completed").order("sequence_order");
-    const stopsByDriver=new Map<string,any[]>();
-    for(const stop of routeStops??[]){stopsByDriver.set(stop.driver_id,[...(stopsByDriver.get(stop.driver_id)||[]),stop]);}
-    const pointSegmentDistanceKm=(p:any,a:any,b:any)=>{const lat0=p.lat*Math.PI/180,scaleX=Math.cos(lat0)*111.32,scaleY=110.574;const x=(v:any)=>v.lng*scaleX,y=(v:any)=>v.lat*scaleY;const px=x(p),py=y(p),ax=x(a),ay=y(a),bx=x(b),by=y(b);const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));};
-    // Never treat straight-line proximity as proof that a booking is on a Driver road route.
-     const withinCorridor=(_driverId:string)=>false;
+    const routeReady=routeVerificationConfigured();
     let eligible=(drivers??[]).filter(d=>{
       if(excluded.has(d.user_id)||!d.is_online)return false;
       if(booking.vehicle&&vehicleType(String(d.vehicle_type||""))!==vehicleType(String(booking.vehicle)))return false;
       const count=(activeByDriver.get(d.user_id)||[]).length,cap=capacity.get(vehicleType(String(d.vehicle_type||"")))||1;
       if(count>=cap)return false;
-      if(count>0&&(!d.allow_stacked_orders||!withinCorridor(d.user_id)))return false;
+      if(count>0&&(!d.allow_stacked_orders||!routeReady))return false;
       return true;
     });
     if(booking.pickup_approach_driver_user_id) {
