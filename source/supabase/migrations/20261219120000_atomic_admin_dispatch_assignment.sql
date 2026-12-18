@@ -55,7 +55,13 @@ begin
     then raise exception 'delivery_no_longer_available'; end if;
   if b.counter_offer_status = 'pending' then raise exception 'counter_offer_decision_required_before_acceptance'; end if;
   if b.payment_method <> 'cash' and b.paid_at is null then raise exception 'payment_confirmation_required_before_acceptance'; end if;
-  if not public.driver_can_accept_work(p_driver_user_id) then raise exception 'driver_not_eligible'; end if;
+  if public.is_swifthaul_staging_test_driver(p_driver_user_id) then
+    if public.staging_driver_test_job_eligible(p_driver_user_id, b.owner_hash) is distinct from true then
+      raise exception 'staging_test_driver_customer_restricted';
+    end if;
+  elsif public.driver_can_accept_work(p_driver_user_id) is distinct from true then
+    raise exception 'driver_not_eligible';
+  end if;
 
   select count(*)::integer into active_count
   from public.customer_bookings
