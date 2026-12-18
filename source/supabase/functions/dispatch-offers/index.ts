@@ -46,7 +46,8 @@ Deno.serve(async req => {
       const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
       return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
     };
-    const withinCorridor=(point:any)=>route.length>=2&&route.slice(0,-1).some((a:any,i:number)=>pointSegmentDistanceKm(point,a,route[i+1])<=3);
+    // Safety gate: stop stacking until a road-routing provider can verify road distance, travel time and detour. Straight-line geometry is not route validation.
+    const withinCorridor=(_point:any)=>false;
     const vehicleType=(value:string)=>{
       const v=value.toLowerCase();
       if(v.includes("motor")||v==="bike")return "motorbike";
@@ -116,16 +117,11 @@ Deno.serve(async req => {
       .eq("driver_user_id",actor).eq("status","offered").gt("expires_at",new Date().toISOString())
       .order("offered_at",{ascending:false});
     if(error)return reply(500,{error:"offer_list_failed"});
-    const baseline=routeLength(route);
     const enriched=(offers??[]).map((offer:any)=>{
-      const b=offer.customer_bookings||{},pickup={lat:Number(b.pickup_latitude),lng:Number(b.pickup_longitude)},dropoff={lat:Number(b.dropoff_latitude),lng:Number(b.dropoff_longitude)};
-      let detour:number|null=null;
-      if(route.length&&Number.isFinite(pickup.lat)&&Number.isFinite(pickup.lng)&&Number.isFinite(dropoff.lat)&&Number.isFinite(dropoff.lng)){
-        const appended=[...route,pickup,dropoff],added=routeLength(appended)-baseline;
-        detour=Number.isFinite(added)?Math.max(0,Number(added.toFixed(2))):null;
-      }
+      const b=offer.customer_bookings||{};
       return {...offer,add_on_order:offer.priority_tier==="add_on",
-        net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:detour};
+        net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:null,
+        route_verification:"unavailable_stacking_disabled"};
     });
     return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length,active_order_count:(activeOrders??[]).length});
   }
@@ -269,7 +265,8 @@ Deno.serve(async req => {
     const stopsByDriver=new Map<string,any[]>();
     for(const stop of routeStops??[]){stopsByDriver.set(stop.driver_id,[...(stopsByDriver.get(stop.driver_id)||[]),stop]);}
     const pointSegmentDistanceKm=(p:any,a:any,b:any)=>{const lat0=p.lat*Math.PI/180,scaleX=Math.cos(lat0)*111.32,scaleY=110.574;const x=(v:any)=>v.lng*scaleX,y=(v:any)=>v.lat*scaleY;const px=x(p),py=y(p),ax=x(a),ay=y(a),bx=x(b),by=y(b);const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));};
-    const withinCorridor=(driverId:string)=>{const stops=(stopsByDriver.get(driverId)||[]).filter(x=>x.lat!=null&&x.lng!=null);if(stops.length<2)return false;const points=[{lat:Number(booking.pickup_latitude),lng:Number(booking.pickup_longitude)},{lat:Number(booking.dropoff_latitude),lng:Number(booking.dropoff_longitude)}];if(points.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lng)))return false;return points.every(p=>stops.slice(0,-1).some((a,i)=>pointSegmentDistanceKm(p,a,stops[i+1])<=3));};
+    // Never treat straight-line proximity as proof that a booking is on a Driver road route.
+     const withinCorridor=(_driverId:string)=>false;
     let eligible=(drivers??[]).filter(d=>{
       if(excluded.has(d.user_id)||!d.is_online)return false;
       if(booking.vehicle&&vehicleType(String(d.vehicle_type||""))!==vehicleType(String(booking.vehicle)))return false;
