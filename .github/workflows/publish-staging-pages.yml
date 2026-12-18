@@ -310,3 +310,4 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 # Rebuild for customer booking legal read-through modal update (2026-12-18).
+# Rebuild for Company Admin automatic new-booking alerts (2026-12-18).
