@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - chore/consolidate-platform-source-into-staging
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
