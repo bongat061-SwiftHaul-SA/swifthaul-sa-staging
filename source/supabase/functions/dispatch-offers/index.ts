@@ -193,10 +193,11 @@ Deno.serve(async req => {
       if(activeError)return reply(500,{error:"active_delivery_lookup_failed"});
       if(!active)return reply(409,{error:"active_delivery_required_to_defer"});
       const now=new Date().toISOString();
-      const {error:updateError}=await db.from("driver_delivery_offers").update({
+      const {data:deferred,error:updateError}=await db.from("driver_delivery_offers").update({
         status:"deferred",deferred_until_waybill:active.waybill,deferred_at:now,responded_at:now
-      }).eq("id",offer.id).eq("status","offered");
+      }).eq("id",offer.id).eq("status","offered").select("id").maybeSingle();
       if(updateError)return reply(500,{error:"offer_defer_failed"});
+      if(!deferred)return reply(409,{error:"offer_response_already_processed"});
       return reply(200,{deferred:true,after_waybill:active.waybill});
     }
 
@@ -227,10 +228,11 @@ Deno.serve(async req => {
         return reply(409,{error:"cargo_details_incomplete_admin_review_required"});
     }
     if(body.response==="decline"){
-      const {error:updateError}=await db.from("driver_delivery_offers")
+      const {data:declined,error:updateError}=await db.from("driver_delivery_offers")
         .update({status:"declined",responded_at:new Date().toISOString()})
-        .eq("id",offer.id).eq("status","offered");
+        .eq("id",offer.id).eq("status","offered").select("id").maybeSingle();
       if(updateError)return reply(500,{error:"offer_decline_failed"});
+      if(!declined)return reply(409,{error:"offer_response_already_processed"});
       return reply(200,{declined:true});
     }
     const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{
