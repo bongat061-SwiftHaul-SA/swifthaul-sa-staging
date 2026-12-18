@@ -160,7 +160,7 @@ if (app === 'driver' || app === 'company') {
         };
         const accept=document.createElement('button');
         accept.type='button';accept.textContent='Accept delivery';
-        accept.disabled=!cargoComplete;
+        accept.disabled=!cargoComplete||!capacityCheck.checked;
         capacityCheck.addEventListener('change',()=>{accept.disabled=!cargoComplete||!capacityCheck.checked;});
         accept.addEventListener('click',()=>respond('accept',accept));
         const decline=document.createElement('button');
