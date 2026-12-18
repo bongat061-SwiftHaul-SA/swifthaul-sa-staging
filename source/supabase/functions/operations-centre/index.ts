@@ -27,7 +27,7 @@ Deno.serve(async (req:Request) => {
   const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY");
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service) return reply(500,{error:"server_configuration_error"});
-  const token=(req.headers.get("Authorization")||"").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1];
   if(!token) return reply(401,{error:"missing_bearer_token"});
   let body:Record<string,any>;
   try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}
