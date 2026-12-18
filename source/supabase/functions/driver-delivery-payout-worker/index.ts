@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-swifthaul-signature","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store"};
 const reply=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers});
-const norm=(v:string)=>v.toLowerCase().replace(/\\b(bank|limited|ltd)\\b/g,"").replace(/[^a-z0-9]/g,"");
+const norm=(v:string)=>v.toLowerCase().replace(/\b(bank|limited|ltd)\b/g,"").replace(/[^a-z0-9]/g,"");
 async function ps(path:string,key:string,init:RequestInit={}){
   const response=await fetch("https://api.paystack.co"+path,{
     ...init,
@@ -79,6 +79,11 @@ Deno.serve(async(req:Request)=>{
     if(!banks.ok||!Array.isArray(banks.data))throw new Error("paystack_bank_list_unavailable");
     const bank=banks.data.find((item:any)=>norm(String(item.name||""))===norm(String(request.bank_name||""))&&String(item.code||"").length>0);
     if(!bank)throw new Error("bank_name_not_mapped_to_paystack");
+    const resolved=await ps("/bank/resolve?account_number="+encodeURIComponent(accountNumber)+"&bank_code="+encodeURIComponent(String(bank.code)),paystack);
+    if(!resolved.ok||!resolved.data?.account_name)throw new Error("paystack_account_name_verification_unavailable");
+    const normalizeName=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,"");
+    if(normalizeName(String(resolved.data.account_name))!==normalizeName(String(request.account_holder)))
+      throw new Error("bank_account_holder_name_mismatch_admin_review_required");
     const recipientResult=await ps("/transferrecipient",paystack,{method:"POST",body:JSON.stringify({
       type:"basa",name:request.account_holder,account_number:accountNumber,bank_code:String(bank.code),
       currency:"ZAR",description:"SwiftHaul automatic completed delivery payout"
