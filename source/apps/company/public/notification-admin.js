@@ -102,7 +102,7 @@
   const opsEvents=automationPanel.querySelector('#ops-automation-events');
   const opsStatusFilter=automationPanel.querySelector('#ops-event-status');
   const opsCategoryFilter=automationPanel.querySelector('#ops-event-category');
-  let opsActive=false,opsBusy=false,opsRequest=0;
+  let opsActive=false,opsBusy=false,opsRequest=0,opsPollTimer=null,opsSeenInitialized=false;const opsSeenEvents=new Set();
   async function opsInvoke(body){
     const api=client();if(!api)throw new Error('Secure administrator connection is unavailable.');
     const {data,error}=await api.functions.invoke('operations-centre',{body});
@@ -164,7 +164,7 @@
       if(seq!==opsRequest)return;
       opsSettings.replaceChildren();opsEvents.replaceChildren();
       (settings.settings||[]).forEach(row=>opsSettings.append(renderOpsSetting(row)));
-      (events.events||[]).forEach(row=>opsEvents.append(renderOpsEvent(row)));
+      const rows=events.events||[];if(opsSeenInitialized){rows.filter(row=>!opsSeenEvents.has(row.id)&&row.severity!=='info').forEach(row=>window.swiftHaulShowForegroundAlert?.({title:row.title,body:row.message,url:'./index.html?page=automation',tag:'ops-'+row.id}));}rows.forEach(row=>{opsSeenEvents.add(row.id);opsEvents.append(renderOpsEvent(row));});opsSeenInitialized=true;
       if(!(events.events||[]).length){const empty=document.createElement('p');empty.className='subtle';empty.textContent='No operations events match these filters.';opsEvents.append(empty);}
       opsStatus.textContent=(events.events||[]).length+' event(s) loaded. Settings and event actions are restricted to active Company Admin accounts.';
     }catch(error){if(seq===opsRequest)opsStatus.textContent=error.message;}
@@ -173,8 +173,8 @@
   automationPanel.querySelector('#ops-event-refresh').addEventListener('click',loadAutomation);
   opsStatusFilter.addEventListener('change',loadAutomation);
   opsCategoryFilter.addEventListener('change',loadAutomation);
-  document.addEventListener('account-ready',event=>{opsActive=event.detail?.role==='admin'||event.detail?.role==='company_admin';if(opsActive)loadAutomation();});
-  document.addEventListener('account-cleared',()=>{opsActive=false;opsRequest++;opsSettings.replaceChildren();opsEvents.replaceChildren();opsStatus.textContent='';});
+  document.addEventListener('account-ready',event=>{opsActive=event.detail?.role==='admin'||event.detail?.role==='company_admin';if(opsActive){loadAutomation();if(!opsPollTimer)opsPollTimer=setInterval(loadAutomation,60000);}});
+  document.addEventListener('account-cleared',()=>{opsActive=false;opsRequest++;opsBusy=false;opsSeenInitialized=false;opsSeenEvents.clear();if(opsPollTimer){clearInterval(opsPollTimer);opsPollTimer=null;}opsSettings.replaceChildren();opsEvents.replaceChildren();opsStatus.textContent='';});
   window.swiftHaulAutomationLoad=loadAutomation;
 
 })();
