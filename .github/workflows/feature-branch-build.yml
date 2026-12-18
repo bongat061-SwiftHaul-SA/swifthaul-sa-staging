@@ -131,3 +131,64 @@ jobs:
 
       - name: Test Google Routes dispatch verification adapter
         run: deno test --allow-env source/supabase/functions/tests/google-routes-dispatch.test.ts
+
+  dispatch-rpc-postgres-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: swifthaul_dispatch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d swifthaul_dispatch_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Build disposable dispatch test schema
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: psql -v ON_ERROR_STOP=1 -f source/supabase/tests/dispatch-route-rpc-bootstrap.sql
+
+      - name: Apply dispatch route migrations to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: |
+          set -euo pipefail
+          for migration in \
+            source/supabase/migrations/20261219090000_fail_closed_stacked_offer_acceptance.sql \
+            source/supabase/migrations/20261219120000_atomic_admin_dispatch_assignment.sql \
+            source/supabase/migrations/20261219130000_atomic_failed_delivery_reassignment_route_lock.sql \
+            source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql
+          do
+            echo "Applying $migration to disposable PostgreSQL"
+            psql -v ON_ERROR_STOP=1 -f "$migration"
+          done
+
+      - name: Test dispatch RPC transactions, proof ownership and ACLs
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: psql -v ON_ERROR_STOP=1 -f source/supabase/tests/dispatch-route-rpc-contract.sql
