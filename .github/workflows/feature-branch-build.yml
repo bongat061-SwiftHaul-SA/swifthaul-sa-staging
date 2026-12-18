@@ -192,3 +192,12 @@ jobs:
           PGUSER: postgres
           PGDATABASE: swifthaul_dispatch_test
         run: psql -v ON_ERROR_STOP=1 -f source/supabase/tests/dispatch-route-rpc-contract.sql
+
+      - name: Test per-Driver route-lock concurrency
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: bash source/supabase/tests/dispatch-route-lock-concurrency.sh
