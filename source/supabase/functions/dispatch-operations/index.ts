@@ -415,10 +415,12 @@ Deno.serve(async (req: Request) => {
     });
     if (error) {
       console.error("Atomic Driver progress transition failed", error.message);
-      const conflict = /invalid_status_transition|must_accept_delivery|must_be_in_transit|confirm_arrived|payment_required|delivery_is_closed|not_found|account_not_active|not_cleared|PIN|pin/i.test(error.message);
+      const invalidInput = /invalid_driver_progress_request|provide_delivery_failure_reason|enter_recipient_four_digit_pin/i.test(error.message);
+      const conflict = /invalid_status_transition|must_accept_delivery|must_be_in_transit|confirm_arrived|payment_required|delivery_is_closed|not_found|account_not_active|not_cleared/i.test(error.message);
+      const status = invalidInput ? 400 : conflict ? 409 : 500;
       return {
-        response: reply(conflict ? 409 : 500, {
-          error: conflict ? error.message : "driver_progress_transaction_failed"
+        response: reply(status, {
+          error: status === 500 ? "driver_progress_transaction_failed" : error.message
         }),
         data: null as Record<string, unknown> | null
       };
