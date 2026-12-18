@@ -94,6 +94,25 @@ jobs:
           grep -q "grant execute on function public.reassign_failed_delivery_atomic(text,uuid,uuid,uuid,text) to service_role" "$migration"
           grep -q 'admin.rpc("reassign_failed_delivery_atomic"' "$edge"
 
+      - name: Verify atomic Driver progress and recipient PIN settlement
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql
+          edge=source/supabase/functions/dispatch-operations/index.ts
+          test -f "$migration"
+          grep -q "public.lock_driver_dispatch_route(p_actor_user_id)" "$migration"
+          grep -q "public.staging_driver_test_job_eligible" "$migration"
+          grep -q "public.driver_can_accept_work(p_actor_user_id)" "$migration"
+          grep -q "recipient_pin_verified_at" "$migration"
+          grep -q "pin_attempts" "$migration"
+          grep -q "proof_of_delivery" "$migration"
+          grep -q "delete from public.driver_route_stops" "$migration"
+          grep -q "security invoker" "$migration"
+          grep -q "set search_path = ''" "$migration"
+          grep -q "grant execute on function public.driver_dispatch_progress_atomic(text,text,uuid,text,text) to service_role" "$migration"
+          grep -q 'admin.rpc("driver_dispatch_progress_atomic"' "$edge"
+          ! grep -q 'admin.from("driver_route_stops").update' "$edge"
+
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
         with:
