@@ -451,7 +451,7 @@ Deno.serve(async (req: Request) => {
     if (response) return response;
     if (data?.first_arrival === true) {
       await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
-      if (order.recipient_phone && /^\\d{4}$/.test(String(order.pin || ""))) {
+      if (order.recipient_phone && /^\d{4}$/.test(String(order.pin || ""))) {
         await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
       }
     }
