@@ -145,7 +145,7 @@ const css = [
 fs.appendFileSync(path.join(root, 'company/company-section-pages.css'), css);
 let companyHtml = read('company/index.html');
 for (const [before,after] of [
-  ['operations.js?v=company-dispatch-shell-20261213-v3','operations.js?v=company-dispatch-mobile-simple-20261213-v2'],
+  ['operations.js?v=company-new-booking-alerts-20261218-v1','operations.js?v=company-dispatch-mobile-simple-20261213-v2'],
   ['company-section-pages.css?v=company-dispatch-workspace-redesign-20261213-v2','company-section-pages.css?v=company-dispatch-mobile-simple-20261213-v2'],
   ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-section-navigation-fix-20261213-v1'],
   ['workspace-courier-nav.js?v=company-bottom-navigation-20261213-v1','workspace-courier-nav.js?v=company-bottom-navigation-20261213-v2']
