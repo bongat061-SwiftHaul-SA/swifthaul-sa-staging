@@ -136,11 +136,23 @@ Deno.serve(async(req:Request)=>{
     }
     const {error:requestUpdateError}=await db.from("driver_payout_requests").update({status:"paid",admin_reference:ref,paid_at:now,reviewed_at:now}).eq("id",request.id).in("status",["approved","paid","rejected"]);
     if(requestUpdateError)return response(503,"Driver payout request could not be completed");
+    const {error:queueSuccessError}=await db.from("driver_delivery_payout_queue").update({
+     status:"paid",transfer_reference:ref,transfer_code:code||null,paid_at:now,
+     failure_message:null,hold_reason:null,updated_at:now
+    }).eq("payout_request_id",request.id).in("status",["initiating","pending"]);
+    if(queueSuccessError)return response(503,"Driver delivery payout queue could not be completed");
     return response(200,"OK");
    }
    if(driverTransfer.status==="success"&&transferStatus==="failed")return response(200,"Successful payout record retained; failure event ignored");
    const {error:transferUpdateError}=await db.from("paystack_driver_payout_records").update({status:transferStatus,transfer_code:code||null,failure_message:String(event.data?.reason||event.data?.message||"Transfer failed").slice(0,500),updated_at:now}).eq("id",driverTransfer.id);
    if(transferUpdateError)return response(503,"Driver payout event could not be saved");
+   const queueStatus=transferStatus==="reversed"?"reversed":"failed";
+   const {error:queueFailureError}=await db.from("driver_delivery_payout_queue").update({
+    status:queueStatus,transfer_reference:ref,transfer_code:code||null,
+    failure_message:String(event.data?.reason||event.data?.message||"Transfer "+transferStatus).slice(0,500),
+    updated_at:now
+   }).eq("payout_request_id",request.id).in("status",["initiating","pending"]);
+   if(queueFailureError)return response(503,"Driver delivery payout queue status could not be saved");
    if(transferStatus==="reversed"&&request.status==="paid"&&request.admin_reference===ref){
     const {error:requestUpdateError}=await db.from("driver_payout_requests").update({status:"approved",admin_reference:null,paid_at:null,reviewed_at:now}).eq("id",request.id).eq("status","paid");
     if(requestUpdateError)return response(503,"Reversed payout could not be reopened for review");
