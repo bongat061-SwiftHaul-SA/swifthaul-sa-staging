@@ -261,7 +261,17 @@ jobs:
           PGPORT: 5432
           PGUSER: postgres
           PGDATABASE: swifthaul_dispatch_test
-        run: psql -v ON_ERROR_STOP=1 -f source/supabase/tests/dispatch-route-rpc-contract.sql
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f source/supabase/tests/dispatch-route-rpc-contract.sql 2>&1 | tee /tmp/dispatch-route-rpc-contract.log
+
+      - name: Upload PostgreSQL contract log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dispatch-postgres-contract-log
+          path: /tmp/dispatch-route-rpc-contract.log
+          if-no-files-found: ignore
 
       - name: Test per-Driver route-lock concurrency
         env:
