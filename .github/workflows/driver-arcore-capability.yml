@@ -1,0 +1,141 @@
+name: Driver ARCore capability build
+
+on:
+  pull_request:
+    paths:
+      - "source/apps/driver/**"
+      - ".github/workflows/driver-arcore-capability.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: driver-arcore-capability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  driver-arcore:
+    name: Build Driver APK with optional ARCore capability probe
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source/apps/driver
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Driver dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate isolated Driver Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Install Driver-only ARCore capability plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          package = "za.co.swifthaul.driver"
+          source = Path("native/android/CargoDepthPlugin.java")
+          if not source.is_file():
+              raise SystemExit("Missing Driver CargoDepthPlugin.java")
+          target = Path("android/app/src/main/java") / Path(package.replace(".", "/"))
+          target.mkdir(parents=True, exist_ok=True)
+          (target / "CargoDepthPlugin.java").write_text(source.read_text())
+
+          gradle = Path("android/app/build.gradle")
+          gradle_text = gradle.read_text()
+          dependency = "implementation 'com.google.ar:core:1.58.0'"
+          if dependency not in gradle_text:
+              match = re.search(r"dependencies\\s*\\{", gradle_text)
+              if not match:
+                  raise SystemExit("Could not locate Android app dependencies block")
+              insert_at = match.end()
+              gradle_text = gradle_text[:insert_at] + "\\n    " + dependency + gradle_text[insert_at:]
+          gradle_text = re.sub(
+              r"minSdkVersion\\s+(?:rootProject\\.ext\\.minSdkVersion|[0-9]+)",
+              "minSdkVersion 24",
+              gradle_text,
+          )
+          gradle.write_text(gradle_text)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          manifest_text = manifest.read_text()
+          if "android.permission.CAMERA" not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  "<manifest ",
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android" ',
+                  1,
+              ) if "xmlns:android=" not in manifest_text else manifest_text
+              manifest_text = manifest_text.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.CAMERA" />\\n    <application',
+                  1,
+              )
+          if 'android:name="com.google.ar.core"' not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  "</application>",
+                  '        <meta-data android:name="com.google.ar.core" android:value="optional" />\\n    </application>',
+                  1,
+              )
+          manifest.write_text(manifest_text)
+
+          main = Path("android/app/src/main/java") / Path(package.replace(".", "/")) / "MainActivity.java"
+          if not main.is_file():
+              raise SystemExit("Expected generated Driver MainActivity.java was not found")
+          main_text = main.read_text()
+          if "CargoDepthPlugin" not in main_text:
+              main_text = main_text.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import com.getcapacitor.BridgeActivity;\\nimport za.co.swifthaul.driver.CargoDepthPlugin;",
+              )
+              main_text = main_text.replace(
+                  "public class MainActivity extends BridgeActivity {}",
+                  """public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                  registerPlugin(CargoDepthPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }""",
+              )
+          if "registerPlugin(CargoDepthPlugin.class)" not in main_text:
+              raise SystemExit("Could not register CargoDepthPlugin in Driver MainActivity")
+          main.write_text(main_text)
+          PY
+
+      - name: Verify optional ARCore configuration
+        run: |
+          grep -Fq "com.google.ar:core:1.58.0" android/app/build.gradle
+          grep -Fq 'android:value="optional"' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'CargoDepthPlugin' android/app/src/main/java/za/co/swifthaul/driver/MainActivity.java
+          grep -Fq 'measurementReady", false' native/android/CargoDepthPlugin.java
+
+      - name: Build Driver debug APK
+        working-directory: source/apps/driver/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish Driver ARCore preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: swifthaul-driver-arcore-capability-preview
+          path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
