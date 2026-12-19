@@ -129,6 +129,34 @@ jobs:
               page.write_text(html)
           PY
 
+      # Bundle Supabase locally for Customer APKs. Android WebViews must not
+      # depend on fetching the Supabase ESM package from esm.sh at runtime.
+      - name: Bundle Customer authentication for Android WebView
+        if: matrix.label == 'Customer'
+        working-directory: source
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace(
+              "from 'https://esm.sh/@supabase/supabase-js@2.105.0'",
+              "from '@supabase/supabase-js'"
+          )
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Supabase auth import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text()
+          html = html.replace("import('./auth.js?v=customer-popia-ack-20261210-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Customer APK auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+
       # PR/feature APKs must target the isolated staging backend. Main-branch
       # release APKs retain the production configuration.
       - name: Configure isolated staging backend for Customer preview APK
