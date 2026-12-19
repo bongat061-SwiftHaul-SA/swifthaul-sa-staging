@@ -21,7 +21,7 @@
       .cargo-camera-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
       .cargo-camera-actions button{flex:1;min-width:120px}
       .cargo-camera-capture{background:#d8dde4!important;color:#111820!important}
-      .cargo-camera-close{background:transparent!important;border:1px solid #687382!important;color:#e7ebf0!important}
+      .cargo-camera-close{background:transparent!important;border:1px solid #687382!important;color:#e7ebf0!important}\n      .cargo-camera-picker{background:rgba(255,255,255,.08)!important;border:1px solid #687382!important;color:#e7ebf0!important}
       .cargo-camera-status{min-height:1.5em;font-size:.9rem}
       @media(max-width:480px){.cargo-camera-shell{padding:12px;border-radius:14px}.cargo-camera-actions{display:grid;grid-template-columns:1fr 1fr}.cargo-camera-video{max-height:48vh}}
     `;
@@ -45,6 +45,7 @@
       <p class="cargo-camera-status" role="status" aria-live="polite">Requesting camera access…</p>
       <div class="cargo-camera-actions">
         <button type="button" class="cargo-camera-capture" disabled>Take photo</button>
+        <button type="button" class="cargo-camera-picker">Use photo picker</button>
         <button type="button" class="cargo-camera-close">Close camera</button>
       </div>
     </section>`;
@@ -54,6 +55,7 @@
   const status = dialog.querySelector('.cargo-camera-status');
   const capture = dialog.querySelector('.cargo-camera-capture');
   const close = dialog.querySelector('.cargo-camera-close');
+  const picker = dialog.querySelector('.cargo-camera-picker');
   let stream = null;
   let activeInput = null;
   let previousFocus = null;
@@ -160,6 +162,7 @@
       if (dialog.dataset.open === 'true' && stream) capture.disabled = false;
     }
   });
+  picker.addEventListener('click',() => {const input=activeInput;closeDialog();input?.click();});
   close.addEventListener('click',closeDialog);
   dialog.addEventListener('click',event => {if(event.target===dialog)closeDialog();});
   document.addEventListener('keydown',event => {if(event.key==='Escape'&&dialog.dataset.open==='true')closeDialog();});
