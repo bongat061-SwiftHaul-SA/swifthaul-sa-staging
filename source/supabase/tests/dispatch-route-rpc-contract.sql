@@ -298,6 +298,7 @@ begin
   foreach fn in array array[
     'public.lock_driver_dispatch_route(uuid)'::regprocedure,
     'public.accept_driver_delivery_offer(uuid,text,uuid)'::regprocedure,
+    'public.accept_driver_delivery_offer_with_route_proof(uuid,text,uuid,uuid)'::regprocedure,
     'public.dispatch_assign_booking_atomic(text,uuid,uuid)'::regprocedure,
     'public.reassign_failed_delivery_atomic(text,uuid,uuid,uuid,text)'::regprocedure,
     'public.driver_dispatch_progress_atomic(text,text,uuid,text,text)'::regprocedure
@@ -309,4 +310,13 @@ begin
       raise exception 'service_role cannot execute dispatch RPC: %',fn;
     end if;
   end loop;
-end $$;
+  if has_table_privilege('anon','public.driver_route_verifications','SELECT')
+     or has_table_privilege('authenticated','public.driver_route_verifications','SELECT') then
+    raise exception 'client role can read private route-verification proofs';
+  end if;
+  if not has_table_privilege('service_role','public.driver_route_verifications','INSERT')
+     or not has_table_privilege('service_role','public.driver_route_verifications','SELECT')
+     or not has_table_privilege('service_role','public.driver_route_verifications','UPDATE') then
+    raise exception 'service_role cannot manage route-verification proofs';
+  end if;
+end $;
