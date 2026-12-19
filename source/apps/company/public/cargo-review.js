@@ -6,7 +6,7 @@
   panel.innerHTML='<h2>Vehicle & cargo verification</h2><p class="subtle">Review vehicle payload evidence, individual parcel measurements and the actual combined load photo. Approval here does not itself activate stacked dispatch; the atomic route/cargo acceptance gate is a separate release step.</p><div id="cargo-admin-status" role="status" aria-live="polite">Waiting for a verified Company Admin session…</div><div id="cargo-review-queue" class="cargo-review-queue"></div>';
   const dispatches=root.querySelector('#dispatches');(dispatches||root.querySelector('.workspace-grid')||root).insertAdjacentElement('afterend',panel);
   const status=panel.querySelector('#cargo-admin-status'),queue=panel.querySelector('#cargo-review-queue');
-  async function invoke(body){const sb=window.swiftHaulSupabase;if(!sb)throw new Error('Secure Company Admin connection unavailable.');const {data,error}=await sb.functions.invoke('cargo-verification',body?{body}:{});if(error||data?.error)throw new Error(data?.error||error?.message||'Cargo review request failed.');return data;}
+  async function invoke(body,method='POST'){const sb=window.swiftHaulSupabase;if(!sb)throw new Error('Secure Company Admin connection unavailable.');const {data,error}=await sb.functions.invoke('cargo-verification',{method,...(body?{body}:{})});if(error||data?.error)throw new Error(data?.error||error?.message||'Cargo review request failed.');return data;}
   function card(title,details,image,recordType,id,extra=[]){
     const article=document.createElement('article');article.className='cargo-review-card';
     const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=details;article.append(h,p);
@@ -20,7 +20,7 @@
   async function load(){
     if(document.body.dataset.guestPreview==='true')return;
     status.textContent='Loading cargo verification queue…';queue.replaceChildren();
-    try{const data=await invoke();let count=0;
+    try{const data=await invoke(null,'GET');let count=0;
       (data.capacities||[]).forEach(x=>{count++;queue.append(card('Vehicle capacity · '+(x.driver_name||x.driver_user_id),x.vehicle_registration+' · '+x.vehicle_make+' '+x.vehicle_model+' '+x.vehicle_year+' · GVM '+x.gvm_kg+' kg · tare '+x.tare_kg+' kg · declared payload '+x.payload_capacity_kg+' kg · usable space '+x.usable_cargo_length_cm+' × '+x.usable_cargo_width_cm+' × '+x.usable_cargo_height_cm+' cm',x.evidence_url,'vehicle_capacity',x.driver_user_id));});
       (data.measurements||[]).forEach(x=>{count++;const extra=[...(x.evidence_urls||[]).filter(Boolean).map(url=>{const img=document.createElement('img');img.src=url;img.alt='Parcel measurement photo';img.loading='lazy';return img;})];queue.append(card('Parcel · '+x.waybill+' · '+(x.driver_name||x.driver_user_id),x.measured_weight_kg+' kg · '+x.length_cm+' × '+x.width_cm+' × '+x.height_cm+' cm · '+x.measurement_method+' · '+x.confidence+' confidence · Driver confirmed: '+x.driver_confirmed,null,'parcel_measurement',x.id,extra));});
       (data.loads||[]).forEach(x=>{count++;queue.append(card('Combined load · '+x.candidate_waybill+' · '+(x.driver_name||x.driver_user_id),'Included waybills: '+x.included_waybills.join(', ')+' · combined '+x.combined_measured_weight_kg+' kg / payload '+x.vehicle_payload_capacity_kg+' kg · physical fit confirmed: '+x.physical_space_confirmed,x.loaded_cargo_photo_url,'combined_load',x.id));});
