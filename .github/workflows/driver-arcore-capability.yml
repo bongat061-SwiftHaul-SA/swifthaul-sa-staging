@@ -91,6 +91,40 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Apply SwiftHaul Driver Android launcher branding
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          icon = Path("public/icon-512.png")
+          if not icon.is_file():
+              raise SystemExit("Missing Driver 512px launcher icon")
+          res = Path("android/app/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copy2(icon, folder / name)
+
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/swifthaul_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          colors = res / "values" / "swifthaul_launcher_colors.xml"
+          colors.parent.mkdir(parents=True, exist_ok=True)
+          colors.write_text("""<resources>
+              <color name="swifthaul_launcher_background">#080A0E</color>
+          </resources>
+          """)
+          PY
+
       - name: Install Driver-only ARCore capability plugin
         run: |
           python3 - <<'PY'
@@ -168,6 +202,11 @@ jobs:
 
       - name: Verify optional ARCore configuration
         run: |
+          test -f public/public/brand-splash-logo.svg
+          test -f public/public/workspace-courier-nav.css
+          test -f public/public/mobile-workspace-fit.css
+          grep -Fq "isAndroidLocalPreview" public/supabase-config.js
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -Fq "com.google.ar:core:1.58.0" android/app/build.gradle
           grep -Fq 'android:value="optional"' android/app/src/main/AndroidManifest.xml
           grep -Fq 'CargoDepthPlugin' android/app/src/main/java/za/co/swifthaul/driver/MainActivity.java
