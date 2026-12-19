@@ -47,8 +47,8 @@
     </section>
     <section class="cargo-card"><h3>Your submitted parcel measurements</h3><div id="cargo-measurement-list" class="operations-list"><p>Sign in to load your records.</p></div></section>
   `;
-  const dispatches=root.querySelector('#dispatches');
-  (dispatches || root.querySelector('.workspace-grid') || root).insertAdjacentElement('afterend',panel);
+  const grid=root.querySelector('.workspace-grid');
+  (grid || root).insertAdjacentElement('afterend',panel);
   const status=panel.querySelector('#cargo-driver-status');
   const client=()=>window.swiftHaulSupabase;
   let snapshot={capacity:null,bookings:[],offers:[],measurements:[]};
