@@ -17,8 +17,8 @@ insert into public.vehicle_classes(vehicle_type,max_concurrent_orders)
 values ('motorbike',1),('bakkie/panel van',1),('truck',1),('hatchback/sedan',1);
 
 -- Driver offer acceptance: atomic booking + two route stops + sibling offer cancellation.
-insert into public.customer_bookings(waybill,status,payment_method,paid_at)
-values ('OFFER-ACCEPT','pending','card',now());
+insert into public.customer_bookings(waybill,status,payment_method,paid_at,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
+values ('OFFER-ACCEPT','pending','card',now(),-26.20,28.04,-26.19,28.03);
 insert into public.driver_delivery_offers(id,waybill,driver_user_id,status,expires_at)
 values
  ('10000000-0000-0000-0000-000000000001','OFFER-ACCEPT','00000000-0000-0000-0000-000000000002','offered',now()+interval '10 minutes'),
@@ -42,8 +42,9 @@ begin
 end $$;
 
 -- Admin assignment: payment is rechecked in the transaction.
-insert into public.customer_bookings(waybill,status,payment_method,paid_at)
-values ('ADMIN-ASSIGN','pending','card',now()),('ADMIN-UNPAID','pending','card',null);
+insert into public.customer_bookings(waybill,status,payment_method,paid_at,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
+values ('ADMIN-ASSIGN','pending','card',now(),-26.21,28.05,-26.22,28.06),
+       ('ADMIN-UNPAID','pending','card',null,-26.23,28.07,-26.24,28.08);
 
 do $$
 declare v jsonb;
@@ -63,7 +64,141 @@ begin
   exception when check_violation then
     if sqlerrm <> 'payment_confirmation_required_before_assignment' then raise; end if;
   end;
-end $$;
+end $;
+
+-- Stacked acceptance requires a fresh, single-use Google Routes proof and an unchanged snapshot.
+update public.vehicle_classes set max_concurrent_orders=2 where vehicle_type='motorbike';
+insert into public.customer_bookings(waybill,status,payment_method,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
+values ('STACK-ACCEPT','pending','cash',-26.18,28.02,-26.17,28.01);
+insert into public.driver_delivery_offers(id,waybill,driver_user_id,status,expires_at)
+values ('10000000-0000-0000-0000-000000000003','STACK-ACCEPT','00000000-0000-0000-0000-000000000002','offered',now()+interval '10 minutes');
+insert into public.driver_online_locations(driver_user_id,latitude,longitude,accuracy_m,updated_at)
+values ('00000000-0000-0000-0000-000000000002',-26.20,28.04,10,now());
+
+do $
+declare
+  v jsonb;
+  v_snapshot jsonb;
+  v_proof uuid;
+  v_rejected boolean := false;
+  v_location public.driver_online_locations%rowtype;
+begin
+  begin
+    perform public.accept_driver_delivery_offer_with_route_proof(
+      '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
+      '10000000-0000-0000-0000-000000000003',null
+    );
+  exception when others then
+    if sqlerrm='route_verification_required' then v_rejected:=true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'stacked delivery was accepted without route proof'; end if;
+
+  select * into v_location from public.driver_online_locations
+  where driver_user_id='00000000-0000-0000-0000-000000000002';
+  select jsonb_build_object(
+    'locationUpdatedAt',v_location.updated_at::text,
+    'locationUpdatedAtEpochMs',floor(extract(epoch from v_location.updated_at)*1000)::bigint,
+    'locationAccuracyMeters',v_location.accuracy_m,
+    'driverLocation',jsonb_build_object('latitude',v_location.latitude,'longitude',v_location.longitude),
+    'orderedStops',(
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id',s.id,'order_id',s.order_id,'stop_type',s.stop_type,
+        'sequence_order',s.sequence_order,'status',s.status,'lat',s.lat,'lng',s.lng
+      ) order by s.sequence_order),'[]'::jsonb)
+      from public.driver_route_stops s
+      where s.driver_id='00000000-0000-0000-0000-000000000002' and s.status<>'completed'
+    ),
+    'newBooking',jsonb_build_object(
+      'waybill','STACK-ACCEPT','pickup_latitude',-26.18,'pickup_longitude',28.02,
+      'dropoff_latitude',-26.17,'dropoff_longitude',28.01
+    )
+  ) into v_snapshot;
+
+  insert into public.driver_route_verifications(
+    driver_user_id,offer_id,waybill,provider,decision,reason,route_snapshot,
+    baseline_distance_meters,baseline_duration_seconds,candidate_distance_meters,candidate_duration_seconds,
+    extra_route_meters,extra_route_seconds,max_extra_route_meters,max_extra_route_seconds,checked_at,expires_at
+  ) values (
+    '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003',
+    'STACK-ACCEPT','google_routes','approved','detour_within_limits',v_snapshot,
+    10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
+  ) returning id into v_proof;
+
+  v := public.accept_driver_delivery_offer_with_route_proof(
+    '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
+    '10000000-0000-0000-0000-000000000003',v_proof
+  );
+  if v->>'accepted'<>'true' or v->>'route_verification_consumed'<>'true' then
+    raise exception 'valid route proof did not authorize stacked acceptance: %',v;
+  end if;
+  if (select consumed_at from public.driver_route_verifications where id=v_proof) is null then
+    raise exception 'route proof was not consumed atomically';
+  end if;
+  if (select status from public.customer_bookings where waybill='STACK-ACCEPT')<>'assigned' then
+    raise exception 'stacked booking was not assigned';
+  end if;
+end $;
+
+-- A GPS update after verification invalidates the proof before assignment.
+insert into public.customer_bookings(waybill,status,payment_method,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
+values ('STACK-STALE','pending','cash',-26.15,28.03,-26.14,28.02);
+insert into public.driver_delivery_offers(id,waybill,driver_user_id,status,expires_at)
+values ('10000000-0000-0000-0000-000000000004','STACK-STALE','00000000-0000-0000-0000-000000000003','offered',now()+interval '10 minutes');
+insert into public.driver_online_locations(driver_user_id,latitude,longitude,accuracy_m,updated_at)
+values ('00000000-0000-0000-0000-000000000003',-26.21,28.05,8,now())
+on conflict(driver_user_id) do update set latitude=excluded.latitude,longitude=excluded.longitude,accuracy_m=excluded.accuracy_m,updated_at=excluded.updated_at;
+
+do $
+declare
+  v_snapshot jsonb;
+  v_proof uuid;
+  v_location public.driver_online_locations%rowtype;
+  v_rejected boolean := false;
+begin
+  select * into v_location from public.driver_online_locations
+  where driver_user_id='00000000-0000-0000-0000-000000000003';
+  select jsonb_build_object(
+    'locationUpdatedAt',v_location.updated_at::text,
+    'locationUpdatedAtEpochMs',floor(extract(epoch from v_location.updated_at)*1000)::bigint,
+    'locationAccuracyMeters',v_location.accuracy_m,
+    'driverLocation',jsonb_build_object('latitude',v_location.latitude,'longitude',v_location.longitude),
+    'orderedStops',(
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id',s.id,'order_id',s.order_id,'stop_type',s.stop_type,
+        'sequence_order',s.sequence_order,'status',s.status,'lat',s.lat,'lng',s.lng
+      ) order by s.sequence_order),'[]'::jsonb)
+      from public.driver_route_stops s
+      where s.driver_id='00000000-0000-0000-0000-000000000003' and s.status<>'completed'
+    ),
+    'newBooking',jsonb_build_object(
+      'waybill','STACK-STALE','pickup_latitude',-26.15,'pickup_longitude',28.03,
+      'dropoff_latitude',-26.14,'dropoff_longitude',28.02
+    )
+  ) into v_snapshot;
+  insert into public.driver_route_verifications(
+    driver_user_id,offer_id,waybill,provider,decision,reason,route_snapshot,
+    baseline_distance_meters,baseline_duration_seconds,candidate_distance_meters,candidate_duration_seconds,
+    extra_route_meters,extra_route_seconds,max_extra_route_meters,max_extra_route_seconds,checked_at,expires_at
+  ) values (
+    '00000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004',
+    'STACK-STALE','google_routes','approved','detour_within_limits',v_snapshot,
+    10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
+  ) returning id into v_proof;
+  update public.driver_online_locations set updated_at=updated_at+interval '1 second'
+  where driver_user_id='00000000-0000-0000-0000-000000000003';
+  begin
+    perform public.accept_driver_delivery_offer_with_route_proof(
+      '00000000-0000-0000-0000-000000000003','STACK-STALE',
+      '10000000-0000-0000-0000-000000000004',v_proof
+    );
+  exception when others then
+    if sqlerrm='driver_location_changed_since_route_check' then v_rejected:=true; else raise; end if;
+  end;
+  if not v_rejected then raise exception 'stale route proof was not rejected'; end if;
+  if (select status from public.customer_bookings where waybill='STACK-STALE')<>'pending' then
+    raise exception 'stale route proof changed the booking';
+  end if;
+end $;
 
 -- Failed-delivery reassignment: booking and route stops move together.
 insert into public.customer_bookings(waybill,status,driver_user_id,payment_method,paid_at)
