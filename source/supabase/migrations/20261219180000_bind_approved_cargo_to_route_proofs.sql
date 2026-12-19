@@ -255,6 +255,13 @@ begin
       raise exception 'cargo_verification_vehicle_capacity_not_currently_approved';
     end if;
 
+    perform 1
+    from public.driver_cargo_measurements m
+    where m.driver_user_id = p_driver_user_id
+      and m.waybill = any(v_cargo_load.included_waybills)
+    order by m.waybill
+    for update;
+
     select count(*)::integer,
            coalesce(sum(m.measured_weight_kg),0),
            coalesce(sum(m.length_cm * m.width_cm * m.height_cm),0)
