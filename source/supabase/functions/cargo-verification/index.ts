@@ -50,18 +50,19 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET") {
       if (isDriver) {
-        const [{ data: capacity, error: capacityError }, { data: bookings, error: bookingsError }, { data: offers, error: offersError }] = await Promise.all([
+        const [{ data: capacity, error: capacityError }, { data: bookings, error: bookingsError }, { data: offers, error: offersError }, { data: driver, error: driverError }] = await Promise.all([
           db.from("driver_vehicle_capacity_profiles").select("*").eq("driver_user_id", actor).maybeSingle(),
           db.from("customer_bookings").select("waybill,status,vehicle,pickup,dropoff,load").eq("driver_user_id", actor).in("status", activeStatuses).order("created_at", { ascending: false }),
-          db.from("driver_delivery_offers").select("waybill,status,expires_at").eq("driver_user_id", actor).eq("status", "offered").gt("expires_at", new Date().toISOString()).order("offered_at", { ascending: false })
+          db.from("driver_delivery_offers").select("waybill,status,expires_at").eq("driver_user_id", actor).eq("status", "offered").gt("expires_at", new Date().toISOString()).order("offered_at", { ascending: false }),
+          db.from("driver_profiles").select("vehicle_registration,vehicle_make,vehicle_model,vehicle_year,vehicle_gvm_kg").eq("user_id", actor).maybeSingle()
         ]);
-        if (capacityError || bookingsError || offersError) return reply(500, { error: "cargo_workspace_load_failed" });
+        if (capacityError || bookingsError || offersError || driverError) return reply(500, { error: "cargo_workspace_load_failed" });
         const waybills = [...new Set([...(bookings ?? []).map(x => x.waybill), ...(offers ?? []).map(x => x.waybill)])];
         const { data: measurements, error: measurementError } = waybills.length
           ? await db.from("driver_cargo_measurements").select("*").eq("driver_user_id", actor).in("waybill", waybills)
           : { data: [], error: null };
         if (measurementError) return reply(500, { error: "cargo_measurements_load_failed" });
-        return reply(200, { capacity, bookings: bookings ?? [], offers: offers ?? [], measurements: measurements ?? [] });
+        return reply(200, { capacity, driver, bookings: bookings ?? [], offers: offers ?? [], measurements: measurements ?? [] });
       }
       const [{ data: capacities, error: capacityError }, { data: measurements, error: measurementError }, { data: loads, error: loadError }] = await Promise.all([
         db.from("driver_vehicle_capacity_profiles").select("*").eq("verification_status", "pending").order("updated_at", { ascending: true }).limit(100),
@@ -123,7 +124,7 @@ Deno.serve(async (req: Request) => {
       const paths = Array.isArray(body.evidence_storage_paths) ? body.evidence_storage_paths : [];
       if (!waybill || !numberIn(weight, 0.01, 8000) || !numberIn(length, 0.1, 50000) ||
           !numberIn(width, 0.1, 10000) || !numberIn(height, 0.1, 10000) ||
-          !["manual_tape", "camera_reference", "ar_depth"].includes(method) ||
+          !["manual_tape", "camera_reference"].includes(method) ||
           !["low", "medium", "high"].includes(confidence) || paths.length < 1 || paths.length > 6 ||
           !paths.every((path: unknown) => safePath(path, actor, "parcels")))
         return reply(400, { error: "valid_parcel_measurements_and_photo_evidence_required" });
