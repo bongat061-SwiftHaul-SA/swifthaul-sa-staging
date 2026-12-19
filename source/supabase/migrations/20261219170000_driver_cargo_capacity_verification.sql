@@ -104,3 +104,91 @@ with check (
   bucket_id = 'driver-cargo-evidence'
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+
+-- Feed cargo workflow transitions into the existing Company Admin event inbox.
+-- Existing Admin event-push trigger will send an alert according to push_attention / push_info settings.
+create or replace function public.emit_admin_vehicle_capacity_event()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_severity text;
+  v_title text;
+begin
+  if tg_op='UPDATE' and old.verification_status is not distinct from new.verification_status then return new; end if;
+  v_severity := case when new.verification_status='approved' then 'info' else 'attention' end;
+  v_title := case new.verification_status
+    when 'approved' then 'Driver vehicle capacity verified'
+    when 'rejected' then 'Driver vehicle capacity rejected'
+    else 'Driver vehicle capacity needs review' end;
+  insert into public.admin_operations_events(event_key,category,severity,source,title,message,payload)
+  values(
+    'driver-vehicle-capacity:'||new.driver_user_id::text||':'||new.verification_status||':'||to_char(new.updated_at at time zone 'UTC','YYYYMMDDHH24MISSMS'),
+    'cargo',v_severity,'driver-vehicle-capacity',v_title,
+    'Review the Driver vehicle registration, GVM, tare, declared payload and usable cargo-space evidence before enabling any combined-load checks.',
+    jsonb_build_object('driver_user_id',new.driver_user_id,'vehicle_registration',new.vehicle_registration,
+      'gvm_kg',new.gvm_kg,'tare_kg',new.tare_kg,'payload_capacity_kg',new.payload_capacity_kg,
+      'verification_status',new.verification_status)
+  ) on conflict(event_key) do nothing;
+  return new;
+end
+$function$;
+revoke all on function public.emit_admin_vehicle_capacity_event() from public,anon,authenticated;
+drop trigger if exists admin_vehicle_capacity_event on public.driver_vehicle_capacity_profiles;
+create trigger admin_vehicle_capacity_event
+after insert or update of verification_status on public.driver_vehicle_capacity_profiles
+for each row execute function public.emit_admin_vehicle_capacity_event();
+
+create or replace function public.emit_admin_cargo_measurement_review_event()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare v_severity text; v_title text;
+begin
+  if tg_op='UPDATE' and old.review_status is not distinct from new.review_status then return new; end if;
+  v_severity := case when new.review_status='approved' then 'info' else 'attention' end;
+  v_title := case new.review_status when 'approved' then 'Driver parcel measurement verified'
+    when 'rejected' then 'Driver parcel measurement rejected' else 'Driver parcel measurement needs review' end;
+  insert into public.admin_operations_events(event_key,category,severity,source,title,message,related_waybill,payload)
+  values('driver-cargo-measurement:'||new.id::text||':'||new.review_status,
+    'cargo',v_severity,'driver-cargo-measurement',v_title,
+    'Review the parcel weight, dimensions, Driver confirmation and photo evidence. Camera photos are evidence, not an automatic weight measurement.',
+    new.waybill,jsonb_build_object('measurement_id',new.id,'driver_user_id',new.driver_user_id,
+      'waybill',new.waybill,'weight_kg',new.measured_weight_kg,'length_cm',new.length_cm,
+      'width_cm',new.width_cm,'height_cm',new.height_cm,'method',new.measurement_method,
+      'confidence',new.confidence,'review_status',new.review_status)
+  ) on conflict(event_key) do nothing;
+  return new;
+end
+$function$;
+revoke all on function public.emit_admin_cargo_measurement_review_event() from public,anon,authenticated;
+drop trigger if exists admin_driver_cargo_measurement_event on public.driver_cargo_measurements;
+create trigger admin_driver_cargo_measurement_event
+after insert or update of review_status on public.driver_cargo_measurements
+for each row execute function public.emit_admin_cargo_measurement_review_event();
+
+create or replace function public.emit_admin_combined_load_review_event()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare v_severity text; v_title text;
+begin
+  if tg_op='UPDATE' and old.verification_status is not distinct from new.verification_status then return new; end if;
+  v_severity := case when new.verification_status='approved' then 'info' else 'attention' end;
+  v_title := case new.verification_status when 'approved' then 'Combined cargo load verified'
+    when 'rejected' then 'Combined cargo load rejected' else 'Combined cargo load needs review' end;
+  insert into public.admin_operations_events(event_key,category,severity,source,title,message,related_waybill,payload)
+  values('driver-combined-load:'||new.id::text||':'||new.verification_status,
+    'cargo',v_severity,'driver-combined-load',v_title,
+    'Review the combined measured weight, verified vehicle payload, included waybills and actual loaded-cargo photo before any stacked dispatch decision.',
+    new.candidate_waybill,jsonb_build_object('load_verification_id',new.id,'driver_user_id',new.driver_user_id,
+      'candidate_waybill',new.candidate_waybill,'included_waybills',to_jsonb(new.included_waybills),
+      'combined_weight_kg',new.combined_measured_weight_kg,'payload_capacity_kg',new.vehicle_payload_capacity_kg,
+      'physical_space_confirmed',new.physical_space_confirmed,'verification_status',new.verification_status)
+  ) on conflict(event_key) do nothing;
+  return new;
+end
+$function$;
+revoke all on function public.emit_admin_combined_load_review_event() from public,anon,authenticated;
+drop trigger if exists admin_driver_combined_load_event on public.driver_cargo_load_verifications;
+create trigger admin_driver_combined_load_event
+after insert or update of verification_status on public.driver_cargo_load_verifications
+for each row execute function public.emit_admin_combined_load_review_event();
