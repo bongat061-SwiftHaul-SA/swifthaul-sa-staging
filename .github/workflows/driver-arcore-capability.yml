@@ -45,7 +45,10 @@ jobs:
       - name: Align Driver web assets with deployed main branch
         run: |
           git fetch origin main:refs/remotes/origin/main
+          # Preserve the preview-branch Driver auth handler for APK diagnostics.
+          cp public/auth.js /tmp/swifthaul-driver-auth.js
           git checkout origin/main -- public
+          cp /tmp/swifthaul-driver-auth.js public/auth.js
           git -C ../../.. checkout origin/main -- source/public
           python3 - <<'PY'
           from pathlib import Path
