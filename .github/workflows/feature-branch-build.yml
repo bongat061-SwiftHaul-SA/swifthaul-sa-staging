@@ -149,6 +149,9 @@ jobs:
         with:
           deno-version: v2.x
 
+      - name: Type-check dispatch Edge Functions
+        run: deno check source/supabase/functions/dispatch-offers/index.ts source/supabase/functions/dispatch-operations/index.ts
+
       - name: Test trusted route-plan construction and GPS validation
         run: deno test source/supabase/functions/tests/dispatch-route-plan.test.ts
 
