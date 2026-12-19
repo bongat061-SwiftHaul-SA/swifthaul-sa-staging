@@ -30,7 +30,7 @@ export type RoutePlan = {
       order_id: string;
       stop_type: "pickup" | "dropoff";
       sequence_order: number;
-      status: "pending" | "arrived";
+      status: "pending" | "arrived" | "completed";
       lat: number;
       lng: number;
     }>;
