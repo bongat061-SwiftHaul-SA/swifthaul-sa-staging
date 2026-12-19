@@ -4,7 +4,7 @@
   if(nav&&!nav.querySelector('[data-page="cargo-review"]')){const a=document.createElement('a');a.href='?page=cargo-review';a.dataset.page='cargo-review';a.textContent='Cargo verification';nav.append(a);}
   const panel=document.createElement('section');panel.id='cargo-review';panel.className='panel cargo-workspace';panel.hidden=true;
   panel.innerHTML='<h2>Vehicle & cargo verification</h2><p class="subtle">Review vehicle payload evidence, individual parcel measurements and the actual combined load photo. Approval here does not itself activate stacked dispatch; the atomic route/cargo acceptance gate is a separate release step.</p><div id="cargo-admin-status" role="status" aria-live="polite">Waiting for a verified Company Admin session…</div><div id="cargo-review-queue" class="cargo-review-queue"></div>';
-  const dispatches=root.querySelector('#dispatches');(dispatches||root.querySelector('.workspace-grid')||root).insertAdjacentElement('afterend',panel);
+  const grid=root.querySelector('.workspace-grid');(grid||root).insertAdjacentElement('afterend',panel);
   const status=panel.querySelector('#cargo-admin-status'),queue=panel.querySelector('#cargo-review-queue');
   async function invoke(body,method='POST'){const sb=window.swiftHaulSupabase;if(!sb)throw new Error('Secure Company Admin connection unavailable.');const {data,error}=await sb.functions.invoke('cargo-verification',{method,...(body?{body}:{})});if(error||data?.error)throw new Error(data?.error||error?.message||'Cargo review request failed.');return data;}
   function card(title,details,image,recordType,id,extra=[]){
