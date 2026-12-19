@@ -102,6 +102,27 @@ jobs:
       - name: Install Driver dependencies
         run: npm install --no-audit --no-fund
 
+      # Bundle Supabase locally so Driver auth does not fetch ESM at runtime.
+      - name: Bundle Driver authentication for Android WebView
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0 esbuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace("from 'https://esm.sh/@supabase/supabase-js@2.105.0'", "from '@supabase/supabase-js'")
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Driver Supabase import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text().replace("import('./auth.js?v=driver-google-passkey-refresh-20261206-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Driver auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+
       - name: Generate isolated Driver Android project
         run: |
           npx cap add android
