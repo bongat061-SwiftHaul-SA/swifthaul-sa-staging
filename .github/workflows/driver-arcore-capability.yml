@@ -122,6 +122,7 @@ jobs:
           npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
           rm public/auth.android-entry.js
           test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
 
       - name: Generate isolated Driver Android project
         run: |
