@@ -93,6 +93,19 @@ export function buildAppendOnlyRoutePlan(input: {
     seenSequences.add(stop.sequence_order);
   }
 
+  const orderPositions = new Map<string, { pickup?: number; dropoff?: number }>();
+  for (const stop of stops) {
+    const positions = orderPositions.get(stop.order_id) ?? {};
+    positions[stop.stop_type] = stop.sequence_order;
+    orderPositions.set(stop.order_id, positions);
+  }
+  for (const positions of orderPositions.values()) {
+    if (positions.pickup != null && positions.dropoff != null &&
+        positions.pickup >= positions.dropoff) {
+      throw new Error("existing_order_pickup_dropoff_order_invalid");
+    }
+  }
+
   // Conservative policy: do not reorder, skip, or optimise existing customer stops.
   // The new pickup and drop-off are appended after every existing remaining stop.
   const baselineStops: RoutePoint[] = [
