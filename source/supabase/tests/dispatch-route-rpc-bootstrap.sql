@@ -141,7 +141,7 @@ create table storage.objects (
 alter table storage.objects enable row level security;
 create or replace function storage.foldername(name text)
 returns text[] language sql immutable
-as $ select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'),1)-1,0)]; $;
+as $function$ select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'),1)-1,0)]; $function$;
 grant usage on schema storage to service_role;
 grant all privileges on all tables in schema storage to service_role;
 
