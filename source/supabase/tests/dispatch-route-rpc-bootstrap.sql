@@ -144,3 +144,17 @@ returns text[] language sql immutable
 as $ select (string_to_array(name, '/'))[1:greatest(array_length(string_to_array(name, '/'),1)-1,0)]; $;
 grant usage on schema storage to service_role;
 grant all privileges on all tables in schema storage to service_role;
+
+create table public.admin_operations_events (
+  id uuid primary key default gen_random_uuid(),
+  event_key text not null unique,
+  category text not null,
+  severity text not null,
+  status text not null default 'new',
+  source text not null,
+  title text not null,
+  message text not null,
+  related_waybill text references public.customer_bookings(waybill),
+  payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
