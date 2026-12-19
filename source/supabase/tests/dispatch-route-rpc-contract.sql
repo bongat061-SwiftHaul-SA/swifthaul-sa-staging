@@ -64,7 +64,7 @@ begin
   exception when check_violation then
     if sqlerrm <> 'payment_confirmation_required_before_assignment' then raise; end if;
   end;
-end $;
+end $$;
 
 -- Stacked acceptance requires a fresh, single-use Google Routes proof and an unchanged snapshot.
 update public.vehicle_classes set max_concurrent_orders=2 where vehicle_type='motorbike';
@@ -75,7 +75,7 @@ values ('10000000-0000-0000-0000-000000000003','STACK-ACCEPT','00000000-0000-000
 insert into public.driver_online_locations(driver_user_id,latitude,longitude,accuracy_m,updated_at)
 values ('00000000-0000-0000-0000-000000000002',-26.20,28.04,10,now());
 
-do $
+do $$
 declare
   v jsonb;
   v_snapshot jsonb;
@@ -153,7 +153,7 @@ begin
   if (select status from public.customer_bookings where waybill='STACK-ACCEPT')<>'assigned' then
     raise exception 'stacked booking was not assigned';
   end if;
-end $;
+end $$;
 
 -- A GPS update after verification invalidates the proof before assignment.
 insert into public.customer_bookings(waybill,status,payment_method,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
@@ -164,7 +164,7 @@ insert into public.driver_online_locations(driver_user_id,latitude,longitude,acc
 values ('00000000-0000-0000-0000-000000000003',-26.21,28.05,8,now())
 on conflict(driver_user_id) do update set latitude=excluded.latitude,longitude=excluded.longitude,accuracy_m=excluded.accuracy_m,updated_at=excluded.updated_at;
 
-do $
+do $$
 declare
   v_snapshot jsonb;
   v_proof uuid;
@@ -214,7 +214,7 @@ begin
   if (select status from public.customer_bookings where waybill='STACK-STALE')<>'pending' then
     raise exception 'stale route proof changed the booking';
   end if;
-end $;
+end $$;
 
 -- Failed-delivery reassignment: booking and route stops move together.
 insert into public.customer_bookings(waybill,status,driver_user_id,payment_method,paid_at)
@@ -335,4 +335,4 @@ begin
      or not has_table_privilege('service_role','public.driver_route_verifications','UPDATE') then
     raise exception 'service_role cannot manage route-verification proofs';
   end if;
-end $;
+end $$;
