@@ -13,10 +13,11 @@ on:
       - staging/customer-quote-game-boost-admob-20261207
   pull_request:
     paths:
-      - "public/**"
-      - "apps/driver/**"
-      - "apps/company/**"
-      - ".github/workflows/android-apks.yml"
+      - "source/public/**"
+      - "source/apps/driver/**"
+      - "source/apps/company/**"
+      - "source/.github/workflows/android-apks.yml"
+      - ".github/workflows/feature-branch-build.yml"
   workflow_dispatch:
 
 permissions:
@@ -58,6 +59,57 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Align all APK web interfaces with deployed main branch
+        working-directory: source
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            git checkout origin/main -- public
+          elif [ "${{ matrix.label }}" = "Driver" ]; then
+            git checkout origin/main -- apps/driver/public
+          else
+            git checkout origin/main -- apps/company/public
+          fi
+
+      - name: Package shared popup, navigation and branding assets
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          app = "${{ matrix.label }}"
+          shared = Path("public")
+          if app == "Customer":
+              target = shared
+          elif app == "Driver":
+              target = Path("apps/driver/public/public")
+          else:
+              target = Path("apps/company/public/public")
+          target.mkdir(parents=True, exist_ok=True)
+          required = [
+              "brand-splash.css",
+              "brand-splash-logo.svg",
+              "first-use-setup.js",
+              "terms-modal.js",
+              "interactive-tour.css",
+              "interactive-tour.js",
+              "mobile-workspace-fit.css",
+              "workspace-courier-nav.css",
+              "workspace-courier-nav.js",
+          ]
+          missing = [name for name in required if not (shared / name).is_file()]
+          if missing:
+              raise SystemExit("Missing shared website assets: " + ", ".join(missing))
+          if app != "Customer":
+              for name in required:
+                  shutil.copy2(shared / name, target / name)
+          for name in required:
+              if not (target / name).is_file():
+                  raise SystemExit(f"{app} APK missing shared asset: {name}")
+          print(f"Verified website popup/navigation assets for {app}.")
+          PY
 
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
@@ -107,6 +159,40 @@ jobs:
           export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
+
+      - name: Apply SwiftHaul Android launcher branding
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          icon = Path("public/icon-512.png")
+          if not icon.is_file():
+              raise SystemExit("Missing 512px SwiftHaul launcher icon")
+          res = Path("android/app/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copy2(icon, folder / name)
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/swifthaul_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          colors = res / "values" / "swifthaul_launcher_colors.xml"
+          colors.parent.mkdir(parents=True, exist_ok=True)
+          colors.write_text("""<resources>
+              <color name="swifthaul_launcher_background">#080A0E</color>
+          </resources>
+          """)
+          PY
 
       - name: Generate Android project and sync app assets
         working-directory: ${{ matrix.path }}
