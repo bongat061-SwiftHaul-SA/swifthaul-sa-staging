@@ -56,7 +56,8 @@ create table public.driver_delivery_offers (
   driver_user_id uuid not null,
   status text not null,
   expires_at timestamptz not null,
-  responded_at timestamptz
+  responded_at timestamptz,
+  capacity_confirmed_at timestamptz
 );
 
 create table public.driver_online_locations (
