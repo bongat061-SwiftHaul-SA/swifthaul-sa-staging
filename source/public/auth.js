@@ -358,7 +358,12 @@ form.addEventListener('submit', async event => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     form.elements.password.value = ''; await validateAccount(data.session); await sendSignInNotification(data.session);
-  } catch (error) { status.textContent = error?.message || 'Unable to connect. Please try again.'; }
+    const invalidCredentials = error?.code === 'invalid_credentials' || /invalid login credentials/i.test(error?.message || '');
+    if (invalidCredentials) {
+      const projectHost = new URL(SUPABASE_URL).host;
+      const runtimeOrigin = window.location.origin;
+      status.textContent = `Invalid login credentials · Customer APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}`;
+    } else status.textContent = error?.message || 'Unable to connect. Please try again.';
   finally { submit.disabled = false; }
 });
 document.querySelectorAll('[data-auth-mode]').forEach(el => el.addEventListener('click', () => setMode(el.dataset.authMode)));
