@@ -25,7 +25,7 @@ create table if not exists public.driver_route_verifications (
   constraint driver_route_verifications_metrics_consistent
     check (
       extra_route_meters = greatest(0, candidate_distance_meters - baseline_distance_meters)
-      and extra_route_seconds = greatest(0, candidate_duration_seconds - baseline_duration_seconds)
+      and abs(extra_route_seconds - greatest(0, candidate_duration_seconds - baseline_duration_seconds)) <= 0.001
     )
 );
 
