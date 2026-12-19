@@ -106,7 +106,7 @@ insert into public.driver_cargo_load_verifications(
   'approved','00000000-0000-0000-0000-000000000001',now()
 );
 
-do $
+do $stacked$
 declare
   v jsonb;
   v_snapshot jsonb;
@@ -189,7 +189,7 @@ begin
   if (select status from public.customer_bookings where waybill='STACK-ACCEPT')<>'assigned' then
     raise exception 'stacked booking was not assigned';
   end if;
-end $$;
+end $stacked$;
 
 -- A GPS update after verification invalidates the proof before assignment.
 insert into public.customer_bookings(waybill,status,payment_method,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude)
