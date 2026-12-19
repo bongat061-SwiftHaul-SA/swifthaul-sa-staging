@@ -336,3 +336,84 @@ begin
     raise exception 'service_role cannot manage route-verification proofs';
   end if;
 end $$;
+
+
+-- Driver cargo capacity and measurement schema: enforce physical payload bounds and private records.
+insert into public.driver_vehicle_capacity_profiles(
+  driver_user_id,vehicle_registration,vehicle_make,vehicle_model,vehicle_year,
+  gvm_kg,tare_kg,payload_capacity_kg,usable_cargo_length_cm,usable_cargo_width_cm,usable_cargo_height_cm,
+  measurement_method,evidence_storage_path
+) values (
+  '00000000-0000-0000-0000-000000000002','TEST-123','Toyota','Hilux',2022,
+  3500,2000,1200,180,150,90,'manual_tape','00000000-0000-0000-0000-000000000002/vehicle/plate.jpg'
+);
+
+do $$
+begin
+  begin
+    insert into public.driver_vehicle_capacity_profiles(
+      driver_user_id,vehicle_registration,vehicle_make,vehicle_model,vehicle_year,
+      gvm_kg,tare_kg,payload_capacity_kg,usable_cargo_length_cm,usable_cargo_width_cm,usable_cargo_height_cm,
+      measurement_method,evidence_storage_path
+    ) values (
+      '00000000-0000-0000-0000-000000000003','TEST-456','Ford','Ranger',2021,
+      3500,2000,1600,180,150,90,'manual_tape','00000000-0000-0000-0000-000000000003/vehicle/plate.jpg'
+    );
+    raise exception 'payload above GVM minus tare was accepted';
+  exception when check_violation then
+    if sqlerrm not like '%payload_capacity_kg%' then raise; end if;
+  end;
+end $$;
+
+insert into public.driver_cargo_measurements(
+  driver_user_id,waybill,measured_weight_kg,length_cm,width_cm,height_cm,
+  measurement_method,confidence,evidence_storage_paths,driver_confirmed
+) values
+ ('00000000-0000-0000-0000-000000000002','OFFER-ACCEPT',400,80,60,40,'manual_tape','high',
+  array['00000000-0000-0000-0000-000000000002/parcels/OFFER-ACCEPT/parcel.jpg'],true),
+ ('00000000-0000-0000-0000-000000000002','STACK-ACCEPT',500,90,70,50,'camera_reference','medium',
+  array['00000000-0000-0000-0000-000000000002/parcels/STACK-ACCEPT/parcel.jpg'],true);
+
+insert into public.driver_cargo_load_verifications(
+  driver_user_id,candidate_waybill,included_waybills,vehicle_payload_capacity_kg,
+  combined_measured_weight_kg,physical_space_confirmed,loaded_cargo_photo_path
+) values (
+  '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
+  array['OFFER-ACCEPT','STACK-ACCEPT'],1200,900,true,
+  '00000000-0000-0000-0000-000000000002/loads/combined.jpg'
+);
+
+do $$
+begin
+  if not (select verification_status='pending' from public.driver_vehicle_capacity_profiles
+          where driver_user_id='00000000-0000-0000-0000-000000000002') then
+    raise exception 'vehicle capacity did not default to pending review';
+  end if;
+  if (select count(*) from public.driver_cargo_measurements
+      where driver_user_id='00000000-0000-0000-0000-000000000002' and driver_confirmed) <> 2 then
+    raise exception 'Driver parcel confirmations were not stored';
+  end if;
+  if not (select physical_space_confirmed from public.driver_cargo_load_verifications
+          where candidate_waybill='STACK-ACCEPT') then
+    raise exception 'combined-load physical-space confirmation was not stored';
+  end if;
+  if has_table_privilege('anon','public.driver_vehicle_capacity_profiles','SELECT')
+     or has_table_privilege('authenticated','public.driver_vehicle_capacity_profiles','SELECT')
+     or has_table_privilege('anon','public.driver_cargo_measurements','SELECT')
+     or has_table_privilege('authenticated','public.driver_cargo_measurements','SELECT')
+     or has_table_privilege('anon','public.driver_cargo_load_verifications','SELECT')
+     or has_table_privilege('authenticated','public.driver_cargo_load_verifications','SELECT') then
+    raise exception 'client role can directly read private cargo verification records';
+  end if;
+  if not has_table_privilege('service_role','public.driver_vehicle_capacity_profiles','INSERT')
+     or not has_table_privilege('service_role','public.driver_cargo_measurements','UPDATE')
+     or not has_table_privilege('service_role','public.driver_cargo_load_verifications','SELECT') then
+    raise exception 'service_role lacks cargo verification access';
+  end if;
+  if not (select relrowsecurity from pg_class where oid='public.driver_vehicle_capacity_profiles'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.driver_cargo_measurements'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.driver_cargo_load_verifications'::regclass)
+     or not (select relrowsecurity from pg_class where oid='storage.objects'::regclass) then
+    raise exception 'cargo records or evidence storage do not have RLS enabled';
+  end if;
+end $$;
