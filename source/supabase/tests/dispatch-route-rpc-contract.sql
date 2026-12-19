@@ -397,6 +397,18 @@ begin
           where candidate_waybill='STACK-ACCEPT') then
     raise exception 'combined-load physical-space confirmation was not stored';
   end if;
+  if (select count(*) from public.admin_operations_events where category='cargo'
+      and source='driver-vehicle-capacity') <> 1 then
+    raise exception 'vehicle capacity submission did not create an Admin event';
+  end if;
+  if (select count(*) from public.admin_operations_events where category='cargo'
+      and source='driver-cargo-measurement') <> 2 then
+    raise exception 'parcel measurement submissions did not create Admin events';
+  end if;
+  if (select count(*) from public.admin_operations_events where category='cargo'
+      and source='driver-combined-load') <> 1 then
+    raise exception 'combined load submission did not create an Admin event';
+  end if;
   if has_table_privilege('anon','public.driver_vehicle_capacity_profiles','SELECT')
      or has_table_privilege('authenticated','public.driver_vehicle_capacity_profiles','SELECT')
      or has_table_privilege('anon','public.driver_cargo_measurements','SELECT')
