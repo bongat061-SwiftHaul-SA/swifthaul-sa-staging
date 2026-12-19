@@ -236,13 +236,24 @@ jobs:
             source/supabase/migrations/20261219120000_atomic_admin_dispatch_assignment.sql \
             source/supabase/migrations/20261219130000_atomic_failed_delivery_reassignment_route_lock.sql \
             source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql \
-            source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql \\
-            source/supabase/migrations/20261219170000_driver_cargo_capacity_verification.sql
+            source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql
           do
             echo "Applying $migration to disposable PostgreSQL"
             psql -v ON_ERROR_STOP=1 -f "$migration"
           done
 
+      - name: Apply Driver cargo verification schema and Admin event triggers
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219170000_driver_cargo_capacity_verification.sql
+          echo "Applying $migration to disposable PostgreSQL"
+          psql -v ON_ERROR_STOP=1 -a -f "$migration"
       - name: Test dispatch RPC transactions, proof ownership and ACLs
         env:
           PGPASSWORD: postgres
