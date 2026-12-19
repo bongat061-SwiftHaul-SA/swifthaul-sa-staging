@@ -260,3 +260,10 @@ Inside the same transaction that assigns the booking, the RPC locks the Driver r
 The legacy single-delivery path remains compatible. No browser UI files were changed. Stacked offers are not generated unless the server-side Google Routes key and both detour thresholds are configured; even then, the route is checked again at acceptance. The key has not been configured in this project, so stacked acceptance remains unavailable until that separate secret/configuration step is completed and hosted validation is approved.
 
 The disposable PostgreSQL contract suite now also tests: no proof means no stacking; a valid proof authorizes one stacked acceptance and is consumed; and a GPS update after verification invalidates the proof before assignment. The same-Driver advisory-lock concurrency test remains part of CI.
+
+
+### Combined cargo-capacity safety gate
+
+A separate read-only schema check confirmed that the hosted `vehicle_classes` table currently stores only `vehicle_type`, `max_concurrent_orders` and `updated_at`; it does not define payload weight or usable cargo-bay dimensions. A Driver's physical-capacity checkbox and a complete measurement for the new parcel do not prove that the combined load fits the vehicle.
+
+For that reason, route verification alone does not activate stacking. Route-proof rows default `cargo_capacity_verified=false`; the acceptance RPC rejects them until a trusted cargo-capacity verification exists. The Edge Function also withholds add-on offers unless `DISPATCH_STACKED_CARGO_VALIDATION_ENABLED=true`, in addition to the Google Routes key and detour thresholds. This environment flag is not enabled, and the Edge Function deliberately records cargo verification as false. The next required milestone is the Driver cargo measurement / combined-load validation and its trusted server-side proof. Do not enable this flag before that system and its vehicle payload limits have been implemented and tested.
