@@ -11,11 +11,10 @@ const isSwiftHaulStagingDomain = typeof window !== 'undefined' &&
 // The current Android APK workflow produces staging previews. Capacitor's Android WebView
 // uses a local origin (normally https://localhost), so hostname-only detection would
 // incorrectly select the production Supabase project and reject staging Driver accounts.
-const isCapacitorAndroidPreview = typeof window !== 'undefined' &&
-  window.location.hostname === 'localhost' &&
-  window.Capacitor?.getPlatform?.() === 'android';
+const isAndroidLocalPreview = typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost';
 const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview ||
-  isSwiftHaulStagingDomain || isCapacitorAndroidPreview;
+  isSwiftHaulStagingDomain || isAndroidLocalPreview;
 export const SUPABASE_URL = isStagingPreview
   ? 'https://tagkbropgzthsbjlhyvz.supabase.co'
   : 'https://jikstpnvsdjhcibtjilp.supabase.co';
