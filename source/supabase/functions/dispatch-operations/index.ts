@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
       if(!response.ok)console.error("Web push notification failed",response.status,await response.text());
     }catch(error){console.error("Web push notification unavailable",String(error));}
   };
-  const notifyCustomerMilestone=async(event:string,subject:string,message:string)=>{
+  const notifyCustomerMilestone=async(order:Record<string,unknown>,event:string,subject:string,message:string)=>{
     const ownerId=String(order.owner_hash||"");
     if(!ownerId)return;
     const [{data:customer},{data:authResult}]=await Promise.all([
@@ -443,7 +443,7 @@ Deno.serve(async (req: Request) => {
     const { response, data } = await applyDriverProgress("arrive_pickup");
     if (response) return response;
     if (data?.first_arrival === true) {
-      await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup","Your driver has arrived at the pickup address.");
+      await notifyCustomerMilestone(order,"driver_arrived_pickup","Your driver has arrived at pickup","Your driver has arrived at the pickup address.");
     }
     return reply(200,{updated:true,checkpoint:"arrived_pickup"});
   }
@@ -452,7 +452,7 @@ Deno.serve(async (req: Request) => {
     const { response, data } = await applyDriverProgress("arrive_dropoff");
     if (response) return response;
     if (data?.first_arrival === true) {
-      await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
+      await notifyCustomerMilestone(order,"driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
       if (order.recipient_phone && /^\d{4}$/.test(String(order.pin || ""))) {
         await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
       }
@@ -468,10 +468,10 @@ Deno.serve(async (req: Request) => {
     const { response, data } = await applyDriverProgress(body.action);
     if (response) return response;
     if (body.action === "accept") {
-      await notifyCustomerMilestone("driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
+      await notifyCustomerMilestone(order,"driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
     }
     if (body.action === "in_transit") {
-      await notifyCustomerMilestone("driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
+      await notifyCustomerMilestone(order,"driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
     }
     return reply(200, { updated: true, status: data?.status ?? transitions[body.action] });
   }
@@ -483,7 +483,7 @@ Deno.serve(async (req: Request) => {
   if (body.action === "complete") {
     const { response, data } = await applyDriverProgress("complete", typeof body.pin === "string" ? body.pin : undefined);
     if (response) return response;
-    await notifyCustomerMilestone("delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
+    await notifyCustomerMilestone(order,"delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
     return reply(200, { completed: true, status: data?.status ?? "delivered" });
   }
   return reply(400, { error: "unknown_dispatch_action" });
