@@ -15,7 +15,7 @@ create table if not exists public.driver_route_verifications (
   candidate_duration_seconds numeric(12,3) not null check (candidate_duration_seconds > 0),
   extra_route_meters bigint not null check (extra_route_meters >= 0),
   extra_route_seconds numeric(12,3) not null check (extra_route_seconds >= 0),
-  max_extra_route_meters bigint not null check (max_extra_route_meters > 0),
+  max_extra_route_meters numeric(12,3) not null check (max_extra_route_meters > 0),
   max_extra_route_seconds numeric(12,3) not null check (max_extra_route_seconds > 0),
   checked_at timestamptz not null,
   expires_at timestamptz not null,
