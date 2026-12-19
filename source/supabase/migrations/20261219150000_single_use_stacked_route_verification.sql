@@ -6,6 +6,7 @@ create table if not exists public.driver_route_verifications (
   waybill text not null references public.customer_bookings(waybill) on delete cascade,
   provider text not null check (provider = 'google_routes'),
   decision text not null check (decision in ('approved','rejected')),
+  cargo_capacity_verified boolean not null default false,
   reason text not null,
   route_snapshot jsonb not null check (jsonb_typeof(route_snapshot) = 'object'),
   baseline_distance_meters bigint not null check (baseline_distance_meters > 0),
@@ -154,11 +155,15 @@ begin
     if not found
        or v_verification.provider <> 'google_routes'
        or v_verification.decision <> 'approved'
+       or v_verification.cargo_capacity_verified is distinct from true
        or v_verification.consumed_at is not null
        or v_verification.checked_at > now()
        or v_verification.expires_at <= now()
        or v_verification.extra_route_meters > v_verification.max_extra_route_meters
        or v_verification.extra_route_seconds > v_verification.max_extra_route_seconds then
+      if found and v_verification.cargo_capacity_verified is distinct from true then
+        raise exception 'stacked_delivery_temporarily_disabled_until_combined_cargo_validation';
+      end if;
       raise exception 'route_verification_invalid_expired_or_consumed';
     end if;
 
