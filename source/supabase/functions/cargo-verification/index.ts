@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
       if (decision === "approved") {
         const [{ data: capacity }, { data: measurements }, { data: activeBookings }, { data: driver }] = await Promise.all([
           db.from("driver_vehicle_capacity_profiles").select("*").eq("driver_user_id", load.driver_user_id).eq("verification_status", "approved").maybeSingle(),
-          db.from("driver_cargo_measurements").select("waybill,review_status,measured_weight_kg,length_cm,width_cm,height_cm").eq("driver_user_id", load.driver_user_id).in("waybill", load.included_waybills),
+          db.from("driver_cargo_measurements").select("waybill,review_status,driver_confirmed,measured_weight_kg,length_cm,width_cm,height_cm").eq("driver_user_id", load.driver_user_id).in("waybill", load.included_waybills),
           db.from("customer_bookings").select("waybill").eq("driver_user_id", load.driver_user_id).in("status", activeStatuses),
           db.from("driver_profiles").select("vehicle_registration").eq("user_id", load.driver_user_id).maybeSingle()
         ]);
@@ -240,7 +240,8 @@ Deno.serve(async (req: Request) => {
             Number(capacity.payload_capacity_kg) < actualCombinedWeight ||
             Math.abs(actualCombinedWeight - Number(load.combined_measured_weight_kg)) > 0.01 ||
             (measurements ?? []).length !== load.included_waybills.length ||
-            (measurements ?? []).some(x => x.review_status !== "approved" || !fitsBay(x)) ||
+            (measurements ?? []).some(x => x.review_status !== "approved" || x.driver_confirmed !== true || !fitsBay(x)) ||
+            load.physical_space_confirmed !== true ||
             totalVolume > bayVolume ||
             activeSet.length !== submittedSet.length || activeSet.some((x, i) => x !== submittedSet[i]))
           return reply(409, { error: "load_requires_approved_capacity_and_measurements_and_unchanged_active_delivery_set" });
