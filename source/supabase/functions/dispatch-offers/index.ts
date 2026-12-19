@@ -8,6 +8,10 @@ const reply = (status:number, body:Record<string,unknown>) => new Response(JSON.
 const routeDetourLimits = () => readDetourLimits((name) => Deno.env.get(name));
 const routeVerificationConfigured = () =>
   Boolean(Deno.env.get("GOOGLE_ROUTES_API_KEY")?.trim() && routeDetourLimits());
+const stackedCargoValidationEnabled = () =>
+  Deno.env.get("DISPATCH_STACKED_CARGO_VALIDATION_ENABLED") === "true";
+const stackedDispatchConfigured = () =>
+  routeVerificationConfigured() && stackedCargoValidationEnabled();
 const normalizeVehicleType = (value:string) => {
   const v=value.toLowerCase();
   if(v.includes("motor")||v==="bike")return "motorbike";
@@ -96,7 +100,7 @@ Deno.serve(async req => {
         if(booking.vehicle&&vehicleType(String(profile.vehicle_type||""))!==vehicleType(String(booking.vehicle)))continue;
         const activeCount=(activeOrders??[]).length;
         if(activeCount>=capacity)continue;
-        if(activeCount>0&&(!profile.allow_stacked_orders||!routeVerificationConfigured()))continue;
+        if(activeCount>0&&(!profile.allow_stacked_orders||!stackedDispatchConfigured()))continue;
         await db.from("driver_delivery_offers").update({
           status:"offered",offered_at:new Date().toISOString(),expires_at:new Date(Date.now()+30_000).toISOString(),
           priority_tier:activeCount>0?"add_on":"standard",deferred_until_waybill:null,deferred_at:null,responded_at:null,capacity_confirmed_at:null
@@ -112,7 +116,7 @@ Deno.serve(async req => {
       const b=offer.customer_bookings||{};
       return {...offer,add_on_order:offer.priority_tier==="add_on",
         net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:null,
-        route_verification:offer.priority_tier==="add_on"?(routeVerificationConfigured()?"verified_on_acceptance":"unavailable"): "not_required"};
+        route_verification:offer.priority_tier==="add_on"?(stackedDispatchConfigured()?"verify_on_acceptance":"stacked_dispatch_not_enabled"): "not_required"};
     });
     return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length,active_order_count:(activeOrders??[]).length});
   }
@@ -208,6 +212,8 @@ Deno.serve(async req => {
       if(activeCount>0){
         if(driverProfile.allow_stacked_orders!==true)return reply(409,{error:"stacked_orders_disabled"});
         const limits=routeDetourLimits();
+        if(!stackedCargoValidationEnabled())
+          return reply(409,{error:"stacked_delivery_temporarily_disabled_until_combined_cargo_validation"});
         if(!Deno.env.get("GOOGLE_ROUTES_API_KEY")?.trim()||!limits)
           return reply(503,{error:"road_route_verification_not_configured"});
         const {data:vehicleClass,error:vehicleClassError}=await db.from("vehicle_classes")
@@ -276,7 +282,7 @@ Deno.serve(async req => {
           const expiresAt=new Date(Date.parse(verification.checkedAt)+45_000).toISOString();
           const {data:proof,error:proofError}=await db.from("driver_route_verifications").insert({
             driver_user_id:actor,offer_id:offer.id,waybill:offer.waybill,
-            provider:verification.provider,decision:"approved",reason:verification.reason,
+            provider:verification.provider,decision:"approved",cargo_capacity_verified:false,reason:verification.reason,
             route_snapshot:routeSnapshot,
             baseline_distance_meters:Math.round(verification.baseline.distanceMeters),
             baseline_duration_seconds:Number(verification.baseline.durationSeconds.toFixed(3)),
@@ -344,7 +350,7 @@ Deno.serve(async req => {
     if(activeError)return reply(500,{error:"active_order_count_failed"});
     const activeByDriver=new Map<string,any[]>();
     for(const order of activeOrders??[]){const key=order.driver_user_id;activeByDriver.set(key,[...(activeByDriver.get(key)||[]),order]);}
-    const routeReady=routeVerificationConfigured();
+    const routeReady=stackedDispatchConfigured();
     let eligible=(drivers??[]).filter(d=>{
       if(excluded.has(d.user_id)||!d.is_online)return false;
       if(booking.vehicle&&vehicleType(String(d.vehicle_type||""))!==vehicleType(String(booking.vehicle)))return false;
