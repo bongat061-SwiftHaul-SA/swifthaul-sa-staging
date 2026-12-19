@@ -142,7 +142,8 @@ jobs:
           grep -q "GOOGLE_ROUTES_API_KEY" "$edge"
           grep -q "routeVerificationConfigured" "$edge"
           grep -q "DISPATCH_STACKED_CARGO_VALIDATION_ENABLED" "$edge"
-          grep -q "cargo_capacity_verified:false" "$edge"
+          grep -q "cargo_capacity_verified:true" "$edge"
+          grep -q "cargo_verification_id:cargoVerificationId" "$edge"
           ! grep -q "withinCorridor" "$edge"
           grep -q "route_verification_consumed" "$migration"
 
