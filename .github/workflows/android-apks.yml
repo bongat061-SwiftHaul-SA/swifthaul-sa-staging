@@ -57,11 +57,18 @@ jobs:
         working-directory: source
         run: |
           git fetch origin main:refs/remotes/origin/main
+          # Keep the preview-branch auth handlers so diagnostic details are
+          # present in the APK; align the remaining website assets with main.
+          mkdir -p /tmp/swifthaul-preview-auth
+          cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
+          cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
           if [ "${{ matrix.label }}" = "Customer" ]; then
             git checkout origin/main -- public
           else
             git checkout origin/main -- apps/company/public public
           fi
+          cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
+          cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
 
       - name: Package shared popup, navigation and branding assets
         working-directory: source
