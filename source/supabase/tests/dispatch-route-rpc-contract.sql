@@ -361,7 +361,7 @@ begin
     );
     raise exception 'payload above GVM minus tare was accepted';
   exception when check_violation then
-    if sqlerrm not like '%payload_capacity_kg%' then raise; end if;
+    if sqlerrm not like '%driver_vehicle_payload_limit%' then raise; end if;
   end;
 end $$;
 
