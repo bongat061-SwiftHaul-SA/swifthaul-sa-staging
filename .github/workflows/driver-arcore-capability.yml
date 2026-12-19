@@ -62,13 +62,13 @@ jobs:
           gradle_text = gradle.read_text()
           dependency = "implementation 'com.google.ar:core:1.58.0'"
           if dependency not in gradle_text:
-              match = re.search(r"dependencies\\s*\\{", gradle_text)
+              match = re.search(r"dependencies\s*\{", gradle_text)
               if not match:
                   raise SystemExit("Could not locate Android app dependencies block")
               insert_at = match.end()
-              gradle_text = gradle_text[:insert_at] + "\\n    " + dependency + gradle_text[insert_at:]
+              gradle_text = gradle_text[:insert_at] + "\n    " + dependency + gradle_text[insert_at:]
           gradle_text = re.sub(
-              r"minSdkVersion\\s+(?:rootProject\\.ext\\.minSdkVersion|[0-9]+)",
+              r"minSdkVersion\s+(?:rootProject\.ext\.minSdkVersion|[0-9]+)",
               "minSdkVersion 24",
               gradle_text,
           )
@@ -84,13 +84,13 @@ jobs:
               ) if "xmlns:android=" not in manifest_text else manifest_text
               manifest_text = manifest_text.replace(
                   "<application",
-                  '<uses-permission android:name="android.permission.CAMERA" />\\n    <application',
+                  '<uses-permission android:name="android.permission.CAMERA" />\n    <application',
                   1,
               )
           if 'android:name="com.google.ar.core"' not in manifest_text:
               manifest_text = manifest_text.replace(
                   "</application>",
-                  '        <meta-data android:name="com.google.ar.core" android:value="optional" />\\n    </application>',
+                  '        <meta-data android:name="com.google.ar.core" android:value="optional" />\n    </application>',
                   1,
               )
           manifest.write_text(manifest_text)
@@ -102,7 +102,7 @@ jobs:
           if "CargoDepthPlugin" not in main_text:
               main_text = main_text.replace(
                   "import com.getcapacitor.BridgeActivity;",
-                  "import com.getcapacitor.BridgeActivity;\\nimport za.co.swifthaul.driver.CargoDepthPlugin;",
+                  "import com.getcapacitor.BridgeActivity;\nimport za.co.swifthaul.driver.CargoDepthPlugin;",
               )
               main_text = main_text.replace(
                   "public class MainActivity extends BridgeActivity {}",
