@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
     if (profileError) return reply(500, { error: "profile_lookup_failed" });
     if (!profile || profile.account_status !== "active") return reply(403, { error: "account_not_active" });
     const isDriver = profile.role === "driver";
-    const isAdmin = ["admin", "dispatcher"].includes(profile.role);
+    const isAdmin = ["admin", "company_admin", "dispatcher"].includes(profile.role);
     if (!isDriver && !isAdmin) return reply(403, { error: "cargo_verification_access_required" });
 
     const signedEvidence = async (path: string | null | undefined) => {
