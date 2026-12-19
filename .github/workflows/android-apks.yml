@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feat/operations-automation-notification-centre
   pull_request:
     paths:
       - "source/public/**"
