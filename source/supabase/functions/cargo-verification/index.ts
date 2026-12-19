@@ -64,16 +64,23 @@ Deno.serve(async (req: Request) => {
         return reply(200, { capacity, bookings: bookings ?? [], offers: offers ?? [], measurements: measurements ?? [] });
       }
       const [{ data: capacities, error: capacityError }, { data: measurements, error: measurementError }, { data: loads, error: loadError }] = await Promise.all([
-        db.from("driver_vehicle_capacity_profiles").select("*,driver_profiles!inner(vehicle_type,vehicle_registration),user_profiles!driver_vehicle_capacity_profiles_driver_user_id_fkey(full_name)").eq("verification_status", "pending").order("updated_at", { ascending: true }).limit(100),
-        db.from("driver_cargo_measurements").select("*,user_profiles!driver_cargo_measurements_driver_user_id_fkey(full_name)").eq("review_status", "pending").order("updated_at", { ascending: true }).limit(200),
+        db.from("driver_vehicle_capacity_profiles").select("*").eq("verification_status", "pending").order("updated_at", { ascending: true }).limit(100),
+        db.from("driver_cargo_measurements").select("*").eq("review_status", "pending").order("updated_at", { ascending: true }).limit(200),
         db.from("driver_cargo_load_verifications").select("*").eq("verification_status", "pending").order("created_at", { ascending: true }).limit(100)
       ]);
       if (capacityError || measurementError || loadError) return reply(500, { error: "cargo_review_queue_load_failed" });
-      const withCapacityEvidence = await Promise.all((capacities ?? []).map(async row => ({ ...row, evidence_url: await signedEvidence(row.evidence_storage_path) })));
+      const driverIds = [...new Set([...(capacities ?? []).map(x => x.driver_user_id), ...(measurements ?? []).map(x => x.driver_user_id), ...(loads ?? []).map(x => x.driver_user_id)])];
+      const { data: driverUsers, error: userError } = driverIds.length
+        ? await db.from("user_profiles").select("id,full_name").in("id", driverIds)
+        : { data: [], error: null };
+      if (userError) return reply(500, { error: "cargo_review_driver_lookup_failed" });
+      const names = new Map((driverUsers ?? []).map(x => [x.id, x.full_name]));
+      const withCapacityEvidence = await Promise.all((capacities ?? []).map(async row => ({ ...row, driver_name: names.get(row.driver_user_id) ?? "Driver", evidence_url: await signedEvidence(row.evidence_storage_path) })));
       const withMeasurements = await Promise.all((measurements ?? []).map(async row => ({
-        ...row, evidence_urls: await Promise.all((row.evidence_storage_paths ?? []).map((path: string) => signedEvidence(path)))
+        ...row, driver_name: names.get(row.driver_user_id) ?? "Driver",
+        evidence_urls: await Promise.all((row.evidence_storage_paths ?? []).map((path: string) => signedEvidence(path)))
       })));
-      const withLoads = await Promise.all((loads ?? []).map(async row => ({ ...row, loaded_cargo_photo_url: await signedEvidence(row.loaded_cargo_photo_path) })));
+      const withLoads = await Promise.all((loads ?? []).map(async row => ({ ...row, driver_name: names.get(row.driver_user_id) ?? "Driver", loaded_cargo_photo_url: await signedEvidence(row.loaded_cargo_photo_path) })));
       return reply(200, { capacities: withCapacityEvidence, measurements: withMeasurements, loads: withLoads });
     }
 
@@ -164,7 +171,15 @@ Deno.serve(async (req: Request) => {
       const combined = (measurements ?? []).reduce((sum, x) => sum + Number(x.measured_weight_kg), 0);
       if (combined > Number(capacity.payload_capacity_kg))
         return reply(409, { error: "combined_measured_weight_exceeds_verified_vehicle_payload" });
-      const bayVolume = Number(capacity.usable_cargo_length_cm) * Number(capacity.usable_cargo_width_cm) * Number(capacity.usable_cargo_height_cm);
+      const bay = [Number(capacity.usable_cargo_length_cm), Number(capacity.usable_cargo_width_cm), Number(capacity.usable_cargo_height_cm)];
+      const fitsBay = (parcel: any) => {
+        const sides = [Number(parcel.length_cm), Number(parcel.width_cm), Number(parcel.height_cm)].sort((a, b) => b - a);
+        const available = [...bay].sort((a, b) => b - a);
+        return sides.every((side, index) => side <= available[index]);
+      };
+      if ((measurements ?? []).some(x => !fitsBay(x)))
+        return reply(409, { error: "one_or_more_parcels_do_not_fit_vehicle_cargo_bay_even_when_rotated" });
+      const bayVolume = bay.reduce((a, b) => a * b, 1);
       const totalVolume = (measurements ?? []).reduce((sum, x) => sum + Number(x.length_cm) * Number(x.width_cm) * Number(x.height_cm), 0);
       if (totalVolume > bayVolume)
         return reply(409, { error: "combined_parcel_volume_exceeds_usable_vehicle_space" });
