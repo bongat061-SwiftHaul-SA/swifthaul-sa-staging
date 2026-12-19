@@ -241,3 +241,22 @@ A disposable PostgreSQL 17 CI job now builds a minimal contract-test schema and 
 A separate two-session PostgreSQL test also holds one Driver's advisory transaction lock while checking that a second session for the same Driver waits and a different Driver proceeds independently.
 
 This harness validates SQL compilation and transaction behavior against a controlled schema, not full parity with the hosted staging database. Hosted staging remains unchanged. The disposable CI job must pass before requesting an isolated Supabase development branch or any hosted migration validation.
+
+
+### Single-use road-route proof — feature-branch implementation
+
+Migration `20261219150000_single_use_stacked_route_verification.sql` adds a private, service-role-only `driver_route_verifications` table and a four-argument offer-acceptance RPC. The existing three-argument RPC remains as a compatibility wrapper, but it cannot accept a second active delivery without a proof.
+
+When a Driver explicitly accepts an add-on offer, `dispatch-offers` now:
+1. Rechecks the Driver's online state, stacking preference, capacity, booking payment/counter-offer state and cargo completeness.
+2. Reads the Driver's current online GPS and all remaining route stops using the service-role client.
+3. Builds an append-only route plan; it preserves all current stop order and rejects stale/inaccurate GPS, invalid coordinates, ambiguous sequence, or a drop-off ordered before its pickup.
+4. Calls the server-only Google Routes adapter for baseline and candidate road distance and duration.
+5. Stores an approved proof with the exact GPS epoch/accuracy, Driver coordinates, complete ordered stop snapshot, new booking coordinates, provider metrics and configured detour limits. The proof expires after 45 seconds.
+6. Calls the database RPC with the proof ID.
+
+Inside the same transaction that assigns the booking, the RPC locks the Driver route, Driver profile, offer, booking, proof, GPS row and current route stops. It compares the full stored snapshot with current database state, rechecks capacity and Driver eligibility, consumes the proof once, creates both route stops, updates the offer and records the audit event. Any changed GPS, route stop, booking coordinate, expired proof, missing proof or reused proof fails closed.
+
+The legacy single-delivery path remains compatible. No browser UI files were changed. Stacked offers are not generated unless the server-side Google Routes key and both detour thresholds are configured; even then, the route is checked again at acceptance. The key has not been configured in this project, so stacked acceptance remains unavailable until that separate secret/configuration step is completed and hosted validation is approved.
+
+The disposable PostgreSQL contract suite now also tests: no proof means no stacking; a valid proof authorizes one stacked acceptance and is consumed; and a GPS update after verification invalidates the proof before assignment. The same-Driver advisory-lock concurrency test remains part of CI.
