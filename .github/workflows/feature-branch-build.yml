@@ -121,6 +121,25 @@ jobs:
           grep -q 'admin.rpc("driver_dispatch_progress_atomic"' "$edge"
           ! grep -q 'admin.from("driver_route_stops").update' "$edge"
 
+      - name: Verify single-use Google road-route proof acceptance gate
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql
+          edge=source/supabase/functions/dispatch-offers/index.ts
+          test -f "$migration"
+          grep -q "create table if not exists public.driver_route_verifications" "$migration"
+          grep -q "route_verification_required" "$migration"
+          grep -q "driver_route_changed_since_route_check" "$migration"
+          grep -q "driver_location_changed_since_route_check" "$migration"
+          grep -q "consumed_at = now()" "$migration"
+          grep -q "accept_driver_delivery_offer_with_route_proof" "$edge"
+          grep -q "buildAppendOnlyRoutePlan" "$edge"
+          grep -q "verifyRoadDetour" "$edge"
+          grep -q "GOOGLE_ROUTES_API_KEY" "$edge"
+          grep -q "routeVerificationConfigured" "$edge"
+          ! grep -q "withinCorridor" "$edge"
+          grep -q "route_verification_consumed" "$migration"
+
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
         with:
@@ -178,7 +197,8 @@ jobs:
             source/supabase/migrations/20261219090000_fail_closed_stacked_offer_acceptance.sql \
             source/supabase/migrations/20261219120000_atomic_admin_dispatch_assignment.sql \
             source/supabase/migrations/20261219130000_atomic_failed_delivery_reassignment_route_lock.sql \
-            source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql
+            source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql \
+            source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql
           do
             echo "Applying $migration to disposable PostgreSQL"
             psql -v ON_ERROR_STOP=1 -f "$migration"
