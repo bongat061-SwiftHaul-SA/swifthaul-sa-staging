@@ -115,7 +115,9 @@ declare
   v_severity text;
   v_title text;
 begin
-  if tg_op='UPDATE' and old.verification_status is not distinct from new.verification_status then return new; end if;
+  if tg_op='UPDATE' then
+    if old.verification_status is not distinct from new.verification_status then return new; end if;
+  end if;
   v_severity := case when new.verification_status='approved' then 'info' else 'attention' end;
   v_title := case new.verification_status
     when 'approved' then 'Driver vehicle capacity verified'
@@ -144,7 +146,9 @@ returns trigger language plpgsql security invoker set search_path=''
 as $function$
 declare v_severity text; v_title text;
 begin
-  if tg_op='UPDATE' and old.review_status is not distinct from new.review_status then return new; end if;
+  if tg_op='UPDATE' then
+    if old.review_status is not distinct from new.review_status then return new; end if;
+  end if;
   v_severity := case when new.review_status='approved' then 'info' else 'attention' end;
   v_title := case new.review_status when 'approved' then 'Driver parcel measurement verified'
     when 'rejected' then 'Driver parcel measurement rejected' else 'Driver parcel measurement needs review' end;
