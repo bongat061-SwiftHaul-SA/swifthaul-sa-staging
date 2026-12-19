@@ -109,7 +109,7 @@ with check (
 -- Feed cargo workflow transitions into the existing Company Admin event inbox.
 -- Existing Admin event-push trigger will send an alert according to push_attention / push_info settings.
 create or replace function public.emit_admin_vehicle_capacity_event()
-returns trigger language plpgsql security definer set search_path=''
+returns trigger language plpgsql security invoker set search_path=''
 as $function$
 declare
   v_severity text;
@@ -140,7 +140,7 @@ after insert or update of verification_status on public.driver_vehicle_capacity_
 for each row execute function public.emit_admin_vehicle_capacity_event();
 
 create or replace function public.emit_admin_cargo_measurement_review_event()
-returns trigger language plpgsql security definer set search_path=''
+returns trigger language plpgsql security invoker set search_path=''
 as $function$
 declare v_severity text; v_title text;
 begin
@@ -167,7 +167,7 @@ after insert or update of review_status on public.driver_cargo_measurements
 for each row execute function public.emit_admin_cargo_measurement_review_event();
 
 create or replace function public.emit_admin_combined_load_review_event()
-returns trigger language plpgsql security definer set search_path=''
+returns trigger language plpgsql security invoker set search_path=''
 as $function$
 declare v_severity text; v_title text;
 begin
