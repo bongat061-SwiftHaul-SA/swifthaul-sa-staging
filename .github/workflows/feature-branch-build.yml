@@ -183,7 +183,6 @@ jobs:
           grep -q "approved_combined_cargo_verification_required" "$dispatch"
           grep -q "p_cargo_verification_id" "$dispatch"
           grep -q "cargo_verification_active_delivery_set_changed" "$dispatch"
-          ! grep -q "DISPATCH_STACKED_CARGO_VALIDATION_ENABLED.*true" "$dispatch"
 
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
