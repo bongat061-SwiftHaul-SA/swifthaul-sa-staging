@@ -10,7 +10,7 @@ create table if not exists public.driver_vehicle_capacity_profiles (
   vehicle_year integer not null check (vehicle_year between 1950 and 2100),
   gvm_kg numeric(10,2) not null check (gvm_kg > 0 and gvm_kg <= 100000),
   tare_kg numeric(10,2) not null check (tare_kg > 0 and tare_kg < gvm_kg),
-  payload_capacity_kg numeric(10,2) not null check (payload_capacity_kg > 0 and payload_capacity_kg <= gvm_kg - tare_kg),
+  payload_capacity_kg numeric(10,2) not null,
   usable_cargo_length_cm numeric(10,2) not null check (usable_cargo_length_cm > 0 and usable_cargo_length_cm <= 50000),
   usable_cargo_width_cm numeric(10,2) not null check (usable_cargo_width_cm > 0 and usable_cargo_width_cm <= 10000),
   usable_cargo_height_cm numeric(10,2) not null check (usable_cargo_height_cm > 0 and usable_cargo_height_cm <= 10000),
@@ -21,6 +21,7 @@ create table if not exists public.driver_vehicle_capacity_profiles (
   reviewed_by uuid references public.user_profiles(id),
   reviewed_at timestamptz,
   updated_at timestamptz not null default now(),
+  constraint driver_vehicle_payload_limit check (payload_capacity_kg > 0 and payload_capacity_kg <= gvm_kg - tare_kg),
   constraint driver_vehicle_capacity_review_consistency check (
     (verification_status = 'pending' and reviewed_by is null and reviewed_at is null)
     or (verification_status in ('approved','rejected') and reviewed_by is not null and reviewed_at is not null)
