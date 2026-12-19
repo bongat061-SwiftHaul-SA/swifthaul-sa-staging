@@ -200,7 +200,7 @@ begin
     'STACK-STALE','google_routes','approved',true,'detour_within_limits',v_snapshot,
     10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
   ) returning id into v_proof;
-  update public.driver_online_locations set updated_at=updated_at+interval '1 second'
+  update public.driver_online_locations set latitude=latitude+0.0001
   where driver_user_id='00000000-0000-0000-0000-000000000003';
   begin
     perform public.accept_driver_delivery_offer_with_route_proof(
