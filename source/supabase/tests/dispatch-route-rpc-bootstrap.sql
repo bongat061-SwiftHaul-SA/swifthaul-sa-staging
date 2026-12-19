@@ -59,6 +59,14 @@ create table public.driver_delivery_offers (
   responded_at timestamptz
 );
 
+create table public.driver_online_locations (
+  driver_user_id uuid primary key,
+  latitude double precision not null,
+  longitude double precision not null,
+  accuracy_m double precision,
+  updated_at timestamptz not null default now()
+);
+
 create table public.vehicle_classes (
   vehicle_type text primary key,
   max_concurrent_orders integer not null
