@@ -49,6 +49,7 @@ jobs:
           node --check source/dist/company/operations.js
           node --check source/dist/company/driver-admin.js
           node --check source/dist/driver/cargo-measurements.js
+          node --check source/dist/driver/cargo-camera.js
           node --check source/dist/company/cargo-review.js
 
       - name: Verify stacked dispatch database safety guard
