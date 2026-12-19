@@ -173,6 +173,14 @@ jobs:
           grep -q "stacked delivery acceptance" "$edge"
           grep -q "camera captures evidence only" "$driver"
           grep -q "cargo-review" "$admin"
+          binding=source/supabase/migrations/20261219180000_bind_approved_cargo_to_route_proofs.sql
+          test -f "$binding"
+          grep -q "cargo_verification_id" "$binding"
+          grep -q "consumed_at" "$binding"
+          grep -q "p_cargo_verification_id" "$binding"
+          grep -q "approved_combined_cargo_verification_required" "$edge"
+          grep -q "p_cargo_verification_id" "$edge"
+          grep -q "cargo_verification_active_delivery_set_changed" "$edge"
           ! grep -q "DISPATCH_STACKED_CARGO_VALIDATION_ENABLED.*true" "$edge"
 
       - name: Set up Deno for server-side Edge Function tests
@@ -254,6 +262,19 @@ jobs:
           migration=source/supabase/migrations/20261219170000_driver_cargo_capacity_verification.sql
           echo "Applying $migration to disposable PostgreSQL"
           psql -v ON_ERROR_STOP=1 -a -f "$migration"
+      - name: Bind approved cargo to single-use route proofs
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: swifthaul_dispatch_test
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219180000_bind_approved_cargo_to_route_proofs.sql
+          echo "Applying $migration to disposable PostgreSQL"
+          psql -v ON_ERROR_STOP=1 -a -f "$migration"
+
       - name: Test dispatch RPC transactions, proof ownership and ACLs
         env:
           PGPASSWORD: postgres
