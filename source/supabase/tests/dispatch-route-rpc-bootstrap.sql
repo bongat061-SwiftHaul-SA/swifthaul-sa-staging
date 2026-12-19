@@ -23,7 +23,9 @@ create table public.driver_profiles (
   verification_status text not null,
   can_go_online boolean not null default false,
   vehicle_type text not null,
-  allow_stacked_orders boolean not null default true
+  allow_stacked_orders boolean not null default true,
+  vehicle_registration text not null default 'TEST-123',
+  vehicle_gvm_kg integer not null default 3500
 );
 
 create table public.customer_bookings (
