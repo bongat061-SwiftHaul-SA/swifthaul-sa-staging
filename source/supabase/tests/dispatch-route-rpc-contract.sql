@@ -375,15 +375,6 @@ end $$;
 
 
 -- Driver cargo capacity and measurement schema: enforce physical payload bounds and private records.
-insert into public.driver_vehicle_capacity_profiles(
-  driver_user_id,vehicle_registration,vehicle_make,vehicle_model,vehicle_year,
-  gvm_kg,tare_kg,payload_capacity_kg,usable_cargo_length_cm,usable_cargo_width_cm,usable_cargo_height_cm,
-  measurement_method,evidence_storage_path
-) values (
-  '00000000-0000-0000-0000-000000000002','TEST-123','Toyota','Hilux',2022,
-  3500,2000,1200,180,150,90,'manual_tape','00000000-0000-0000-0000-000000000002/vehicle/plate.jpg'
-);
-
 do $$
 begin
   begin
@@ -401,29 +392,11 @@ begin
   end;
 end $$;
 
-insert into public.driver_cargo_measurements(
-  driver_user_id,waybill,measured_weight_kg,length_cm,width_cm,height_cm,
-  measurement_method,confidence,evidence_storage_paths,driver_confirmed
-) values
- ('00000000-0000-0000-0000-000000000002','OFFER-ACCEPT',400,80,60,40,'manual_tape','high',
-  array['00000000-0000-0000-0000-000000000002/parcels/OFFER-ACCEPT/parcel.jpg'],true),
- ('00000000-0000-0000-0000-000000000002','STACK-ACCEPT',500,90,70,50,'camera_reference','medium',
-  array['00000000-0000-0000-0000-000000000002/parcels/STACK-ACCEPT/parcel.jpg'],true);
-
-insert into public.driver_cargo_load_verifications(
-  driver_user_id,candidate_waybill,included_waybills,vehicle_payload_capacity_kg,
-  combined_measured_weight_kg,physical_space_confirmed,loaded_cargo_photo_path
-) values (
-  '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
-  array['OFFER-ACCEPT','STACK-ACCEPT'],1200,900,true,
-  '00000000-0000-0000-0000-000000000002/loads/combined.jpg'
-);
-
 do $$
 begin
-  if not (select verification_status='pending' from public.driver_vehicle_capacity_profiles
+  if not (select verification_status='approved' from public.driver_vehicle_capacity_profiles
           where driver_user_id='00000000-0000-0000-0000-000000000002') then
-    raise exception 'vehicle capacity did not default to pending review';
+    raise exception 'vehicle capacity verification state is not approved';
   end if;
   if (select count(*) from public.driver_cargo_measurements
       where driver_user_id='00000000-0000-0000-0000-000000000002' and driver_confirmed) <> 2 then
@@ -432,6 +405,10 @@ begin
   if not (select physical_space_confirmed from public.driver_cargo_load_verifications
           where candidate_waybill='STACK-ACCEPT') then
     raise exception 'combined-load physical-space confirmation was not stored';
+  end if;
+  if (select consumed_at from public.driver_cargo_load_verifications
+      where candidate_waybill='STACK-ACCEPT') is null then
+    raise exception 'combined cargo verification was not consumed with route acceptance';
   end if;
   if (select count(*) from public.admin_operations_events where category='cargo'
       and source='driver-vehicle-capacity') <> 1 then
