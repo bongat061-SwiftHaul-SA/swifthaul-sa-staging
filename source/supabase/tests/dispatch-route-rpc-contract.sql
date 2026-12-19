@@ -235,7 +235,7 @@ begin
     extra_route_meters,extra_route_seconds,max_extra_route_meters,max_extra_route_seconds,checked_at,expires_at
   ) values (
     '00000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004',
-    'STACK-STALE','google_routes','approved',true,'detour_within_limits',v_snapshot,
+    'STACK-STALE','google_routes','approved',false,'detour_within_limits',v_snapshot,
     10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
   ) returning id into v_proof;
   update public.driver_online_locations set latitude=latitude+0.0001
