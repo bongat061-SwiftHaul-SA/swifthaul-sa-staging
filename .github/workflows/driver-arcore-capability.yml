@@ -40,6 +40,31 @@ jobs:
         run: |
           git fetch origin main:refs/remotes/origin/main
           git checkout origin/main -- public
+          git -C ../../.. checkout origin/main -- source/public
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          shared_assets = Path("../../public")
+          packaged_shared_assets = Path("public/public")
+          if not shared_assets.is_dir():
+              raise SystemExit("Missing shared source/public assets")
+          if packaged_shared_assets.exists():
+              shutil.rmtree(packaged_shared_assets)
+          shutil.copytree(shared_assets, packaged_shared_assets)
+          required = [
+              "workspace-courier-nav.css",
+              "mobile-workspace-fit.css",
+              "brand-splash.css",
+              "brand-splash-logo.svg",
+              "first-use-setup.js",
+              "interactive-tour.css",
+              "terms-modal.js",
+          ]
+          missing = [name for name in required if not (packaged_shared_assets / name).is_file()]
+          if missing:
+              raise SystemExit("Missing packaged shared Driver assets: " + ", ".join(missing))
+          PY
           python3 - <<'PY'
           from pathlib import Path
 
