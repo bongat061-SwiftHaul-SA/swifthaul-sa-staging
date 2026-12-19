@@ -291,8 +291,8 @@ Deno.serve(async req => {
             candidate_duration_seconds:Number(verification.candidate.durationSeconds.toFixed(3)),
             extra_route_meters:Math.round(verification.additionalMeters),
             extra_route_seconds:Number(verification.additionalSeconds.toFixed(3)),
-            max_extra_route_meters:limits.maxAdditionalMeters,
-            max_extra_route_seconds:limits.maxAdditionalSeconds,
+            max_extra_route_meters:Number(limits.maxAdditionalMeters.toFixed(3)),
+            max_extra_route_seconds:Number(limits.maxAdditionalSeconds.toFixed(3)),
             checked_at:verification.checkedAt,expires_at:expiresAt
           }).select("id").single();
           if(proofError||!proof)return reply(503,{error:"route_verification_record_failed"});
