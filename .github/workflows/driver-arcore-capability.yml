@@ -36,6 +36,28 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Align Driver web assets with deployed main branch
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          git checkout origin/main -- public
+          python3 - <<'PY'
+          from pathlib import Path
+
+          config = Path("public/supabase-config.js")
+          content = config.read_text()
+          needle = "const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview || isSwiftHaulStagingDomain;"
+          replacement = """// This workflow builds a staging-only Android preview. Capacitor Android uses
+          // a local WebView origin, so explicitly route this APK to the staging project.
+          const isCapacitorAndroidPreview = typeof window !== 'undefined' &&
+            window.location.hostname === 'localhost' &&
+            window.Capacitor?.getPlatform?.() === 'android';
+          const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview ||
+            isSwiftHaulStagingDomain || isCapacitorAndroidPreview;"""
+          if needle not in content:
+              raise SystemExit("Could not find staging project selector in main Driver config")
+          config.write_text(content.replace(needle, replacement))
+          PY
+
       - name: Install Driver dependencies
         run: npm install --no-audit --no-fund
 
