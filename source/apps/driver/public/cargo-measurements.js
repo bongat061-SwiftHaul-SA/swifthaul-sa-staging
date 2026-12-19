@@ -52,7 +52,7 @@
   const status=panel.querySelector('#cargo-driver-status');
   const client=()=>window.swiftHaulSupabase;
   let snapshot={capacity:null,bookings:[],offers:[],measurements:[]};
-  const invoke=async body=>{const sb=client();if(!sb)throw new Error('Secure Driver connection unavailable. Sign in again.');const {data,error}=await sb.functions.invoke('cargo-verification',{body});if(error||data?.error)throw new Error(data?.error||error?.message||'Cargo request failed.');return data;};
+  const invoke=async (body,method='POST')=>{const sb=client();if(!sb)throw new Error('Secure Driver connection unavailable. Sign in again.');const {data,error}=await sb.functions.invoke('cargo-verification',{method,...(body?{body}:{})});if(error||data?.error)throw new Error(data?.error||error?.message||'Cargo request failed.');return data;};
   const safeName=s=>String(s||'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
   const upload=async(file,folder,waybill='')=>{
     if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024)throw new Error('Choose a JPEG, PNG or WEBP photo no larger than 8 MB.');
@@ -79,9 +79,9 @@
     if(!snapshot.measurements?.length){list.textContent='No parcel measurements submitted yet.';return;}
     snapshot.measurements.forEach(m=>{const card=document.createElement('article');card.className='cargo-record';const title=document.createElement('strong');title.textContent=m.waybill+' · '+m.review_status.toUpperCase();const detail=document.createElement('p');detail.textContent=m.measured_weight_kg+' kg · '+m.length_cm+' × '+m.width_cm+' × '+m.height_cm+' cm · '+m.measurement_method+' · '+m.confidence+' confidence';card.append(title,detail);if(m.admin_review_note){const note=document.createElement('p');note.textContent=m.admin_review_note;card.append(note);}list.append(card);});
   }
-  async function load(){try{const data=await invoke();snapshot=data;render();status.textContent='Cargo records loaded.';}catch(e){status.textContent=e.message;}}
+  async function load(){try{const data=await invoke(null,'GET');snapshot=data;render();status.textContent='Cargo records loaded.';}catch(e){status.textContent=e.message;}}
   panel.querySelector('#cargo-vehicle-form').addEventListener('submit',async e=>{
-    e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit');button.disabled=true;status.textContent='Uploading vehicle evidence…';
+    e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;status.textContent='Uploading vehicle evidence…';
     try{const f=new FormData(form),path=await upload(f.get('evidence'),'vehicle');const body={action:'save_vehicle_capacity',evidence_storage_path:path};['vehicle_registration','vehicle_make','vehicle_model','measurement_method'].forEach(k=>body[k]=f.get(k));['vehicle_year','gvm_kg','tare_kg','payload_capacity_kg','usable_cargo_length_cm','usable_cargo_width_cm','usable_cargo_height_cm'].forEach(k=>body[k]=Number(f.get(k)));await invoke(body);status.textContent='Vehicle profile submitted for Company Admin verification.';await load();}catch(err){status.textContent=err.message;}finally{button.disabled=false;}
   });
   panel.querySelector('#cargo-parcel-form').addEventListener('submit',async e=>{
