@@ -217,16 +217,31 @@ Deno.serve(async (req: Request) => {
       const { data: load } = await db.from("driver_cargo_load_verifications").select("*").eq("id", id).eq("verification_status", "pending").maybeSingle();
       if (!load) return reply(409, { error: "combined_load_review_already_processed_or_not_found" });
       if (decision === "approved") {
-        const [{ data: capacity }, { data: measurements }, { data: activeBookings }] = await Promise.all([
-          db.from("driver_vehicle_capacity_profiles").select("payload_capacity_kg").eq("driver_user_id", load.driver_user_id).eq("verification_status", "approved").maybeSingle(),
-          db.from("driver_cargo_measurements").select("waybill,review_status,measured_weight_kg").eq("driver_user_id", load.driver_user_id).in("waybill", load.included_waybills),
-          db.from("customer_bookings").select("waybill").eq("driver_user_id", load.driver_user_id).in("status", activeStatuses)
+        const [{ data: capacity }, { data: measurements }, { data: activeBookings }, { data: driver }] = await Promise.all([
+          db.from("driver_vehicle_capacity_profiles").select("*").eq("driver_user_id", load.driver_user_id).eq("verification_status", "approved").maybeSingle(),
+          db.from("driver_cargo_measurements").select("waybill,review_status,measured_weight_kg,length_cm,width_cm,height_cm").eq("driver_user_id", load.driver_user_id).in("waybill", load.included_waybills),
+          db.from("customer_bookings").select("waybill").eq("driver_user_id", load.driver_user_id).in("status", activeStatuses),
+          db.from("driver_profiles").select("vehicle_registration").eq("user_id", load.driver_user_id).maybeSingle()
         ]);
         const activeSet = [...new Set([...(activeBookings ?? []).map(x => x.waybill), load.candidate_waybill])].sort();
         const submittedSet = [...load.included_waybills].sort();
-        if (!capacity || Number(capacity.payload_capacity_kg) < Number(load.combined_measured_weight_kg) ||
+        const actualCombinedWeight = (measurements ?? []).reduce((sum, x) => sum + Number(x.measured_weight_kg), 0);
+        const bay = capacity ? [Number(capacity.usable_cargo_length_cm), Number(capacity.usable_cargo_width_cm), Number(capacity.usable_cargo_height_cm)] : [];
+        const fitsBay = (parcel: any) => {
+          const sides = [Number(parcel.length_cm), Number(parcel.width_cm), Number(parcel.height_cm)].sort((a, b) => b - a);
+          const available = [...bay].sort((a, b) => b - a);
+          return sides.every((side, index) => side <= available[index]);
+        };
+        const totalVolume = (measurements ?? []).reduce((sum, x) => sum + Number(x.length_cm) * Number(x.width_cm) * Number(x.height_cm), 0);
+        const bayVolume = bay.reduce((a, b) => a * b, 1);
+        const registrationMatches = capacity && driver &&
+          capacity.vehicle_registration === String(driver.vehicle_registration ?? "").toUpperCase().replace(/\\s+/g, "");
+        if (!capacity || !registrationMatches ||
+            Number(capacity.payload_capacity_kg) < actualCombinedWeight ||
+            Math.abs(actualCombinedWeight - Number(load.combined_measured_weight_kg)) > 0.01 ||
             (measurements ?? []).length !== load.included_waybills.length ||
-            (measurements ?? []).some(x => x.review_status !== "approved") ||
+            (measurements ?? []).some(x => x.review_status !== "approved" || !fitsBay(x)) ||
+            totalVolume > bayVolume ||
             activeSet.length !== submittedSet.length || activeSet.some((x, i) => x !== submittedSet[i]))
           return reply(409, { error: "load_requires_approved_capacity_and_measurements_and_unchanged_active_delivery_set" });
       }
