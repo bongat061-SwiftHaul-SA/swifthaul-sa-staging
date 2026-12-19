@@ -197,6 +197,7 @@ Deno.serve(async req => {
     }
 
     let routeVerificationId:string|null=null;
+    let cargoVerificationId:string|null=null;
     if(body.response==="accept"){
       if(body.capacity_confirmed!==true)return reply(400,{error:"physical_capacity_confirmation_required"});
       const {data:activeStack,error:activeStackError}=await db.from("customer_bookings")
@@ -220,6 +221,19 @@ Deno.serve(async req => {
         if(vehicleClassError)return reply(503,{error:"driver_capacity_lookup_failed"});
         if(activeCount>=Number(vehicleClass?.max_concurrent_orders||1))
           return reply(409,{error:"driver_capacity_reached"});
+        const {data:cargoLoad,error:cargoLoadError}=await db.from("driver_cargo_load_verifications")
+          .select("id,included_waybills,consumed_at")
+          .eq("driver_user_id",actor).eq("candidate_waybill",offer.waybill)
+          .eq("verification_status","approved").is("consumed_at",null)
+          .order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(cargoLoadError)return reply(503,{error:"approved_cargo_verification_lookup_failed"});
+        if(!cargoLoad)return reply(409,{error:"approved_combined_cargo_verification_required"});
+        const expectedWaybills=[...(activeStack??[]).map((x:any)=>String(x.waybill)),offer.waybill].sort();
+        const verifiedWaybills=[...(cargoLoad.included_waybills??[])].sort();
+        if(expectedWaybills.length!==verifiedWaybills.length||
+           expectedWaybills.some((waybill,index)=>waybill!==verifiedWaybills[index]))
+          return reply(409,{error:"cargo_verification_active_delivery_set_changed"});
+        cargoVerificationId=cargoLoad.id;
       }
       const {data:cleared,error:clearanceError}=await db.rpc("driver_can_accept_work",{p_driver_user_id:actor});
       if(clearanceError||cleared!==true)return reply(403,{error:"driver_not_cleared_to_accept_trips"});
@@ -283,7 +297,8 @@ Deno.serve(async req => {
           const expiresAt=new Date(Date.parse(verification.checkedAt)+45_000).toISOString();
           const {data:proof,error:proofError}=await db.from("driver_route_verifications").insert({
             driver_user_id:actor,offer_id:offer.id,waybill:offer.waybill,
-            provider:verification.provider,decision:"approved",cargo_capacity_verified:false,reason:verification.reason,
+            provider:verification.provider,decision:"approved",cargo_capacity_verified:true,
+            cargo_verification_id:cargoVerificationId,reason:verification.reason,
             route_snapshot:routeSnapshot,
             baseline_distance_meters:Math.round(verification.baseline.distanceMeters),
             baseline_duration_seconds:Number(verification.baseline.durationSeconds.toFixed(3)),
@@ -316,7 +331,8 @@ Deno.serve(async req => {
     }
     const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer_with_route_proof",{
       p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id,
-      p_route_verification_id:routeVerificationId
+      p_route_verification_id:routeVerificationId,
+      p_cargo_verification_id:cargoVerificationId
     });
     if(acceptError||!accepted?.accepted){
       const message=acceptError?.message||"delivery_already_assigned";
@@ -326,7 +342,8 @@ Deno.serve(async req => {
     return reply(200,{
       accepted:true,waybill:offer.waybill,
       capacity_confirmed_at:accepted.capacity_confirmed_at,
-      route_verification_consumed:accepted.route_verification_consumed===true
+      route_verification_consumed:accepted.route_verification_consumed===true,
+      cargo_verification_consumed:accepted.cargo_verification_consumed===true
     });
   }
   if(body.action==="next_offer") {
