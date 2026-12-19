@@ -60,6 +60,15 @@ Deno.test("incomplete coordinates, ambiguous ordering, and excessive route size 
     newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
   }));
   assertThrows(() => buildAppendOnlyRoutePlan({
+    location,
+    existingStops: [
+      { id: "drop", order_id: "SAME-WAYBILL", stop_type: "dropoff", sequence_order: 10, status: "pending", lat: -26.19, lng: 28.03 },
+      { id: "pickup", order_id: "SAME-WAYBILL", stop_type: "pickup", sequence_order: 20, status: "pending", lat: -26.20, lng: 28.04 },
+    ],
+    newPickup: { lat: -26.18, lng: 28.02 },
+    newDropoff: { lat: -26.17, lng: 28.01 }, nowMs: now,
+  }));
+  assertThrows(() => buildAppendOnlyRoutePlan({
     location, existingStops: Array.from({ length: 24 }, (_, i) => ({
       id: "s" + i, order_id: "WB" + i,
       stop_type: i % 2 ? "dropoff" as const : "pickup" as const,
