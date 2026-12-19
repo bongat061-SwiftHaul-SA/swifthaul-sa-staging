@@ -75,11 +75,43 @@ values ('10000000-0000-0000-0000-000000000003','STACK-ACCEPT','00000000-0000-000
 insert into public.driver_online_locations(driver_user_id,latitude,longitude,accuracy_m,updated_at)
 values ('00000000-0000-0000-0000-000000000002',-26.20,28.04,10,now());
 
-do $$
+insert into public.driver_vehicle_capacity_profiles(
+  driver_user_id,vehicle_registration,vehicle_make,vehicle_model,vehicle_year,
+  gvm_kg,tare_kg,payload_capacity_kg,usable_cargo_length_cm,usable_cargo_width_cm,usable_cargo_height_cm,
+  measurement_method,evidence_storage_path,verification_status,reviewed_by,reviewed_at
+) values (
+  '00000000-0000-0000-0000-000000000002','TEST-123','Toyota','Hilux',2022,
+  3500,2000,1200,180,150,90,'manual_tape',
+  '00000000-0000-0000-0000-000000000002/vehicle/plate.jpg','approved',
+  '00000000-0000-0000-0000-000000000001',now()
+);
+insert into public.driver_cargo_measurements(
+  driver_user_id,waybill,measured_weight_kg,length_cm,width_cm,height_cm,
+  measurement_method,confidence,evidence_storage_paths,driver_confirmed,review_status,reviewed_by,reviewed_at
+) values
+ ('00000000-0000-0000-0000-000000000002','OFFER-ACCEPT',400,80,60,40,'manual_tape','high',
+  array['00000000-0000-0000-0000-000000000002/parcels/OFFER-ACCEPT/parcel.jpg'],true,'approved',
+  '00000000-0000-0000-0000-000000000001',now()),
+ ('00000000-0000-0000-0000-000000000002','STACK-ACCEPT',500,90,70,50,'camera_reference','medium',
+  array['00000000-0000-0000-0000-000000000002/parcels/STACK-ACCEPT/parcel.jpg'],true,'approved',
+  '00000000-0000-0000-0000-000000000001',now());
+insert into public.driver_cargo_load_verifications(
+  driver_user_id,candidate_waybill,included_waybills,vehicle_payload_capacity_kg,
+  combined_measured_weight_kg,physical_space_confirmed,loaded_cargo_photo_path,
+  verification_status,reviewed_by,reviewed_at
+) values (
+  '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
+  array['OFFER-ACCEPT','STACK-ACCEPT'],1200,900,true,
+  '00000000-0000-0000-0000-000000000002/loads/combined.jpg',
+  'approved','00000000-0000-0000-0000-000000000001',now()
+);
+
+do $
 declare
   v jsonb;
   v_snapshot jsonb;
   v_proof uuid;
+  v_cargo_verification uuid;
   v_rejected boolean := false;
   v_location public.driver_online_locations%rowtype;
 begin
@@ -114,13 +146,16 @@ begin
     )
   ) into v_snapshot;
 
+  select id into v_cargo_verification from public.driver_cargo_load_verifications
+  where driver_user_id='00000000-0000-0000-0000-000000000002' and candidate_waybill='STACK-ACCEPT';
+
   insert into public.driver_route_verifications(
-    driver_user_id,offer_id,waybill,provider,decision,reason,route_snapshot,
+    driver_user_id,offer_id,waybill,provider,decision,cargo_capacity_verified,cargo_verification_id,reason,route_snapshot,
     baseline_distance_meters,baseline_duration_seconds,candidate_distance_meters,candidate_duration_seconds,
     extra_route_meters,extra_route_seconds,max_extra_route_meters,max_extra_route_seconds,checked_at,expires_at
   ) values (
     '00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000003',
-    'STACK-ACCEPT','google_routes','approved','detour_within_limits',v_snapshot,
+    'STACK-ACCEPT','google_routes','approved',true,v_cargo_verification,'detour_within_limits',v_snapshot,
     10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
   ) returning id into v_proof;
 
@@ -138,17 +173,18 @@ begin
     end if;
   end;
   if not v_rejected then raise exception 'route-only proof bypassed combined cargo validation'; end if;
-  update public.driver_route_verifications set cargo_capacity_verified=true where id=v_proof;
-
   v := public.accept_driver_delivery_offer_with_route_proof(
     '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
-    '10000000-0000-0000-0000-000000000003',v_proof
+    '10000000-0000-0000-0000-000000000003',v_proof,v_cargo_verification
   );
   if v->>'accepted'<>'true' or v->>'route_verification_consumed'<>'true' then
     raise exception 'valid route proof did not authorize stacked acceptance: %',v;
   end if;
   if (select consumed_at from public.driver_route_verifications where id=v_proof) is null then
     raise exception 'route proof was not consumed atomically';
+  end if;
+  if (select consumed_at from public.driver_cargo_load_verifications where id=v_cargo_verification) is null then
+    raise exception 'approved cargo verification was not consumed atomically';
   end if;
   if (select status from public.customer_bookings where waybill='STACK-ACCEPT')<>'assigned' then
     raise exception 'stacked booking was not assigned';
