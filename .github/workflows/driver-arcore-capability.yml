@@ -1,6 +1,12 @@
 name: Driver ARCore capability build
 
 on:
+  push:
+    branches:
+      - feat/operations-automation-notification-centre
+    paths:
+      - "source/apps/driver/**"
+      - ".github/workflows/driver-arcore-capability.yml"
   pull_request:
     paths:
       - "source/apps/driver/**"
