@@ -48,6 +48,8 @@ jobs:
           node --check source/dist/driver/operations.js
           node --check source/dist/company/operations.js
           node --check source/dist/company/driver-admin.js
+          node --check source/dist/driver/cargo-measurements.js
+          node --check source/dist/company/cargo-review.js
 
       - name: Verify stacked dispatch database safety guard
         run: |
@@ -144,13 +146,38 @@ jobs:
           ! grep -q "withinCorridor" "$edge"
           grep -q "route_verification_consumed" "$migration"
 
+      - name: Verify cargo measurement and private evidence safety
+        run: |
+          set -euo pipefail
+          migration=source/supabase/migrations/20261219170000_driver_cargo_capacity_verification.sql
+          edge=source/supabase/functions/cargo-verification/index.ts
+          driver=source/apps/driver/public/cargo-measurements.js
+          admin=source/apps/company/public/cargo-review.js
+          test -f "$migration" && test -f "$edge" && test -f "$driver" && test -f "$admin"
+          grep -q "create table if not exists public.driver_vehicle_capacity_profiles" "$migration"
+          grep -q "create table if not exists public.driver_cargo_measurements" "$migration"
+          grep -q "create table if not exists public.driver_cargo_load_verifications" "$migration"
+          grep -q "payload_capacity_kg <= gvm_kg - tare_kg" "$migration"
+          grep -q "driver-cargo-evidence" "$migration"
+          grep -q "public = false" "$migration"
+          grep -q "Drivers upload their own cargo evidence" "$migration"
+          grep -q "verification_status text not null default 'pending'" "$migration"
+          grep -q "combined_measured_weight_kg <= vehicle_payload_capacity_kg" "$migration"
+          grep -q "admin_verified_vehicle_capacity_profile_required" "$edge"
+          grep -q "active_delivery_set_changed_refresh_and_confirm_again" "$edge"
+          grep -q "one_or_more_parcels_do_not_fit_vehicle_cargo_bay_even_when_rotated" "$edge"
+          grep -q "stacked delivery acceptance" "$edge"
+          grep -q "camera captures evidence only" "$driver"
+          grep -q "cargo-review" "$admin"
+          ! grep -q "DISPATCH_STACKED_CARGO_VALIDATION_ENABLED.*true" "$edge"
+
       - name: Set up Deno for server-side Edge Function tests
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
       - name: Type-check dispatch Edge Functions
-        run: deno check source/supabase/functions/dispatch-offers/index.ts source/supabase/functions/dispatch-operations/index.ts
+        run: deno check source/supabase/functions/dispatch-offers/index.ts source/supabase/functions/dispatch-operations/index.ts source/supabase/functions/cargo-verification/index.ts
 
       - name: Test trusted route-plan construction and GPS validation
         run: deno test source/supabase/functions/tests/dispatch-route-plan.test.ts
@@ -205,7 +232,8 @@ jobs:
             source/supabase/migrations/20261219120000_atomic_admin_dispatch_assignment.sql \
             source/supabase/migrations/20261219130000_atomic_failed_delivery_reassignment_route_lock.sql \
             source/supabase/migrations/20261219140000_atomic_driver_dispatch_progress.sql \
-            source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql
+            source/supabase/migrations/20261219150000_single_use_stacked_route_verification.sql \\
+            source/supabase/migrations/20261219170000_driver_cargo_capacity_verification.sql
           do
             echo "Applying $migration to disposable PostgreSQL"
             psql -v ON_ERROR_STOP=1 -f "$migration"
