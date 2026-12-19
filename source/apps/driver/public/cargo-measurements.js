@@ -29,7 +29,7 @@
         <h3>2. Measure each parcel</h3>
         <label>Assigned delivery / offer<select name="waybill" required><option value="">Load available deliveries…</option></select></label>
         <div class="cargo-fields"><label>Weight (kg)<input name="measured_weight_kg" type="number" min="0.01" max="8000" step="0.01" required></label><label>Length (cm)<input name="length_cm" type="number" min="0.1" step="0.1" required></label><label>Width (cm)<input name="width_cm" type="number" min="0.1" step="0.1" required></label><label>Height (cm)<input name="height_cm" type="number" min="0.1" step="0.1" required></label></div>
-        <label>Measurement method<select name="measurement_method"><option value="manual_tape">Tape measure + scale</option><option value="camera_reference">Camera reference photo + manual measurement</option><option value="ar_depth">Native AR depth measurement (only if available)</option></select></label>
+        <label>Measurement method<select name="measurement_method"><option value="manual_tape">Tape measure + scale</option><option value="camera_reference">Camera reference photo + manual measurement</option></select></label>
         <label>Confidence<select name="confidence"><option value="high">High – measured directly</option><option value="medium">Medium – reference method</option><option value="low">Low – estimate; Admin review needed</option></select></label>
         <label>Parcel photos<input name="evidence" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple required></label>
         <button class="primary" type="submit">Save parcel measurement</button>
@@ -66,6 +66,12 @@
   const option=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;};
   function render(){
     const vehicle=snapshot.capacity;
+    const vehicleForm=panel.querySelector('#cargo-vehicle-form');
+    if(snapshot.driver?.vehicle_registration&&!vehicleForm.elements.vehicle_registration.value)vehicleForm.elements.vehicle_registration.value=snapshot.driver.vehicle_registration;
+    if(snapshot.driver?.vehicle_make&&!vehicleForm.elements.vehicle_make.value)vehicleForm.elements.vehicle_make.value=snapshot.driver.vehicle_make;
+    if(snapshot.driver?.vehicle_model&&!vehicleForm.elements.vehicle_model.value)vehicleForm.elements.vehicle_model.value=snapshot.driver.vehicle_model;
+    if(snapshot.driver?.vehicle_year&&!vehicleForm.elements.vehicle_year.value)vehicleForm.elements.vehicle_year.value=snapshot.driver.vehicle_year;
+    if(snapshot.driver?.vehicle_gvm_kg&&!vehicleForm.elements.gvm_kg.value)vehicleForm.elements.gvm_kg.value=snapshot.driver.vehicle_gvm_kg;
     panel.querySelector('[data-vehicle-state]').textContent=vehicle?'Current vehicle status: '+vehicle.verification_status.toUpperCase()+(vehicle.admin_review_note?' · '+vehicle.admin_review_note:''):'No vehicle capacity profile submitted yet.';
     const selector=panel.querySelector('[name="waybill"]'), candidate=panel.querySelector('[name="candidate_waybill"]');
     const choices=[...(snapshot.bookings||[]).map(x=>({waybill:x.waybill,label:x.waybill+' · '+x.status})),...(snapshot.offers||[]).map(x=>({waybill:x.waybill,label:x.waybill+' · new offer'}))];
