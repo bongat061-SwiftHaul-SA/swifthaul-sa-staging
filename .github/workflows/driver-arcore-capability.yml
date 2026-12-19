@@ -1,0 +1,270 @@
+name: Driver ARCore capability build
+
+on:
+  push:
+    branches:
+      - feat/operations-automation-notification-centre
+    paths:
+      - "source/apps/driver/**"
+      - ".github/workflows/driver-arcore-capability.yml"
+  pull_request:
+    paths:
+      - "source/apps/driver/**"
+      - ".github/workflows/driver-arcore-capability.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: driver-arcore-capability-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  driver-arcore:
+    name: Build Driver APK with optional ARCore capability probe
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source/apps/driver
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Align Driver web assets with deployed main branch
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          # Preserve the preview-branch Driver auth handler for APK diagnostics.
+          cp public/auth.js /tmp/swifthaul-driver-auth.js
+          git checkout origin/main -- public
+          cp /tmp/swifthaul-driver-auth.js public/auth.js
+          git -C ../../.. checkout origin/main -- source/public
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          shared_assets = Path("../../public")
+          packaged_shared_assets = Path("public/public")
+          if not shared_assets.is_dir():
+              raise SystemExit("Missing shared source/public assets")
+          if packaged_shared_assets.exists():
+              shutil.rmtree(packaged_shared_assets)
+          shutil.copytree(shared_assets, packaged_shared_assets)
+          required = [
+              "workspace-courier-nav.css",
+              "mobile-workspace-fit.css",
+              "brand-splash.css",
+              "brand-splash-logo.svg",
+              "first-use-setup.js",
+              "interactive-tour.css",
+              "terms-modal.js",
+          ]
+          missing = [name for name in required if not (packaged_shared_assets / name).is_file()]
+          if missing:
+              raise SystemExit("Missing packaged shared Driver assets: " + ", ".join(missing))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+
+          config = Path("public/supabase-config.js")
+          content = config.read_text()
+          import re
+
+          replacement = """// Android APK previews are staging builds. Capacitor WebView uses a localhost
+          // origin, so it must select the staging Supabase project just like /driver/.
+          const isAndroidLocalPreview = typeof window !== 'undefined' &&
+            window.location.hostname === 'localhost';
+          const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview ||
+            isSwiftHaulStagingDomain || isAndroidLocalPreview;"""
+          content, count = re.subn(
+              r"const isStagingPreview\s*=\s*[^;]+;",
+              replacement,
+              content,
+              count=1,
+              flags=re.S,
+          )
+          if count != 1:
+              raise SystemExit("Could not patch the Driver staging project selector")
+          config.write_text(content)
+          PY
+
+      - name: Install Driver dependencies
+        run: npm install --no-audit --no-fund
+
+      # Bundle Supabase locally so Driver auth does not fetch ESM at runtime.
+      - name: Bundle Driver authentication for Android WebView
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0 esbuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace("from 'https://esm.sh/@supabase/supabase-js@2.105.0'", "from '@supabase/supabase-js'")
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Driver Supabase import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text().replace("import('./auth.js?v=driver-google-passkey-refresh-20261206-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Driver auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
+
+      - name: Generate isolated Driver Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Apply SwiftHaul Driver Android launcher branding
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          icon = Path("public/icon-512.png")
+          if not icon.is_file():
+              raise SystemExit("Missing Driver 512px launcher icon")
+          res = Path("android/app/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copy2(icon, folder / name)
+
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/swifthaul_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          colors = res / "values" / "swifthaul_launcher_colors.xml"
+          colors.parent.mkdir(parents=True, exist_ok=True)
+          colors.write_text("""<resources>
+              <color name="swifthaul_launcher_background">#080A0E</color>
+          </resources>
+          """)
+          PY
+
+      - name: Install Driver-only ARCore capability plugin
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          package = "za.co.swifthaul.driver"
+          source = Path("native/android/CargoDepthPlugin.java")
+          if not source.is_file():
+              raise SystemExit("Missing Driver CargoDepthPlugin.java")
+          target = Path("android/app/src/main/java") / Path(package.replace(".", "/"))
+          target.mkdir(parents=True, exist_ok=True)
+          (target / "CargoDepthPlugin.java").write_text(source.read_text())
+
+          gradle = Path("android/app/build.gradle")
+          gradle_text = gradle.read_text()
+          dependency = "implementation 'com.google.ar:core:1.58.0'"
+          if dependency not in gradle_text:
+              match = re.search(r"dependencies\s*\{", gradle_text)
+              if not match:
+                  raise SystemExit("Could not locate Android app dependencies block")
+              insert_at = match.end()
+              gradle_text = gradle_text[:insert_at] + "\n    " + dependency + gradle_text[insert_at:]
+          gradle_text = re.sub(
+              r"minSdkVersion\s+(?:rootProject\.ext\.minSdkVersion|[0-9]+)",
+              "minSdkVersion 24",
+              gradle_text,
+          )
+          gradle.write_text(gradle_text)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          manifest_text = manifest.read_text()
+          if "android.permission.CAMERA" not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  "<manifest ",
+                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android" ',
+                  1,
+              ) if "xmlns:android=" not in manifest_text else manifest_text
+              manifest_text = manifest_text.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.CAMERA" />\n    <application',
+                  1,
+              )
+          if 'android:name="com.google.ar.core"' not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  "</application>",
+                  '        <meta-data android:name="com.google.ar.core" android:value="optional" />\n    </application>',
+                  1,
+              )
+          manifest.write_text(manifest_text)
+
+          main = Path("android/app/src/main/java") / Path(package.replace(".", "/")) / "MainActivity.java"
+          if not main.is_file():
+              raise SystemExit("Expected generated Driver MainActivity.java was not found")
+          main_text = main.read_text()
+          if "CargoDepthPlugin" not in main_text:
+              main_text = main_text.replace(
+                  "import com.getcapacitor.BridgeActivity;",
+                  "import com.getcapacitor.BridgeActivity;\nimport za.co.swifthaul.driver.CargoDepthPlugin;",
+              )
+              main_text = main_text.replace(
+                  "public class MainActivity extends BridgeActivity {}",
+                  """public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(android.os.Bundle savedInstanceState) {
+                  registerPlugin(CargoDepthPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }""",
+              )
+          if "registerPlugin(CargoDepthPlugin.class)" not in main_text:
+              raise SystemExit("Could not register CargoDepthPlugin in Driver MainActivity")
+          main.write_text(main_text)
+          PY
+
+      - name: Verify optional ARCore configuration
+        run: |
+          test -f public/public/brand-splash-logo.svg
+          test -f public/public/workspace-courier-nav.css
+          test -f public/public/mobile-workspace-fit.css
+          test -f public/public/brand-splash.css
+          test -f public/public/brand-splash-logo.svg
+          test -f public/public/first-use-setup.js
+          test -f public/public/terms-modal.js
+          test -f public/public/interactive-tour.css
+          grep -Fq "isAndroidLocalPreview" public/supabase-config.js
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -Fq "com.google.ar:core:1.58.0" android/app/build.gradle
+          grep -Fq 'android:value="optional"' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'CargoDepthPlugin' android/app/src/main/java/za/co/swifthaul/driver/MainActivity.java
+          grep -Fq 'measurementReady", false' native/android/CargoDepthPlugin.java
+
+      - name: Build Driver debug APK
+        working-directory: source/apps/driver/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish Driver ARCore preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: swifthaul-driver-arcore-capability-preview
+          path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

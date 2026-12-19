@@ -1,7 +1,56 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
+let lastAuthDiagnostics = null;
+let customerAuthStage = 'idle';
+let customerFetchFailure = null;
+const originalFetch = window.fetch.bind(window);
+async function customerDiagnosticFetch(input, init = {}) {
+  const requestUrl = typeof input === 'string' ? input : (input?.url || '');
+  let loginPayload = null;
+  if (/\/auth\/v1\/token(?:\?|$)/.test(requestUrl)) {
+    try {
+      let body = init?.body;
+      if (typeof body !== 'string' && typeof Request !== 'undefined' && input instanceof Request) {
+        body = await input.clone().text();
+      }
+      const parsed = typeof body === 'string' ? JSON.parse(body) : null;
+      if (parsed?.grant_type === 'password') {
+        const email = typeof parsed.email === 'string' ? parsed.email : '';
+        const password = typeof parsed.password === 'string' ? parsed.password : '';
+        loginPayload = {
+          emailChars: email.length,
+          emailHasOuterWhitespace: email !== email.trim(),
+          emailIsLowercase: email === email.toLowerCase(),
+          passwordChars: password.length,
+          passwordHasOuterWhitespace: password !== password.trim()
+        };
+      }
+    } catch {
+      // Never log or expose request bodies. Continue with the original request.
+    }
+  }
+  try {
+    const response = await originalFetch(input, init);
+    if (loginPayload) {
+      lastAuthDiagnostics = {
+        ...loginPayload,
+        httpStatus: response.status,
+        requestId: response.headers.get('sb-request-id') || response.headers.get('x-request-id') || 'not-provided'
+      };
+    }
+    return response;
+  } catch (error) {
+    customerFetchFailure = {
+      host: (() => { try { return new URL(requestUrl, location.href).host; } catch { return 'unknown'; } })(),
+      errorName: error?.name || 'FetchError',
+      stage: customerAuthStage
+    };
+    throw error;
+  }
+}
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  global: { fetch: customerDiagnosticFetch },
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 window.swiftHaulSupabase = supabase;
@@ -228,6 +277,7 @@ async function sendSignInNotification(session) {
 }
 
 async function validateAccount(session) {
+  customerAuthStage = 'account-validation';
   // account-me is a GET-only Edge Function; functions.invoke() sends POST by default.
   const response = await fetch(`${SUPABASE_URL}/functions/v1/account-me`, {
     method: 'GET',
@@ -355,11 +405,25 @@ form.addEventListener('submit', async event => {
       }
       await validateAccount(data.session); return;
     }
+    customerAuthStage = 'password-sign-in'; customerFetchFailure = null; lastAuthDiagnostics = null;
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    customerAuthStage = 'account-validation';
     form.elements.password.value = ''; await validateAccount(data.session); await sendSignInNotification(data.session);
-  } catch (error) { status.textContent = error?.message || 'Unable to connect. Please try again.'; }
-  finally { submit.disabled = false; }
+  } catch (error) {
+    const invalidCredentials = error?.code === 'invalid_credentials' || /invalid login credentials/i.test(error?.message || '');
+    if (invalidCredentials) {
+      const projectHost = new URL(SUPABASE_URL).host;
+      const runtimeOrigin = window.location.origin;
+      const requestDiagnostic = lastAuthDiagnostics ? `auth-http=${lastAuthDiagnostics.httpStatus}; email-chars=${lastAuthDiagnostics.emailChars}; email-outer-space=${lastAuthDiagnostics.emailHasOuterWhitespace}; email-lowercase=${lastAuthDiagnostics.emailIsLowercase}; password-chars=${lastAuthDiagnostics.passwordChars}; password-outer-space=${lastAuthDiagnostics.passwordHasOuterWhitespace}; request-id=${lastAuthDiagnostics.requestId}` : 'auth-request=not-captured';
+      status.textContent = `Invalid login credentials · Customer APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; ${requestDiagnostic}`;
+    } else if (error?.message === 'Failed to fetch' || error?.name === 'TypeError' || customerFetchFailure) {
+      const failure = customerFetchFailure;
+      status.textContent = `Network request failed · Customer APK diagnostic: stage=${failure?.stage || customerAuthStage}; host=${failure?.host || new URL(SUPABASE_URL).host}; origin=${location.origin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; online=${navigator.onLine}; fetch-error=${failure?.errorName || error?.name || 'NetworkError'}; auth-http=${lastAuthDiagnostics?.httpStatus ?? 'no-response'}`;
+    } else status.textContent = error?.message || 'Unable to connect. Please try again.';
+  } finally {
+    submit.disabled = false;
+  }
 });
 document.querySelectorAll('[data-auth-mode]').forEach(el => el.addEventListener('click', () => setMode(el.dataset.authMode)));
 document.getElementById('sign-out').addEventListener('click', async () => {

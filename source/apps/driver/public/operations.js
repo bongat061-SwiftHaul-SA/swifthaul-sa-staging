@@ -125,24 +125,55 @@ if (app === 'driver' || app === 'company') {
         detail.textContent = offer.add_on_order
           ? (offer.extra_detour_km == null ? 'Matches your active route corridor' : '+' + Number(offer.extra_detour_km).toFixed(1) + ' km estimated detour') + ' · Combined route net ' + money(currentNet + Number(offer.net_payout_zar || 0))
           : (Number(offer.distance_meters || 0) / 1000).toFixed(1) + ' km pickup distance';
-        for (const [label,response] of [['Accept','accept'],['Decline','decline']]) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent = label;
-          button.addEventListener('click', async () => {
-            button.disabled = true;
-            try {
-              const result = await client.functions.invoke('dispatch-offers', { body: { action: 'respond_offer', offer_id: offer.id, response } });
-              if (result.error || result.data?.error) throw new Error(result.data?.error || result.error?.message || 'Unable to respond to offer.');
-              await load();
-            } catch (error) {
-              message.textContent = error.message || 'Unable to respond to offer.';
-              button.disabled = false;
-            }
-          });
-          actions.append(button);
+        const load=booking.load||{};
+        const weight=Number(load.weight),length=Number(load.length),width=Number(load.width),height=Number(load.height);
+        const cargoComplete=[weight,length,width,height].every(v=>Number.isFinite(v)&&v>0);
+        const cargoSummary=document.createElement('p');
+        cargoSummary.className='driver-offer-items';
+        cargoSummary.textContent=cargoComplete
+          ? 'Declared cargo · '+weight+' kg · '+length+' × '+width+' × '+height+' cm'
+          : 'Cargo details incomplete · weight and all three dimensions must be confirmed by Admin before acceptance.';
+        const capacityLabel=document.createElement('label');
+        capacityLabel.className='driver-offer-capacity-confirmation';
+        const capacityCheck=document.createElement('input');
+        capacityCheck.type='checkbox';
+        const capacityText=document.createElement('span');
+        capacityText.textContent='I confirm this cargo physically fits safely with my current deliveries.';
+        capacityLabel.append(capacityCheck,capacityText);
+        const capacityNote=document.createElement('small');
+        capacityNote.className='subtle';
+        capacityNote.textContent='Do not accept if the combined load would exceed your vehicle’s legally permitted payload or safe cargo space.';
+        const respond=async(response,button)=>{
+          button.disabled=true;
+          try{
+            const result=await client.functions.invoke('dispatch-offers',{body:{
+              action:'respond_offer',offer_id:offer.id,response,
+              capacity_confirmed:response==='accept'&&capacityCheck.checked
+            }});
+            if(result.error||result.data?.error)throw new Error(result.data?.error||result.error?.message||'Unable to respond to offer.');
+            if(response==='defer')message.textContent='Offer deferred until after delivery '+String(result.data?.after_waybill||'')+'. It is not reserved and will be rechecked before being offered again.';
+            await load();
+          }catch(error){
+            message.textContent=error.message||'Unable to respond to offer.';
+            button.disabled=false;
+          }
+        };
+        const accept=document.createElement('button');
+        accept.type='button';accept.textContent='Accept delivery';
+        accept.disabled=!cargoComplete||!capacityCheck.checked;
+        capacityCheck.addEventListener('change',()=>{accept.disabled=!cargoComplete||!capacityCheck.checked;});
+        accept.addEventListener('click',()=>respond('accept',accept));
+        const decline=document.createElement('button');
+        decline.type='button';decline.textContent='Decline';
+        decline.addEventListener('click',()=>respond('decline',decline));
+        actions.append(accept,decline);
+        if(currentOrders.some(o=>!['delivered','failed','cancelled'].includes(o.status))){
+          const defer=document.createElement('button');
+          defer.type='button';defer.textContent='Offer after next delivery';
+          defer.addEventListener('click',()=>respond('defer',defer));
+          actions.append(defer);
         }
-        card.append(title,payout,route,countdown,detail,actions);
+        card.append(title,payout,route,cargoSummary,capacityLabel,capacityNote,countdown,detail,actions);
         offerPanel.append(card);
       }
     } catch (error) {
