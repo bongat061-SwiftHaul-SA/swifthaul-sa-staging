@@ -177,8 +177,10 @@ begin
     '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
     '10000000-0000-0000-0000-000000000003',v_proof,v_cargo_verification
   );
-  if v->>'accepted'<>'true' or v->>'route_verification_consumed'<>'true' then
-    raise exception 'valid route proof did not authorize stacked acceptance: %',v;
+  if v->>'accepted'<>'true'
+     or v->>'route_verification_consumed'<>'true'
+     or v->>'cargo_verification_consumed'<>'true' then
+    raise exception 'valid route and cargo proofs did not authorize stacked acceptance: %',v;
   end if;
   if (select consumed_at from public.driver_route_verifications where id=v_proof) is null then
     raise exception 'route proof was not consumed atomically';
