@@ -129,6 +129,16 @@ jobs:
               page.write_text(html)
           PY
 
+      # Set staging config before bundling so the selected project is embedded.
+      - name: Set Customer preview APK backend before auth bundling
+        if: matrix.label == 'Customer' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        working-directory: source
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
       # Bundle Supabase locally for Customer APKs. Android WebViews must not
       # depend on fetching the Supabase ESM package from esm.sh at runtime.
       - name: Bundle Customer authentication for Android WebView
@@ -156,6 +166,15 @@ jobs:
           npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
           rm public/auth.android-entry.js
           test -s public/auth.bundle.js
+
+      - name: Set Company Admin preview APK backend before auth bundling
+        if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        working-directory: source/apps/company
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
 
       # Company Admin uses the same Android-safe local Supabase bundle.
       - name: Bundle Company Admin authentication for Android WebView
