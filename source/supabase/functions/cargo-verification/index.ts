@@ -235,7 +235,7 @@ Deno.serve(async (req: Request) => {
         const totalVolume = (measurements ?? []).reduce((sum, x) => sum + Number(x.length_cm) * Number(x.width_cm) * Number(x.height_cm), 0);
         const bayVolume = bay.reduce((a, b) => a * b, 1);
         const registrationMatches = capacity && driver &&
-          capacity.vehicle_registration === String(driver.vehicle_registration ?? "").toUpperCase().replace(/\\s+/g, "");
+          capacity.vehicle_registration === String(driver.vehicle_registration ?? "").toUpperCase().replace(/\s+/g, "");
         if (!capacity || !registrationMatches ||
             Number(capacity.payload_capacity_kg) < actualCombinedWeight ||
             Math.abs(actualCombinedWeight - Number(load.combined_measured_weight_kg)) > 0.01 ||
