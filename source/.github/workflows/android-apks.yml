@@ -69,7 +69,7 @@ jobs:
           elif [ "${{ matrix.label }}" = "Driver" ]; then
             git checkout origin/main -- apps/driver/public
           else
-            git checkout origin/main -- apps/company/public
+            git checkout origin/main -- apps/company/public public
           fi
 
       - name: Package shared popup, navigation and branding assets
