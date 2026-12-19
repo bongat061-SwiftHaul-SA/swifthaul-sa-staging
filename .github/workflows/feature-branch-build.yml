@@ -50,6 +50,11 @@ jobs:
           node --check source/dist/company/driver-admin.js
           node --check source/dist/driver/cargo-measurements.js
           node --check source/dist/driver/cargo-camera.js
+          test -f source/dist/driver/cargo-camera.js
+          grep -q "getUserMedia" source/dist/driver/cargo-camera.js
+          grep -q "facingMode:{ideal:'environment'}" source/dist/driver/cargo-camera.js
+          grep -q "Use photo picker" source/dist/driver/cargo-camera.js
+          grep -q "Tape measure or ruler" source/dist/driver/cargo-camera.js || grep -q "tape measure or ruler" source/dist/driver/cargo-camera.js
           node --check source/dist/company/cargo-review.js
 
       - name: Verify stacked dispatch database safety guard
