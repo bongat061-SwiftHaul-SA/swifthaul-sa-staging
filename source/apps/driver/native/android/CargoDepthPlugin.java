@@ -47,8 +47,9 @@ public final class CargoDepthPlugin extends Plugin {
             }
 
             result.put("arCoreSupported", true);
-
-            try (Session session = new Session(getContext())) {
+            Session session = null;
+            try {
+                session = new Session(getContext());
                 boolean depthSupported =
                     session.isDepthModeSupported(Config.DepthMode.AUTOMATIC);
                 result.put("depthApiSupported", depthSupported);
@@ -58,6 +59,10 @@ public final class CargoDepthPlugin extends Plugin {
                 result.put("message", depthSupported
                     ? "ARCore Depth API is available. Parcel measurement is not enabled yet."
                     : "ARCore is available, but its Depth API is not supported on this device.");
+            } finally {
+                if (session != null) {
+                    session.close();
+                }
             }
         } catch (UnavailableException | SecurityException exception) {
             result.put("status", "unavailable");
