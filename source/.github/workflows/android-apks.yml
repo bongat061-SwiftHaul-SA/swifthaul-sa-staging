@@ -31,18 +31,18 @@ jobs:
   build:
     name: Build ${{ matrix.label }} APK
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
     strategy:
       fail-fast: false
       matrix:
         include:
           - label: Customer
-            path: .
+            path: source
             artifact: swifthaul-customer-apk
-          - label: Driver
-            path: apps/driver
-            artifact: swifthaul-driver-apk
           - label: Company-Admin
-            path: apps/company
+            path: source/apps/company
             artifact: swifthaul-company-admin-apk
 
     steps:
@@ -160,6 +160,12 @@ jobs:
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
 
+      - name: Generate Android project and sync app assets
+        working-directory: ${{ matrix.path }}
+        run: |
+          npx cap add android
+          npx cap sync android
+
       - name: Apply SwiftHaul Android launcher branding
         working-directory: ${{ matrix.path }}
         run: |
@@ -194,16 +200,9 @@ jobs:
           """)
           PY
 
-      - name: Generate Android project and sync app assets
-        working-directory: ${{ matrix.path }}
-        run: |
-          npx cap add android
-          npx cap sync android
-
-
       - name: Configure AdMob for the Customer Android app
         if: matrix.label == 'Customer'
-        working-directory: .
+        working-directory: source
         run: |
           python3 - <<'PY'
           from pathlib import Path
