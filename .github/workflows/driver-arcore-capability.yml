@@ -79,7 +79,7 @@ jobs:
           const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview ||
             isSwiftHaulStagingDomain || isAndroidLocalPreview;"""
           content, count = re.subn(
-              r"const isStagingPreview\\s*=\\s*[^;]+;",
+              r"const isStagingPreview\s*=\s*[^;]+;",
               replacement,
               content,
               count=1,
