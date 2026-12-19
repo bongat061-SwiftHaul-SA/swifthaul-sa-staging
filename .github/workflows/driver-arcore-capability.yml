@@ -212,6 +212,11 @@ jobs:
           test -f public/public/brand-splash-logo.svg
           test -f public/public/workspace-courier-nav.css
           test -f public/public/mobile-workspace-fit.css
+          test -f public/public/brand-splash.css
+          test -f public/public/brand-splash-logo.svg
+          test -f public/public/first-use-setup.js
+          test -f public/public/terms-modal.js
+          test -f public/public/interactive-tour.css
           grep -Fq "isAndroidLocalPreview" public/supabase-config.js
           test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -Fq "com.google.ar:core:1.58.0" android/app/build.gradle
