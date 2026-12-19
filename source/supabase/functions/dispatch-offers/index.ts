@@ -211,10 +211,9 @@ Deno.serve(async req => {
       if(!driverProfile||!driverProfile.is_online)return reply(403,{error:"driver_not_online"});
       if(activeCount>0){
         if(driverProfile.allow_stacked_orders!==true)return reply(409,{error:"stacked_orders_disabled"});
-        const limits=routeDetourLimits();
         if(!stackedCargoValidationEnabled())
           return reply(409,{error:"stacked_delivery_temporarily_disabled_until_combined_cargo_validation"});
-        if(!Deno.env.get("GOOGLE_ROUTES_API_KEY")?.trim()||!limits)
+        if(!routeVerificationConfigured())
           return reply(503,{error:"road_route_verification_not_configured"});
         const {data:vehicleClass,error:vehicleClassError}=await db.from("vehicle_classes")
           .select("max_concurrent_orders").eq("vehicle_type",normalizeVehicleType(String(driverProfile.vehicle_type||""))).maybeSingle();
@@ -240,6 +239,8 @@ Deno.serve(async req => {
         return reply(409,{error:"cargo_details_incomplete_admin_review_required"});
 
       if(activeCount>0){
+        const limits=routeDetourLimits();
+        if(!limits)return reply(503,{error:"road_route_verification_not_configured"});
         const [{data:location,error:locationError},{data:existingStops,error:stopsError}]=await Promise.all([
           db.from("driver_online_locations").select("latitude,longitude,accuracy_m,updated_at")
             .eq("driver_user_id",actor).maybeSingle(),
