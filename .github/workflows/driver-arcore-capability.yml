@@ -70,17 +70,24 @@ jobs:
 
           config = Path("public/supabase-config.js")
           content = config.read_text()
-          needle = "const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview || isSwiftHaulStagingDomain;"
-          replacement = """// This workflow builds a staging-only Android preview. Capacitor Android uses
-          // a local WebView origin, so explicitly route this APK to the staging project.
-          const isCapacitorAndroidPreview = typeof window !== 'undefined' &&
-            window.location.hostname === 'localhost' &&
-            window.Capacitor?.getPlatform?.() === 'android';
+          import re
+
+          replacement = """// Android APK previews are staging builds. Capacitor WebView uses a localhost
+          // origin, so it must select the staging Supabase project just like /driver/.
+          const isAndroidLocalPreview = typeof window !== 'undefined' &&
+            window.location.hostname === 'localhost';
           const isStagingPreview = isNetlifyStagingPreview || isGitHubPagesStagingPreview ||
-            isSwiftHaulStagingDomain || isCapacitorAndroidPreview;"""
-          if needle not in content:
-              raise SystemExit("Could not find staging project selector in main Driver config")
-          config.write_text(content.replace(needle, replacement))
+            isSwiftHaulStagingDomain || isAndroidLocalPreview;"""
+          content, count = re.subn(
+              r"const isStagingPreview\\s*=\\s*[^;]+;",
+              replacement,
+              content,
+              count=1,
+              flags=re.S,
+          )
+          if count != 1:
+              raise SystemExit("Could not patch the Driver staging project selector")
+          config.write_text(content)
           PY
 
       - name: Install Driver dependencies
