@@ -166,6 +166,7 @@ jobs:
           npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
           rm public/auth.android-entry.js
           test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
 
       - name: Set Company Admin preview APK backend before auth bundling
         if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
@@ -198,6 +199,7 @@ jobs:
           npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
           rm public/auth.android-entry.js
           test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
 
       # PR/feature APKs must target the isolated staging backend. Main-branch
       # release APKs retain the production configuration.
