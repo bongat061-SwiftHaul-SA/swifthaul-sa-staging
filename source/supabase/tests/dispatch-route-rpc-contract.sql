@@ -124,6 +124,22 @@ begin
     10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
   ) returning id into v_proof;
 
+  v_rejected := false;
+  begin
+    perform public.accept_driver_delivery_offer_with_route_proof(
+      '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
+      '10000000-0000-0000-0000-000000000003',v_proof
+    );
+  exception when others then
+    if sqlerrm='stacked_delivery_temporarily_disabled_until_combined_cargo_validation' then
+      v_rejected:=true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_rejected then raise exception 'route-only proof bypassed combined cargo validation'; end if;
+  update public.driver_route_verifications set cargo_capacity_verified=true where id=v_proof;
+
   v := public.accept_driver_delivery_offer_with_route_proof(
     '00000000-0000-0000-0000-000000000002','STACK-ACCEPT',
     '10000000-0000-0000-0000-000000000003',v_proof
@@ -176,12 +192,12 @@ begin
     )
   ) into v_snapshot;
   insert into public.driver_route_verifications(
-    driver_user_id,offer_id,waybill,provider,decision,reason,route_snapshot,
+    driver_user_id,offer_id,waybill,provider,decision,cargo_capacity_verified,reason,route_snapshot,
     baseline_distance_meters,baseline_duration_seconds,candidate_distance_meters,candidate_duration_seconds,
     extra_route_meters,extra_route_seconds,max_extra_route_meters,max_extra_route_seconds,checked_at,expires_at
   ) values (
     '00000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000004',
-    'STACK-STALE','google_routes','approved','detour_within_limits',v_snapshot,
+    'STACK-STALE','google_routes','approved',true,'detour_within_limits',v_snapshot,
     10000,600,11000,700,1000,100,5000,300,now(),now()+interval '45 seconds'
   ) returning id into v_proof;
   update public.driver_online_locations set updated_at=updated_at+interval '1 second'
