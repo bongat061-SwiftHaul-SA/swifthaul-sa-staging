@@ -70,6 +70,12 @@
       account.append(panel);
     }
     button.hidden=false;
+    if(nativeApp()){
+      testButton.hidden=!nativeToken;
+      button.textContent=nativeToken?'Delivery alerts enabled':'Enable alerts';
+      if(status&&!nativeToken)status.textContent='Enable Android notifications to receive booking and delivery updates.';
+      return;
+    }
     testButton.hidden=Notification.permission!=='granted';
     if(Notification.permission==='granted'){
       button.textContent='Delivery alerts permitted';
