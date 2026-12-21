@@ -15,13 +15,27 @@ const b64url=(value:string|Uint8Array)=>{
   let binary="";for(const b of bytes)binary+=String.fromCharCode(b);
   return btoa(binary).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");
 };
+function parseServiceAccount(raw:string){
+  const docs:any[]=[];let start=-1,depth=0,quoted=false,escaped=false;
+  for(let i=0;i<raw.length;i++){
+    const ch=raw[i];
+    if(start<0){if(/\\s/.test(ch))continue;if(ch!=="{")throw new Error("fcm_service_account_invalid_json");start=i;depth=1;continue;}
+    if(quoted){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')quoted=false;continue;}
+    if(ch==='"'){quoted=true;continue;}
+    if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){try{docs.push(JSON.parse(raw.slice(start,i+1));}catch{throw new Error("fcm_service_account_invalid_json");}start=-1;}}
+  }
+  if(start>=0||quoted||depth!==0||!docs.length)throw new Error("fcm_service_account_invalid_json");
+  const first=docs[0];
+  if(docs.some(doc=>doc.project_id!==first.project_id||doc.client_email!==first.client_email||doc.private_key!==first.private_key))throw new Error("fcm_service_account_conflicting_documents");
+  return first;
+}
 let cachedAccessToken="",cachedAccessTokenExpiry=0;
 async function fcmAccessToken(){
   const now=Math.floor(Date.now()/1000);
   if(cachedAccessToken&&cachedAccessTokenExpiry>now+60)return cachedAccessToken;
   const raw=Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if(!raw)throw new Error("fcm_service_account_not_configured");
-  let sa:any;try{sa=JSON.parse(raw);}catch{throw new Error("fcm_service_account_invalid_json");}
+  let sa:any;try{sa=parseServiceAccount(raw);}catch{throw new Error("fcm_service_account_invalid_json");}
   if(!sa.client_email||!sa.private_key||!sa.project_id)throw new Error("fcm_service_account_missing_fields");
   const pem=String(sa.private_key).replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const der=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
@@ -40,7 +54,7 @@ async function fcmAccessToken(){
 async function sendFcmToken(token:string,payload:{title:string;body:string;url:string;tag?:string},appId:string){
   const raw=Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if(!raw)throw new Error("fcm_service_account_not_configured");
-  const sa=JSON.parse(raw),access=await fcmAccessToken();
+  const sa=parseServiceAccount(raw),access=await fcmAccessToken();
   const response=await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`,{
     method:"POST",headers:{Authorization:`Bearer ${access}`,"Content-Type":"application/json"},
     body:JSON.stringify({message:{token,notification:{title:payload.title,body:payload.body},data:{url:payload.url,tag:payload.tag||"swifthaul-update",app_id:appId},android:{priority:"HIGH"}}})
