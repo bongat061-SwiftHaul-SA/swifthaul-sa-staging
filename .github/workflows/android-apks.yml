@@ -129,10 +129,37 @@ jobs:
           if app != "Customer":
               for name in required:
                   shutil.copy2(shared / name, target / name)
+
+          # The APK build deliberately starts from main's app pages. Inject only
+          # the inbox references so this feature-branch APK gains the bell
+          # without replacing any other main-branch page content.
+          if app == "Customer":
+              index_path = Path("index.html")
+              prefix = ""
+          elif app == "Driver":
+              index_path = Path("apps/driver/public/index.html")
+              prefix = "../../../public/"
+          else:
+              index_path = Path("apps/company/public/index.html")
+              prefix = "../../../public/"
+          html = index_path.read_text(encoding="utf-8")
+          css_ref = prefix + "inbox-notifications.css?v=20261222-inbox1"
+          js_ref = prefix + "inbox-notifications.js?v=20261222-inbox1"
+          additions = []
+          if "inbox-notifications.css" not in html:
+              additions.append(f'<link rel="stylesheet" href="{css_ref}">')
+          if "inbox-notifications.js" not in html:
+              additions.append(f'<script defer src="{js_ref}"></script>')
+          if additions:
+              if "</head>" not in html:
+                  raise SystemExit(f"{app} APK index.html has no closing head tag.")
+              html = html.replace("</head>", "".join(additions) + "</head>", 1)
+              index_path.write_text(html, encoding="utf-8")
+
           for name in required:
               if not (target / name).is_file():
                   raise SystemExit(f"{app} APK missing shared asset: {name}")
-          print(f"Verified website popup/navigation assets for {app}.")
+          print(f"Verified shared popup/navigation/inbox assets for {app}.")
           PY
 
       - name: Install pinned app dependencies
