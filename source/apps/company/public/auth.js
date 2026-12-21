@@ -187,6 +187,7 @@ form.addEventListener('submit', async event => {
   }
   submit.disabled = true;
   status.textContent = 'Please wait…';
+  let authStage = 'form-submit';
   try {
     const email = form.elements.email.value.trim().toLowerCase();
     const password = form.elements.password.value;
@@ -240,7 +241,7 @@ form.addEventListener('submit', async event => {
       await validateAccount(data.session);
       return;
     }
-    let authStage = 'password-sign-in';
+    authStage = 'password-sign-in';
     const { data, error } = await withTimeout(
       supabase.auth.signInWithPassword({ email, password }),
       15000,
@@ -256,7 +257,7 @@ form.addEventListener('submit', async event => {
     if (invalidCredentials) {
       const projectHost = new URL(SUPABASE_URL).host;
       const runtimeOrigin = window.location.origin;
-      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; email-length=${email.length}; password-length=${password.length}; password-leading-space=${password.trimStart().length !== password.length}; password-trailing-space=${password.trimEnd().length !== password.length}; password-maxlength=${form.elements.password.maxLength}; stage=${typeof authStage === 'undefined' ? 'pre-auth' : authStage}`;
+      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; email-length=${email.length}; password-length=${password.length}; password-leading-space=${password.trimStart().length !== password.length}; password-trailing-space=${password.trimEnd().length !== password.length}; password-maxlength=${form.elements.password.maxLength}; stage=${authStage}`;
     } else status.textContent = error?.message || 'Unable to connect. Please try again.';
   } finally {
     submit.disabled = false;
