@@ -1,0 +1,1 @@
+grant all on public.user_notifications to service_role;
