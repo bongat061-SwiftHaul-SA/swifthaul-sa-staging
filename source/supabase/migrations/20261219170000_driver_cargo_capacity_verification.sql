@@ -197,3 +197,12 @@ drop trigger if exists admin_driver_combined_load_event on public.driver_cargo_l
 create trigger admin_driver_combined_load_event
 after insert or update of verification_status on public.driver_cargo_load_verifications
 for each row execute function public.emit_admin_combined_load_review_event();
+
+
+drop policy if exists "Drivers read their own cargo evidence" on storage.objects;
+create policy "Drivers read their own cargo evidence"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'driver-cargo-evidence'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
