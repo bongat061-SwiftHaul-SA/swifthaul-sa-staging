@@ -309,7 +309,29 @@ jobs:
           raw = os.environ.get('FIREBASE_ANDROID_CONFIG_JSON', '')
           if not raw:
               raise SystemExit('Missing GitHub Actions secret FIREBASE_ANDROID_CONFIG_JSON')
-          config = json.loads(raw)
+          decoder = json.JSONDecoder()
+          docs, offset = [], 0
+          while offset < len(raw):
+              while offset < len(raw) and raw[offset].isspace():
+                  offset += 1
+              if offset >= len(raw):
+                  break
+              item, offset = decoder.raw_decode(raw, offset)
+              docs.append(item)
+          if not docs:
+              raise SystemExit('Firebase Actions secret contains no JSON documents')
+          config = docs[0]
+          merged = {}
+          for doc in docs:
+              if doc.get('project_info') != config.get('project_info'):
+                  raise SystemExit('Firebase JSON documents refer to different projects')
+              for client in doc.get('client', []):
+                  package = client.get('client_info', {}).get('android_client_info', {}).get('package_name')
+                  if package:
+                      if package in merged and merged[package] != client:
+                          raise SystemExit(f'Conflicting Firebase registrations for {package}')
+                      merged[package] = client
+          config['client'] = list(merged.values())
           packages = {'Customer':'za.co.swifthaul.customer','Driver':'za.co.swifthaul.driver','Company-Admin':'za.co.swifthaul.company'}
           expected = packages['${{ matrix.label }}']
           if not any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == expected for c in config.get('client',[])):
