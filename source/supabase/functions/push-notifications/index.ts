@@ -96,7 +96,7 @@ Deno.serve(async(req:Request)=>{
     if((tokens||[]).length&&Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON")){
       for(const row of tokens||[]){try{const sent=await sendFcmToken(row.token,{title,body:message,url:target,tag:String(body.tag||"swifthaul-update")},row.app_id);if(sent.ok)fcmSent++;else if(sent.status===404||JSON.stringify(sent.result).includes("UNREGISTERED")){await admin.from("fcm_device_tokens").delete().eq("id",row.id);fcmRemoved++;}else{fcmFailed++;console.error("FCM delivery failed",sent.status);}}catch(error){fcmFailed++;console.error("FCM send failed",String(error).slice(0,180));}}
     }
-    return reply(200,{success:true,web:{sent:webSent,removed:webRemoved,failed:webFailed},fcm:{sent:fcmSent,removed:fcmRemoved,failed:fcmFailed}});
+    return reply(200,{success:true,sent:webSent+fcmSent,failed:webFailed+fcmFailed,removed:webRemoved+fcmRemoved,web:{sent:webSent,removed:webRemoved,failed:webFailed},fcm:{sent:fcmSent,removed:fcmRemoved,failed:fcmFailed}});
   }
   const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:authData,error:authError}=await auth.auth.getUser(bearer);
