@@ -280,6 +280,11 @@ function addOrder(order, prepend = false) {
       plate.textContent=String(driver.vehicle_registration).toUpperCase();
       plate.setAttribute("aria-label","Vehicle registration");driverCard.append(plate);
     }
+    if(String(order.status)==="delivered"&&driver.rank_position!=null&&Number.isFinite(Number(driver.rank_position))){
+      const ranking=document.createElement("span");ranking.className="customer-driver-ranking";
+      ranking.textContent="SwiftHaul driver ranking #"+Number(driver.rank_position)+" · "+Number(driver.verified_deliveries||0)+" completed and PIN-verified deliveries · ★ "+Number(driver.average_rating||0).toFixed(2);
+      info.append(ranking);
+    }
     card.append(driverCard);
   }
   card.append(createCustomerDeliveryProgress(order));
