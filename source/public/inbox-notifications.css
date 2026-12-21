@@ -8,7 +8,7 @@
 .sh-inbox-heading{display:grid;gap:3px}.sh-inbox-heading strong{font-size:14px}.sh-inbox-caption{font-size:11px;color:#9ca7b3}
 .sh-inbox-close{border:0;background:transparent;color:#cbd2da;font-size:25px;line-height:1;cursor:pointer}
 .sh-inbox-tools{display:flex;justify-content:flex-end;padding:8px 14px 2px}
-.sh-inbox-mark-all{border:0;background:transparent;color:#c9d0d8;font:600 11px inherit;cursor:pointer;padding:5px}
+.sh-inbox-mark-all{border:0;background:transparent;color:#c9d0d8;font:inherit;font-size:11px;font-weight:600;cursor:pointer;padding:5px}
 .sh-inbox-list{overflow:auto;padding:4px 9px 8px;overscroll-behavior:contain}
 .sh-inbox-item{width:100%;display:grid;gap:6px;text-align:left;padding:12px 10px;border:0;border-bottom:1px solid rgba(190,199,209,.12);background:transparent;color:inherit;cursor:pointer}
 .sh-inbox-item:hover{background:rgba(255,255,255,.045)}
