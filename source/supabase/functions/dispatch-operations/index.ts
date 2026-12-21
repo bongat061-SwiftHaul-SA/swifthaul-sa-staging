@@ -210,7 +210,13 @@ Deno.serve(async (req: Request) => {
         .order("created_at",{ascending:false})
       : {data:[],error:null};
     if(stagingTestDriverError)return reply(500,{error:"staging_test_driver_list_failed"});
-    return reply(200, { orders: ordersWithFinancials, driverProfile: driver, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
+    const {data:driverRanking,error:driverRankingError}=isDriver
+      ? await admin.from("driver_verified_rankings")
+          .select("rank_position,verified_deliveries,average_rating,total_ratings,performance_score,performance_tier")
+          .eq("user_id",actorId).maybeSingle()
+      : {data:null,error:null};
+    if(driverRankingError)return reply(500,{error:"driver_ranking_lookup_failed"});
+    return reply(200, { orders: ordersWithFinancials, driverProfile: driver, driverRanking, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
   }
 
   const raw = await req.text();
