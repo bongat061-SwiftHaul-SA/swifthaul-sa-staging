@@ -161,16 +161,17 @@ jobs:
           tag = '<script defer src="native-push.bundle.js"></script>'
           if tag not in html:
               marker = 'push-notifications.js'
-              pos = html.find(marker)
-              if pos < 0:
+              marker_pos = html.find(marker)
+              if marker_pos < 0:
                   raise SystemExit('Could not locate the existing push notification controller')
-              end = html.find('>', pos)
-              if end < 0:
-                  raise SystemExit('Malformed push notification script tag')
-              html = html[:end + 1] + tag + html[end + 1:]
+              script_start = html.rfind('<script', 0, marker_pos)
+              if script_start < 0:
+                  raise SystemExit('Could not locate the push notification script tag')
+              html = html[:script_start] + tag + html[script_start:]
               page.write_text(html)
-          if tag not in page.read_text():
-              raise SystemExit('Native push bridge was not added to the APK entry page')
+          final_html = page.read_text()
+          if tag not in final_html or final_html.index(tag) > final_html.index('push-notifications.js'):
+              raise SystemExit('Native push bridge must load before the notification controller')
           PY
 
       # Set staging config before bundling so the selected project is embedded.
