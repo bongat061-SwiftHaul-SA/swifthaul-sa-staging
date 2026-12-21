@@ -9,6 +9,7 @@ on:
     paths:
       - "source/public/**"
       - "source/apps/company/**"
+      - "source/apps/driver/**"
       - "source/.github/workflows/android-apks.yml"
       - ".github/workflows/android-apks.yml"
   workflow_dispatch:
@@ -34,6 +35,9 @@ jobs:
           - label: Customer
             path: source
             artifact: swifthaul-customer-apk
+          - label: Driver
+            path: source/apps/driver
+            artifact: swifthaul-driver-apk
           - label: Company-Admin
             path: source/apps/company
             artifact: swifthaul-company-admin-apk
@@ -61,13 +65,17 @@ jobs:
           # present in the APK; align the remaining website assets with main.
           mkdir -p /tmp/swifthaul-preview-auth
           cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
+          cp apps/driver/public/auth.js /tmp/swifthaul-preview-auth/driver-auth.js
           cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
           if [ "${{ matrix.label }}" = "Customer" ]; then
             git checkout origin/main -- public
+          elif [ "${{ matrix.label }}" = "Driver" ]; then
+            git checkout origin/main -- apps/driver/public public
           else
             git checkout origin/main -- apps/company/public public
           fi
           cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
+          cp /tmp/swifthaul-preview-auth/driver-auth.js apps/driver/public/auth.js
           cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
 
       - name: Package shared popup, navigation and branding assets
@@ -220,6 +228,31 @@ jobs:
           export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
+
+      # Driver previously bypassed the local bundle and fetched Supabase from esm.sh
+      # at runtime. Bundle the exact same auth source locally for Android WebView.
+      - name: Bundle Driver authentication for Android WebView
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0 esbuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace("from 'https://esm.sh/@supabase/supabase-js@2.105.0'", "from '@supabase/supabase-js'")
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Driver Supabase import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text().replace("import('./auth.js?v=driver-google-passkey-refresh-20261206-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Driver APK auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
 
       - name: Configure isolated staging backend for Company Admin preview APK
         if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
