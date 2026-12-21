@@ -19,10 +19,10 @@ function parseServiceAccount(raw:string){
   const docs:any[]=[];let start=-1,depth=0,quoted=false,escaped=false;
   for(let i=0;i<raw.length;i++){
     const ch=raw[i];
-    if(start<0){if(/\\s/.test(ch))continue;if(ch!=="{")throw new Error("fcm_service_account_invalid_json");start=i;depth=1;continue;}
-    if(quoted){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')quoted=false;continue;}
+    if(start<0){if(/\s/.test(ch))continue;if(ch!=="{")throw new Error("fcm_service_account_invalid_json");start=i;depth=1;continue;}
+    if(quoted){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')quoted=false;continue;}
     if(ch==='"'){quoted=true;continue;}
-    if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){try{docs.push(JSON.parse(raw.slice(start,i+1));}catch{throw new Error("fcm_service_account_invalid_json");}start=-1;}}
+    if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){try{docs.push(JSON.parse(raw.slice(start,i+1)));}catch{throw new Error("fcm_service_account_invalid_json");}start=-1;}}
   }
   if(start>=0||quoted||depth!==0||!docs.length)throw new Error("fcm_service_account_invalid_json");
   const first=docs[0];
