@@ -67,6 +67,7 @@ jobs:
           cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
           cp apps/driver/public/auth.js /tmp/swifthaul-preview-auth/driver-auth.js
           cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
+          cp public/first-use-setup.js /tmp/swifthaul-preview-auth/first-use-setup.js
           cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
           cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
           cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
@@ -80,6 +81,7 @@ jobs:
           cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
           cp /tmp/swifthaul-preview-auth/driver-auth.js apps/driver/public/auth.js
           cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
+          cp /tmp/swifthaul-preview-auth/first-use-setup.js public/first-use-setup.js
           cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
