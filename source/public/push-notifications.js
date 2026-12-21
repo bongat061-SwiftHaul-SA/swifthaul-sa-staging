@@ -1,6 +1,9 @@
 (() => {
   let button=null, testButton=null, status=null, busy=false;
-  const supported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+  const nativeApp=()=>!!(window.Capacitor?.isNativePlatform?.()&&window.swiftHaulNativePush);
+  const supported=()=>nativeApp()||(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
+  let nativeToken=null,nativeListenersReady=false;
+  const nativeAppId=()=>({customer:'za.co.swifthaul.customer',driver:'za.co.swifthaul.driver',company:'za.co.swifthaul.company'}[document.body?.dataset.app||'customer']);
   const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
   const encodeKey=value=>{
     const padding='='.repeat((4-value.length%4)%4);
@@ -14,6 +17,25 @@
     const {data,error}=await api.functions.invoke('push-notifications',{body});
     if(error||data?.error)throw new Error(data?.error||error?.message||'Push notification setup failed.');
     return data;
+  }
+  async function enableNativePush(){
+    const plugin=window.swiftHaulNativePush;
+    if(!plugin)throw new Error('Native notification service is not available in this build. Install the latest SwiftHaul APK.');
+    let permission=await plugin.checkPermissions();
+    if(permission.receive==='prompt'||permission.receive==='prompt-with-rationale')permission=await plugin.requestPermissions();
+    if(permission.receive!=='granted')throw new Error('Notifications are not permitted. Enable them in Android Settings for SwiftHaul.');
+    if(!nativeListenersReady){
+      await plugin.addListener('registration',async result=>{
+        nativeToken=String(result?.value||'');if(!nativeToken)return;
+        try{await invoke({action:'register',token:nativeToken,app_id:nativeAppId(),platform:'android'});if(button)button.textContent='Delivery alerts enabled';if(testButton)testButton.hidden=false;if(status)status.textContent='This SwiftHaul app is registered for Android delivery notifications.';}
+        catch(error){if(status)status.textContent=error.message||'Could not save this device registration.';}
+      });
+      await plugin.addListener('registrationError',error=>{if(status)status.textContent=error?.error||'Android notification registration failed.';});
+      await plugin.addListener('pushNotificationReceived',n=>showForegroundAlert({title:n?.title,body:n?.body,url:n?.data?.url||'./'}));
+      await plugin.addListener('pushNotificationActionPerformed',event=>{const target=new URL(String(event?.notification?.data?.url||'./'),location.href);if(target.origin===location.origin)location.assign(target.toString());});
+      nativeListenersReady=true;
+    }
+    await plugin.register();if(button)button.textContent='Registering delivery alerts…';if(status)status.textContent='Android is registering this device for delivery notifications.';
   }
   function mount(){
     if(document.body.dataset.guestPreview==='true'||!supported())return;
@@ -61,37 +83,26 @@
     }
   }
   async function enable(){
-    if(busy||!button)return;
-    busy=true;button.disabled=true;
+    if(busy||!button)return;busy=true;button.disabled=true;
     try{
-      if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!standalone())
-        throw new Error('On iPhone/iPad, first use Share → Add to Home Screen, then open SwiftHaul from that icon.');
-      const permission=await Notification.requestPermission();
-      if(permission!=='granted')throw new Error('Notifications are blocked. Allow notifications in your browser settings to continue.');
-      const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
-      await navigator.serviceWorker.ready;
-      const config=await invoke({action:'public_key'});
-      const existing=await registration.pushManager.getSubscription();
-      const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:encodeKey(config.public_key)});
-      await invoke({action:'subscribe',subscription:subscription.toJSON()});
-      button.textContent='Delivery alerts enabled';
-      testButton.hidden=false;
-      if(status)status.textContent='You can receive delivery updates while SwiftHaul is closed, subject to device and browser settings.';
-    }catch(error){
-      if(status)status.textContent=error.message||'Could not enable notifications.';
-      else button.title=error.message||'Could not enable notifications.';
-    }finally{busy=false;button.disabled=false;}
+      if(nativeApp())await enableNativePush();
+      else{
+        if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!standalone())throw new Error('On iPhone/iPad, first use Share → Add to Home Screen, then open SwiftHaul from that icon.');
+        const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Notifications are blocked. Allow notifications in your browser settings to continue.');
+        const registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});await navigator.serviceWorker.ready;
+        const config=await invoke({action:'public_key'});const existing=await registration.pushManager.getSubscription();
+        const subscription=existing||await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:encodeKey(config.public_key)});
+        await invoke({action:'subscribe',subscription:subscription.toJSON()});button.textContent='Delivery alerts enabled';if(testButton)testButton.hidden=false;
+        if(status)status.textContent='You can receive delivery updates while SwiftHaul is closed, subject to browser and device settings.';
+      }
+    }catch(error){if(status)status.textContent=error.message||'Could not enable notifications.';else button.title=error.message||'Could not enable notifications.';}
+    finally{busy=false;button.disabled=false;}
   }
   async function sendTest(){
-    if(busy||!testButton)return;
-    busy=true;testButton.disabled=true;
-    try{
-      const result=await invoke({action:'test'});
-      if(!result.sent)throw new Error('No active push subscription was found for this account.');
-      if(status)status.textContent='Test alert sent to this phone. Check your notification shade.';
-    }catch(error){
-      if(status)status.textContent=error.message||'Could not send the test alert.';
-    }finally{busy=false;testButton.disabled=false;}
+    if(busy||!testButton)return;busy=true;testButton.disabled=true;
+    try{const result=await invoke(nativeApp()?{action:'test',app_id:nativeAppId()}:{action:'test'});if(!result.sent)throw new Error('No active notification registration was found for this account.');if(status)status.textContent='Test alert sent. Check your Android notification shade.';}
+    catch(error){if(status)status.textContent=error.message||'Could not send the test alert.';}
+    finally{busy=false;testButton.disabled=false;}
   }
   function showForegroundAlert(payload){
     if(!payload||!payload.title)return;
@@ -113,12 +124,8 @@
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{if(event.data?.type==='swifthaul:push-notification')showForegroundAlert(event.data.payload||{});});
   document.addEventListener('account-ready',mount);
   document.addEventListener('account-cleared',async()=>{
-    if(button){button.hidden=true;}
-    if(testButton){testButton.hidden=true;}
-    try{
-      const registration=await navigator.serviceWorker.getRegistration('./');
-      const subscription=await registration?.pushManager?.getSubscription();
-      if(subscription)await subscription.unsubscribe();
-    }catch{}
+    if(button)button.hidden=true;if(testButton)testButton.hidden=true;
+    if(nativeApp()){if(nativeToken){try{await invoke({action:'unregister',token:nativeToken,app_id:nativeAppId()});}catch{}nativeToken=null;}return;}
+    try{const registration=await navigator.serviceWorker.getRegistration('./');const subscription=await registration?.pushManager?.getSubscription();if(subscription)await subscription.unsubscribe();}catch{}
   });
 })();
