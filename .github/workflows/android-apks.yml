@@ -71,6 +71,14 @@ jobs:
           cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
           cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
           cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
+          # Preserve staging Driver dispatch and cargo-verification assets before
+          # aligning the remaining app pages with main.
+          cp apps/driver/public/operations.js /tmp/swifthaul-preview-auth/driver-operations.js
+          cp apps/driver/public/cargo-measurements.js /tmp/swifthaul-preview-auth/cargo-measurements.js
+          cp apps/driver/public/cargo-camera.js /tmp/swifthaul-preview-auth/cargo-camera.js
+          cp apps/driver/public/cargo-verification.css /tmp/swifthaul-preview-auth/cargo-verification.css
+          cp apps/driver/public/section-pages.js /tmp/swifthaul-preview-auth/driver-section-pages.js
+          cp apps/driver/public/driver-section-pages.css /tmp/swifthaul-preview-auth/driver-section-pages.css
           if [ "${{ matrix.label }}" = "Customer" ]; then
             git checkout origin/main -- public
           elif [ "${{ matrix.label }}" = "Driver" ]; then
@@ -85,6 +93,14 @@ jobs:
           cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
+          if [ "${{ matrix.label }}" = "Driver" ]; then
+            cp /tmp/swifthaul-preview-auth/driver-operations.js apps/driver/public/operations.js
+            cp /tmp/swifthaul-preview-auth/cargo-measurements.js apps/driver/public/cargo-measurements.js
+            cp /tmp/swifthaul-preview-auth/cargo-camera.js apps/driver/public/cargo-camera.js
+            cp /tmp/swifthaul-preview-auth/cargo-verification.css apps/driver/public/cargo-verification.css
+            cp /tmp/swifthaul-preview-auth/driver-section-pages.js apps/driver/public/section-pages.js
+            cp /tmp/swifthaul-preview-auth/driver-section-pages.css apps/driver/public/driver-section-pages.css
+          fi
 
       - name: Package shared popup, navigation and branding assets
         working-directory: source
@@ -150,11 +166,30 @@ jobs:
               additions.append(f'<link rel="stylesheet" href="{css_ref}">')
           if "inbox-notifications.js" not in html:
               additions.append(f'<script defer src="{js_ref}"></script>')
+          if app == "Driver":
+              driver_assets = [
+                  '<link rel="stylesheet" href="driver-section-pages.css?v=driver-cargo-verification-20261219">',
+                  '<link rel="stylesheet" href="cargo-verification.css?v=cargo-measurements-20261219">',
+                  '<script defer src="cargo-measurements.js?v=cargo-measurements-20261219"></script>',
+                  '<script defer src="cargo-camera.js?v=cargo-camera-capture-20261219"></script>',
+                  '<script defer src="section-pages.js?v=driver-cargo-verification-20261219"></script>',
+              ]
+              for tag in driver_assets:
+                  asset_name = tag.split('href="',1)[1].split('"',1)[0] if 'href="' in tag else tag.split('src="',1)[1].split('"',1)[0]
+                  asset_name = asset_name.split('?',1)[0].split('/')[-1]
+                  if asset_name not in html:
+                      additions.append(tag)
           if additions:
               if "</head>" not in html:
                   raise SystemExit(f"{app} APK index.html has no closing head tag.")
               html = html.replace("</head>", "".join(additions) + "</head>", 1)
               index_path.write_text(html, encoding="utf-8")
+
+          if app == "Driver":
+              for name in ["operations.js", "cargo-measurements.js", "cargo-camera.js",
+                           "cargo-verification.css", "section-pages.js", "driver-section-pages.css"]:
+                  if not (Path("apps/driver/public") / name).is_file():
+                      raise SystemExit(f"Driver APK missing staging cargo/dispatch asset: {name}")
 
           for name in required:
               if not (target / name).is_file():
