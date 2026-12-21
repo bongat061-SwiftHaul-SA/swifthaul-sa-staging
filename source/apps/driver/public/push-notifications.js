@@ -56,6 +56,12 @@
       const hiddenPanel=document.createElement('div');hiddenPanel.className='push-alert-settings';hiddenPanel.style.cssText='display:none!important';hiddenPanel.append(button,testButton,status);account.append(hiddenPanel);
     }
     button.hidden=false;
+    if(nativeApp()){
+      testButton.hidden=!nativeToken;
+      button.textContent=nativeToken?'Delivery alerts enabled':'Enable alerts';
+      if(status&&!nativeToken)status.textContent='Enable Android notifications to receive booking and delivery updates.';
+      return;
+    }
     testButton.hidden=Notification.permission!=='granted';
     if(Notification.permission==='granted')button.textContent='Turn on delivery alerts';
     if(/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!standalone()){
