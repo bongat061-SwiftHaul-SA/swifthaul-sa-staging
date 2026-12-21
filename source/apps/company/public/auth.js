@@ -250,7 +250,7 @@ form.addEventListener('submit', async event => {
     if (invalidCredentials) {
       const projectHost = new URL(SUPABASE_URL).host;
       const runtimeOrigin = window.location.origin;
-      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; email-length=${email.length}; password-length=${password.length}; password-leading-space=${/^\\s/.test(password)}; password-trailing-space=${/\\s$/.test(password)}; password-maxlength=${form.elements.password.maxLength}`;
+      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; email-length=${email.length}; password-length=${password.length}; password-leading-space=${password.trimStart().length !== password.length}; password-trailing-space=${password.trimEnd().length !== password.length}; password-maxlength=${form.elements.password.maxLength}`;
     } else status.textContent = error?.message || 'Unable to connect. Please try again.';
   } finally {
     submit.disabled = false;
