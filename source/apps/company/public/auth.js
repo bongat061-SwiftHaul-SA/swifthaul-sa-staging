@@ -250,7 +250,7 @@ form.addEventListener('submit', async event => {
     if (invalidCredentials) {
       const projectHost = new URL(SUPABASE_URL).host;
       const runtimeOrigin = window.location.origin;
-      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}`;
+      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}`;
     } else status.textContent = error?.message || 'Unable to connect. Please try again.';
   } finally {
     submit.disabled = false;
