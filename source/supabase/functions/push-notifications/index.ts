@@ -90,8 +90,16 @@ Deno.serve(async(req:Request)=>{
         :profile?.role==="customer"?"za.co.swifthaul.customer"
         :["admin","company_admin"].includes(String(profile?.role||""))?"za.co.swifthaul.company":null;
       if(appId) {
+        const signal=(title+" "+message+" "+String(body.tag||"")).toLowerCase();
+        const inferredCategory=/payment|payout|earning|refund|settlement/.test(signal)?"payments"
+          :/dispatch|offer|assigned|assignment|route/.test(signal)?"dispatch"
+          :/pickup|drop.?off|delivery|tracking|delivered|collected/.test(signal)?"delivery"
+          :/booking|booked|waybill/.test(signal)?"booking"
+          :/verification|document|prdp|licence|license|application/.test(signal)?"verification"
+          :/account|password|sign.?in|security/.test(signal)?"account"
+          :/operation|system|service/.test(signal)?"operations":"system";
         const category=["booking","dispatch","delivery","payments","account","verification","operations","system"].includes(String(body.category||""))
-          ?String(body.category):"system";
+          ?String(body.category):inferredCategory;
         const {error:inboxError}=await admin.from("user_notifications").insert({
           user_id:userId,app_id:appId,category,title,message,deep_link:target,
           metadata:{source:"push",tag:String(body.tag||"swifthaul-update").slice(0,80)}
