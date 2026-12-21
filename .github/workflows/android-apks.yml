@@ -67,6 +67,9 @@ jobs:
           cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
           cp apps/driver/public/auth.js /tmp/swifthaul-preview-auth/driver-auth.js
           cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
+          cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
+          cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
+          cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
           if [ "${{ matrix.label }}" = "Customer" ]; then
             git checkout origin/main -- public
           elif [ "${{ matrix.label }}" = "Driver" ]; then
@@ -77,6 +80,9 @@ jobs:
           cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
           cp /tmp/swifthaul-preview-auth/driver-auth.js apps/driver/public/auth.js
           cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
+          cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
+          cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
+          cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
 
       - name: Package shared popup, navigation and branding assets
         working-directory: source
@@ -135,6 +141,27 @@ jobs:
           if tag not in html:
               html = html.replace('</body>', f'{tag}</body>')
               page.write_text(html)
+          PY
+
+      # Bundle the Capacitor plugin bridge into each WebView APK.
+      - name: Bundle native Firebase push bridge
+        working-directory: ${{ matrix.path }}
+        run: |
+          cat > public/native-push-entry.js <<'EOF'
+          import { PushNotifications } from '@capacitor/push-notifications';
+          window.swiftHaulNativePush = PushNotifications;
+          EOF
+          npx esbuild public/native-push-entry.js --bundle --platform=browser --format=iife --outfile=public/native-push.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-push.bundle.js"></script>'
+          if tag not in html:
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native push bridge was not added to the APK entry page')
           PY
 
       # Set staging config before bundling so the selected project is embedded.
@@ -271,6 +298,28 @@ jobs:
 
       # WebView geolocation needs Android location permissions declared in the
       # native manifest before the browser location prompt can be granted.
+      - name: Install Firebase Android configuration for this app
+        working-directory: ${{ matrix.path }}
+        env:
+          FIREBASE_ANDROID_CONFIG_JSON: ${{ secrets.FIREBASE_ANDROID_CONFIG_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          raw = os.environ.get('FIREBASE_ANDROID_CONFIG_JSON', '')
+          if not raw:
+              raise SystemExit('Missing GitHub Actions secret FIREBASE_ANDROID_CONFIG_JSON')
+          config = json.loads(raw)
+          packages = {'Customer':'za.co.swifthaul.customer','Driver':'za.co.swifthaul.driver','Company-Admin':'za.co.swifthaul.company'}
+          expected = packages['${{ matrix.label }}']
+          if not any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == expected for c in config.get('client',[])):
+              raise SystemExit(f'Firebase config does not contain {expected}')
+          target = Path('android/app/google-services.json')
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(json.dumps(config, separators=(',',':')))
+          print(f'Firebase config verified for {expected}; secret values were not printed.')
+          PY
+
       - name: Declare Android location permissions for all apps
         working-directory: ${{ matrix.path }}
         run: |
