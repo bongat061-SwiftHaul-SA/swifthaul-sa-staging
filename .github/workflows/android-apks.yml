@@ -113,6 +113,14 @@ jobs:
               "workspace-courier-nav.css",
               "workspace-courier-nav.js",
           ]
+          # The standalone Driver map page loads these shared files from
+          # /public/ inside the APK. Package them only for Driver so the
+          # Customer and Company Admin APK contents remain unchanged.
+          if app == "Driver":
+              required.extend([
+                  "google-maps-config.js",
+                  "google-tracking-map.js",
+              ])
           missing = [name for name in required if not (shared / name).is_file()]
           if missing:
               raise SystemExit("Missing shared website assets: " + ", ".join(missing))
