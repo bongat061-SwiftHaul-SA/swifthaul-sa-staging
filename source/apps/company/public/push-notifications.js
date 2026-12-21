@@ -2,7 +2,7 @@
   let button=null, testButton=null, status=null, busy=false;
   const nativeApp=()=>!!(window.Capacitor?.isNativePlatform?.()&&window.swiftHaulNativePush);
   const supported=()=>nativeApp()||(('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window));
-  let nativeToken=null,nativeListenersReady=false;
+  let nativeToken=null,nativeListenersReady=false,nativeRegistrationStarted=false;
   const nativeAppId=()=>({customer:'za.co.swifthaul.customer',driver:'za.co.swifthaul.driver',company:'za.co.swifthaul.company'}[document.body?.dataset.app||'customer']);
   const standalone=()=>window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone===true;
   const encodeKey=value=>{
@@ -19,6 +19,8 @@
     return data;
   }
   async function enableNativePush(){
+    if(nativeRegistrationStarted)return;
+    nativeRegistrationStarted=true;
     const plugin=window.swiftHaulNativePush;
     if(!plugin)throw new Error('Native notification service is not available in this build. Install the latest SwiftHaul APK.');
     let permission=await plugin.checkPermissions();
@@ -26,16 +28,26 @@
     if(permission.receive!=='granted')throw new Error('Notifications are not permitted. Enable them in Android Settings for SwiftHaul.');
     if(!nativeListenersReady){
       await plugin.addListener('registration',async result=>{
-        nativeToken=String(result?.value||'');if(!nativeToken)return;
+        nativeToken=String(result?.value||'');if(!nativeToken)return;try{localStorage.setItem('swifthaul-fcm-token',nativeToken);}catch{}
         try{await invoke({action:'register',token:nativeToken,app_id:nativeAppId(),platform:'android'});if(button)button.textContent='Delivery alerts enabled';if(testButton)testButton.hidden=false;if(status)status.textContent='This SwiftHaul app is registered for Android delivery notifications.';}
         catch(error){if(status)status.textContent=error.message||'Could not save this device registration.';}
       });
-      await plugin.addListener('registrationError',error=>{if(status)status.textContent=error?.error||'Android notification registration failed.';});
+      await plugin.addListener('registrationError',error=>{nativeRegistrationStarted=false;if(status)status.textContent=error?.error||'Android notification registration failed.';});
       await plugin.addListener('pushNotificationReceived',n=>showForegroundAlert({title:n?.title,body:n?.body,url:n?.data?.url||'./'}));
       await plugin.addListener('pushNotificationActionPerformed',event=>{const target=new URL(String(event?.notification?.data?.url||'./'),location.href);if(target.origin===location.origin)location.assign(target.toString());});
       nativeListenersReady=true;
     }
-    await plugin.register();if(button)button.textContent='Registering delivery alerts…';if(status)status.textContent='Android is registering this device for delivery notifications.';
+    try{await plugin.register();if(button)button.textContent='Registering delivery alerts…';if(status)status.textContent='Android is registering this device for delivery notifications.';}
+    catch(error){nativeRegistrationStarted=false;throw error;}
+  }
+  window.swiftHaulPrepareAccountSignOut=async()=>{
+    if(!nativeApp())return;
+    let token=nativeToken;try{token=token||localStorage.getItem('swifthaul-fcm-token');}catch{}
+    if(!token)return;
+    await invoke({action:'unregister',token,app_id:nativeAppId()});
+    try{localStorage.removeItem('swifthaul-fcm-token');}catch{}
+    nativeToken=null;nativeRegistrationStarted=false;
+    if(button)button.textContent='Enable alerts';if(testButton)testButton.hidden=true;
   }
   function mount(){
     if(document.body.dataset.guestPreview==='true'||!supported())return;
@@ -74,6 +86,7 @@
       testButton.hidden=!nativeToken;
       button.textContent=nativeToken?'Delivery alerts enabled':'Enable alerts';
       if(status&&!nativeToken)status.textContent='Enable Android notifications to receive booking and delivery updates.';
+      if(!nativeRegistrationStarted&&!nativeToken)window.swiftHaulNativePush.checkPermissions().then(permission=>{if(permission.receive==='granted')enableNativePush().catch(error=>{if(status)status.textContent=error.message||'Could not register Android notifications.';});}).catch(()=>{});
       return;
     }
     testButton.hidden=Notification.permission!=='granted';
@@ -132,7 +145,7 @@
   document.addEventListener('account-ready',mount);
   document.addEventListener('account-cleared',async()=>{
     if(button)button.hidden=true;if(testButton)testButton.hidden=true;
-    if(nativeApp()){if(nativeToken){try{await invoke({action:'unregister',token:nativeToken,app_id:nativeAppId()});}catch{}nativeToken=null;}return;}
+    if(nativeApp()){nativeToken=null;nativeRegistrationStarted=false;return;}
     try{const registration=await navigator.serviceWorker.getRegistration('./');const subscription=await registration?.pushManager?.getSubscription();if(subscription)await subscription.unsubscribe();}catch{}
   });
 })();
