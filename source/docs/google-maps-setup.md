@@ -11,6 +11,7 @@ Do not use a shared demo key or an unrestricted key in a published app. Create a
 3. Under **Application restrictions**, choose **Websites (HTTP referrers)** and add:
    - `https://bongat061-swifthaul-sa.github.io/*` (isolated GitHub Pages staging)
    - `https://swifthaul-sa.co.za/*` (official Namhost app domain)
+   - `https://localhost/*` (Android Capacitor WebView origin for the Customer, Driver and Company Admin APKs; retain this exact host only)
 4. Under **API restrictions**, choose **Restrict key** and allow only:
    - **Maps JavaScript API**
 5. Save the restrictions. Wait for them to take effect, then test the key on the GitHub Pages Customer app.
