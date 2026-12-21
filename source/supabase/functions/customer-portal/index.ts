@@ -167,6 +167,19 @@ Deno.serve(async (req: Request) => {
           vehicle_registration:driver.vehicle_registration||null
         };
       }
+      const {data:driverRankings,error:driverRankingsError}=await admin.from("driver_verified_rankings")
+        .select("user_id,rank_position,verified_deliveries,average_rating,total_ratings")
+        .in("user_id",visibleDriverIds);
+      if(driverRankingsError)return reply(500,{error:"assigned_driver_ranking_unavailable"});
+      for(const ranking of driverRankings??[]){
+        if(driverCards[ranking.user_id])driverCards[ranking.user_id]={
+          ...(driverCards[ranking.user_id] as Record<string,unknown>),
+          rank_position:ranking.rank_position,
+          verified_deliveries:ranking.verified_deliveries,
+          average_rating:ranking.average_rating,
+          total_ratings:ranking.total_ratings
+        };
+      }
     }
     const enrichedOrders=(data??[]).map((order:any)=>({
       ...order,
