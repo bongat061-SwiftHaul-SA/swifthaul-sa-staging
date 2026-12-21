@@ -83,6 +83,22 @@ Deno.serve(async(req:Request)=>{
     if(!/^[0-9a-f-]{36}$/i.test(userId))return reply(400,{error:"invalid_user_id"});
     const title=String(body.title||"SwiftHaul SA").slice(0,100),message=String(body.body||"").slice(0,300),target=safeTarget(body.url);
     if(!message)return reply(400,{error:"notification_body_required"});
+    // Mirror outgoing push alerts into the signed-in user's persistent in-app inbox.
+    try {
+      const {data:profile}=await admin.from("user_profiles").select("role").eq("id",userId).maybeSingle();
+      const appId=profile?.role==="driver"?"za.co.swifthaul.driver"
+        :profile?.role==="customer"?"za.co.swifthaul.customer"
+        :["admin","company_admin"].includes(String(profile?.role||""))?"za.co.swifthaul.company":null;
+      if(appId) {
+        const category=["booking","dispatch","delivery","payments","account","verification","operations","system"].includes(String(body.category||""))
+          ?String(body.category):"system";
+        const {error:inboxError}=await admin.from("user_notifications").insert({
+          user_id:userId,app_id:appId,category,title,message,deep_link:target,
+          metadata:{source:"push",tag:String(body.tag||"swifthaul-update").slice(0,80)}
+        });
+        if(inboxError)console.error("Persistent inbox insert failed",inboxError.message);
+      }
+    } catch(error) { console.error("Persistent inbox mirror failed",String(error).slice(0,180)); }
     let webSent=0,webFailed=0,webRemoved=0,fcmSent=0,fcmFailed=0,fcmRemoved=0;
     const {data:config}=await admin.rpc("get_swifthaul_vapid_config");
     if(config?.public_key&&config?.private_key){
