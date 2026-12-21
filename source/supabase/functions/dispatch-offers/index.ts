@@ -112,10 +112,24 @@ Deno.serve(async req => {
       .eq("driver_user_id",actor).eq("status","offered").gt("expires_at",new Date().toISOString())
       .order("offered_at",{ascending:false});
     if(error)return reply(500,{error:"offer_list_failed"});
+    const offeredWaybills=(offers??[]).map((offer:any)=>offer.waybill);
+    const {data:cargoReviews,error:cargoReviewError}=offeredWaybills.length
+      ? await db.from("driver_cargo_load_verifications")
+          .select("candidate_waybill,verification_status,consumed_at,created_at")
+          .eq("driver_user_id",actor).in("candidate_waybill",offeredWaybills)
+          .order("created_at",{ascending:false})
+      : {data:[],error:null};
+    if(cargoReviewError)return reply(500,{error:"cargo_review_status_lookup_failed"});
+    const cargoReviewByWaybill=new Map<string,any>();
+    for(const review of cargoReviews??[])if(!cargoReviewByWaybill.has(review.candidate_waybill))
+      cargoReviewByWaybill.set(review.candidate_waybill,review);
     const enriched=(offers??[]).map((offer:any)=>{
       const b=offer.customer_bookings||{};
+      const cargoReview=cargoReviewByWaybill.get(offer.waybill);
       return {...offer,add_on_order:offer.priority_tier==="add_on",
         net_payout_zar:Number((Number(b.price||0)*0.75).toFixed(2)),extra_detour_km:null,
+        cargo_review_status:cargoReview?.verification_status||"not_submitted",
+        cargo_review_consumed:cargoReview?.consumed_at!=null,
         route_verification:offer.priority_tier==="add_on"?(stackedDispatchConfigured()?"verify_on_acceptance":"stacked_dispatch_not_enabled"): "not_required"};
     });
     return reply(200,{driver:profile,offers:enriched,active_stop_count:route.length,active_order_count:(activeOrders??[]).length});
