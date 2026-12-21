@@ -112,6 +112,8 @@ jobs:
               "mobile-workspace-fit.css",
               "workspace-courier-nav.css",
               "workspace-courier-nav.js",
+              "inbox-notifications.css",
+              "inbox-notifications.js",
           ]
           # The standalone Driver map page loads these shared files from
           # /public/ inside the APK. Package them only for Driver so the
