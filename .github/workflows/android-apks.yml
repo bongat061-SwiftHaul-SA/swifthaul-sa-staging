@@ -158,7 +158,14 @@ jobs:
           html = page.read_text()
           tag = '<script defer src="native-push.bundle.js"></script>'
           if tag not in html:
-              html = html.replace('</body>', f'{tag}</body>')
+              marker = 'push-notifications.js'
+              pos = html.find(marker)
+              if pos < 0:
+                  raise SystemExit('Could not locate the existing push notification controller')
+              end = html.find('>', pos)
+              if end < 0:
+                  raise SystemExit('Malformed push notification script tag')
+              html = html[:end + 1] + tag + html[end + 1:]
               page.write_text(html)
           if tag not in page.read_text():
               raise SystemExit('Native push bridge was not added to the APK entry page')
