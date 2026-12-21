@@ -32,9 +32,9 @@ async function customerDiagnosticFetch(input, init = {}) {
   }
   try {
     const response = await originalFetch(input, init);
-    if (loginPayload) {
+    if (/\/auth\/v1\/token(?:\?|$)/.test(requestUrl)) {
       lastAuthDiagnostics = {
-        ...loginPayload,
+        ...(loginPayload || { emailChars: 'not-captured', emailHasOuterWhitespace: 'not-captured', emailIsLowercase: 'not-captured', passwordChars: 'not-captured', passwordHasOuterWhitespace: 'not-captured' }),
         httpStatus: response.status,
         requestId: response.headers.get('sb-request-id') || response.headers.get('x-request-id') || 'not-provided'
       };
