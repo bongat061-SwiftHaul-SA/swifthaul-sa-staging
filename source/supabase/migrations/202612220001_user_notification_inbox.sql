@@ -67,7 +67,7 @@ begin
       else 'Delivery status updated'
     end;
     v_message := 'Delivery ' || new.waybill || ' is now ' || replace(new.status, '_', ' ') || '.';
-    v_key := 'booking-status:' || new.waybill || ':' || new.status || ':' || coalesce(new.updated_at::text, now()::text);
+    v_key := 'booking-status:' || new.waybill || ':' || new.status;
   else
     return new;
   end if;
