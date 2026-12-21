@@ -298,6 +298,11 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
 });
 
 document.getElementById('sign-out').addEventListener('click', async () => {
+  try { await window.swiftHaulPrepareAccountSignOut?.(); }
+  catch {
+    status.textContent = 'Unable to safely sign out while device notifications are being unregistered. Please retry when connected.';
+    return;
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';
