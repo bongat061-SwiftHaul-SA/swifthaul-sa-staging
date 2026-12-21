@@ -108,7 +108,7 @@ Deno.serve(async req => {
       }
     }
     const {data:offers,error}=await db.from("driver_delivery_offers")
-      .select("id,waybill,priority_tier,priority_window_ends_at,distance_meters,offered_at,expires_at,status,capacity_confirmed_at,customer_bookings(pickup,dropoff,vehicle,price,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_plus_code,dropoff_plus_code)")
+      .select("id,waybill,priority_tier,priority_window_ends_at,distance_meters,offered_at,expires_at,status,capacity_confirmed_at,customer_bookings!driver_delivery_offers_waybill_fkey(pickup,dropoff,vehicle,price,load,pickup_latitude,pickup_longitude,dropoff_latitude,dropoff_longitude,pickup_plus_code,dropoff_plus_code)")
       .eq("driver_user_id",actor).eq("status","offered").gt("expires_at",new Date().toISOString())
       .order("offered_at",{ascending:false});
     if(error)return reply(500,{error:"offer_list_failed"});
