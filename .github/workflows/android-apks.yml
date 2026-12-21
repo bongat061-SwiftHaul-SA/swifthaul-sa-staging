@@ -69,6 +69,8 @@ jobs:
           cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
           cp public/first-use-setup.js /tmp/swifthaul-preview-auth/first-use-setup.js
           cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
+          cp public/customer.js /tmp/swifthaul-preview-auth/customer-app.js
+          cp public/customer-dashboard.css /tmp/swifthaul-preview-auth/customer-dashboard.css
           cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
           cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
           cp apps/company/public/cargo-review.js /tmp/swifthaul-preview-auth/company-cargo-review.js
@@ -94,6 +96,10 @@ jobs:
           cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
           cp /tmp/swifthaul-preview-auth/first-use-setup.js public/first-use-setup.js
           cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            cp /tmp/swifthaul-preview-auth/customer-app.js public/customer.js
+            cp /tmp/swifthaul-preview-auth/customer-dashboard.css public/customer-dashboard.css
+          fi
           cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
           if [ "${{ matrix.label }}" = "Company-Admin" ]; then
