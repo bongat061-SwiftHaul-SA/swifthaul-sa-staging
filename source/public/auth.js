@@ -415,6 +415,7 @@ form.addEventListener('submit', async event => {
     if (invalidCredentials) {
       const projectHost = new URL(SUPABASE_URL).host;
       const runtimeOrigin = window.location.origin;
+      // Prefer AuthApiError status/code when fetch-level request inspection is unavailable.
       const requestDiagnostic = lastAuthDiagnostics ? `auth-http=${lastAuthDiagnostics.httpStatus}; email-chars=${lastAuthDiagnostics.emailChars}; email-outer-space=${lastAuthDiagnostics.emailHasOuterWhitespace}; email-lowercase=${lastAuthDiagnostics.emailIsLowercase}; password-chars=${lastAuthDiagnostics.passwordChars}; password-outer-space=${lastAuthDiagnostics.passwordHasOuterWhitespace}; request-id=${lastAuthDiagnostics.requestId}` : `auth-request=not-captured; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; stage=${customerAuthStage}`;
       status.textContent = `Invalid login credentials · Customer APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; ${requestDiagnostic}`;
     } else if (error?.message === 'Failed to fetch' || error?.name === 'TypeError' || customerFetchFailure) {
