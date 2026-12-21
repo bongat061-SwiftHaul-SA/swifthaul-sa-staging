@@ -25,7 +25,7 @@
     if(!plugin)throw new Error('Native notification service is not available in this build. Install the latest SwiftHaul APK.');
     let permission=await plugin.checkPermissions();
     if(permission.receive==='prompt'||permission.receive==='prompt-with-rationale')permission=await plugin.requestPermissions();
-    if(permission.receive!=='granted')throw new Error('Notifications are not permitted. Enable them in Android Settings for SwiftHaul.');
+    if(permission.receive!=='granted'){nativeRegistrationStarted=false;throw new Error('Notifications are not permitted. Enable them in Android Settings for SwiftHaul.');}
     if(!nativeListenersReady){
       await plugin.addListener('registration',async result=>{
         nativeToken=String(result?.value||'');if(!nativeToken)return;try{localStorage.setItem('swifthaul-fcm-token',nativeToken);}catch{}
