@@ -138,11 +138,23 @@ if (app === 'driver' || app === 'company') {
         const capacityCheck=document.createElement('input');
         capacityCheck.type='checkbox';
         const capacityText=document.createElement('span');
-        capacityText.textContent='I confirm this cargo physically fits safely with my current deliveries.';
+        capacityText.textContent=offer.add_on_order
+          ? 'I have physically checked that the new delivery can be secured safely with every item already on my vehicle.'
+          : 'I confirm this cargo physically fits safely in my vehicle.';
         capacityLabel.append(capacityCheck,capacityText);
         const capacityNote=document.createElement('small');
         capacityNote.className='subtle';
-        capacityNote.textContent='Do not accept if the combined load would exceed your vehicle’s legally permitted payload or safe cargo space.';
+        const cargoApproved=offer.cargo_review_status==='approved'&&!offer.cargo_review_consumed;
+        capacityNote.textContent=offer.add_on_order
+          ? 'Combined-load review: '+String(offer.cargo_review_status||'not_submitted').replaceAll('_',' ')+'. Submit a current photo of the actual loaded cargo and all measured parcels under Cargo & vehicle. Company Admin approval is required before accepting this extra delivery. Legal payload, vehicle capacity and route checks still apply.'
+          : 'Do not accept if the cargo would exceed your vehicle’s legally permitted payload or safe cargo space.';
+        let reviewSpace=null;
+        if(offer.add_on_order){
+          reviewSpace=document.createElement('button');
+          reviewSpace.type='button';
+          reviewSpace.textContent='Check remaining cargo space & upload photo';
+          reviewSpace.addEventListener('click',()=>{window.location.href='?page=cargo';});
+        }
         const respond=async(response,button)=>{
           button.disabled=true;
           try{
@@ -160,12 +172,13 @@ if (app === 'driver' || app === 'company') {
         };
         const accept=document.createElement('button');
         accept.type='button';accept.textContent='Accept delivery';
-        accept.disabled=!cargoComplete||!capacityCheck.checked;
-        capacityCheck.addEventListener('change',()=>{accept.disabled=!cargoComplete||!capacityCheck.checked;});
+        accept.disabled=!cargoComplete||!capacityCheck.checked||(offer.add_on_order&&!cargoApproved);
+        capacityCheck.addEventListener('change',()=>{accept.disabled=!cargoComplete||!capacityCheck.checked||(offer.add_on_order&&!cargoApproved);});
         accept.addEventListener('click',()=>respond('accept',accept));
         const decline=document.createElement('button');
         decline.type='button';decline.textContent='Decline';
         decline.addEventListener('click',()=>respond('decline',decline));
+        if(reviewSpace)actions.append(reviewSpace);
         actions.append(accept,decline);
         if(currentOrders.some(o=>!['delivered','failed','cancelled'].includes(o.status))){
           const defer=document.createElement('button');
