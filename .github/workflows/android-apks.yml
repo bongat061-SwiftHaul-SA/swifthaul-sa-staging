@@ -71,6 +71,9 @@ jobs:
           cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
           cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
           cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
+          cp apps/company/public/cargo-review.js /tmp/swifthaul-preview-auth/company-cargo-review.js
+          cp apps/company/public/cargo-verification.css /tmp/swifthaul-preview-auth/company-cargo-verification.css
+          cp apps/company/public/section-pages.js /tmp/swifthaul-preview-auth/company-section-pages.js
           # Preserve staging Driver dispatch and cargo-verification assets before
           # aligning the remaining app pages with main.
           cp apps/driver/public/operations.js /tmp/swifthaul-preview-auth/driver-operations.js
@@ -93,6 +96,11 @@ jobs:
           cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
           cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
+          if [ "${{ matrix.label }}" = "Company-Admin" ]; then
+            cp /tmp/swifthaul-preview-auth/company-cargo-review.js apps/company/public/cargo-review.js
+            cp /tmp/swifthaul-preview-auth/company-cargo-verification.css apps/company/public/cargo-verification.css
+            cp /tmp/swifthaul-preview-auth/company-section-pages.js apps/company/public/section-pages.js
+          fi
           if [ "${{ matrix.label }}" = "Driver" ]; then
             cp /tmp/swifthaul-preview-auth/driver-operations.js apps/driver/public/operations.js
             cp /tmp/swifthaul-preview-auth/cargo-measurements.js apps/driver/public/cargo-measurements.js
@@ -166,6 +174,17 @@ jobs:
               additions.append(f'<link rel="stylesheet" href="{css_ref}">')
           if "inbox-notifications.js" not in html:
               additions.append(f'<script defer src="{js_ref}"></script>')
+          if app == "Company-Admin":
+              company_assets = [
+                  '<link rel="stylesheet" href="cargo-verification.css?v=cargo-admin-review-20261222">',
+                  '<script defer src="cargo-review.js?v=cargo-admin-review-20261222"></script>',
+                  '<script defer src="section-pages.js?v=cargo-admin-review-20261222"></script>',
+              ]
+              for tag in company_assets:
+                  asset_name = tag.split('href="',1)[1].split('"',1)[0] if 'href="' in tag else tag.split('src="',1)[1].split('"',1)[0]
+                  asset_name = asset_name.split('?',1)[0].split('/')[-1]
+                  if asset_name not in html:
+                      additions.append(tag)
           if app == "Driver":
               driver_assets = [
                   '<link rel="stylesheet" href="driver-section-pages.css?v=driver-cargo-verification-20261219">',
@@ -190,6 +209,10 @@ jobs:
                            "cargo-verification.css", "section-pages.js", "driver-section-pages.css"]:
                   if not (Path("apps/driver/public") / name).is_file():
                       raise SystemExit(f"Driver APK missing staging cargo/dispatch asset: {name}")
+          if app == "Company-Admin":
+              for name in ["cargo-review.js", "cargo-verification.css", "section-pages.js"]:
+                  if not (Path("apps/company/public") / name).is_file():
+                      raise SystemExit(f"Company Admin APK missing cargo review asset: {name}")
 
           for name in required:
               if not (target / name).is_file():
