@@ -7,7 +7,7 @@
   const stats = root.querySelector('#earnings');
   const grid = root.querySelector('.workspace-grid');
   const dispatches = root.querySelector('#dispatches');
-  const cargo = root.querySelector('#cargo-measurements');
+  let cargo = root.querySelector('#cargo-measurements');
   const historyPanel = document.createElement('section');
   historyPanel.id = 'driver-delivery-history';
   historyPanel.className = 'panel';
@@ -40,6 +40,10 @@
   pageNodes['earnings-note'] = earningsNote;
   function render(key, updateUrl) {
     const page = pages[key] || pages.home;
+    // Cargo UI is mounted by cargo-measurements.js. Resolve it at render time as
+    // a safeguard for Android WebViews where deferred script timing can vary.
+    cargo = root.querySelector('#cargo-measurements') || cargo;
+    if (cargo) pageNodes.cargo = cargo;
     Object.entries(pageNodes).forEach(([name,node]) => { if (node) node.hidden = !page.show.includes(name); });
     if (grid) {
       const visibleChild = [dispatches, account].some(node => node && !node.hidden);
@@ -59,11 +63,12 @@
     nav?.closest('details')?.removeAttribute('open');
     window.scrollTo({ top:0, behavior:'instant' });
   }
-  root.querySelectorAll('a[data-page]').forEach(link => {
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      render(link.dataset.page || 'home', true);
-    });
+  // Delegate navigation so links added by feature modules remain functional.
+  nav?.addEventListener('click', event => {
+    const link = event.target.closest('a[data-page]');
+    if (!link || !nav.contains(link)) return;
+    event.preventDefault();
+    render(link.dataset.page || 'home', true);
   });
   window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'home', false));
   const key = new URLSearchParams(location.search).get('page') || 'home';
