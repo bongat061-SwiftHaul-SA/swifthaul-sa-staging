@@ -89,6 +89,14 @@ jobs:
           cp landing/assistant.js source/dist/landing/assistant.js
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          # Publish the standalone branded Support & Community Centre at /support/.
+          test -f support/index.html
+          test -f support/support.css
+          test -f support/support.js
+          mkdir -p source/dist/support
+          cp support/index.html source/dist/support/index.html
+          cp support/support.css source/dist/support/support.css
+          cp support/support.js source/dist/support/support.js
           test -f support-inbox.html
           test -f support-inbox.js
           cp support-inbox.html source/dist/support-inbox.html
@@ -147,6 +155,12 @@ jobs:
           test -f dist/driver/index.html
           test -f dist/company/index.html
           test -f dist/admin/index.html
+          test -f dist/support/index.html
+          test -f dist/support/support.css
+          test -f dist/support/support.js
+          node --check dist/support/support.js
+          grep -Fq 'How can we' dist/support/index.html
+          grep -Fq 'swift-haul-ai-launcher' dist/support/index.html
           test -f dist/support-inbox.html
           test -f dist/support-inbox.js
           node --check dist/support-inbox.js
