@@ -86,6 +86,35 @@
     input.dispatchEvent(new Event('change',{bubbles:true}));
   };
   const openCamera = async input => {
+    // Prefer Capacitor's native camera on Android. It handles runtime permission
+    // prompts and launches the system camera instead of relying on WebView getUserMedia.
+    const nativeCamera = window.swiftHaulNativeCamera;
+    if (nativeCamera?.getPhoto) {
+      activeInput = input;
+      previousFocus = document.activeElement;
+      dialog.dataset.open = 'true';
+      status.textContent = 'Opening your phone camera…';
+      try {
+        const photo = await nativeCamera.getPhoto({ quality: 88 });
+        if (!photo?.webPath) throw new Error('The phone camera did not return a photo. Please try again.');
+        const response = await fetch(photo.webPath);
+        if (!response.ok) throw new Error('The captured photo could not be read. Please try again.');
+        const blob = await response.blob();
+        const file = new File([blob], 'swifthaul-cargo-'+Date.now()+'.jpg', {
+          type: blob.type || 'image/jpeg', lastModified: Date.now()
+        });
+        if (file.size > 8*1024*1024) throw new Error('Photo is larger than 8 MB. Please retake it at a lower resolution.');
+        attachFile(input,file);
+        status.textContent = 'Photo added to the cargo evidence form.';
+        closeDialog();
+      } catch (error) {
+        const message = String(error?.message || '');
+        status.textContent = /cancel/i.test(message)
+          ? 'Camera cancelled. You can try again or use the photo picker.'
+          : (message || 'The phone camera could not start. Check camera permission in Android settings or use the photo picker.');
+      }
+      return;
+    }
     activeInput = input;
     previousFocus = document.activeElement;
     dialog.dataset.open = 'true';
