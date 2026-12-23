@@ -7,6 +7,17 @@
   const detail=panel.querySelector('#zendesk-ticket-detail');
   const endpoint='https://swifthaul-contact-api.swifthaul-sa.workers.dev';
   let selected=null, tickets=[];
+  const snapshot=document.createElement('section');
+  snapshot.className='zendesk-ops-snapshot';
+  snapshot.setAttribute('aria-label','Zendesk support queue snapshot');
+  snapshot.innerHTML='<div class="zendesk-ops-heading"><strong>Support operations snapshot</strong><span>Selected queue · refresh to update</span></div><div class="zendesk-ops-grid" aria-live="polite"></div><p class="zendesk-ops-note">Counts describe the tickets returned for the selected Zendesk queue, not a complete historical report.</p>';
+  panel.querySelector('.support-toolbar').insertAdjacentElement('afterend',snapshot);
+  const snapshotGrid=snapshot.querySelector('.zendesk-ops-grid');
+  function renderSnapshot(){
+    const counts=[['Tickets loaded',tickets.length],['New / open',tickets.filter(t=>['new','open'].includes(String(t.status||'').toLowerCase())).length],['Pending',tickets.filter(t=>String(t.status||'').toLowerCase()==='pending').length],['Unassigned',tickets.filter(t=>!t.assignee_id).length],['AI escalations',tickets.filter(t=>Array.isArray(t.tags)&&t.tags.some(tag=>['customer_escalation','ai_handoff'].includes(String(tag).toLowerCase()))).length]];
+    snapshotGrid.replaceChildren();
+    for(const [label,value] of counts){const tile=document.createElement('article');tile.className='zendesk-ops-tile';const name=document.createElement('span');name.textContent=label;const number=document.createElement('strong');number.textContent=String(value);tile.append(name,number);snapshotGrid.append(tile);}
+  }
   async function request(path, options={}) {
     const client=window.swiftHaulSupabase;
     if(!client)throw new Error('Secure Company Admin session is unavailable. Sign in again.');
@@ -29,8 +40,8 @@
   }
   async function loadQueue(){
     status.textContent='Loading Zendesk queue…';list.replaceChildren();detail.replaceChildren();selected=null;
-    try{const data=await request('/zendesk/tickets?queue='+encodeURIComponent(queue.value));tickets=data.tickets||[];renderList();status.textContent='Loaded '+tickets.length+' tickets from Zendesk.';}
-    catch(error){status.textContent=error.message;const p=document.createElement('p');p.className='subtle';p.textContent='Ticket queue unavailable.';list.append(p);}
+    try{const data=await request('/zendesk/tickets?queue='+encodeURIComponent(queue.value));tickets=data.tickets||[];renderSnapshot();renderList();status.textContent='Loaded '+tickets.length+' tickets from Zendesk.';}
+    catch(error){tickets=[];renderSnapshot();status.textContent=error.message;const p=document.createElement('p');p.className='subtle';p.textContent='Ticket queue unavailable.';list.append(p);}
   }
   async function loadTicket(id){
     selected=id;renderList();detail.replaceChildren();status.textContent='Loading ticket #'+id+'…';
