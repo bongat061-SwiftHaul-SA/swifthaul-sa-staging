@@ -250,6 +250,46 @@ jobs:
               page.write_text(html)
           PY
 
+      # Use Capacitor Camera so Android requests CAMERA permission and opens
+      # the native camera activity for Driver cargo evidence.
+      - name: Bundle native Driver camera bridge
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          npm install --no-save --no-audit --no-fund @capacitor/camera@7.0.2
+          cat > public/native-camera-entry.js <<'EOF'
+          import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+          window.swiftHaulNativeCamera = {
+            getPhoto: options => Camera.getPhoto({
+              quality: options.quality ?? 88,
+              allowEditing: false,
+              resultType: CameraResultType.Uri,
+              source: CameraSource.Camera,
+              saveToGallery: false,
+              correctOrientation: true
+            })
+          };
+          EOF
+          npx esbuild public/native-camera-entry.js --bundle --platform=browser --format=iife --outfile=public/native-camera.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-camera.bundle.js"></script>'
+          marker = 'cargo-camera.js'
+          if tag not in html:
+              position = html.find(marker)
+              if position < 0:
+                  raise SystemExit('Could not locate Driver cargo camera script')
+              start = html.rfind('<script', 0, position)
+              if start < 0:
+                  raise SystemExit('Could not locate Driver cargo camera script tag')
+              html = html[:start] + tag + html[start:]
+              page.write_text(html)
+          if html.index(tag) > html.index(marker):
+              raise SystemExit('Native camera bridge must load before cargo camera controller')
+          PY
+
       # Bundle the Capacitor plugin bridge into each WebView APK.
       - name: Bundle native Firebase push bridge
         working-directory: ${{ matrix.path }}
