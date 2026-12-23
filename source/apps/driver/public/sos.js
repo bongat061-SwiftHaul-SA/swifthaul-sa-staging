@@ -1,13 +1,13 @@
 (() => {
  if(document.body.dataset.app!=="driver")return;
  const style=document.createElement("style");style.textContent=`
- .sh-sos-trigger{position:fixed;z-index:1200;top:14px;right:16px;background:#c92332;color:white;border:1px solid #ff6974;border-radius:999px;padding:11px 18px;font-weight:900;letter-spacing:.08em;box-shadow:0 8px 28px #0009;cursor:pointer}
+ .sh-sos-trigger{position:static;z-index:auto;flex:0 0 auto;margin:0;background:#c92332;color:white;border:1px solid #ff6974;border-radius:999px;padding:9px 13px;font-size:11px;font-weight:900;letter-spacing:.06em;box-shadow:0 4px 14px #0003;cursor:pointer;white-space:nowrap}
  .sh-sos-overlay{position:fixed;inset:0;z-index:1300;background:#050609eF;display:grid;place-items:center;padding:18px}
  .sh-sos-modal{width:min(480px,100%);background:#15191f;border:1px solid #6d3037;border-radius:20px;padding:24px;color:#f7f8fa;box-shadow:0 25px 90px #000b}
  .sh-sos-modal h2{margin:0 0 8px;font-size:24px}.sh-sos-modal p{color:#c2c9d1}.sh-sos-hold{width:100%;padding:19px;background:#a91e2b;color:white;border:2px solid #ff7b85;border-radius:14px;font-weight:900;font-size:16px;touch-action:none}.sh-sos-range{width:100%;accent-color:#f04452}.sh-sos-emergency{display:flex;gap:10px;margin:16px 0}.sh-sos-emergency a{flex:1;text-align:center;background:#272e37;color:white;border:1px solid #424b57;border-radius:10px;padding:12px;text-decoration:none;font-weight:800}.sh-sos-close{background:transparent;color:#cbd2da;border:1px solid #414954;border-radius:9px;padding:10px 14px}.sh-sos-status{min-height:24px;font-size:13px;color:#ffd2d5}
- @media(max-width:700px){.sh-sos-trigger{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);right:16px;max-width:calc(100vw - 32px)}}`;
+ @media(max-width:420px){.sh-sos-trigger{padding:8px 10px;font-size:10px;letter-spacing:.03em}}`;
  document.head.append(style);
- const button=document.createElement("button");button.className="sh-sos-trigger";button.type="button";button.textContent="SOS · EMERGENCY";button.setAttribute("aria-label","Open emergency SOS controls");document.body.append(button);
+ const button=document.createElement("button");button.className="sh-sos-trigger";button.type="button";button.textContent="SOS · EMERGENCY";button.setAttribute("aria-label","Open emergency SOS controls");\n const workspaceHeader=document.querySelector("#workspace > .topbar");\n const account=workspaceHeader?.querySelector(".account");\n if(account){const signOut=account.querySelector("#sign-out");account.insertBefore(button,signOut||null);}\n else if(workspaceHeader){workspaceHeader.append(button);}
  let overlay=null,holdTimer=null,holdStart=0,triggered=false;
  const trigger=async()=>{
   if(triggered)return;triggered=true;
