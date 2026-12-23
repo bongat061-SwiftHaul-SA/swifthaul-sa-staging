@@ -256,7 +256,8 @@ jobs:
         if: matrix.label == 'Driver'
         working-directory: source/apps/driver
         run: |
-          npm install --no-save --no-audit --no-fund @capacitor/camera@7.0.2
+          # @capacitor/camera is declared in package.json and installed before cap sync.
+          npm ls @capacitor/camera
           cat > public/native-camera-entry.js <<'EOF'
           import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
           window.swiftHaulNativeCamera = {
@@ -450,6 +451,12 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          if [ "${{ matrix.label }}" = "Driver" ]; then
+            registry="android/app/src/main/assets/capacitor.plugins.json"
+            test -f "$registry" || { echo "Capacitor plugin registry was not generated"; exit 1; }
+            grep -qi "camera" "$registry" || { echo "Capacitor Camera is missing from the native Android plugin registry"; cat "$registry"; exit 1; }
+            echo "Verified Capacitor Camera is registered in the generated Android project."
+          fi
 
       # WebView geolocation needs Android location permissions declared in the
       # native manifest before the browser location prompt can be granted.
