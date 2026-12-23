@@ -60,9 +60,17 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Align all APK web interfaces with deployed main branch
+      - name: Align APK web interfaces with main and retain Company Admin cargo review
         working-directory: source
         run: |
+          set -euo pipefail
+          preserve_dir="$(mktemp -d)"
+          if [ "${{ matrix.label }}" = "Company-Admin" ]; then
+            mkdir -p "$preserve_dir/company"
+            cp apps/company/public/cargo-review.js "$preserve_dir/company/"
+            cp apps/company/public/cargo-verification.css "$preserve_dir/company/"
+          fi
+
           git fetch origin main:refs/remotes/origin/main
           if [ "${{ matrix.label }}" = "Customer" ]; then
             git checkout origin/main -- public
@@ -70,7 +78,42 @@ jobs:
             git checkout origin/main -- apps/driver/public
           else
             git checkout origin/main -- apps/company/public public
+            cp "$preserve_dir/company/cargo-review.js" apps/company/public/
+            cp "$preserve_dir/company/cargo-verification.css" apps/company/public/
+
+            python3 - <<'PY'
+            from pathlib import Path
+
+            app = Path("apps/company/public")
+            page = app / "index.html"
+            html = page.read_text()
+            marker = '<script defer src="section-pages.js?v=company-navigation-capture-20261213-v3"></script>'
+            additions = '<script defer src="cargo-review.js?v=cargo-review-20261219"></script><link rel="stylesheet" href="cargo-verification.css?v=cargo-review-20261219">'
+            if "cargo-review.js?v=cargo-review-20261219" not in html:
+                if marker not in html:
+                    raise SystemExit("Company Admin section-pages script marker missing")
+                html = html.replace(marker, additions + marker)
+                page.write_text(html)
+
+            sections = app / "section-pages.js"
+            js = sections.read_text()
+            human = "'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },"
+            cargo_page = "'cargo-review': { title:'Vehicle & cargo verification.', description:'Review Driver vehicle payload records, parcel measurements and combined-load evidence.', show:['cargo-review'] },"
+            if "'cargo-review': {" not in js:
+                if human not in js:
+                    raise SystemExit("Company Admin Human Support route marker missing")
+                js = js.replace(human, human + "\\n    " + cargo_page)
+
+            node = '"human-support": root.querySelector("#human-support-admin")'
+            cargo_node = '"cargo-review": root.querySelector("#cargo-review")'
+            if cargo_node not in js:
+                if node not in js:
+                    raise SystemExit("Company Admin Human Support node marker missing")
+                js = js.replace(node, node + ", " + cargo_node)
+            sections.write_text(js)
+            PY
           fi
+          rm -rf "$preserve_dir"
 
       - name: Package shared popup, navigation and branding assets
         working-directory: source
