@@ -1,3 +1,4 @@
+// Driver SOS control is anchored in the signed-in workspace header.
 (() => {
  if(document.body.dataset.app!=="driver")return;
  const style=document.createElement("style");style.textContent=`
