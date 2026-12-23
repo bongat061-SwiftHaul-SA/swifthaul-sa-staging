@@ -7,7 +7,11 @@
  .sh-sos-modal h2{margin:0 0 8px;font-size:24px}.sh-sos-modal p{color:#c2c9d1}.sh-sos-hold{width:100%;padding:19px;background:#a91e2b;color:white;border:2px solid #ff7b85;border-radius:14px;font-weight:900;font-size:16px;touch-action:none}.sh-sos-range{width:100%;accent-color:#f04452}.sh-sos-emergency{display:flex;gap:10px;margin:16px 0}.sh-sos-emergency a{flex:1;text-align:center;background:#272e37;color:white;border:1px solid #424b57;border-radius:10px;padding:12px;text-decoration:none;font-weight:800}.sh-sos-close{background:transparent;color:#cbd2da;border:1px solid #414954;border-radius:9px;padding:10px 14px}.sh-sos-status{min-height:24px;font-size:13px;color:#ffd2d5}
  @media(max-width:420px){.sh-sos-trigger{padding:8px 10px;font-size:10px;letter-spacing:.03em}}`;
  document.head.append(style);
- const button=document.createElement("button");button.className="sh-sos-trigger";button.type="button";button.textContent="SOS · EMERGENCY";button.setAttribute("aria-label","Open emergency SOS controls");\n const workspaceHeader=document.querySelector("#workspace > .topbar");\n const account=workspaceHeader?.querySelector(".account");\n if(account){const signOut=account.querySelector("#sign-out");account.insertBefore(button,signOut||null);}\n else if(workspaceHeader){workspaceHeader.append(button);}
+ const button=document.createElement("button");button.className="sh-sos-trigger";button.type="button";button.textContent="SOS · EMERGENCY";button.setAttribute("aria-label","Open emergency SOS controls");
+ const workspaceHeader=document.querySelector("#workspace > .topbar");
+ const account=workspaceHeader?.querySelector(".account");
+ if(account){const signOut=account.querySelector("#sign-out");account.insertBefore(button,signOut||null);}
+ else if(workspaceHeader){workspaceHeader.append(button);}
  let overlay=null,holdTimer=null,holdStart=0,triggered=false;
  const trigger=async()=>{
   if(triggered)return;triggered=true;
