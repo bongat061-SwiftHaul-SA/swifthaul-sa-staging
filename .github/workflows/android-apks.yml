@@ -1,0 +1,602 @@
+name: Build SwiftHaul Android APKs
+
+on:
+  push:
+    branches:
+      - main
+      - feat/operations-automation-notification-centre
+  pull_request:
+    paths:
+      - "source/public/**"
+      - "source/apps/company/**"
+      - "source/apps/driver/**"
+      - "source/.github/workflows/android-apks.yml"
+      - ".github/workflows/android-apks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }} APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Customer
+            path: source
+            artifact: swifthaul-customer-apk
+          - label: Driver
+            path: source/apps/driver
+            artifact: swifthaul-driver-apk
+          - label: Company-Admin
+            path: source/apps/company
+            artifact: swifthaul-company-admin-apk
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Align all APK web interfaces with deployed main branch
+        working-directory: source
+        run: |
+          git fetch origin main:refs/remotes/origin/main
+          # Keep the preview-branch auth handlers so diagnostic details are
+          # present in the APK; align the remaining website assets with main.
+          mkdir -p /tmp/swifthaul-preview-auth
+          cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
+          cp apps/driver/public/auth.js /tmp/swifthaul-preview-auth/driver-auth.js
+          cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
+          cp public/first-use-setup.js /tmp/swifthaul-preview-auth/first-use-setup.js
+          cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
+          cp public/customer.js /tmp/swifthaul-preview-auth/customer-app.js
+          cp public/customer-dashboard.css /tmp/swifthaul-preview-auth/customer-dashboard.css
+          cp public/driver-dash.js /tmp/swifthaul-preview-auth/driver-dash.js
+          cp public/driver-dash.css /tmp/swifthaul-preview-auth/driver-dash.css
+          cp apps/driver/public/push-notifications.js /tmp/swifthaul-preview-auth/driver-push.js
+          cp apps/company/public/push-notifications.js /tmp/swifthaul-preview-auth/company-push.js
+          cp apps/company/public/cargo-review.js /tmp/swifthaul-preview-auth/company-cargo-review.js
+          cp apps/company/public/cargo-verification.css /tmp/swifthaul-preview-auth/company-cargo-verification.css
+          cp apps/company/public/section-pages.js /tmp/swifthaul-preview-auth/company-section-pages.js
+          # Preserve staging Driver dispatch and cargo-verification assets before
+          # aligning the remaining app pages with main.
+          cp apps/driver/public/operations.js /tmp/swifthaul-preview-auth/driver-operations.js
+          cp apps/driver/public/cargo-measurements.js /tmp/swifthaul-preview-auth/cargo-measurements.js
+          cp apps/driver/public/cargo-camera.js /tmp/swifthaul-preview-auth/cargo-camera.js
+          cp apps/driver/public/cargo-verification.css /tmp/swifthaul-preview-auth/cargo-verification.css
+          cp apps/driver/public/section-pages.js /tmp/swifthaul-preview-auth/driver-section-pages.js
+          cp apps/driver/public/driver-section-pages.css /tmp/swifthaul-preview-auth/driver-section-pages.css
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            git checkout origin/main -- public
+          elif [ "${{ matrix.label }}" = "Driver" ]; then
+            git checkout origin/main -- apps/driver/public public
+          else
+            git checkout origin/main -- apps/company/public public
+          fi
+          cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
+          cp /tmp/swifthaul-preview-auth/driver-auth.js apps/driver/public/auth.js
+          cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
+          cp /tmp/swifthaul-preview-auth/first-use-setup.js public/first-use-setup.js
+          cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            cp /tmp/swifthaul-preview-auth/customer-app.js public/customer.js
+            cp /tmp/swifthaul-preview-auth/customer-dashboard.css public/customer-dashboard.css
+            cp /tmp/swifthaul-preview-auth/driver-dash.js public/driver-dash.js
+            cp /tmp/swifthaul-preview-auth/driver-dash.css public/driver-dash.css
+          fi
+          cp /tmp/swifthaul-preview-auth/driver-push.js apps/driver/public/push-notifications.js
+          cp /tmp/swifthaul-preview-auth/company-push.js apps/company/public/push-notifications.js
+          if [ "${{ matrix.label }}" = "Company-Admin" ]; then
+            cp /tmp/swifthaul-preview-auth/company-cargo-review.js apps/company/public/cargo-review.js
+            cp /tmp/swifthaul-preview-auth/company-cargo-verification.css apps/company/public/cargo-verification.css
+            cp /tmp/swifthaul-preview-auth/company-section-pages.js apps/company/public/section-pages.js
+          fi
+          if [ "${{ matrix.label }}" = "Driver" ]; then
+            cp /tmp/swifthaul-preview-auth/driver-operations.js apps/driver/public/operations.js
+            cp /tmp/swifthaul-preview-auth/cargo-measurements.js apps/driver/public/cargo-measurements.js
+            cp /tmp/swifthaul-preview-auth/cargo-camera.js apps/driver/public/cargo-camera.js
+            cp /tmp/swifthaul-preview-auth/cargo-verification.css apps/driver/public/cargo-verification.css
+            cp /tmp/swifthaul-preview-auth/driver-section-pages.js apps/driver/public/section-pages.js
+            cp /tmp/swifthaul-preview-auth/driver-section-pages.css apps/driver/public/driver-section-pages.css
+          fi
+
+      - name: Package shared popup, navigation and branding assets
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          app = "${{ matrix.label }}"
+          shared = Path("public")
+          if app == "Customer":
+              target = shared
+          elif app == "Driver":
+              target = Path("apps/driver/public/public")
+          else:
+              target = Path("apps/company/public/public")
+          target.mkdir(parents=True, exist_ok=True)
+          required = [
+              "brand-splash.css",
+              "brand-splash-logo.svg",
+              "first-use-setup.js",
+              "terms-modal.js",
+              "interactive-tour.css",
+              "interactive-tour.js",
+              "mobile-workspace-fit.css",
+              "workspace-courier-nav.css",
+              "workspace-courier-nav.js",
+              "inbox-notifications.css",
+              "inbox-notifications.js",
+          ]
+          # The standalone Driver map page loads these shared files from
+          # /public/ inside the APK. Package them only for Driver so the
+          # Customer and Company Admin APK contents remain unchanged.
+          if app == "Driver":
+              required.extend([
+                  "google-maps-config.js",
+                  "google-tracking-map.js",
+              ])
+          missing = [name for name in required if not (shared / name).is_file()]
+          if missing:
+              raise SystemExit("Missing shared website assets: " + ", ".join(missing))
+          if app != "Customer":
+              for name in required:
+                  shutil.copy2(shared / name, target / name)
+
+          # The APK build deliberately starts from main's app pages. Inject only
+          # the inbox references so this feature-branch APK gains the bell
+          # without replacing any other main-branch page content.
+          if app == "Customer":
+              index_path = Path("index.html")
+              prefix = ""
+          elif app == "Driver":
+              index_path = Path("apps/driver/public/index.html")
+              prefix = "../../../public/"
+          else:
+              index_path = Path("apps/company/public/index.html")
+              prefix = "../../../public/"
+          html = index_path.read_text(encoding="utf-8")
+          css_ref = prefix + "inbox-notifications.css?v=20261222-inbox1"
+          js_ref = prefix + "inbox-notifications.js?v=20261222-inbox1"
+          additions = []
+          if "inbox-notifications.css" not in html:
+              additions.append(f'<link rel="stylesheet" href="{css_ref}">')
+          if "inbox-notifications.js" not in html:
+              additions.append(f'<script defer src="{js_ref}"></script>')
+          if app == "Company-Admin":
+              company_assets = [
+                  '<link rel="stylesheet" href="cargo-verification.css?v=cargo-admin-review-20261222">',
+                  '<script defer src="cargo-review.js?v=cargo-admin-review-20261222"></script>',
+                  '<script defer src="section-pages.js?v=cargo-admin-review-20261222"></script>',
+              ]
+              for tag in company_assets:
+                  asset_name = tag.split('href="',1)[1].split('"',1)[0] if 'href="' in tag else tag.split('src="',1)[1].split('"',1)[0]
+                  asset_name = asset_name.split('?',1)[0].split('/')[-1]
+                  if asset_name not in html:
+                      additions.append(tag)
+          if app == "Driver":
+              driver_assets = [
+                  '<link rel="stylesheet" href="driver-section-pages.css?v=driver-cargo-verification-20261219">',
+                  '<link rel="stylesheet" href="cargo-verification.css?v=cargo-measurements-20261219">',
+                  '<script defer src="cargo-measurements.js?v=cargo-measurements-20261219"></script>',
+                  '<script defer src="cargo-camera.js?v=cargo-camera-capture-20261219"></script>',
+                  '<script defer src="section-pages.js?v=driver-cargo-verification-20261219"></script>',
+              ]
+              for tag in driver_assets:
+                  asset_name = tag.split('href="',1)[1].split('"',1)[0] if 'href="' in tag else tag.split('src="',1)[1].split('"',1)[0]
+                  asset_name = asset_name.split('?',1)[0].split('/')[-1]
+                  if asset_name not in html:
+                      additions.append(tag)
+          if additions:
+              if "</head>" not in html:
+                  raise SystemExit(f"{app} APK index.html has no closing head tag.")
+              html = html.replace("</head>", "".join(additions) + "</head>", 1)
+              index_path.write_text(html, encoding="utf-8")
+
+          if app == "Driver":
+              for name in ["operations.js", "cargo-measurements.js", "cargo-camera.js",
+                           "cargo-verification.css", "section-pages.js", "driver-section-pages.css"]:
+                  if not (Path("apps/driver/public") / name).is_file():
+                      raise SystemExit(f"Driver APK missing staging cargo/dispatch asset: {name}")
+          if app == "Company-Admin":
+              for name in ["cargo-review.js", "cargo-verification.css", "section-pages.js"]:
+                  if not (Path("apps/company/public") / name).is_file():
+                      raise SystemExit(f"Company Admin APK missing cargo review asset: {name}")
+
+          for name in required:
+              if not (target / name).is_file():
+                  raise SystemExit(f"{app} APK missing shared asset: {name}")
+          print(f"Verified shared popup/navigation/inbox assets for {app}.")
+          PY
+
+      - name: Install pinned app dependencies
+        working-directory: ${{ matrix.path }}
+        run: npm install --no-audit --no-fund
+
+      # Package the current customer website, not the legacy root entry point.
+      - name: Use current customer website as APK entry point
+        if: matrix.label == 'Customer'
+        run: |
+          cp public/customer.html public/index.html
+          npx esbuild public/admob-native-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_AD_TEST_MODE__="${{ github.ref != 'refs/heads/main' }}" --outfile=public/admob-native.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="admob-native.bundle.js"></script>'
+          if tag not in html:
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          PY
+
+      # Use Capacitor Camera so Android requests CAMERA permission and opens
+      # the native camera activity for Driver cargo evidence.
+      - name: Bundle native Driver camera bridge
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          # @capacitor/camera is declared in package.json and installed before cap sync.
+          npm ls @capacitor/camera
+          cat > public/native-camera-entry.js <<'EOF'
+          import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+          window.swiftHaulNativeCamera = {
+            getPhoto: options => Camera.getPhoto({
+              quality: options.quality ?? 88,
+              allowEditing: false,
+              resultType: CameraResultType.Uri,
+              source: CameraSource.Camera,
+              saveToGallery: false,
+              correctOrientation: true
+            })
+          };
+          EOF
+          npx esbuild public/native-camera-entry.js --bundle --platform=browser --format=iife --outfile=public/native-camera.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-camera.bundle.js"></script>'
+          marker = 'cargo-camera.js'
+          if tag not in html:
+              position = html.find(marker)
+              if position < 0:
+                  raise SystemExit('Could not locate Driver cargo camera script')
+              start = html.rfind('<script', 0, position)
+              if start < 0:
+                  raise SystemExit('Could not locate Driver cargo camera script tag')
+              html = html[:start] + tag + html[start:]
+              page.write_text(html)
+          if html.index(tag) > html.index(marker):
+              raise SystemExit('Native camera bridge must load before cargo camera controller')
+          PY
+
+      # Bundle the Capacitor plugin bridge into each WebView APK.
+      - name: Bundle native Firebase push bridge
+        working-directory: ${{ matrix.path }}
+        run: |
+          cat > public/native-push-entry.js <<'EOF'
+          import { PushNotifications } from '@capacitor/push-notifications';
+          window.swiftHaulNativePush = PushNotifications;
+          EOF
+          npx esbuild public/native-push-entry.js --bundle --platform=browser --format=iife --outfile=public/native-push.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-push.bundle.js"></script>'
+          if tag not in html:
+              marker = 'push-notifications.js'
+              marker_pos = html.find(marker)
+              if marker_pos < 0:
+                  raise SystemExit('Could not locate the existing push notification controller')
+              script_start = html.rfind('<script', 0, marker_pos)
+              if script_start < 0:
+                  raise SystemExit('Could not locate the push notification script tag')
+              html = html[:script_start] + tag + html[script_start:]
+              page.write_text(html)
+          final_html = page.read_text()
+          if tag not in final_html or final_html.index(tag) > final_html.index('push-notifications.js'):
+              raise SystemExit('Native push bridge must load before the notification controller')
+          PY
+
+      # Set staging config before bundling so the selected project is embedded.
+      - name: Set Customer preview APK backend before auth bundling
+        if: matrix.label == 'Customer' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        working-directory: source
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      # Bundle Supabase locally for Customer APKs. Android WebViews must not
+      # depend on fetching the Supabase ESM package from esm.sh at runtime.
+      - name: Bundle Customer authentication for Android WebView
+        if: matrix.label == 'Customer'
+        working-directory: source
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace(
+              "from 'https://esm.sh/@supabase/supabase-js@2.105.0'",
+              "from '@supabase/supabase-js'"
+          )
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Supabase auth import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text()
+          html = html.replace("import('./auth.js?v=customer-popia-ack-20261210-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Customer APK auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
+
+      - name: Set Company Admin preview APK backend before auth bundling
+        if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        working-directory: source/apps/company
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      # Company Admin uses the same Android-safe local Supabase bundle.
+      - name: Bundle Company Admin authentication for Android WebView
+        if: matrix.label == 'Company-Admin'
+        working-directory: source/apps/company
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0 esbuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace("from 'https://esm.sh/@supabase/supabase-js@2.105.0'", "from '@supabase/supabase-js'")
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Company Admin Supabase import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text().replace("import('./auth.js')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Company Admin auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
+
+      # PR/feature APKs must target the isolated staging backend. Main-branch
+      # release APKs retain the production configuration.
+      - name: Configure isolated staging backend for Customer preview APK
+        if: matrix.label == 'Customer' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Configure isolated staging backend for Driver preview APK
+        if: matrix.label == 'Driver' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > apps/driver/public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      # Driver previously bypassed the local bundle and fetched Supabase from esm.sh
+      # at runtime. Bundle the exact same auth source locally for Android WebView.
+      - name: Bundle Driver authentication for Android WebView
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          npm install --no-save --no-audit --no-fund @supabase/supabase-js@2.105.0 esbuild
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('public/auth.js').read_text()
+          source = source.replace("from 'https://esm.sh/@supabase/supabase-js@2.105.0'", "from '@supabase/supabase-js'")
+          if "from '@supabase/supabase-js'" not in source:
+              raise SystemExit('Could not prepare local Driver Supabase import')
+          Path('public/auth.android-entry.js').write_text(source)
+          bootstrap = Path('public/bootstrap.js')
+          html = bootstrap.read_text().replace("import('./auth.js?v=driver-google-passkey-refresh-20261206-v1')", "import('./auth.bundle.js')")
+          if "import('./auth.bundle.js')" not in html:
+              raise SystemExit('Could not redirect Driver APK auth bootstrap')
+          bootstrap.write_text(html)
+          PY
+          npx esbuild public/auth.android-entry.js --bundle --platform=browser --format=esm --outfile=public/auth.bundle.js
+          rm public/auth.android-entry.js
+          test -s public/auth.bundle.js
+          grep -q 'tagkbropgzthsbjlhyvz.supabase.co' public/auth.bundle.js
+
+      - name: Configure isolated staging backend for Company Admin preview APK
+        if: matrix.label == 'Company-Admin' && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main')
+        run: |
+          cat > apps/company/public/supabase-config.js <<'EOF'
+          // Isolated staging configuration for non-production preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Generate Android project and sync app assets
+        working-directory: ${{ matrix.path }}
+        run: |
+          npx cap add android
+          npx cap sync android
+          if [ "${{ matrix.label }}" = "Driver" ]; then
+            registry="android/app/src/main/assets/capacitor.plugins.json"
+            test -f "$registry" || { echo "Capacitor plugin registry was not generated"; exit 1; }
+            grep -qi "camera" "$registry" || { echo "Capacitor Camera is missing from the native Android plugin registry"; cat "$registry"; exit 1; }
+            echo "Verified Capacitor Camera is registered in the generated Android project."
+          fi
+
+      # WebView geolocation needs Android location permissions declared in the
+      # native manifest before the browser location prompt can be granted.
+      - name: Install Firebase Android configuration for this app
+        working-directory: ${{ matrix.path }}
+        env:
+          FIREBASE_ANDROID_CONFIG_JSON: ${{ secrets.FIREBASE_ANDROID_CONFIG_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          raw = os.environ.get('FIREBASE_ANDROID_CONFIG_JSON', '')
+          if not raw:
+              raise SystemExit('Missing GitHub Actions secret FIREBASE_ANDROID_CONFIG_JSON')
+          decoder = json.JSONDecoder()
+          docs, offset = [], 0
+          while offset < len(raw):
+              while offset < len(raw) and raw[offset].isspace():
+                  offset += 1
+              if offset >= len(raw):
+                  break
+              item, offset = decoder.raw_decode(raw, offset)
+              docs.append(item)
+          if not docs:
+              raise SystemExit('Firebase Actions secret contains no JSON documents')
+          config = docs[0]
+          merged = {}
+          for doc in docs:
+              if doc.get('project_info') != config.get('project_info'):
+                  raise SystemExit('Firebase JSON documents refer to different projects')
+              for client in doc.get('client', []):
+                  package = client.get('client_info', {}).get('android_client_info', {}).get('package_name')
+                  if package:
+                      if package in merged and merged[package] != client:
+                          raise SystemExit(f'Conflicting Firebase registrations for {package}')
+                      merged[package] = client
+          config['client'] = list(merged.values())
+          packages = {'Customer':'za.co.swifthaul.customer','Driver':'za.co.swifthaul.driver','Company-Admin':'za.co.swifthaul.company'}
+          expected = packages['${{ matrix.label }}']
+          if not any(c.get('client_info',{}).get('android_client_info',{}).get('package_name') == expected for c in config.get('client',[])):
+              raise SystemExit(f'Firebase config does not contain {expected}')
+          target = Path('android/app/google-services.json')
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_text(json.dumps(config, separators=(',',':')))
+          print(f'Firebase config verified for {expected}; secret values were not printed.')
+          PY
+
+      - name: Declare Android location permissions for all apps
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+          ]
+          for permission in permissions:
+              tag = f'<uses-permission android:name="{permission}" />'
+              if tag not in source:
+                  source = source.replace("<application", f"    {tag}\\n    <application", 1)
+          manifest.write_text(source)
+          for permission in permissions:
+              if permission not in source:
+                  raise SystemExit(f"Missing Android permission: {permission}")
+          print("Verified Android coarse and fine location permissions.")
+          PY
+
+      - name: Apply SwiftHaul Android launcher branding
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          icon = Path("public/icon-512.png")
+          if not icon.is_file():
+              raise SystemExit("Missing 512px SwiftHaul launcher icon")
+          res = Path("android/app/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  shutil.copy2(icon, folder / name)
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = """<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/swifthaul_launcher_background" />
+              <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+          </adaptive-icon>
+          """
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          colors = res / "values" / "swifthaul_launcher_colors.xml"
+          colors.parent.mkdir(parents=True, exist_ok=True)
+          colors.write_text("""<resources>
+              <color name="swifthaul_launcher_background">#080A0E</color>
+          </resources>
+          """)
+          PY
+
+      - name: Configure AdMob for the Customer Android app
+        if: matrix.label == 'Customer'
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app_id = 'ca-app-pub-3147406245010207~6916972457'
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          meta = f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{app_id}" />'
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in source:
+              source = source.replace('</application>', f'    {meta}\n    </application>')
+              manifest.write_text(source)
+
+          gradle = Path('android/app/build.gradle')
+          source = gradle.read_text()
+          source = re.sub(r'minSdkVersion\s+(?:rootProject\.ext\.minSdkVersion|[0-9]+)', 'minSdkVersion 24', source)
+          gradle.write_text(source)
+
+          print('Configured AdMob App ID; native SDK is supplied and registered by the Capacitor plugin.')
+          PY
+          grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'ca-app-pub-3147406245010207~6916972457' android/app/src/main/AndroidManifest.xml
+          echo 'Verified AdMob App ID in generated Customer Android manifest.'
+
+      - name: Build debug APK
+        working-directory: ${{ matrix.path }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

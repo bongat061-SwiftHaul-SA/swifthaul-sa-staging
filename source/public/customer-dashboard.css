@@ -111,3 +111,5 @@ body[data-app="customer"] #workspace .customer-more-panel{position:fixed;z-index
 body[data-app="customer"] #workspace .customer-more-panel[hidden]{display:none!important}
 body[data-app="customer"] #workspace .customer-more-link{display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 12px;border:1px solid #344252;border-radius:10px;background:#202a36;color:#e5eaf0;text-decoration:none;font-size:11px;font-weight:750}
 body[data-app="customer"] #workspace .customer-more-link.is-active{background:#eef1f5;color:#11161d;border-color:#c7d0da}
+
+.customer-driver-ranking{display:block;margin-top:6px;color:var(--silver,#c6ccd5);font-size:.82rem;line-height:1.45}

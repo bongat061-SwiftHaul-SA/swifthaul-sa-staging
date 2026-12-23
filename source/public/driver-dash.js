@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   function boot() {
-  const home = document.getElementById('customer-home');
+  // The Android customer workspace uses .page rather than the legacy #customer-home wrapper.
+  // Support both layouts so the game launcher is mounted in the actual APK screen.
+  const home = document.getElementById('customer-home') || document.querySelector('body[data-app="customer"] #workspace .page');
   if (!home) return false;
   if (document.getElementById('driver-dash-launch')) return true;
 
@@ -12,7 +14,7 @@
   // Keep the game discoverable after refreshes; availability only changes the hint copy.
   launch.hidden = false;
   launch.innerHTML = '<span class="driver-dash-launch-icon" aria-hidden="true">🚚</span><span><strong>Play SwiftHaul Driver Dash</strong><small>Take a quick delivery run while you wait</small></span><span aria-hidden="true">→</span>';
-  const intro = home.querySelector('.customer-home-intro');
+  const intro = home.querySelector('.customer-home-intro') || home.querySelector('.page-heading');
   (intro || home).append(launch);
 
   const overlay = document.createElement('section');

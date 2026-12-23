@@ -6,11 +6,12 @@
     driver: "Allow location so you can use delivery location features. Live sharing with a customer or dispatch team will still require you to start it for an active delivery.",
     company: "Allow location for map and dispatch views on this device. Company Admin will not continuously track your location."
   };
-  const supportedPush = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  const nativePush = () => !!(window.Capacitor?.isNativePlatform?.() && window.swiftHaulNativePush);
+  const supportedPush = () => nativePush() || ("Notification" in window && "serviceWorker" in navigator && "PushManager" in window);
   function close() { if (dialog) dialog.remove(); dialog = null; }
   function build() {
     if (dialog || document.body.dataset.guestPreview === "true") return;
-    const key = "swifthaul-first-use-setup-" + app;
+    const key = "swifthaul-first-use-setup-v2-" + app;
     try { if (sessionStorage.getItem(key) === "seen") return; } catch {}
     dialog = document.createElement("section");
     dialog.id = "swifthaul-first-use-setup";
@@ -28,14 +29,14 @@
     const locate = makeButton("Enable location");
     const skip = makeButton("Skip for now");
     status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite"); status.style.cssText="min-height:18px;margin:4px 0 0;color:#c5ced8;font-size:12px;line-height:1.5";
-    const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
+    const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your device or browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
     notify.addEventListener("click", () => {
       if (!supportedPush()) { status.textContent = "Push notifications are not supported by this browser or device."; return; }
-      if (Notification.permission === "denied") { status.textContent = "Notifications are blocked in browser settings. Allow them there, then return to SwiftHaul."; return; }
+      if (!nativePush() && Notification.permission === "denied") { status.textContent = "Notifications are blocked in browser settings. Allow them there, then return to SwiftHaul."; return; }
       const control = document.querySelector(".push-alert-toggle");
       if (!control) { status.textContent = "Notification setup is still loading. Please try again in a moment."; return; }
       control.click();
-      status.textContent = "Notification setup started. Follow your browser's permission prompt.";
+      status.textContent = "Notification setup started. Follow your device or browser permission prompt.";
     });
     locate.addEventListener("click", () => {
       if (!navigator.geolocation) { status.textContent = "Location is not supported by this device or browser."; return; }
@@ -49,7 +50,7 @@
     skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); });
     actions.append(notify, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
     dialog.addEventListener("click", e => { if (e.target === dialog) skip.click(); });
-    if (supportedPush() && Notification.permission === "granted") {
+    if (!nativePush() && supportedPush() && Notification.permission === "granted") {
       const control = document.querySelector(".push-alert-toggle");
       if (control) { control.click(); status.textContent = "Your existing notification permission is allowed. Refreshing this device's subscription."; }
     }

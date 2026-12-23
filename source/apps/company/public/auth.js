@@ -1,7 +1,29 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
 
+let authResponseDiagnostic = null;
+const authOriginalFetch = window.fetch.bind(window);
+async function authDiagnosticFetch(input, init) {
+  const requestUrl = typeof input === 'string' ? input : (input?.url || '');
+  try {
+    const response = await authOriginalFetch(input, init);
+    if (/\/auth\/v1\/token(?:\?|$)/.test(requestUrl)) {
+      authResponseDiagnostic = {
+        httpStatus: response.status,
+        requestId: response.headers.get('sb-request-id') || response.headers.get('x-request-id') || 'not-provided'
+      };
+    }
+    return response;
+  } catch (error) {
+    if (/\/auth\/v1\/token(?:\?|$)/.test(requestUrl)) {
+      authResponseDiagnostic = { fetchError: error?.name || 'FetchError' };
+    }
+    throw error;
+  }
+}
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  global: { fetch: authDiagnosticFetch },
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 window.swiftHaulSupabase = supabase;
@@ -187,9 +209,13 @@ form.addEventListener('submit', async event => {
   }
   submit.disabled = true;
   status.textContent = 'Please wait…';
+  let authStage = 'form-submit';
+  let email = '';
+  let password = '';
+  authResponseDiagnostic = null;
   try {
-    const email = form.elements.email.value.trim().toLowerCase();
-    const password = form.elements.password.value;
+    email = form.elements.email.value.trim().toLowerCase();
+    password = form.elements.password.value;
     if(mode==='pin'){
       const pinAccountEmail=rememberedPinAccount();
       if(!pinAccountEmail){setMode('login');status.textContent='For the first sign-in on this device, use your email and password. Your verified account will then be remembered for PIN-only sign-in.';return;}
@@ -240,13 +266,24 @@ form.addEventListener('submit', async event => {
       await validateAccount(data.session);
       return;
     }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    authStage = 'password-sign-in';
+    const { data, error } = await withTimeout(
+      supabase.auth.signInWithPassword({ email, password }),
+      15000,
+      'Password sign-in request timed out after 15 seconds. The app did not receive a response from authentication; please check your connection and retry.'
+    );
     if (error) throw error;
     form.elements.password.value = '';
+    authStage = 'account-verification';
     await validateAccount(data.session);
     await sendSignInNotification(data.session);
   } catch (error) {
-    status.textContent = error?.message || 'Unable to connect. Please try again.';
+    const invalidCredentials = error?.code === 'invalid_credentials' || /invalid login credentials/i.test(error?.message || '');
+    if (invalidCredentials) {
+      const projectHost = new URL(SUPABASE_URL).host;
+      const runtimeOrigin = window.location.origin;
+      status.textContent = `Invalid login credentials · Company Admin APK diagnostic: backend=${projectHost}; origin=${runtimeOrigin}; native=${Boolean(window.Capacitor?.isNativePlatform?.())}; auth-http=${error?.status ?? 'not-provided'}; auth-code=${error?.code ?? 'not-provided'}; auth-name=${error?.name ?? 'unknown'}; email-length=${email.length}; password-length=${password.length}; password-leading-space=${password.trimStart().length !== password.length}; password-trailing-space=${password.trimEnd().length !== password.length}; password-maxlength=${form.elements.password.maxLength}; stage=${authStage}; request-id=${authResponseDiagnostic?.requestId || 'not-provided'}`;
+    } else status.textContent = error?.message || 'Unable to connect. Please try again.';
   } finally {
     submit.disabled = false;
   }
@@ -261,6 +298,11 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
 });
 
 document.getElementById('sign-out').addEventListener('click', async () => {
+  try { await window.swiftHaulPrepareAccountSignOut?.(); }
+  catch {
+    status.textContent = 'Unable to safely sign out while device notifications are being unregistered. Please retry when connected.';
+    return;
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';

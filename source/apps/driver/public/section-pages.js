@@ -7,6 +7,7 @@
   const stats = root.querySelector('#earnings');
   const grid = root.querySelector('.workspace-grid');
   const dispatches = root.querySelector('#dispatches');
+  let cargo = root.querySelector('#cargo-measurements');
   const historyPanel = document.createElement('section');
   historyPanel.id = 'driver-delivery-history';
   historyPanel.className = 'panel';
@@ -28,9 +29,10 @@
     cash: { title: 'Cash & deposits.', description: 'Record customer cash held for SwiftHaul and reconcile your company deposits.', show: ['cash'] },
     membership: { title: 'Premium membership.', description: 'Manage membership, priority benefits and rewards.', show: ['premium'] },
     'insurance-claims': { title: 'Insurance claims.', description: 'Submit and track accident claims linked to your active assigned dispatches.', show: ['insurance-claims'] },
-    account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] }
+    account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] },
+    cargo: { title: 'Cargo & vehicle verification.', description: 'Record vehicle payload capacity, measure parcels and confirm combined physical cargo space.', show: ['cargo'] }
   };
-  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, 'insurance-claims': insuranceClaims };
+  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, cargo, 'insurance-claims': insuranceClaims };
   const earningsNote = document.createElement('section');
   earningsNote.className = 'panel driver-earnings-note';
   earningsNote.innerHTML = '<h2>How delivery earnings work</h2><p>For completed deliveries, the current standard split is 75% to the driver and 25% to the platform. Vehicle-specific rates may be introduced after operating costs are established.</p>';
@@ -38,6 +40,10 @@
   pageNodes['earnings-note'] = earningsNote;
   function render(key, updateUrl) {
     const page = pages[key] || pages.home;
+    // Cargo UI is mounted by cargo-measurements.js. Resolve it at render time as
+    // a safeguard for Android WebViews where deferred script timing can vary.
+    cargo = root.querySelector('#cargo-measurements') || cargo;
+    if (cargo) pageNodes.cargo = cargo;
     Object.entries(pageNodes).forEach(([name,node]) => { if (node) node.hidden = !page.show.includes(name); });
     if (grid) {
       const visibleChild = [dispatches, account].some(node => node && !node.hidden);
@@ -57,11 +63,12 @@
     nav?.closest('details')?.removeAttribute('open');
     window.scrollTo({ top:0, behavior:'instant' });
   }
-  root.querySelectorAll('a[data-page]').forEach(link => {
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      render(link.dataset.page || 'home', true);
-    });
+  // Delegate navigation so links added by feature modules remain functional.
+  nav?.addEventListener('click', event => {
+    const link = event.target.closest('a[data-page]');
+    if (!link || !nav.contains(link)) return;
+    event.preventDefault();
+    render(link.dataset.page || 'home', true);
   });
   window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'home', false));
   const key = new URLSearchParams(location.search).get('page') || 'home';

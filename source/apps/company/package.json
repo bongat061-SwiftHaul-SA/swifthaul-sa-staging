@@ -7,10 +7,12 @@
     "@netlify/identity": "^2.0.0",
     "@netlify/functions": "^6.0.3",
     "@capacitor/core": "7.6.10",
-    "@capacitor/android": "7.6.10"
+    "@capacitor/android": "7.6.10",
+    "@capacitor/push-notifications": "7.0.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.6.10"
+    "@capacitor/cli": "7.6.10",
+    "esbuild": "^0.25.0"
   },
   "scripts": {
     "android": "cap sync android"
