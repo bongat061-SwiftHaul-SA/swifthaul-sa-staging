@@ -102,7 +102,7 @@ jobs:
             if "'cargo-review': {" not in js:
                 if human not in js:
                     raise SystemExit("Company Admin Human Support route marker missing")
-                js = js.replace(human, human + "\\n    " + cargo_page)
+                js = js.replace(human, human + "\n    " + cargo_page)
 
             node = '"human-support": root.querySelector("#human-support-admin")'
             cargo_node = '"cargo-review": root.querySelector("#cargo-review")'
