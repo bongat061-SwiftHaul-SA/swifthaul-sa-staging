@@ -47,7 +47,12 @@
     } else link.textContent = item.label;
     if (original) link.addEventListener('click', event => {
       event.preventDefault();
-      original.click();
+      if (app === 'company') {
+        const changed = window.swiftHaulCompanyNavigate?.(item.key);
+        if (changed !== true) return;
+      } else {
+        original.click();
+      }
       updateActive(item.key);
       closeMore();
     });
