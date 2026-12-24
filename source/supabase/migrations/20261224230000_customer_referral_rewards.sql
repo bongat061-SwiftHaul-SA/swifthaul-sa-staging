@@ -148,6 +148,22 @@ begin
 end;
 $function$;
 
+-- Backfill wallets for existing Customer accounts as well. This preserves referral
+-- attribution for customers created before the signup trigger was introduced.
+insert into public.wallet_accounts(owner_hash, referral_code, referred_by)
+select
+  u.id::text,
+  'SH' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
+  referrer.owner_hash
+from auth.users u
+join public.user_profiles p on p.id = u.id and p.role = 'customer'
+left join public.wallet_accounts existing on existing.owner_hash = u.id::text
+left join public.wallet_accounts referrer
+  on upper(referrer.referral_code) = upper(trim(coalesce(u.raw_user_meta_data->>'referral_code', '')))
+ and referrer.owner_hash <> u.id::text
+where existing.owner_hash is null
+on conflict (owner_hash) do nothing;
+
 drop trigger if exists capture_customer_referral_at_signup on auth.users;
 create trigger capture_customer_referral_at_signup
 after insert on auth.users
