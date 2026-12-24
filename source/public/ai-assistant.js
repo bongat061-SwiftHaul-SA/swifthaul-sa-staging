@@ -78,7 +78,8 @@
     if(!welcomeShown&&!launcherDismissed)open();
   });
   document.addEventListener("swifthaul:page-change",accountLink);
-  if(document.body.dataset.authState==="authenticated")accountLink();\n  window.setTimeout(accountLink, 800);
+  if(document.body.dataset.authState==="authenticated")accountLink();
+  window.setTimeout(accountLink, 800);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)close();});
   window.SwiftHaulAI={open,close};
 })();
