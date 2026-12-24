@@ -1,0 +1,34 @@
+name: Validate Customer and Driver delivery inbox
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check inbox JavaScript
+        working-directory: source
+        run: |
+          node --check public/customer-pages.js
+          node --check public/order-chat.js
+          node --check public/inbox.js
+          node --check apps/driver/public/section-pages.js
+      - name: Check inbox access and app wiring
+        working-directory: source
+        run: node tests/delivery-inbox-static-check.cjs
+      - name: Type-check delivery chat Edge Function
+        working-directory: source
+        run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
