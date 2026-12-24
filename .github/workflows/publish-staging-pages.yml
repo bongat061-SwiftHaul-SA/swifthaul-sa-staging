@@ -155,6 +155,14 @@ jobs:
           test -f dist/driver/index.html
           test -f dist/company/index.html
           test -f dist/admin/index.html
+          test -f dist/public/inbox.js
+          test -f dist/customer/inbox.js
+          node --check dist/public/inbox.js
+          node --check dist/customer/inbox.js
+          node --check dist/public/order-chat.js
+          node --check dist/customer/customer-pages.js
+          node --check dist/driver/section-pages.js
+          node tests/delivery-inbox-static-check.cjs
           test -f dist/support/index.html
           test -f dist/support/support.css
           test -f dist/support/support.js

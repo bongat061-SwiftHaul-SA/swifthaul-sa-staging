@@ -13,6 +13,12 @@
   historyPanel.innerHTML = '<h2>Delivery history</h2><p class="subtle">Completed, failed and cancelled deliveries are listed here after your account loads its dispatch records.</p><div id="driver-delivery-history-list" class="operations-list"><p>No completed deliveries yet.</p></div>';
   grid?.insertAdjacentElement('afterend', historyPanel);
   const account = root.querySelector('#account-details');
+  const inboxPanel = document.createElement('section');
+  inboxPanel.id = 'driver-inbox-panel';
+  inboxPanel.className = 'panel driver-inbox-panel';
+  inboxPanel.hidden = true;
+  inboxPanel.innerHTML = '<h2>Delivery inbox</h2><p class="subtle">Private conversations linked to your assigned dispatches.</p><div data-inbox-content><p>Sign in to view your delivery messages.</p></div>';
+  root.append(inboxPanel);
   const availability = root.querySelector('#availability');
   const payouts = root.querySelector('#payouts');
   const premium = root.querySelector('#premium');
@@ -28,9 +34,10 @@
     cash: { title: 'Cash & deposits.', description: 'Record customer cash held for SwiftHaul and reconcile your company deposits.', show: ['cash'] },
     membership: { title: 'Premium membership.', description: 'Manage membership, priority benefits and rewards.', show: ['premium'] },
     'insurance-claims': { title: 'Insurance claims.', description: 'Submit and track accident claims linked to your active assigned dispatches.', show: ['insurance-claims'] },
-    account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] }
+    account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] },
+    inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] }
   };
-  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, 'insurance-claims': insuranceClaims };
+  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, inbox: inboxPanel, 'insurance-claims': insuranceClaims };
   const earningsNote = document.createElement('section');
   earningsNote.className = 'panel driver-earnings-note';
   earningsNote.innerHTML = '<h2>How delivery earnings work</h2><p>For completed deliveries, the current standard split is 75% to the driver and 25% to the platform. Vehicle-specific rates may be introduced after operating costs are established.</p>';
@@ -55,6 +62,7 @@
     document.title = 'SwiftHaul SA · Driver · ' + page.title.replace(/\.$/,'');
     if (updateUrl) history.pushState({ page:key }, '', '?page=' + encodeURIComponent(key));
     nav?.closest('details')?.removeAttribute('open');
+    document.dispatchEvent(new CustomEvent('swifthaul:page-change', { detail: { app: 'driver', page: key } }));
     window.scrollTo({ top:0, behavior:'instant' });
   }
   root.querySelectorAll('a[data-page]').forEach(link => {

@@ -13,15 +13,41 @@ Deno.serve(async(req:Request)=>{
  let actorId:string|null=null,role="recipient";
  if(bearer){const {data,error}=await auth.auth.getUser(bearer);if(!error&&data.user){actorId=data.user.id;const {data:p}=await db.from("user_profiles").select("role,account_status").eq("id",actorId).maybeSingle();if(!p||p.account_status!=="active")return reply(403,{error:"account_not_active"});role=p.role;}}
  let body:Record<string,unknown>={};if(req.method==="POST"){try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}}
+ if(body.action==="inbox"){
+  if(!actorId||!["customer","driver"].includes(role))return reply(403,{error:"signed_in_customer_or_driver_required"});
+  let inboxQuery=db.from("customer_bookings").select("waybill,tracking_code,driver_user_id,status,pickup,dropoff,created_at,completed_at,cancelled_at").order("created_at",{ascending:false}).limit(100);
+  inboxQuery=role==="customer"?inboxQuery.eq("owner_hash",actorId):inboxQuery.eq("driver_user_id",actorId);
+  const {data:bookings,error:inboxError}=await inboxQuery;
+  if(inboxError)return reply(500,{error:"delivery_inbox_unavailable"});
+  const rows=bookings||[],waybills=rows.map((row:any)=>row.waybill);
+  if(!waybills.length)return reply(200,{success:true,conversations:[]});
+  const grouped=new Map<string,any[]>();
+  const pageSize=500;
+  let offset=0;
+  while(true){
+   const {data:page,error:messagesError}=await db.from("order_messages").select("id,order_id,sender_role,sender_id,message_text,is_read,created_at").in("order_id",waybills).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
+   if(messagesError)return reply(500,{error:"delivery_inbox_messages_unavailable"});
+   const batch=page||[];
+   for(const message of batch){const list=grouped.get(message.order_id)||[];list.push(message);grouped.set(message.order_id,list);}
+   if(batch.length<pageSize)break;
+   offset+=pageSize;
+  }
+  const conversations=rows.map((booking:any)=>{
+   const list=grouped.get(booking.waybill)||[],latest=list[0]||null;
+   return {...booking,latest_message:latest?.message_text||"",latest_message_at:latest?.created_at||null,latest_sender_role:latest?.sender_role||null,unread_count:list.filter((message:any)=>message.sender_id!==actorId&&!message.is_read).length,message_count:list.length};
+  });
+  return reply(200,{success:true,conversations});
+ }
  const requestedWaybill=String(req.method==="GET"?new URL(req.url).searchParams.get("order_id")||"":body.order_id||"").trim().slice(0,100);
  const tracking=String(req.method==="GET"?new URL(req.url).searchParams.get("tracking_code")||"":body.tracking_code||"").trim().slice(0,100);
  if(!tracking)return reply(400,{error:"tracking_code_required"});
- let bookingQuery=db.from("customer_bookings").select("waybill,tracking_code,driver_user_id,status,completed_at,cancelled_at,pickup,dropoff,vehicle,created_at,paid_at,price").eq("tracking_code",tracking);
+ let bookingQuery=db.from("customer_bookings").select("waybill,tracking_code,owner_hash,driver_user_id,status,completed_at,cancelled_at,pickup,dropoff,vehicle,created_at,paid_at,price").eq("tracking_code",tracking);
  if(requestedWaybill)bookingQuery=bookingQuery.eq("waybill",requestedWaybill);
  const {data:booking,error:bookingError}=await bookingQuery.maybeSingle();
  if(bookingError||!booking)return reply(404,{error:"tracking_credentials_invalid"});
  const waybill=String(booking.waybill);
  if(actorId&&role==="driver"&&booking.driver_user_id!==actorId)return reply(403,{error:"not_assigned_to_order"});
+ if(actorId&&role==="customer"&&booking.owner_hash!==actorId)return reply(403,{error:"not_your_booking"});
  if(actorId&&!["driver","customer","admin","company_admin","dispatcher"].includes(role))return reply(403,{error:"chat_access_required"});
  const senderRole=role==="driver"?"driver":["admin","company_admin","dispatcher"].includes(role)?"admin":actorId?"customer":"recipient";
  const terminalAt=booking.status==="delivered"?booking.completed_at:booking.status==="cancelled"?booking.cancelled_at:null;

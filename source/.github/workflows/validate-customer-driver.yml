@@ -31,6 +31,9 @@ jobs:
           node --input-type=module --check < public/location-picker.js
           node --input-type=module --check < public/map-utils.js
           node --input-type=module --check < public/settings.js
+          node --check public/customer-pages.js
+          node --check public/order-chat.js
+          node --check public/inbox.js
       - name: Check driver application JavaScript
         run: |
           node --input-type=module --check < apps/driver/public/auth.js
@@ -41,13 +44,17 @@ jobs:
           node --input-type=module --check < apps/company/public/cash-reconciliation.js
           node --input-type=module --check < apps/driver/public/live-location.js
           node --input-type=module --check < apps/driver/public/section-pages.js
+          node --check apps/driver/public/section-pages.js
           node --input-type=module --check < apps/company/public/section-pages.js
           node --input-type=module --check < apps/company/public/insurance-admin.js
           node --input-type=module --check < apps/company/public/insurance-claims-admin.js
           node --input-type=module --check < apps/company/public/driver-admin.js
           node --input-type=module --check < apps/company/public/insurance-admin.js
+      - name: Check delivery inbox access and navigation
+        run: node tests/delivery-inbox-static-check.cjs
       - name: Type-check customer and driver Supabase Edge Functions
         run: |
+          deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
           deno check --node-modules-dir=auto supabase/functions/customer-settings/index.ts
           deno check --node-modules-dir=auto supabase/functions/customer-welcome-notify/index.ts
           deno check --node-modules-dir=auto supabase/functions/driver-documents/index.ts
