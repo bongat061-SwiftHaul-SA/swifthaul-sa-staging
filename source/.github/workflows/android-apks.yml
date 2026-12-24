@@ -108,6 +108,15 @@ jobs:
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
 
+      # Company Admin references shared shell assets from /public. Capacitor's
+      # webDir only packages apps/company/public, so include that shared tree in
+      # the APK at the URL path those references resolve to.
+      - name: Package shared shell assets for Company Admin APK
+        if: matrix.label == 'Company-Admin'
+        run: |
+          mkdir -p apps/company/public/public
+          cp -a public/. apps/company/public/public/
+
       - name: Generate Android project and sync app assets
         working-directory: ${{ matrix.path }}
         run: |
