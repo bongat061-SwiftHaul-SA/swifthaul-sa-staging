@@ -23,7 +23,7 @@
     if (text) node.textContent = text;
     return node;
   };
-  const style = el("link", { rel: "stylesheet", href: document.body?.dataset?.app ? (document.body.dataset.app === "customer" ? "cookie-preferences.css" : "../public/cookie-preferences.css") : (location.pathname.includes("/privacy/") ? "../public/cookie-preferences.css" : "./public/cookie-preferences.css") });
+  const style = el("link", { rel: "stylesheet", href: document.body?.dataset?.app ? (document.body.dataset.app === "customer" ? "cookie-preferences.css" : "../public/cookie-preferences.css") : (location.pathname.includes("/privacy/") || location.pathname.startsWith("/support") ? "../public/cookie-preferences.css" : "./public/cookie-preferences.css") });
   document.head.appendChild(style);
 
   const manage = el("button", { type: "button", className: "sh-cookie-manage", "aria-haspopup": "dialog" }, "Cookie settings");
@@ -44,7 +44,10 @@
   heading.append(el("span", { className: "sh-cookie-kicker" }, "SWIFTHAUL//SA · PRIVACY CENTRE"), el("h2", { id: "sh-cookie-title" }, "Cookie preferences"));
   const close = el("button", { type: "button", className: "sh-cookie-close", "aria-label": "Close cookie preferences" }, "×");
   dialogHead.append(heading, close);
-  dialogCard.append(dialogHead, el("p", { className: "sh-cookie-intro" }, "Choose which optional categories you allow. Your choice is saved on this device and can be updated whenever you like."));
+  dialogCard.append(dialogHead, el("p", { className: "sh-cookie-intro" }, "Before continuing, review the SwiftHaul legal documents and your cookie settings. Any saved choices are shown below; you can update them whenever you like."));
+  const legalNotice = el("p", { className: "sh-cookie-version" });
+  legalNotice.append(document.createTextNode("Before continuing, review the "), el("a", { href: "/customer/terms.html", target: "_blank", rel: "noopener noreferrer" }, "Customer Terms"), document.createTextNode(", "), el("a", { href: "/driver/terms.html", target: "_blank", rel: "noopener noreferrer" }, "Driver Terms"), document.createTextNode(" and "), el("a", { href: "/privacy/", target: "_blank", rel: "noopener noreferrer" }, "POPIA Privacy Policy"), document.createTextNode(". Essential cookies remain active; optional categories are your choice."));
+  dialogCard.append(legalNotice);
   const categories = [
     ["necessary", "Strictly necessary", "Required for security, sign-in, session continuity and core platform operation. These are always active.", true],
     ["functional", "Functional", "Remember optional preferences and support enhanced, non-essential features.", false],
@@ -131,5 +134,7 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !dialog.hidden) { dialog.hidden = true; manage.focus(); } });
   }
   applyCategories(current, !!read());
-  if (!appScreen && !read()) banner.hidden = false;
+  const supportPage = location.pathname.endsWith("/support/") || location.pathname.endsWith("/support");
+  if (!appScreen && supportPage) openDialog();
+  else if (!appScreen && !read()) banner.hidden = false;
 })();

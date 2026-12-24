@@ -28,3 +28,5 @@ body[data-app] .sh-cookie-banner{bottom:calc(84px + env(safe-area-inset-bottom))
 .sh-cookie-version{margin:13px 0 0;color:#8793a2;font-size:10px}
 .sh-cookie-banner[hidden],.sh-cookie-dialog[hidden]{display:none!important}
 @media(max-width:680px){.sh-cookie-banner{display:block;padding:16px;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom))}body[data-app] .sh-cookie-banner{bottom:calc(80px + env(safe-area-inset-bottom))}.sh-cookie-actions{margin-top:13px}.sh-cookie-actions button{flex:1}.sh-cookie-card{padding:18px}.sh-cookie-dialog h2{font-size:21px}.sh-cookie-category{padding:12px}}
+
+.sh-cookie-version a{color:#d7e1ed;text-decoration:underline;text-underline-offset:3px}

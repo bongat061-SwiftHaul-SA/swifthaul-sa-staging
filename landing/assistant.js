@@ -8,6 +8,14 @@
 
   let rendered = false;
   let rendering = false;
+  const toast = document.createElement("p");
+  toast.className = "support-chat-dismissed-note";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  toast.textContent = "Chat closed. You can return anytime using this Support button, or refresh the page.";
+  Object.assign(toast.style, { position:"fixed", right:"20px", bottom:"82px", zIndex:"82", maxWidth:"min(340px,calc(100vw - 32px))", margin:"0", padding:"12px 15px", border:"1px solid #657487", borderRadius:"8px", background:"#111821", color:"#eef2f7", boxShadow:"0 12px 35px #0009", fontSize:"12px", lineHeight:"1.5", display:"none" });
+  document.body.append(toast);
+  let toastTimer = 0;
 
   const setOpen = open => {
     popup.hidden = !open;
@@ -34,6 +42,8 @@
   };
 
   const openChat = () => {
+    window.clearTimeout(toastTimer);
+    toast.style.display = "none";
     setOpen(true);
     if (rendered || rendering) return;
     const started = Date.now();
@@ -53,7 +63,12 @@
     if (popup.hidden) openChat();
     else setOpen(false);
   });
-  closeButton.addEventListener("click", () => setOpen(false));
+  closeButton.addEventListener("click", () => {
+    setOpen(false);
+    toast.style.display = "block";
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toast.style.display = "none"; }, 9000);
+  });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !popup.hidden) setOpen(false);
   });

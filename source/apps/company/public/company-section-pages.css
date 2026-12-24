@@ -94,3 +94,21 @@ body[data-app="company"] #dispatches .operations-list>.order h3{overflow-wrap:an
 body[data-app="company"] #dispatches .operations-list>.order p{overflow-wrap:anywhere}
 body[data-app="company"] #dispatches .admin-quality-panel{margin:16px 0;padding:15px;border:1px solid #303946;border-radius:14px;background:#101720}
 @media(max-width:760px){body[data-app="company"] #dispatches .dispatch-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-app="company"] #dispatches .operations-list{grid-template-columns:1fr}}
+
+
+/* Zendesk support operations snapshot */
+body[data-app="company"] .zendesk-ops-snapshot{margin:14px 0 18px;padding:15px;border:1px solid #394656;border-radius:14px;background:linear-gradient(145deg,#171e28,#101720);color:#e8edf3}
+body[data-app="company"] .zendesk-ops-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+body[data-app="company"] .zendesk-ops-heading strong{font-size:13px}
+body[data-app="company"] .zendesk-ops-heading span,body[data-app="company"] .zendesk-ops-note{font-size:10px;color:#aab6c4}
+body[data-app="company"] .zendesk-ops-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+body[data-app="company"] .zendesk-ops-tile{display:grid;gap:7px;min-width:0;padding:12px;border:1px solid #394656;border-radius:10px;background:#1c2632}
+body[data-app="company"] .zendesk-ops-tile span{font-size:10px;color:#b8c2ce}
+body[data-app="company"] .zendesk-ops-tile strong{font-size:24px;line-height:1.1;color:#fff}
+body[data-app="company"] .zendesk-ops-note{margin:11px 0 0;line-height:1.5}
+@media(max-width:760px){body[data-app="company"] .zendesk-ops-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Company workspace Support Centre shortcut */
+body[data-app="company"] .support-centre-link{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid #697789;border-radius:8px;color:#e4eaf1;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
+body[data-app="company"] .support-centre-link:hover{border-color:#c7d1dd;background:#1b2531}
+@media(max-width:620px){body[data-app="company"] .topbar .support-centre-link{font-size:10px;padding:7px 8px}}
