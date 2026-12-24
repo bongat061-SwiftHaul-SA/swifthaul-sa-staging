@@ -196,8 +196,8 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(v_owner, 7712));
 
-  -- The signup trigger normally creates this wallet. This fallback also covers
-  -- pre-existing accounts that have not opened Wallet since referral launch.
+  -- wallet-operations normally creates this wallet after validating the Customer
+  -- profile. This fallback covers customers who complete delivery before opening Wallet.
   if not exists (
     select 1 from public.wallet_accounts wa where wa.owner_hash = v_owner
   ) then
