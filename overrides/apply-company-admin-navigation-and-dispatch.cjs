@@ -4,6 +4,10 @@ const root = path.resolve('source/dist');
 function read(file) { return fs.readFileSync(path.join(root, file), 'utf8'); }
 function write(file, value) { fs.writeFileSync(path.join(root, file), value); }
 function replaceOnce(source, before, after, label) {
+  // The source fix may already be present in the checked-out branch. Treat
+  // the override as idempotent so it can safely run on both pre-fix and
+  // post-fix source revisions.
+  if (source.includes(after)) return source;
   const count = source.split(before).length - 1;
   if (count !== 1) throw new Error(label + ': expected one patch point, found ' + count);
   return source.replace(before, after);
