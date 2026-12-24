@@ -11,7 +11,7 @@
   function build() {
     if (dialog || document.body.dataset.guestPreview === "true") return;
     const key = "swifthaul-first-use-setup-" + app;
-    try { if (sessionStorage.getItem(key) === "seen") return; } catch {}
+    try { if (sessionStorage.getItem(key) === "seen") { document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); return; } } catch {}
     dialog = document.createElement("section");
     dialog.id = "swifthaul-first-use-setup";
     dialog.setAttribute("role", "dialog");
@@ -46,7 +46,7 @@
         { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
       );
     });
-    skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); });
+    skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); });
     actions.append(notify, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
     dialog.addEventListener("click", e => { if (e.target === dialog) skip.click(); });
     if (supportedPush() && Notification.permission === "granted") {
