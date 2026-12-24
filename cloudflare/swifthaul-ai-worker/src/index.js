@@ -65,7 +65,8 @@ export default {
           ...messages
         ],
         max_completion_tokens: 420,
-        temperature: 0.25
+        temperature: 0.25,
+        chat_template_kwargs: { enable_thinking: false }
       });
       const reply = typeof result?.response === "string" ? result.response.trim() : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim() : "";
       if (!reply) return json({ error: "No reply was generated. Please try again or contact Admin." }, 502, origin);
