@@ -199,11 +199,14 @@
     <small>© <span id="year"></span> SwiftHaul//SA. All rights reserved.</small>
   </footer>
 
-  <button id="swift-haul-ai-launcher" type="button" aria-label="Open SwiftHaul AI support chat" aria-expanded="false">
-    <span class="support-launcher-icon" aria-hidden="true">✦</span>
-    <span><strong>Need help?</strong><small>Chat with SwiftHaul Support</small></span>
-    <span class="support-launcher-arrow" aria-hidden="true">↗</span>
-  </button>
+  <div id="swift-haul-ai-launcher-wrap">
+    <button id="swift-haul-ai-launcher" type="button" aria-label="Open SwiftHaul AI support chat" aria-expanded="false">
+      <span class="support-launcher-icon" aria-hidden="true">✦</span>
+      <span><strong>Need help?</strong><small>Chat with SwiftHaul Support</small></span>
+      <span class="support-launcher-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button id="swift-haul-ai-launcher-dismiss" type="button" aria-label="Hide chat launcher until page refresh" title="Hide chat launcher">×</button>
+  </div>
   <section id="swift-haul-ai-popup" class="support-chat-popup" role="dialog" aria-label="SwiftHaul AI support" aria-modal="false" hidden>
     <header class="support-chat-popup-header">
       <span><strong>SwiftHaul Support</strong><small>AI assistant · Here to help</small></span>
@@ -215,7 +218,7 @@
   <script>window.zEMessenger = { autorender: false };</script>
   <script id="ze-snippet" src="https://static.zdassets.com/ekr/snippet.js?key=5b8ade67-5ecc-46a4-a58f-9f9d3c79c479"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script src="./landing/assistant.js?v=dismissible-support-chat-20261224" defer></script>
+  <script src="./landing/assistant.js?v=launcher-dismiss-fix-20261224" defer></script>
 
 <script defer src="./public/cookie-preferences.js?v=privacy-centre-20261211"></script></body>
 </html>
