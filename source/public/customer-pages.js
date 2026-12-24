@@ -18,6 +18,12 @@
   const activityColumn = root.querySelector('#bookings')?.parentElement;
   const wallet = root.querySelector('#wallet');
   const account = root.querySelector('#settings');
+  const inboxPanel = document.createElement('section');
+  inboxPanel.id = 'customer-inbox-panel';
+  inboxPanel.className = 'panel customer-inbox-panel';
+  inboxPanel.hidden = true;
+  inboxPanel.innerHTML = '<h2>Delivery inbox</h2><p class="subtle">Private conversations linked to your SwiftHaul bookings.</p><div data-inbox-content><p>Sign in to view your delivery messages.</p></div>';
+  root.append(inboxPanel);
   const heading = root.querySelector('.page-heading h1');
   const description = root.querySelector('.page-heading .subtle');
   const navCurrent = nav?.closest('.workspace-navigation')?.querySelector('[data-nav-current]');
@@ -118,7 +124,8 @@
     activity: { title: 'Your bookings.', description: 'Choose one booking to view its details, payment and delivery progress.', current: 'Orders' },
     tracking: { title: 'Track a delivery.', description: 'Follow the planned route and check live driver location when it is shared.', current: 'Tracking' },
     wallet: { title: 'Your wallet.', description: 'Check refund balances, rewards, withdrawals and pay-later activity.', current: 'Wallet' },
-    account: { title: 'Your account.', description: 'Manage your profile, picture, sign-in details, PIN and preferences.', current: 'Account' }
+    account: { title: 'Your account.', description: 'Manage your profile, picture, sign-in details, PIN and preferences.', current: 'Account' },
+    inbox: { title: 'Your delivery inbox.', description: 'Private messages with the driver assigned to each of your deliveries.', current: 'Inbox' }
   };
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'customer-bottom-nav';
@@ -147,7 +154,7 @@
   const morePanel = document.createElement('div');
   morePanel.className = 'customer-more-panel';
   morePanel.hidden = true;
-  [['wallet','Wallet','R'],['account','Account','◎']].forEach(([key,label,icon]) => {
+  [['wallet','Wallet','R'],['inbox','Delivery inbox','✉'],['account','Account','◎']].forEach(([key,label,icon]) => {
     const link = document.createElement('a');
     const params = new URLSearchParams(location.search); params.set('page',key);
     link.href = location.pathname + '?' + params.toString();
@@ -196,6 +203,7 @@
     grid.hidden = !['book','activity','tracking'].includes(selected);
     wallet.hidden = selected !== 'wallet';
     if (account) account.hidden = selected !== 'account';
+    inboxPanel.hidden = selected !== 'inbox';
     if (heading) heading.textContent = page.title;
     if (description) description.textContent = page.description;
     if (navCurrent) navCurrent.textContent = page.current;
@@ -204,7 +212,7 @@
       link.classList.toggle('is-active',active);
       if(active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
     });
-    const moreActive = ['wallet','account'].includes(selected);
+    const moreActive = ['wallet','account','inbox'].includes(selected);
     moreButton.classList.toggle('is-active',moreActive);
     morePanel.querySelectorAll('a[data-more-page]').forEach(link => {
       const active = link.dataset.morePage === selected;
@@ -218,6 +226,7 @@
       if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
     });
     body.dataset.customerPage = selected;
+    document.dispatchEvent(new CustomEvent('swifthaul:page-change', { detail: { app: 'customer', page: selected } }));
     syncOrderPicker();
     document.title = 'SwiftHaul SA · Customer · ' + page.current;
     if (updateUrl) {
