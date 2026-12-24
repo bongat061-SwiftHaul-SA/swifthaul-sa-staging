@@ -172,11 +172,11 @@
   const aiSupportButton = document.createElement('button');
   aiSupportButton.type = 'button';
   aiSupportButton.className = 'customer-more-link customer-ai-support-link';
-  aiSupportButton.innerHTML = '<span aria-hidden="true">✦</span><span>AI Chat Support</span>';
+  aiSupportButton.innerHTML = '<span aria-hidden="true">✦</span><span>SwiftHaul AI Assistant</span>';
   aiSupportButton.addEventListener('click', () => {
     morePanel.hidden = true;
     moreButton.setAttribute('aria-expanded','false');
-    if (window.SwiftHaulCustomerSupport) window.SwiftHaulCustomerSupport.open();
+    if (window.SwiftHaulAI) window.SwiftHaulAI.open();
   });
   morePanel.append(aiSupportButton);
   root.append(morePanel);
