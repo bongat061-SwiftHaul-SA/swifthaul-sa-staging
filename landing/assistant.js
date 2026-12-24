@@ -70,7 +70,8 @@
     if (!popup.hidden) setOpen(false);
     window.clearTimeout(toastTimer);
     toast.style.display = "none";
-    launcherWrap.hidden = true;
+    if (launcherWrap) launcherWrap.hidden = true;
+    else launcher.hidden = true;
   });
   closeButton.addEventListener("click", () => {
     setOpen(false);
