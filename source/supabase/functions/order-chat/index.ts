@@ -21,10 +21,17 @@ Deno.serve(async(req:Request)=>{
   if(inboxError)return reply(500,{error:"delivery_inbox_unavailable"});
   const rows=bookings||[],waybills=rows.map((row:any)=>row.waybill);
   if(!waybills.length)return reply(200,{success:true,conversations:[]});
-  const {data:messages,error:messagesError}=await db.from("order_messages").select("id,order_id,sender_role,sender_id,message_text,is_read,created_at").in("order_id",waybills).order("created_at",{ascending:false}).limit(500);
-  if(messagesError)return reply(500,{error:"delivery_inbox_messages_unavailable"});
   const grouped=new Map<string,any[]>();
-  for(const message of messages||[]){const list=grouped.get(message.order_id)||[];list.push(message);grouped.set(message.order_id,list);}
+  const pageSize=500;
+  let offset=0;
+  while(true){
+   const {data:page,error:messagesError}=await db.from("order_messages").select("id,order_id,sender_role,sender_id,message_text,is_read,created_at").in("order_id",waybills).order("created_at",{ascending:false}).range(offset,offset+pageSize-1);
+   if(messagesError)return reply(500,{error:"delivery_inbox_messages_unavailable"});
+   const batch=page||[];
+   for(const message of batch){const list=grouped.get(message.order_id)||[];list.push(message);grouped.set(message.order_id,list);}
+   if(batch.length<pageSize)break;
+   offset+=pageSize;
+  }
   const conversations=rows.map((booking:any)=>{
    const list=grouped.get(booking.waybill)||[],latest=list[0]||null;
    return {...booking,latest_message:latest?.message_text||"",latest_message_at:latest?.created_at||null,latest_sender_role:latest?.sender_role||null,unread_count:list.filter((message:any)=>message.sender_id!==actorId&&!message.is_read).length,message_count:list.length};
