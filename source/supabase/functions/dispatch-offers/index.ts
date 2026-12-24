@@ -176,7 +176,7 @@ Deno.serve(async req => {
     }
     if(!eligible.length) return reply(404,{error:"no_eligible_online_drivers"});
     const ids=eligible.map(d=>d.user_id);
-    const {data:members,error:me}=await db.from("driver_memberships").select("driver_user_id").in("driver_user_id",ids).eq("status","active").lte("starts_at",now).gt("ends_at",now);
+    const {data:members,error:me}=await db.from("driver_memberships").select("driver_user_id").in("driver_user_id",ids).eq("status","active").not("provider_payment_id","is",null).lte("starts_at",now).gt("ends_at",now);
     if(me) return reply(500,{error:"membership_lookup_failed"});
     const premium=new Set((members??[]).map(m=>m.driver_user_id));
     const {data:history}=await db.from("driver_delivery_offers").select("driver_user_id,offered_at").in("driver_user_id",ids).order("offered_at",{ascending:false}).limit(500);
