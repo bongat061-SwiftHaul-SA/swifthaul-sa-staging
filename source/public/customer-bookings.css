@@ -251,3 +251,13 @@ body[data-app="customer"] #bookings .order.is-tracking-view>details{display:none
   body[data-app="customer"] #ordersContainer .order-actions{grid-template-columns:1fr}
   body[data-app="customer"] #ordersContainer .order-actions .track-delivery{grid-column:auto}
 }
+
+/* Just-in-time payment prompt after the driver accepts. */
+body[data-app="customer"] .driver-accepted-payment-dialog{width:min(calc(100% - 28px),420px);max-width:420px;padding:22px;border:1px solid #697789;border-radius:20px;background:#151e29;color:#f3f6fa;box-shadow:0 24px 80px #000b}
+body[data-app="customer"] .driver-accepted-payment-dialog::backdrop{background:#05080dc9;backdrop-filter:blur(5px)}
+body[data-app="customer"] .driver-accepted-payment-dialog h2{margin:0 0 10px;font-size:21px;letter-spacing:-.4px}
+body[data-app="customer"] .driver-accepted-payment-dialog p{color:#d7e0e9;font-size:12px;line-height:1.6}
+body[data-app="customer"] .driver-accepted-payment-dialog .driver-accepted-payment-note{padding:11px;border:1px solid #39495a;border-radius:11px;background:#202d3b;color:#c5d0dc}
+body[data-app="customer"] .driver-accepted-payment-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+body[data-app="customer"] .driver-accepted-payment-actions button{min-height:44px;padding:10px;border:1px solid #687789;border-radius:11px;background:#202d3b;color:#f3f6fa;font-size:12px;font-weight:750}
+body[data-app="customer"] .driver-accepted-payment-actions button.primary{background:#e9edf2;color:#111923;border-color:#e9edf2}

@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   function boot() {
-  const home = document.getElementById('customer-home');
-  if (!home) return false;
+  const menu = document.querySelector('.customer-more-panel');
+  if (!menu) return false;
   if (document.getElementById('driver-dash-launch')) return true;
 
   const launch = document.createElement('button');
@@ -12,8 +12,8 @@
   // Keep the game discoverable after refreshes; availability only changes the hint copy.
   launch.hidden = false;
   launch.innerHTML = '<span class="driver-dash-launch-icon" aria-hidden="true">🚚</span><span><strong>Play SwiftHaul Driver Dash</strong><small>Take a quick delivery run while you wait</small></span><span aria-hidden="true">→</span>';
-  const intro = home.querySelector('.customer-home-intro');
-  (intro || home).append(launch);
+  launch.classList.add('customer-more-link','driver-dash-menu-launch');
+  menu.prepend(launch);
 
   const overlay = document.createElement('section');
   overlay.className = 'driver-dash-overlay';

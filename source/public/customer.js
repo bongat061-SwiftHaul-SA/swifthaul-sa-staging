@@ -158,6 +158,43 @@ async function observeCustomerChatMessages(orders) {
     }
   } finally { customerChatPollRunning=false; }
 }
+function showDriverAcceptedPaymentPrompt(order) {
+  if (!order || order.paid_at || order.refunded_at || order.payment_method === 'cash' || order.load?.paymentPreference === 'cash') return;
+  if (document.getElementById('driver-accepted-payment-dialog')) return;
+  const dialog = document.createElement('dialog');
+  dialog.id = 'driver-accepted-payment-dialog';
+  dialog.className = 'driver-accepted-payment-dialog';
+  dialog.setAttribute('aria-labelledby','driver-accepted-payment-title');
+  const driverName = String(order.driver_details?.name || 'Your SwiftHaul driver').trim();
+  const title = document.createElement('h2');
+  title.id = 'driver-accepted-payment-title';
+  title.textContent = 'Your driver accepted';
+  const message = document.createElement('p');
+  message.textContent = driverName + ' has accepted booking ' + order.waybill + '. Your booking is ready for payment.';
+  const note = document.createElement('p');
+  note.className = 'driver-accepted-payment-note';
+  note.textContent = 'Choose secure Paystack payment, or choose cash if it is available for this route. The driver must wait for online payment confirmation before pickup.';
+  const actions = document.createElement('div');
+  actions.className = 'driver-accepted-payment-actions';
+  const review = document.createElement('button');
+  review.type = 'button';
+  review.className = 'primary';
+  review.textContent = 'Review payment';
+  review.addEventListener('click', () => {
+    dialog.close();
+    dialog.remove();
+    window.dispatchEvent(new CustomEvent('swifthaul:open-booking',{detail:{waybill:order.waybill}}));
+  });
+  const later = document.createElement('button');
+  later.type = 'button';
+  later.textContent = 'Not now';
+  later.addEventListener('click', () => { dialog.close(); dialog.remove(); });
+  actions.append(review,later);
+  dialog.append(title,message,note,actions);
+  document.body.append(dialog);
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open','');
+}
 function observeCustomerOrderUpdates(orders) {
   const next=new Map();
   for(const order of orders||[]){
@@ -178,6 +215,7 @@ function observeCustomerOrderUpdates(orders) {
       if(!previous.accepted&&accepted&&status==='accepted'){
         notifyCustomer('Your driver accepted delivery '+order.waybill+'. Please choose Paystack or cash to continue.');
         window.dispatchEvent(new CustomEvent('swifthaul:dash-notification',{detail:{kind:'driver_accepted',title:'Your driver accepted the delivery',body:'Choose Paystack or cash in your booking to continue.',url:'#ordersContainer',waybill:order.waybill}}));
+        showDriverAcceptedPaymentPrompt(order);
       }
       if(previous.offerStatus!=='accepted'&&offerStatus==='accepted')notifyCustomer('Your counter-offer for delivery '+order.waybill+' has been accepted. SwiftHaul Admin can now continue with driver assignment.');
       if(previous.offerStatus==='pending'&&offerStatus==='rejected')notifyCustomer('Your counter-offer for delivery '+order.waybill+' was not accepted. Your original quoted fare remains in effect.');

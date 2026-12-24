@@ -263,6 +263,6 @@
     event.preventDefault();
     render(link.dataset.page || 'home', true);
   });
-  window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'home', false));
-  render(new URLSearchParams(location.search).get('page') || 'home', false);
+  window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'book', false));
+  render(new URLSearchParams(location.search).get('page') || 'book', false);
 })();
