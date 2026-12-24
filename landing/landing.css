@@ -34,7 +34,7 @@
 @media(max-width:650px){.app-downloads{padding-top:75px;padding-bottom:80px}.app-download-grid{grid-template-columns:1fr}.app-download-card{padding:24px}.store-badges{gap:8px}.store-badge{min-width:0;flex:1;padding:8px}.store-badge strong{font-size:12px}}
 
 /* Zendesk AI embedded popup: compact on desktop and mobile */
-#swift-haul-ai-launcher{position:fixed;right:18px;bottom:18px;z-index:100000;display:flex;align-items:center;gap:11px;min-width:210px;padding:11px 14px;border:1px solid #d8e1eb;border-radius:10px;background:linear-gradient(145deg,#f0f4f8,#cbd5e1);color:#111923;box-shadow:0 12px 36px #0009;cursor:pointer;text-align:left}
+#swift-haul-ai-launcher-wrap{position:fixed;right:18px;bottom:18px;z-index:100000;display:flex;align-items:flex-start;gap:5px}#swift-haul-ai-launcher-wrap[hidden]{display:none!important}#swift-haul-ai-launcher{position:relative;right:auto;bottom:auto;z-index:100000;display:flex;align-items:center;gap:11px;min-width:210px;padding:11px 14px;border:1px solid #d8e1eb;border-radius:10px;background:linear-gradient(145deg,#f0f4f8,#cbd5e1);color:#111923;box-shadow:0 12px 36px #0009;cursor:pointer;text-align:left}
 #swift-haul-ai-launcher .support-launcher-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#17212d;color:#edf3f9;font-size:18px}
 #swift-haul-ai-launcher>span:nth-child(2){display:grid;gap:3px}
 #swift-haul-ai-launcher strong{font-size:12px;font-weight:800}
@@ -51,7 +51,7 @@
 .support-chat-popup-frame iframe{width:100%!important;height:100%!important;min-height:100%!important;border:0!important}
 .support-chat-error{padding:20px;color:#263342;font-size:13px}
 @media(max-width:600px){
- #swift-haul-ai-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-width:0;padding:9px 11px;gap:8px}
+ #swift-haul-ai-launcher-wrap{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}#swift-haul-ai-launcher{min-width:0;padding:9px 11px;gap:8px}
  .support-chat-popup{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:calc(100vw - 24px);max-width:390px;height:min(560px,68dvh);min-height:300px}
 }
 
@@ -107,3 +107,5 @@
   .footer-social>span{width:100%;margin:0 0 2px}
   .footer-social>a{padding:9px 10px}
 }
+
+#swift-haul-ai-launcher-dismiss{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;padding:0;border:1px solid #cbd5e1;border-radius:50%;background:#263545;color:#fff;font:20px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0008}#swift-haul-ai-launcher-dismiss:hover,#swift-haul-ai-launcher-dismiss:focus-visible{background:#40536a;outline:2px solid #e6edf5;outline-offset:2px}
