@@ -5,3 +5,48 @@ body[data-app="driver"] .driver-earnings-note{margin-top:0;border-left:4px solid
 body[data-app="driver"] .driver-earnings-note p{max-width:760px;line-height:1.75;color:#53665e}
 body[data-app="driver"] .page-heading h1{min-height:1.15em}
 @media(max-width:700px){body[data-app="driver"] .driver-earnings-note{margin-top:0}}
+
+
+/* Driver mobile delivery-first workspace */
+body[data-app="driver"] #workspace .driver-bottom-nav,
+body[data-app="driver"] #workspace .driver-more-panel{display:none}
+body[data-app="driver"] #workspace .driver-home-hero[hidden]{display:none!important}
+body[data-app="driver"] #workspace .driver-more-panel[hidden]{display:none!important}
+body[data-app="driver"] #workspace .driver-bottom-nav-link.is-active{background:#e7ebf0;color:#11151b}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order{padding:14px!important;border-radius:15px!important}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order[hidden]{display:none!important}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-next-step{margin-top:10px}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-tracking{margin-top:12px}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-tracking-map{min-height:230px}
+body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-delivery-details{margin-top:8px}
+body[data-app="driver"] #workspace #dispatches .driver-delivery-picker{margin:0 0 10px;padding:10px 12px;border:1px solid #303946;border-radius:12px;background:#171e28}
+body[data-app="driver"] #workspace #dispatches .driver-delivery-picker label{display:block;margin-bottom:6px;color:#b7c2cf;font-size:10px}
+body[data-app="driver"] #workspace #dispatches .driver-delivery-picker select{width:100%;min-height:42px;padding:8px 10px;border:1px solid #465363;border-radius:9px;background:#0e141c;color:#f3f5f8;font:inherit;font-size:12px}
+body[data-app="driver"] #workspace .driver-more-panel{position:fixed;z-index:1002;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border:1px solid #394554;border-radius:16px;background:#111821;box-shadow:0 16px 38px #0009}
+body[data-app="driver"] #workspace .driver-more-panel a{display:flex;align-items:center;min-height:44px;padding:10px;border:1px solid #344252;border-radius:10px;background:#202a36;color:#e5eaf0;text-decoration:none;font-size:11px;font-weight:750}
+body[data-app="driver"] #workspace .driver-more-panel a.is-active{background:#e7ebf0;color:#11151b}
+@media(max-width:700px){
+ body[data-app="driver"] #workspace .page{padding:14px 12px calc(100px + env(safe-area-inset-bottom))}
+ body[data-app="driver"] #workspace .page-heading{margin:0 0 12px;padding:14px 16px;border-radius:15px}
+ body[data-app="driver"] #workspace .page-heading .eyebrow{font-size:8px;letter-spacing:1.1px}
+ body[data-app="driver"] #workspace .page-heading h1{font-size:22px;letter-spacing:-.7px;margin:4px 0}
+ body[data-app="driver"] #workspace .page-heading>.subtle{font-size:10px;line-height:1.45}
+ body[data-app="driver"] #workspace .workspace-navigation{display:none!important}
+ body[data-app="driver"] #workspace .driver-bottom-nav{position:fixed;z-index:1001;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:8px 7px calc(8px + env(safe-area-inset-bottom));border:1px solid #303946;border-bottom:0;border-radius:16px 16px 0 0;background:rgba(12,16,22,.98);box-shadow:0 -10px 30px #0006;backdrop-filter:blur(16px)}
+ body[data-app="driver"] #workspace .driver-bottom-nav-link{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:#9da8b6;text-decoration:none}
+ body[data-app="driver"] #workspace .driver-bottom-nav-link>span{display:grid;place-items:center;height:23px;font-size:18px;font-weight:800}
+ body[data-app="driver"] #workspace .driver-bottom-nav-link>small{font-size:9px;font-weight:750;line-height:1.2;white-space:nowrap}
+ body[data-app="driver"] #workspace .driver-bottom-nav-link.is-active{background:#202733;color:#fff}
+ body[data-app="driver"] #workspace .driver-more-button{cursor:pointer}
+ body[data-app="driver"] #workspace .driver-more-panel:not([hidden]){display:grid}
+ body[data-app="driver"] #workspace #dispatches{padding:12px!important;border-radius:15px!important}
+ body[data-app="driver"] #workspace #dispatches>h2{font-size:14px;margin-bottom:10px}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order{padding:12px!important;gap:9px!important}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-parcel-waybill{font-size:12px;margin:0}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-parcel-route{gap:7px;font-size:11px}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-next-step{padding:10px!important}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order .driver-tracking{padding:10px!important}
+ body[data-app="driver"] #workspace #dispatches .operations-list>.order .tracking-trip-sheet{padding:10px!important}
+ body[data-app="driver"] #workspace #dispatches .driver-stacked-offers{margin-bottom:10px}
+ body[data-app="driver"] #workspace .driver-secondary-details{margin-top:10px}
+}

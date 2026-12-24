@@ -7,6 +7,7 @@
   const stats = root.querySelector('#earnings');
   const grid = root.querySelector('.workspace-grid');
   const dispatches = root.querySelector('#dispatches');
+  const homeHero = root.querySelector('.driver-home-hero');
   const historyPanel = document.createElement('section');
   historyPanel.id = 'driver-delivery-history';
   historyPanel.className = 'panel';
@@ -38,6 +39,39 @@
     inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] }
   };
   const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, inbox: inboxPanel, 'insurance-claims': insuranceClaims };
+  let currentPageKey = new URLSearchParams(location.search).get('page') || 'home';
+  let userNavigated = false;
+  const bottomNav = document.createElement('nav');
+  bottomNav.className = 'driver-bottom-nav';
+  bottomNav.setAttribute('aria-label','Driver navigation');
+  const driverNavItems = [['home','Home','⌂'],['deliveries','Dispatch','↗'],['earnings','Earnings','R'],['account','Account','◎']];
+  driverNavItems.forEach(([key,label,mark]) => {
+    const link = document.createElement('a'); link.href='?page='+key; link.dataset.driverPage=key;
+    link.innerHTML='<span aria-hidden="true">'+mark+'</span><small>'+label+'</small>';
+    bottomNav.append(link);
+  });
+  const moreButton = document.createElement('button');
+  moreButton.type='button'; moreButton.className='driver-bottom-nav-link driver-more-button';
+  moreButton.setAttribute('aria-expanded','false');
+  moreButton.innerHTML='<span aria-hidden="true">•••</span><small>More</small>';
+  bottomNav.append(moreButton);
+  const morePanel = document.createElement('div'); morePanel.className='driver-more-panel'; morePanel.hidden=true;
+  [['history','History'],['availability','Availability'],['payouts','Payouts'],['cash','Cash & deposits'],['membership','Premium & rewards'],['insurance-claims','Insurance claims'],['inbox','Delivery inbox']].forEach(([key,label])=>{
+    const link=document.createElement('a'); link.href='?page='+key; link.dataset.driverPage=key; link.textContent=label; morePanel.append(link);
+  });
+  root.append(bottomNav,morePanel);
+  moreButton.addEventListener('click',()=>{morePanel.hidden=!morePanel.hidden;moreButton.setAttribute('aria-expanded',String(!morePanel.hidden));});
+  document.addEventListener('click',event=>{if(!bottomNav.contains(event.target)&&!morePanel.contains(event.target)){morePanel.hidden=true;moreButton.setAttribute('aria-expanded','false');}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){morePanel.hidden=true;moreButton.setAttribute('aria-expanded','false');}});
+  document.addEventListener('dispatches-rendered',event=>{
+    const active=(event.detail?.orders||[]).filter(order=>['accepted','picked_up','in_transit'].includes(order.status));
+    document.body.dataset.driverActiveDelivery=active.length?'true':'false';
+    if(active.length && currentPageKey==='home' && !userNavigated){
+      const params=new URLSearchParams(location.search);params.set('page','deliveries');
+      history.replaceState({page:'deliveries'},'','?'+params.toString());
+      render('deliveries',false);
+    }
+  });
   const earningsNote = document.createElement('section');
   earningsNote.className = 'panel driver-earnings-note';
   earningsNote.innerHTML = '<h2>How delivery earnings work</h2><p>For completed deliveries, the current standard split is 75% to the driver and 25% to the platform. Vehicle-specific rates may be introduced after operating costs are established.</p>';
@@ -45,6 +79,8 @@
   pageNodes['earnings-note'] = earningsNote;
   function render(key, updateUrl) {
     const page = pages[key] || pages.home;
+    currentPageKey = pages[key] ? key : 'home';
+    if (homeHero) homeHero.hidden = currentPageKey !== 'home';
     Object.entries(pageNodes).forEach(([name,node]) => { if (node) node.hidden = !page.show.includes(name); });
     if (grid) {
       const visibleChild = [dispatches, account].some(node => node && !node.hidden);
@@ -54,6 +90,18 @@
     if (description) description.textContent = page.description;
     const navCurrent = nav?.closest('.workspace-navigation')?.querySelector('[data-nav-current]');
     if (navCurrent) navCurrent.textContent = page.title.replace(/\.$/,'');
+    bottomNav.querySelectorAll('a[data-driver-page]').forEach(link=>{
+      const selected=link.dataset.driverPage===currentPageKey;
+      link.classList.toggle('is-active',selected);
+      if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+    });
+    const moreSelected=['history','availability','payouts','cash','membership','insurance-claims','inbox'].includes(currentPageKey);
+    moreButton.classList.toggle('is-active',moreSelected);
+    morePanel.querySelectorAll('a[data-driver-page]').forEach(link=>{
+      const selected=link.dataset.driverPage===currentPageKey;
+      link.classList.toggle('is-active',selected);
+    });
+    morePanel.hidden=true;moreButton.setAttribute('aria-expanded','false');
     nav?.querySelectorAll('a').forEach(link => {
       const selected = link.dataset.page === key;
       link.classList.toggle('is-active', selected);
@@ -68,10 +116,17 @@
   root.querySelectorAll('a[data-page]').forEach(link => {
     link.addEventListener('click', event => {
       event.preventDefault();
+      userNavigated = true;
       render(link.dataset.page || 'home', true);
     });
   });
-  window.addEventListener('popstate', () => render(new URLSearchParams(location.search).get('page') || 'home', false));
+  bottomNav.querySelectorAll('a[data-driver-page]').forEach(link=>link.addEventListener('click',event=>{
+    event.preventDefault(); userNavigated=true; render(link.dataset.driverPage||'home',true);
+  }));
+  morePanel.querySelectorAll('a[data-driver-page]').forEach(link=>link.addEventListener('click',event=>{
+    event.preventDefault(); userNavigated=true; render(link.dataset.driverPage||'home',true);
+  }));
+  window.addEventListener('popstate', () => { userNavigated=true; render(new URLSearchParams(location.search).get('page') || 'home', false); });
   const key = new URLSearchParams(location.search).get('page') || 'home';
   render(key, false);
 })();

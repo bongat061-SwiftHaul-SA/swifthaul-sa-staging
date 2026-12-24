@@ -52,7 +52,7 @@
   document.addEventListener('customer-profile-updated', event => applyCustomerProfile(event.detail || {}));
   const trackingIntro = document.createElement('section');
   trackingIntro.className = 'customer-tracking-intro';
-  trackingIntro.innerHTML = '<h2>Track your delivery</h2><p>Choose <strong>Track Delivery</strong> to open the mapped route, or <strong>Track driver live</strong> when the driver has enabled location sharing. Live location refreshes while tracking is active.</p>';
+  trackingIntro.innerHTML = '<h2>Your delivery is on the move</h2><p>Your selected booking is now the focus. Follow its delivery progress, view the route and open live driver location when sharing is enabled. Other bookings remain available under Orders.</p>';
   grid.before(trackingIntro);
 
   const ordersContainer = root.querySelector('#ordersContainer');
@@ -116,7 +116,25 @@
     const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
     if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
   });
-  if (ordersContainer) new MutationObserver(syncOrderPicker).observe(ordersContainer,{childList:true});
+  let autoFocusedActiveDelivery = false;
+  function maybeFocusActiveDelivery() {
+    if (autoFocusedActiveDelivery || body.dataset.guestPreview === 'true') return;
+    const params = new URLSearchParams(location.search);
+    const requestedPage = params.get('page');
+    if (requestedPage && requestedPage !== 'home') return;
+    const active = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])]
+      .filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+    if (!active.length) return;
+    const preferred = active.find(card => card.dataset.waybill === requestedWaybill) || active[0];
+    autoFocusedActiveDelivery = true;
+    selectedWaybill = preferred.dataset.waybill;
+    pendingWaybill = selectedWaybill;
+    params.set('page','tracking');
+    params.set('waybill',selectedWaybill);
+    history.replaceState({page:'tracking',waybill:selectedWaybill},'',location.pathname+'?'+params.toString());
+    render('tracking',false);
+  }
+  if (ordersContainer) new MutationObserver(() => { syncOrderPicker(); maybeFocusActiveDelivery(); }).observe(ordersContainer,{childList:true});
 
   const pages = {
     home: { title: 'Welcome to SwiftHaul.', description: 'Your deliveries, payments and account — all in one place.', current: 'Home' },
