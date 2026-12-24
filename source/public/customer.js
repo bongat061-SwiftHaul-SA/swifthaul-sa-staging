@@ -173,7 +173,7 @@ function showDriverAcceptedPaymentPrompt(order) {
   message.textContent = driverName + ' has accepted booking ' + order.waybill + '. Your booking is ready for payment.';
   const note = document.createElement('p');
   note.className = 'driver-accepted-payment-note';
-  note.textContent = 'Choose secure Paystack payment, or choose cash if it is available for this route. The driver must wait for online payment confirmation before pickup.';
+  note.textContent = 'Paystack must be confirmed before pickup. If you choose cash, pay the full displayed total when the driver arrives. The driver records a signed cash receipt before collecting your parcel.';
   const actions = document.createElement('div');
   actions.className = 'driver-accepted-payment-actions';
   const review = document.createElement('button');
@@ -374,7 +374,7 @@ function addOrder(order, prepend = false) {
   if(order.status==='accepted'&&!order.paid_at&&!order.refunded_at){
     if(order.payment_method==='cash'){
       const selected=document.createElement('p');selected.className='payment-choice-confirmed';
-      selected.textContent='Cash selected. Please pay the driver as agreed when the delivery is completed.';
+      selected.textContent='Cash selected. Please pay the full booking total when your driver arrives at pickup. Your parcel is collected only after the driver records a signed cash receipt.';
       actions.append(selected);
     }else if(order.payment_method==='dispatch'){
       const pay=document.createElement('button');pay.type='button';pay.textContent='Pay with Paystack';pay.addEventListener('click',()=>startPaystackPageCheckout(order,pay));
