@@ -1,0 +1,29 @@
+name: Validate Cloudflare AI assistant
+
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/customer-driver-inbox
+
+permissions:
+  contents: read
+
+jobs:
+  ai-assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker and browser JavaScript
+        run: |
+          node --check cloudflare/swifthaul-ai-worker/src/index.js
+          node --check source/public/ai-assistant.js
+      - name: Validate Wrangler configuration
+        run: node -e "JSON.parse(require('fs').readFileSync('cloudflare/swifthaul-ai-worker/wrangler.jsonc','utf8'))"
+      - name: Verify app integration and Zendesk removal
+        run: |
+          node -e "const fs=require('fs');const c=fs.readFileSync('source/public/customer.html','utf8');const d=fs.readFileSync('source/apps/driver/public/index.html','utf8');if(c.includes('zdassets.com')||c.includes('zE('))throw Error('Zendesk Messenger remains in Customer app');if(!c.includes('ai-assistant.js')||!c.includes('ai-assistant.css'))throw Error('Customer AI assistant assets missing');if(!d.includes('../../../public/ai-assistant.js')||!d.includes('../../../public/ai-assistant.css'))throw Error('Driver AI assistant assets missing');"
+          node -e "const fs=require('fs');const w=fs.readFileSync('cloudflare/swifthaul-ai-worker/src/index.js','utf8');if(!w.includes('env.AI.run')||!w.includes('CHAT_LIMITER'))throw Error('Workers AI binding or rate limiter missing');"

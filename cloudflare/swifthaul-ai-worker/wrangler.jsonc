@@ -2,13 +2,38 @@
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "swifthaul-ai-api",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-11",
+  "compatibility_date": "2026-12-24",
   "workers_dev": true,
   "keep_vars": true,
-  // Preview-only binding required by Wrangler preview builds.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  "ratelimits": [
+    {
+      "name": "CHAT_LIMITER",
+      "namespace_id": "24012601",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ],
   "previews": {
     "ai": {
       "binding": "AI"
+    }
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true
     }
   }
 }
