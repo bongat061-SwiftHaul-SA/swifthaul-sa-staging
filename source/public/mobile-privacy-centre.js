@@ -38,12 +38,16 @@
     title.id = "sh-mobile-privacy-title";
     const intro = element("p", "sh-mobile-privacy-intro", "Before continuing, review the SwiftHaul legal documents and your cookie settings. You can update your choices whenever you like.");
     const legal = element("p", "sh-mobile-privacy-legal");
-    const terms = document.createElement("a");
-    terms.href = app === "customer" ? "https://swifthaul-sa.co.za/customer/terms.html" : app === "driver" ? "https://swifthaul-sa.co.za/driver/terms.html" : "https://swifthaul-sa.co.za/company/terms.html";
-    terms.target = "_blank"; terms.rel = "noopener noreferrer"; terms.textContent = app === "driver" ? "Driver Terms" : app === "customer" ? "Customer Terms" : "Company Terms";
     const privacy = document.createElement("a");
     privacy.href = "https://swifthaul-sa.co.za/privacy/"; privacy.target = "_blank"; privacy.rel = "noopener noreferrer"; privacy.textContent = "POPIA Privacy Policy";
-    legal.append("Before continuing, review the ", terms, " and ", privacy, ". Essential cookies remain active; optional categories are your choice.");
+    if (app === "customer" || app === "driver") {
+      const terms = document.createElement("a");
+      terms.href = app === "customer" ? "https://swifthaul-sa.co.za/customer/terms.html" : "https://swifthaul-sa.co.za/driver/terms.html";
+      terms.target = "_blank"; terms.rel = "noopener noreferrer"; terms.textContent = app === "driver" ? "Driver Terms" : "Customer Terms";
+      legal.append("Before continuing, review the ", terms, " and ", privacy, ". Essential cookies remain active; optional categories are your choice.");
+    } else {
+      legal.append("Before continuing, review the ", privacy, ". Essential cookies remain active; optional categories are your choice.");
+    }
     const list = element("div", "sh-mobile-privacy-list");
     const categories = [
       ["necessary", "Strictly necessary", "Required for security, sign-in, session continuity and core platform operation. These are always active.", true],
