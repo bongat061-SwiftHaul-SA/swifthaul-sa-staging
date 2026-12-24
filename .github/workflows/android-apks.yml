@@ -67,7 +67,6 @@ jobs:
           cp public/auth.js /tmp/swifthaul-preview-auth/customer-auth.js
           cp apps/driver/public/auth.js /tmp/swifthaul-preview-auth/driver-auth.js
           cp apps/company/public/auth.js /tmp/swifthaul-preview-auth/company-auth.js
-          cp public/first-use-setup.js /tmp/swifthaul-preview-auth/first-use-setup.js
           cp public/push-notifications.js /tmp/swifthaul-preview-auth/customer-push.js
           cp public/customer.js /tmp/swifthaul-preview-auth/customer-app.js
           cp public/customer-dashboard.css /tmp/swifthaul-preview-auth/customer-dashboard.css
@@ -96,7 +95,6 @@ jobs:
           cp /tmp/swifthaul-preview-auth/customer-auth.js public/auth.js
           cp /tmp/swifthaul-preview-auth/driver-auth.js apps/driver/public/auth.js
           cp /tmp/swifthaul-preview-auth/company-auth.js apps/company/public/auth.js
-          cp /tmp/swifthaul-preview-auth/first-use-setup.js public/first-use-setup.js
           cp /tmp/swifthaul-preview-auth/customer-push.js public/push-notifications.js
           if [ "${{ matrix.label }}" = "Customer" ]; then
             cp /tmp/swifthaul-preview-auth/customer-app.js public/customer.js
@@ -140,6 +138,8 @@ jobs:
               "brand-splash.css",
               "brand-splash-logo.svg",
               "first-use-setup.js",
+              "mobile-privacy-centre.css",
+              "mobile-privacy-centre.js",
               "terms-modal.js",
               "interactive-tour.css",
               "interactive-tour.js",
