@@ -454,7 +454,7 @@ Deno.serve(async (req: Request) => {
     if(order.status!=="accepted")return reply(409,{error:"driver_must_accept_delivery_before_pickup_arrival"});
     if(!order.arrived_pickup_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_pickup_at:at}).eq("waybill",order.waybill).eq("status","accepted").is("arrived_pickup_at",null).select("arrived_pickup_at").maybeSingle();if(error)return reply(500,{error:"pickup_arrival_save_failed"});if(!savedArrival?.arrived_pickup_at)return reply(409,{error:"pickup_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at pickup"});}
     await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","pickup").eq("status","pending");
-    if(!order.arrived_pickup_at)await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup","Your driver has arrived at the pickup address.");
+    if(!order.arrived_pickup_at)await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup",order.payment_method==="cash"&&!order.paid_at?"Your driver has arrived. Please pay the displayed cash total before the parcel is collected; the driver will record a signed receipt.":"Your driver has arrived at the pickup address.");
     return reply(200,{updated:true,checkpoint:"arrived_pickup"});
   }
   if(body.action==="arrive_dropoff"){
@@ -483,8 +483,8 @@ Deno.serve(async (req: Request) => {
     }
     const transition = transitions[body.action];
     if(body.action==="pickup"&&!order.arrived_pickup_at)return reply(409,{error:"confirm_arrived_at_pickup_first"});
-    if(body.action==="pickup"&&!order.paid_at&&order.payment_method!=="cash")
-      return reply(409,{error:"customer_payment_required_before_pickup"});
+    if(body.action==="pickup"&&!order.paid_at)
+      return reply(409,{error:order.payment_method==="cash"?"cash_receipt_required_before_pickup":"customer_payment_required_before_pickup"});
     if (!transition.from.includes(order.status)) return reply(409, { error: "invalid_status_transition" });
     let savedStatus: Record<string, unknown>;
     try { savedStatus = await setStatus(transition.to); }

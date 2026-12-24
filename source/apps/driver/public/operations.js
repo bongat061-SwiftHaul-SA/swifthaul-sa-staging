@@ -330,6 +330,104 @@ if (app === 'driver' || app === 'company') {
     return button;
   }
 
+  function addCashReceiptForm(order, parent) {
+    const section = document.createElement('section');
+    section.className = 'driver-cash-collection';
+    const heading = document.createElement('h4');
+    heading.textContent = 'Cash payment required before collection';
+    const explanation = document.createElement('p');
+    explanation.textContent = 'Collect the full booking total from the customer now. Ask the customer to sign below, then save the receipt. Pickup will unlock only after the receipt is verified.';
+    const amount = document.createElement('strong');
+    const amountCents = Number(order.customer_total_cents ?? Math.round(Number(order.price || 0) * 100));
+    amount.textContent = 'Cash to collect: ' + money(amountCents / 100);
+    const form = document.createElement('form');
+    const nameLabel = document.createElement('label');
+    nameLabel.textContent = 'Customer full name';
+    const nameInput = document.createElement('input');
+    nameInput.name = 'customer_signed_name';
+    nameInput.maxLength = 120;
+    nameInput.required = true;
+    nameLabel.append(nameInput);
+    const signatureLabel = document.createElement('label');
+    signatureLabel.textContent = 'Customer signature';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'driver-cash-signature';
+    canvas.width = 720;
+    canvas.height = 220;
+    canvas.setAttribute('aria-label', 'Customer signature confirming cash payment');
+    canvas.setAttribute('role', 'img');
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.textContent = 'Clear signature';
+    clear.className = 'driver-cash-clear-signature';
+    const status = document.createElement('p');
+    status.className = 'driver-cash-receipt-status';
+    status.setAttribute('role', 'status');
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.textContent = 'Confirm cash received';
+    submit.className = 'primary';
+    const context = canvas.getContext('2d');
+    context.strokeStyle = '#17212d';
+    context.lineWidth = 4;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    let drawing = false;
+    let signed = false;
+    const point = event => {
+      const rect = canvas.getBoundingClientRect();
+      return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height};
+    };
+    canvas.addEventListener('pointerdown', event => {
+      drawing = true;
+      canvas.setPointerCapture(event.pointerId);
+      const p = point(event);
+      context.beginPath();
+      context.moveTo(p.x,p.y);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (!drawing) return;
+      const p = point(event);
+      context.lineTo(p.x,p.y);
+      context.stroke();
+      signed = true;
+    });
+    for (const eventName of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(eventName,()=>{drawing=false;});
+    clear.addEventListener('click',()=>{context.clearRect(0,0,canvas.width,canvas.height);signed=false;});
+    signatureLabel.append(canvas);
+    form.append(nameLabel,signatureLabel,clear,status,submit);
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();
+      if (!signed) { status.textContent='Ask the customer to sign before confirming cash.'; return; }
+      if (submit.disabled) return;
+      submit.disabled=true;
+      status.textContent='Saving signed cash receipt…';
+      try {
+        const client=window.swiftHaulSupabase;
+        if(!client)throw new Error('Secure account connection is unavailable. Reload the app.');
+        const {data:authData,error:authError}=await client.auth.getUser();
+        if(authError||!authData.user)throw new Error('Sign in again before recording cash.');
+        const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Signature image could not be created.')),'image/png'));
+        const safeWaybill=String(order.waybill).replace(/[^a-zA-Z0-9_-]/g,'_');
+        const path=authData.user.id+'/'+safeWaybill+'-'+crypto.randomUUID()+'.png';
+        const {error:uploadError}=await client.storage.from('driver-cash-receipts').upload(path,blob,{contentType:'image/png',upsert:false});
+        if(uploadError)throw uploadError;
+        const {data,error}=await client.functions.invoke('driver-cash-operations',{body:{
+          action:'record_receipt',waybill:order.waybill,amount_cents:amountCents,
+          customer_signed_name:nameInput.value.trim(),signature_object:path
+        }});
+        if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'Cash receipt could not be saved.');
+        status.textContent='Cash received and signed receipt recorded. Confirm pickup is now available.';
+        await load();
+      } catch(error) {
+        status.textContent=error.message||'Unable to record cash receipt.';
+        submit.disabled=false;
+      }
+    });
+    section.append(heading,explanation,amount,form);
+    parent.append(section);
+  }
+
   function render(order) {
     const card = document.createElement('article');
     card.className = 'order';
@@ -733,13 +831,14 @@ if (app === 'driver' || app === 'company') {
           arrivalHint.className = 'delivery-payment-wait';
           arrivalHint.textContent = 'Save your arrival at the pickup address first. Pickup confirmation becomes available after that is recorded.';
           nextStep.append(arrivalHint);
-        } else if (order.paid_at || order.payment_method === 'cash') {
+        } else if (order.paid_at) {
           const arrived = document.createElement('p');
           arrived.className = 'delivery-checkpoint-saved';
-          arrived.textContent = 'Pickup arrival recorded · ' + new Date(order.arrived_pickup_at).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' });
+          arrived.textContent = 'Pickup arrival recorded · Payment confirmed · ' + new Date(order.arrived_pickup_at).toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' });
           nextStep.append(arrived);
           makeButton(nextStep, 'Confirm pickup', { waybill: order.waybill, action: 'pickup' });
         } else {
+          if (order.payment_method === 'cash') addCashReceiptForm(order, nextStep);
           const arrived = document.createElement('p');
           arrived.className = 'delivery-checkpoint-saved';
           arrived.textContent = 'Pickup arrival recorded. Waiting for customer payment before pickup confirmation.';
