@@ -64,10 +64,10 @@ export default {
           { role: "system", content: SYSTEM_INSTRUCTIONS + "\n" + roleContext },
           ...messages
         ],
-        max_tokens: 420,
+        max_completion_tokens: 420,
         temperature: 0.25
       });
-      const reply = typeof result?.response === "string" ? result.response.trim() : "";
+      const reply = typeof result?.response === "string" ? result.response.trim() : typeof result?.choices?.[0]?.message?.content === "string" ? result.choices[0].message.content.trim() : "";
       if (!reply) return json({ error: "No reply was generated. Please try again or contact Admin." }, 502, origin);
       return json({ reply }, 200, origin);
     } catch (error) {
