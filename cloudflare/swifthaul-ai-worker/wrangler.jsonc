@@ -13,7 +13,7 @@
       "name": "CHAT_LIMITER",
       "namespace_id": "24012601",
       "simple": {
-        "limit": 10,
+        "limit": 20,
         "period": 60
       }
     }
