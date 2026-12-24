@@ -1,0 +1,135 @@
+name: Build SwiftHaul staging Android APKs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "source/public/**"
+      - "source/apps/driver/**"
+      - "source/.github/workflows/android-apks.yml"
+      - ".github/workflows/build-staging-android-apks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-android-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build staging ${{ matrix.label }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Customer
+            path: source
+            artifact: swifthaul-customer-staging-apk
+            apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          - label: Driver
+            path: source/apps/driver
+            artifact: swifthaul-driver-staging-apk
+            apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install pinned app dependencies
+        working-directory: ${{ matrix.path }}
+        run: npm install --no-audit --no-fund
+
+      - name: Use current Customer website as APK entry point
+        if: matrix.label == 'Customer'
+        working-directory: source
+        run: |
+          cp public/customer.html public/index.html
+          npx esbuild public/admob-native-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_AD_TEST_MODE__=true --outfile=public/admob-native.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="admob-native.bundle.js"></script>'
+          if tag not in html:
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          PY
+
+      - name: Configure isolated staging backend for Customer APK
+        if: matrix.label == 'Customer'
+        run: |
+          cat > source/public/supabase-config.js <<'EOF'
+          // Staging-only backend configuration for beta preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Configure isolated staging backend for Driver APK
+        if: matrix.label == 'Driver'
+        run: |
+          cat > source/apps/driver/public/supabase-config.js <<'EOF'
+          // Staging-only backend configuration for beta preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Generate Android project and sync app assets
+        working-directory: ${{ matrix.path }}
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure AdMob test mode for Customer Android app
+        if: matrix.label == 'Customer'
+        working-directory: source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app_id = 'ca-app-pub-3147406245010207~6916972457'
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          meta = f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{app_id}" />'
+          if 'com.google.android.gms.ads.APPLICATION_ID' not in source:
+              source = source.replace('</application>', f'    {meta}\\n    </application>')
+              manifest.write_text(source)
+
+          gradle = Path('android/app/build.gradle')
+          source = gradle.read_text()
+          source = re.sub(r'minSdkVersion\\s+(?:rootProject\\.ext\\.minSdkVersion|[0-9]+)', 'minSdkVersion 24', source)
+          gradle.write_text(source)
+
+          print('Configured AdMob App ID; test mode is enabled for this staging APK.')
+          PY
+          grep -Fq 'com.google.android.gms.ads.APPLICATION_ID' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'ca-app-pub-3147406245010207~6916972457' android/app/src/main/AndroidManifest.xml
+
+      - name: Build debug APK
+        working-directory: ${{ matrix.path }}/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publish staging APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.apk_path }}
+          if-no-files-found: error
+          retention-days: 14
