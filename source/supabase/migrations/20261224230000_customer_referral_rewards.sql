@@ -150,6 +150,15 @@ declare
   v_inserted text;
   v_existing public.referral_reward_events%rowtype;
 begin
+  -- One global financial lock prevents cross-account deadlocks when two referral
+  -- relationships touch the same pair of wallets in opposite directions.
+  -- Acquire it before locking the reward event or either wallet row.
+  if (new.refunded_at is not null and old.refunded_at is distinct from new.refunded_at)
+     or (new.status = 'delivered' and new.paid_at is not null and new.completed_at is not null
+         and new.refunded_at is null and coalesce(new.price, 0) > 0) then
+    perform pg_advisory_xact_lock(713805);
+  end if;
+
   -- A later refund reverses any referral credit without making promo balances negative.
   if new.refunded_at is not null and old.refunded_at is distinct from new.refunded_at then
     select e.* into v_existing
@@ -159,7 +168,6 @@ begin
     for update;
 
     if found then
-      perform pg_advisory_xact_lock(hashtextextended(v_existing.customer_owner_hash, 7712));
       perform public.reverse_referral_promo_credit(
         v_existing.customer_owner_hash,
         'referral-refund-customer:' || new.waybill,
@@ -193,8 +201,6 @@ begin
      ) then
     return new;
   end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(v_owner, 7712));
 
   -- wallet-operations normally creates this wallet after validating the Customer
   -- profile. This fallback covers customers who complete delivery before opening Wallet.
@@ -241,7 +247,8 @@ begin
   end if;
 
   -- One successful referral per referred customer, regardless of retries or
-  -- repeated booking status updates.
+  -- repeated booking status updates. The global financial lock above serializes
+  -- wallet row acquisition and prevents cross-referral deadlocks.
   v_gross := round(new.price * 100 * 0.15)::bigint;
   if v_gross <= 0 then return new; end if;
 
