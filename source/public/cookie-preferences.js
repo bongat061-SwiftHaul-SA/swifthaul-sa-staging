@@ -135,7 +135,7 @@
   }
   applyCategories(current, !!read());
   if (!appScreen && !read()) {
-    if (location.pathname.replace(/\\/+$/, "").endsWith("/support")) openDialog();
+    if (location.pathname.endsWith("/support/") || location.pathname.endsWith("/support")) openDialog();
     else banner.hidden = false;
   }
 })();
