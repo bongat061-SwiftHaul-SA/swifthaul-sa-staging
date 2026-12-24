@@ -3,6 +3,8 @@
   const launcher = document.getElementById("swift-haul-ai-launcher");
   const popup = document.getElementById("swift-haul-ai-popup");
   const closeButton = document.getElementById("swift-haul-ai-close");
+  const launcherWrap = document.getElementById("swift-haul-ai-launcher-wrap");
+  const launcherDismiss = document.getElementById("swift-haul-ai-launcher-dismiss");
   const frame = document.getElementById("swift-haul-ai-frame");
   if (!launcher || !popup || !closeButton || !frame) return;
 
@@ -62,6 +64,13 @@
   launcher.addEventListener("click", () => {
     if (popup.hidden) openChat();
     else setOpen(false);
+  });
+  launcherDismiss?.addEventListener("click", event => {
+    event.stopPropagation();
+    if (!popup.hidden) setOpen(false);
+    window.clearTimeout(toastTimer);
+    toast.style.display = "none";
+    launcherWrap.hidden = true;
   });
   closeButton.addEventListener("click", () => {
     setOpen(false);
