@@ -131,5 +131,8 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !dialog.hidden) { dialog.hidden = true; manage.focus(); } });
   }
   applyCategories(current, !!read());
-  if (!appScreen && !read()) banner.hidden = false;
+  if (!appScreen && !read()) {
+    if (location.pathname.replace(/\\/+$/, "").endsWith("/support")) openDialog();
+    else banner.hidden = false;
+  }
 })();
