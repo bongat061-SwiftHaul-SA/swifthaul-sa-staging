@@ -113,12 +113,12 @@ jobs:
           source = manifest.read_text()
           meta = f'<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{app_id}" />'
           if 'com.google.android.gms.ads.APPLICATION_ID' not in source:
-              source = source.replace('</application>', f'    {meta}\\n    </application>')
+              source = source.replace('</application>', f'    {meta}\n    </application>')
               manifest.write_text(source)
 
           gradle = Path('android/app/build.gradle')
           source = gradle.read_text()
-          source = re.sub(r'minSdkVersion\\s+(?:rootProject\\.ext\\.minSdkVersion|[0-9]+)', 'minSdkVersion 24', source)
+          source = re.sub(r'minSdkVersion\s+(?:rootProject\.ext\.minSdkVersion|[0-9]+)', 'minSdkVersion 24', source)
           gradle.write_text(source)
 
           print('Configured AdMob App ID; test mode is enabled for this staging APK.')
