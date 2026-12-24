@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = new Set([
   "http://localhost:8788",
   "http://localhost:8080"
 ]);
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 const SYSTEM_INSTRUCTIONS = [
   "You are SwiftHaul AI, the customer-support assistant for SwiftHaul//SA in South Africa.",
   "Be warm, concise, practical and honest. Use South African English and rand (R).",
