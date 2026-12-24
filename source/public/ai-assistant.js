@@ -75,7 +75,7 @@
   }
   document.addEventListener("account-ready",()=>{
     accountLink();
-    if(!welcomeShown&&!launcherDismissed)open();
+    // Keep the assistant closed until the driver/customer explicitly taps it.
   });
   document.addEventListener("swifthaul:page-change",accountLink);
   if(document.body.dataset.authState==="authenticated")accountLink();
