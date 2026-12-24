@@ -159,7 +159,7 @@ async function observeCustomerChatMessages(orders) {
   } finally { customerChatPollRunning=false; }
 }
 function showDriverAcceptedPaymentPrompt(order) {
-  if (!order || order.paid_at || order.refunded_at || order.payment_method === 'cash') return;
+  if (!order || order.paid_at || order.refunded_at || order.payment_method === 'cash' || order.load?.paymentPreference === 'cash') return;
   if (document.getElementById('driver-accepted-payment-dialog')) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'driver-accepted-payment-dialog';
