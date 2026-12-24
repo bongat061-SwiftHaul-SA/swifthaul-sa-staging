@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   if (expireError) return reply(500, { error: "membership_expiry_update_failed" });
   const [activeResult, pendingResult, rewardsResult, deliveryResult, loansResult, earningsResult, settingsResult] = await Promise.all([
     db.from("driver_memberships").select("id,plan,status,starts_at,ends_at,provider_payment_id")
-      .eq("driver_user_id", authData.user.id).eq("status", "active").lte("starts_at", now.toISOString())
+      .eq("driver_user_id", authData.user.id).eq("status", "active").not("provider_payment_id", "is", null).lte("starts_at", now.toISOString())
       .gt("ends_at", now.toISOString()).order("starts_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("driver_memberships").select("id,plan,status,created_at").eq("driver_user_id", authData.user.id)
       .eq("status", "pending").order("created_at", { ascending: false }).limit(1).maybeSingle(),
