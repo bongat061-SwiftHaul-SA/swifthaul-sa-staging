@@ -70,6 +70,12 @@ jobs:
               page.write_text(html)
           PY
 
+      - name: Package shared shell and AI assets for Driver APK
+        if: matrix.label == 'Driver'
+        run: |
+          mkdir -p source/apps/driver/public/public
+          cp -a source/public/. source/apps/driver/public/public/
+
       - name: Configure isolated staging backend for Customer APK
         if: matrix.label == 'Customer'
         run: |
