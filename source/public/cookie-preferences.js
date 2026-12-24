@@ -46,7 +46,7 @@
   dialogHead.append(heading, close);
   dialogCard.append(dialogHead, el("p", { className: "sh-cookie-intro" }, "Choose which optional categories you allow. Your choice is saved on this device and can be updated whenever you like."));
   const legalNotice = el("p", { className: "sh-cookie-version" });
-  legalNotice.append(document.createTextNode("Before continuing, review the "), el("a", { href: "/customer/terms.html", target: "_blank", rel: "noopener noreferrer" }, "SwiftHaul Terms and Conditions"), document.createTextNode(" and "), el("a", { href: "/privacy/", target: "_blank", rel: "noopener noreferrer" }, "POPIA Privacy Policy"), document.createTextNode(". Essential cookies remain active; optional categories are your choice."));
+  legalNotice.append(document.createTextNode("Before continuing, review the "), el("a", { href: "/customer/terms.html", target: "_blank", rel: "noopener noreferrer" }, "Customer Terms"), document.createTextNode(", "), el("a", { href: "/driver/terms.html", target: "_blank", rel: "noopener noreferrer" }, "Driver Terms"), document.createTextNode(" and "), el("a", { href: "/privacy/", target: "_blank", rel: "noopener noreferrer" }, "POPIA Privacy Policy"), document.createTextNode(". Essential cookies remain active; optional categories are your choice."));
   dialogCard.append(legalNotice);
   const categories = [
     ["necessary", "Strictly necessary", "Required for security, sign-in, session continuity and core platform operation. These are always active.", true],
@@ -134,8 +134,7 @@
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !dialog.hidden) { dialog.hidden = true; manage.focus(); } });
   }
   applyCategories(current, !!read());
-  if (!appScreen && !read()) {
-    if (location.pathname.endsWith("/support/") || location.pathname.endsWith("/support")) openDialog();
-    else banner.hidden = false;
-  }
+  const supportPage = location.pathname.endsWith("/support/") || location.pathname.endsWith("/support");
+  if (!appScreen && supportPage) openDialog();
+  else if (!appScreen && !read()) banner.hidden = false;
 })();
