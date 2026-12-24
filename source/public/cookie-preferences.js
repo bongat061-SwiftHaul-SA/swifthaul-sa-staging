@@ -23,7 +23,7 @@
     if (text) node.textContent = text;
     return node;
   };
-  const style = el("link", { rel: "stylesheet", href: document.body?.dataset?.app ? (document.body.dataset.app === "customer" ? "cookie-preferences.css" : "../public/cookie-preferences.css") : (location.pathname.includes("/privacy/") ? "../public/cookie-preferences.css" : "./public/cookie-preferences.css") });
+  const style = el("link", { rel: "stylesheet", href: document.body?.dataset?.app ? (document.body.dataset.app === "customer" ? "cookie-preferences.css" : "../public/cookie-preferences.css") : (location.pathname.includes("/privacy/") || location.pathname.startsWith("/support") ? "../public/cookie-preferences.css" : "./public/cookie-preferences.css") });
   document.head.appendChild(style);
 
   const manage = el("button", { type: "button", className: "sh-cookie-manage", "aria-haspopup": "dialog" }, "Cookie settings");
