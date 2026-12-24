@@ -112,41 +112,9 @@ begin
 end;
 $function$;
 
-create or replace function public.capture_customer_referral_at_signup()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  v_code text;
-  v_referrer text;
-begin
-  if coalesce(new.raw_user_meta_data->>'app_type', '') <> 'customer' then
-    return new;
-  end if;
-
-  v_code := upper(trim(coalesce(new.raw_user_meta_data->>'referral_code', '')));
-  if v_code <> '' then
-    select wa.owner_hash into v_referrer
-    from public.wallet_accounts wa
-    where upper(wa.referral_code) = v_code
-      and wa.owner_hash <> new.id::text
-    limit 1;
-  end if;
-
-  insert into public.wallet_accounts(owner_hash, referral_code, referred_by)
-  values (
-    new.id::text,
-    'SH' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)),
-    v_referrer
-  )
-  on conflict (owner_hash) do update
-    set referred_by = coalesce(public.wallet_accounts.referred_by, excluded.referred_by);
-
-  return new;
-end;
-$function$;
+-- New Customer wallets are initialized by wallet-operations only after it verifies
+-- user_profiles.role = 'customer'. That existing path captures signup referral_code
+-- metadata and avoids trusting user-editable app_type metadata in auth.users.
 
 -- Backfill wallets for existing Customer accounts as well. This preserves referral
 -- attribution for customers created before the signup trigger was introduced.
@@ -163,11 +131,6 @@ left join public.wallet_accounts referrer
  and referrer.owner_hash <> u.id::text
 where existing.owner_hash is null
 on conflict (owner_hash) do nothing;
-
-drop trigger if exists capture_customer_referral_at_signup on auth.users;
-create trigger capture_customer_referral_at_signup
-after insert on auth.users
-for each row execute function public.capture_customer_referral_at_signup();
 
 create or replace function public.process_customer_referral_reward()
 returns trigger
@@ -338,5 +301,4 @@ execute function public.process_customer_referral_reward();
 
 revoke all on function public.apply_referral_promo_credit(text, text, bigint, text) from public, anon, authenticated;
 revoke all on function public.reverse_referral_promo_credit(text, text, bigint, bigint, text) from public, anon, authenticated;
-revoke all on function public.capture_customer_referral_at_signup() from public, anon, authenticated;
 revoke all on function public.process_customer_referral_reward() from public, anon, authenticated;
