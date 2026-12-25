@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
 
     const now = new Date();
     const { data: previous, error: previousError } = await admin
-      .from("training_attempts").select("id,attempt_number,status,expires_at")
+      .from("training_attempts").select("id,attempt_number,status,expires_at,started_at")
       .eq("driver_user_id", driverId).eq("module_id", module.id).order("attempt_number", { ascending: false }).limit(20);
     if (previousError) { safeError("training attempts lookup failed", previousError); return reply(500, { error: "attempt_lookup_failed" }); }
     const attempts = previous || [];
@@ -126,13 +126,11 @@ Deno.serve(async (req: Request) => {
       await admin.from("training_attempts").update({ status: "expired" }).eq("id", attempt.id).eq("status", "started");
     }
     const lastDay = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-    const recent = attempts.filter((attempt: any) => new Date((attempt as any).started_at || now).getTime() >= Date.parse(lastDay));
     // The database-side count is authoritative; this query prevents a client from resetting the limit.
     const { count, error: countError } = await admin.from("training_attempts")
       .select("id", { count: "exact", head: true }).eq("driver_user_id", driverId).eq("module_id", module.id).gte("started_at", lastDay);
     if (countError) { safeError("training attempt rate check failed", countError); return reply(500, { error: "attempt_rate_check_failed" }); }
     if ((count || 0) >= course.attempt_limit) return reply(429, { error: "daily_attempt_limit_reached", attempts_remaining: 0 });
-    void recent;
 
     const { data: bank, error: bankError } = await admin.from("training_questions")
       .select("id,prompt,options,critical").eq("module_id", module.id).eq("enabled", true);
