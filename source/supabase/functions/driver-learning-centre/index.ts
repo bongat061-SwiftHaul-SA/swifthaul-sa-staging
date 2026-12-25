@@ -252,19 +252,37 @@ Deno.serve(async (req: Request) => {
     const { data: existing, error: existingError } = await admin.from("training_acknowledgements")
       .select("id,acknowledged_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
     if (existingError) { safeError("training acknowledgement lookup failed", existingError); return reply(500, { error: "acknowledgement_lookup_failed" }); }
-    if (existing) return reply(200, { completed: true, completed_at: existing.acknowledged_at, already_recorded: true });
-    const { data: acknowledgement, error: ackError } = await admin.from("training_acknowledgements").insert({
-      driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: attempt.id,
-      course_version: course.version, module_content_sha256: attempt.module_content_sha256,
-      acknowledgement_sha256: acknowledgementHash,
-    }).select("id,acknowledged_at").single();
-    if (ackError || !acknowledgement) { safeError("training acknowledgement insert failed", ackError); return reply(500, { error: "acknowledgement_record_failed" }); }
+    let acknowledgement = existing;
+    if (!acknowledgement) {
+      const { data: createdAck, error: ackError } = await admin.from("training_acknowledgements").insert({
+        driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: attempt.id,
+        course_version: course.version, module_content_sha256: attempt.module_content_sha256,
+        acknowledgement_sha256: acknowledgementHash,
+      }).select("id,acknowledged_at").single();
+      if (ackError || !createdAck) {
+        safeError("training acknowledgement insert failed", ackError);
+        const { data: racedAck } = await admin.from("training_acknowledgements").select("id,acknowledged_at")
+          .eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
+        if (!racedAck) return reply(500, { error: "acknowledgement_record_failed" });
+        acknowledgement = racedAck;
+      } else acknowledgement = createdAck;
+    }
+    const { data: existingCompletion, error: existingCompletionError } = await admin.from("training_module_completions")
+      .select("id,completed_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
+    if (existingCompletionError) { safeError("training completion lookup failed", existingCompletionError); return reply(500, { error: "completion_lookup_failed" }); }
+    if (existingCompletion) return reply(200, { completed: true, completed_at: existingCompletion.completed_at, already_recorded: true });
     const { data: completion, error: completionError } = await admin.from("training_module_completions").insert({
       driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: attempt.id,
       acknowledgement_id: acknowledgement.id, course_version: course.version,
       module_content_sha256: attempt.module_content_sha256,
     }).select("id,completed_at").single();
-    if (completionError || !completion) { safeError("training completion insert failed", completionError); return reply(500, { error: "completion_record_failed" }); }
+    if (completionError || !completion) {
+      safeError("training completion insert failed", completionError);
+      const { data: racedCompletion } = await admin.from("training_module_completions").select("id,completed_at")
+        .eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
+      if (!racedCompletion) return reply(500, { error: "completion_record_failed" });
+      return reply(200, { completed: true, completed_at: racedCompletion.completed_at, already_recorded: true });
+    }
     await audit("module_completed", module.module_key, attempt.id, { score: attempt.score, acknowledgement_sha256: acknowledgementHash, completion_id: completion.id });
     return reply(201, { completed: true, completed_at: completion.completed_at, module_key: module.module_key, course_version: course.version });
   }
