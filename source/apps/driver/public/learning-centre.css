@@ -34,3 +34,5 @@
  .learning-print-book[data-print-module] .learning-print-disclaimer{display:none!important}
  .learning-print-book[data-print-module] .learning-print-module{padding-top:0!important}
 }
+
+.learning-email-button{margin:10px 0 0 8px;background:#202a38;color:#e6ebf1;border:1px solid #68788c;border-radius:8px;padding:10px 13px;font-size:11px}.learning-email-button[hidden]{display:none!important}.learning-email-button:disabled{opacity:.5;cursor:wait}
