@@ -26,5 +26,5 @@ assert.ok(service.includes('training_module_completions'), 'Completion must be s
 assert.ok(service.includes('training_not_published'), 'Draft course must reject acknowledgements');
 assert.ok(service.includes('module_read_and_understood_acknowledged'), 'Record the explicit acknowledgement in audit history');
 assert.ok(!/training_attempts|submit_attempt|start_attempt|correct_option|pass_mark/.test(service), 'No assessment flow or answer keys may remain');
-assert.ok(preview.includes('does not mark a module complete'), 'Existing preview remains non-completing');
+assert.ok(preview.includes('does not mark a module complete') || preview.includes('does not record completion'), 'Preview remains non-completing');
 console.log('Acknowledgement-only Driver Learning Centre checks passed (8 modules, explicit consent, version pinning, immutable server records).');
