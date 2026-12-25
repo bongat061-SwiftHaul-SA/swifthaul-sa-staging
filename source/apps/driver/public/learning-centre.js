@@ -18,7 +18,7 @@ let remoteCatalog=null;
 let trainingBusy=false;
 let trainingMessage='';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
-async function trainingCall(body){
+async async function trainingCall(body){
  const client=window.swiftHaulSupabase;
  if(!client)throw new Error('Secure account connection is unavailable. Sign in again.');
  const {data,error}=await client.functions.invoke('driver-learning-centre',{body});
@@ -66,7 +66,7 @@ async function acknowledgeSelected(module){
 function render(){
  nav.replaceChildren();
  const visibleModules=remoteCatalog?.modules?.length?remoteCatalog.modules:modules.map((m,i)=>({key:m[0],title:m[1],summary:m[2],lesson_text:m[3],completed_at:null,content_sha256:null,order:i+1}));
- visibleModules.forEach((m,i)=>{const b=el('button','learning-module-button'+(i===selected?' is-selected':''));b.type='button';b.setAttribute('aria-current',i===selected?'step':'false');b.append(el('span','learning-module-number',String(i+1).padStart(2,'0')));const c=el('span','learning-module-copy');c.append(el('strong','',m[1]),el('small','',i===0?'12–15 min':i===4?'15 min':'10–15 min'));b.append(c);if(m.completed_at)b.append(el('span','learning-module-complete','Completed'));b.addEventListener('click',()=>{selected=i;render()});nav.append(b)});
+ visibleModules.forEach((m,i)=>{const b=el('button','learning-module-button'+(i===selected?' is-selected':''));b.type='button';b.setAttribute('aria-current',i===selected?'step':'false');b.append(el('span','learning-module-number',String(i+1).padStart(2,'0')));const c=el('span','learning-module-copy');c.append(el('strong','',m.title),el('small','',i===0?'12–15 min':i===4?'15 min':'10–15 min'));b.append(c);if(m.completed_at)b.append(el('span','learning-module-complete','Completed'));b.addEventListener('click',()=>{selected=i;render()});nav.append(b)});
  const m=visibleModules[selected]||visibleModules[0];detail.replaceChildren();
  detail.append(el('p','learning-eyebrow','MODULE '+String(selected+1).padStart(2,'0')+' / 08'),el('h3','',m.title),el('p','learning-summary',m.summary),el('h4','','Key rules'),el('p','learning-body',m.lesson_text));
  const fallback=modules.find(item=>item[0]===m.key);
@@ -94,7 +94,7 @@ function render(){
  }
  if(trainingMessage)check.append(el('p','learning-feedback',trainingMessage));
  detail.append(check);
- const pager=el('div','learning-pagination');const prev=el('button','','Previous module');prev.type='button';prev.disabled=selected===0;prev.addEventListener('click',()=>{selected=Math.max(0,selected-1);render()});const next=el('button','learning-next',selected===7?'Back to first module':'Next module');next.type='button';next.addEventListener('click',()=>{selected=(selected+1)%modules.length;render()});pager.append(prev,next);detail.append(pager);
+ const pager=el('div','learning-pagination');const prev=el('button','','Previous module');prev.type='button';prev.disabled=selected===0;prev.addEventListener('click',()=>{selected=Math.max(0,selected-1);render()});const next=el('button','learning-next',selected===7?'Back to first module':'Next module');next.type='button';next.addEventListener('click',()=>{selected=(selected+1)%visibleModules.length;render()});pager.append(prev,next);detail.append(pager);
 }
 render();document.addEventListener('swifthaul:page-change',e=>{if(e.detail?.app==='driver'&&e.detail.page==='learning')render()});
 document.addEventListener('account-ready',()=>{loadTrainingCatalog()});
