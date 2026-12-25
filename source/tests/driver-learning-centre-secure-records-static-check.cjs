@@ -23,7 +23,7 @@ assert.ok(service.includes('status: "submitting"'), 'Claim submission before wri
 assert.ok(service.includes('criticalMisses === 0'), 'Critical safety questions must all be correct');
 assert.ok(service.includes('score >= attempt.pass_mark'), 'Enforce server-side pass mark');
 assert.ok(service.includes('acknowledged !== true'), 'Require explicit acknowledgement');
-assert.ok(service.includes('training_module_completions').includes('training_module_completions'), 'Completion must be server-created');
+assert.ok(service.includes('training_module_completions'), 'Completion must be server-created');
 assert.ok(!/correct_option\s*[:,]/.test(service.slice(service.indexOf('questions: selected.map'), service.indexOf('questions: selected.map') + 500)), 'Never return answer keys to the driver');
 assert.ok(preview.includes('does not mark a module complete'), 'Existing preview remains non-completing');
 assert.ok(preview.includes('not submitted or recorded yet'), 'Existing preview must not claim persisted assessment');
