@@ -19,3 +19,18 @@
 }
 
 .learning-module-complete{margin-left:auto;padding:4px 7px;border:1px solid #647c6e;border-radius:20px;color:#b8d7c1;font-size:9px;white-space:nowrap}.learning-ack-label{display:flex;align-items:flex-start;gap:10px;margin:14px 0;padding:13px;border:1px solid #566274;border-radius:9px;background:#1b2430;color:#e6ebf1;font-size:12px;line-height:1.6}.learning-ack-label input{width:18px;height:18px;flex:0 0 18px;accent-color:#cbd5e1}.learning-ack-button{background:#dce4ee;color:#17202c;border-color:#dce4ee}.learning-ack-button:disabled{opacity:.45;cursor:not-allowed}.learning-complete-message,.learning-feedback{padding:11px 13px;border-radius:8px;background:#17251e;border:1px solid #476353;color:#c4dfce;font-size:11px;line-height:1.6}.learning-feedback{background:#1c2633;border-color:#536276;color:#d3dce7}.learning-detail .learning-ack-label{cursor:pointer}
+
+.learning-lesson-print{margin-top:16px;background:#202a38;color:#e6ebf1;border:1px solid #68788c;border-radius:8px;padding:10px 13px;font-size:11px}
+@media print{
+ .learning-print-book[data-print-module] .learning-print-module{display:none!important}
+ .learning-print-book[data-print-module="eligibility"] .learning-print-module[data-module-key="eligibility"],
+ .learning-print-book[data-print-module="cargo"] .learning-print-module[data-module-key="cargo"],
+ .learning-print-book[data-print-module="between-deliveries"] .learning-print-module[data-module-key="between-deliveries"],
+ .learning-print-book[data-print-module="customer-conduct"] .learning-print-module[data-module-key="customer-conduct"],
+ .learning-print-book[data-print-module="payment-pod"] .learning-print-module[data-module-key="payment-pod"],
+ .learning-print-book[data-print-module="emergencies"] .learning-print-module[data-module-key="emergencies"],
+ .learning-print-book[data-print-module="privacy"] .learning-print-module[data-module-key="privacy"],
+ .learning-print-book[data-print-module="operations"] .learning-print-module[data-module-key="operations"]{display:block!important;break-after:auto!important;page-break-after:auto!important}
+ .learning-print-book[data-print-module] .learning-print-disclaimer{display:none!important}
+ .learning-print-book[data-print-module] .learning-print-module{padding-top:0!important}
+}
