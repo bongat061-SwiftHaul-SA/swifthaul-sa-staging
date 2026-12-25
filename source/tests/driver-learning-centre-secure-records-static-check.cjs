@@ -10,7 +10,7 @@ for (const table of ['training_courses','training_modules','training_acknowledge
 assert.ok(migration.includes('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY'), 'RLS must remain enabled');
 assert.ok(migration.includes('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated'), 'Browser roles must not receive direct table access');
 assert.ok(migration.includes("VALUES ('driver-core','1.0.0','SwiftHaul SA Mandatory Driver Core Training','draft'"), 'Seed course must remain draft-only');
-assert.equal((migration.match(/INSERT INTO public\\.training_modules\\(/g) || []).length, 8, 'Exactly eight mandatory modules must be seeded');
+assert.equal((migration.match(/INSERT INTO public\.training_modules\(/g) || []).length, 8, 'Exactly eight mandatory modules must be seeded');
 assert.ok(!/training_questions|training_attempts|pass_mark|correct_option|assessment_sha256/.test(migration), 'Standard course must not contain quizzes, attempts or scoring');
 assert.ok(migration.includes('training_audit_events_immutable'), 'Audit history must be immutable');
 assert.ok(migration.includes('training_module_completions_immutable'), 'Completion history must be immutable');
