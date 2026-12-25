@@ -36,3 +36,11 @@ jobs:
       - name: Type-check delivery chat Edge Function
         working-directory: source
         run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
+      - name: Build browser apps and verify notification bell asset routing
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          test -f dist/public/notification-inbox.js
+          grep -Fq 'src="notification-inbox.js?v=customer-inbox-20261225-v1"' dist/customer/customer.html
+          grep -Fq 'src="../public/notification-inbox.js?v=customer-driver-inbox-20261226-v1"' dist/driver/index.html
+          node --check dist/public/notification-inbox.js
