@@ -1,3 +1,17 @@
+const themeSelect=document.getElementById('customer-theme-select');
+const themeStorageKey='swifthaul.customer.theme';
+function applyCustomerTheme(value, persist=false){
+ const theme=['dark','light','system'].includes(value)?value:'dark';
+ document.body.dataset.customerTheme=theme;
+ if(themeSelect)themeSelect.value=theme;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=theme==='light'?'#f3f5f8':'#080a0e';
+ if(persist){try{localStorage.setItem(themeStorageKey,theme);}catch{}}
+}
+let savedTheme='dark';
+try{savedTheme=localStorage.getItem(themeStorageKey)||'dark';}catch{}
+applyCustomerTheme(savedTheme);
+themeSelect?.addEventListener('change',()=>applyCustomerTheme(themeSelect.value,true));
 const status=document.getElementById('settings-status'),content=document.getElementById('settings-content'),profile=document.getElementById('profile-form'),picture=document.getElementById('profile-photo');
 let epoch=0,photoURL=null,loaded=false;
 const client=()=>window.swiftHaulSupabase;
