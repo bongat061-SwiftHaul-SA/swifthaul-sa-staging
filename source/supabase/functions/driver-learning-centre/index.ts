@@ -258,7 +258,7 @@ Deno.serve(async (req: Request) => {
         driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: attempt.id,
         course_version: course.version, module_content_sha256: attempt.module_content_sha256,
         acknowledgement_sha256: acknowledgementHash,
-      }).select("id,acknowledged_at").single();
+      }).select("id,attempt_id,acknowledged_at").single();
       if (ackError || !createdAck) {
         safeError("training acknowledgement insert failed", ackError);
         const { data: racedAck } = await admin.from("training_acknowledgements").select("id,attempt_id,acknowledged_at")
@@ -267,6 +267,7 @@ Deno.serve(async (req: Request) => {
         acknowledgement = racedAck;
       } else acknowledgement = createdAck;
     }
+    if (!acknowledgement) return reply(500, { error: "acknowledgement_record_failed" });
     const { data: existingCompletion, error: existingCompletionError } = await admin.from("training_module_completions")
       .select("id,completed_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
     if (existingCompletionError) { safeError("training completion lookup failed", existingCompletionError); return reply(500, { error: "completion_lookup_failed" }); }
