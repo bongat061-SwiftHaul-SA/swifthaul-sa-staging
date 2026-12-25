@@ -14,10 +14,17 @@ assert.equal((learning.match(/\["(?:eligibility|cargo|between-deliveries|custome
 for (const phrase of ['PrDP','3,500 kg','Cash may be collected','temporary restriction','PIN']) assert.ok(learning.includes(phrase), 'Missing required training rule: '+phrase);
 assert.ok(learning.includes('does not record completion'));
 assert.ok(learning.includes('Read and understood'));
+assert.ok(learning.includes("functions.invoke('driver-learning-centre'"), 'Driver UI must call the secure training Edge Function');
+assert.ok(learning.includes("action:'catalog'"), 'Driver UI must load server-side training progress');
+assert.ok(learning.includes("action:'acknowledge_module'"), 'Driver UI must submit explicit module acknowledgements');
+assert.ok(learning.includes('module_content_sha256'), 'Acknowledgements must be pinned to the server lesson hash');
+assert.ok(learning.includes('course_version'), 'Acknowledgements must be pinned to the course version');
+assert.ok(learning.includes('input.checked'), 'Acknowledgement requires an affirmative unticked-by-default control');
+assert.ok(learning.includes('account-cleared'), 'Training progress must clear on sign-out');
 assert.ok(!/\.from\(['"]training_(?:attempts|acknowledgements)['"]\)\.(?:insert|upsert)/.test(learning),'Preview must not write false completion records');
 assert.ok(css.includes('@media(max-width:760px)'));
 assert.ok(learning.includes("printButton.textContent='Print handbook / Save as PDF'"));
 assert.ok(learning.includes('window.print()'));
 assert.ok(learning.includes('learning-print-book'));
 assert.ok(css.includes('@media print'));
-console.log('Driver Learning Centre static checks passed (8 modules, route, mobile styles, preview-only safeguards).');
+console.log('Driver Learning Centre static checks passed (8 modules, secure acknowledgement integration, mobile styles and preview safeguards).');
