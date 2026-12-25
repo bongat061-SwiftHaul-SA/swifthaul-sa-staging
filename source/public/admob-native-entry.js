@@ -80,7 +80,7 @@ async function showCustomerBanner(){
  bannerSlotOwner='customer';
  try{
   await initializeAds();
-  if(!customerBannerEligible()){bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
+  if(!customerBannerEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   if(document.body.dataset.dashGameVisible!=='true'||document.body.dataset.dashGameActive==='true'){bannerSlotOwner=null;return;}
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
   await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:CUSTOMER_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
@@ -90,8 +90,8 @@ async function showCustomerBanner(){
  }catch(error){console.warn("Customer homepage banner unavailable:",error);customerBannerShown=false;if(bannerSlotOwner==='customer')bannerSlotOwner=null;}
 }
 async function hideCustomerBanner(){
- if(!nativeAndroid()||bannerSlotOwner!=='customer')return;
- if(customerBannerShown)await AdMob.hideBanner().catch(()=>{});customerBannerShown=false;bannerShown=false;bannerSlotOwner=null;if(customerBannerClose)customerBannerClose.hidden=true;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+ if(!nativeAndroid()||bannerSlotOwner!=='customer'||!customerBannerShown)return;
+ await AdMob.hideBanner().catch(()=>{});customerBannerShown=false;bannerShown=false;bannerSlotOwner=null;if(customerBannerClose)customerBannerClose.hidden=true;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
 }
 function syncCustomerBanner(){
  if(customerBannerEligible())void showCustomerBanner();else void hideCustomerBanner();
@@ -113,6 +113,7 @@ async function showDashBanner(){
   await initializeAds();
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+'px';});
   await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:PRODUCTION_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
+  if(document.body.dataset.dashGameVisible!=='true'||document.body.dataset.dashGameActive==='true'){await AdMob.hideBanner().catch(()=>{});if(bannerSlotOwner==='dash')bannerSlotOwner=null;return;}
   bannerShown=true;
   if(!bannerClose){
    bannerClose=document.createElement('button');bannerClose.type='button';bannerClose.textContent='×';bannerClose.setAttribute('aria-label','Close banner ad');bannerClose.title='Close banner ad';
@@ -123,8 +124,8 @@ async function showDashBanner(){
  }catch(error){if(bannerSlotOwner==='dash')bannerSlotOwner=null;setStatus(document.querySelector('[data-ad-reward-counter]'),'Banner ad unavailable. Driver Dash remains playable.');}
 }
 async function hideDashBanner(){
- if(!nativeAndroid()||bannerSlotOwner!=='dash')return;
- if(bannerShown)await AdMob.hideBanner().catch(()=>{});
+ if(!nativeAndroid()||bannerSlotOwner!=='dash'||!bannerShown)return;
+ await AdMob.hideBanner().catch(()=>{});
  bannerShown=false;bannerSlotOwner=null;if(bannerClose)bannerClose.hidden=true;
  if(customerBannerEligible())syncCustomerBanner();
 }
