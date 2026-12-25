@@ -7,7 +7,7 @@ const preview = fs.readFileSync(__dirname + '/../apps/driver/public/learning-cen
 for (const table of ['training_courses','training_modules','training_questions','training_attempts','training_attempt_questions','training_acknowledgements','training_module_completions','training_audit_events']) {
   assert.ok(migration.includes('CREATE TABLE public.' + table), 'Missing training table: ' + table);
   assert.ok(migration.includes(`ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY`), 'RLS loop must remain enabled');
-  assert.ok(migration.includes(`REVOKE ALL ON TABLE public.%I FROM anon, authenticated`), 'Browser roles must not receive direct table access');
+  assert.ok(migration.includes(`REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated`), 'Browser roles must not receive direct table access');
 }
 assert.ok(migration.includes("'draft',80,5,30"), 'Seed course must remain draft-only');
 assert.equal((migration.match(/INSERT INTO public\.training_modules\(/g) || []).length, 8, 'Exactly eight mandatory modules must be seeded');
