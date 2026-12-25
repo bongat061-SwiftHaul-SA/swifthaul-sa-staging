@@ -26,12 +26,13 @@ CREATE TABLE public.training_attempts (
  course_id uuid NOT NULL REFERENCES public.training_courses(id) ON DELETE RESTRICT,
  module_id uuid NOT NULL REFERENCES public.training_modules(id) ON DELETE RESTRICT,
  course_version text NOT NULL, module_content_sha256 text NOT NULL,
- attempt_number integer NOT NULL CHECK(attempt_number > 0), status text NOT NULL DEFAULT 'started' CHECK(status IN ('started','passed','failed','expired')),
+ attempt_number integer NOT NULL CHECK(attempt_number > 0), status text NOT NULL DEFAULT 'started' CHECK(status IN ('started','submitting','passed','failed','expired')),
  score integer CHECK(score BETWEEN 0 AND 100), pass_mark integer NOT NULL CHECK(pass_mark BETWEEN 1 AND 100),
  critical_misses integer NOT NULL DEFAULT 0 CHECK(critical_misses >= 0), started_at timestamptz NOT NULL DEFAULT now(),
  expires_at timestamptz NOT NULL, submitted_at timestamptz, UNIQUE(driver_user_id,module_id,attempt_number)
 );
 CREATE INDEX training_attempts_driver_module_started_idx ON public.training_attempts(driver_user_id,module_id,started_at DESC);
+CREATE UNIQUE INDEX training_attempts_one_open_per_module_uidx ON public.training_attempts(driver_user_id,module_id) WHERE status IN ('started','submitting');
 CREATE TABLE public.training_attempt_questions (
  attempt_id uuid NOT NULL REFERENCES public.training_attempts(id) ON DELETE RESTRICT,
  question_id uuid NOT NULL REFERENCES public.training_questions(id) ON DELETE RESTRICT,
