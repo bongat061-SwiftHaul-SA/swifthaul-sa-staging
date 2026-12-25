@@ -30,9 +30,18 @@ begin
     if new.payment_source = 'cash' then
       v_title := 'Cash payment recorded';
       v_message := 'Your driver has recorded the cash payment for this delivery. Keep your receipt until the delivery is complete.';
-    else
+    elsif new.payment_source = 'wallet' then
+      v_title := 'Wallet payment confirmed';
+      v_message := 'Your SwiftHaul wallet payment has been confirmed for this delivery.';
+    elsif new.payment_source = 'paystack' then
       v_title := 'Payment confirmed';
       v_message := 'Your Paystack payment has been verified. Your delivery can proceed.';
+    elsif new.payment_source = 'pay_later' then
+      v_title := 'Payment status updated';
+      v_message := 'Your booking payment status has been updated. Open the Customer app to review the current payment details.';
+    else
+      v_title := 'Payment recorded';
+      v_message := 'A payment has been recorded for this delivery. Open the Customer app to review the details.';
     end if;
     v_dedupe := 'booking:' || new.waybill || ':paid';
   else
