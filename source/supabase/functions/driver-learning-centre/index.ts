@@ -87,11 +87,11 @@ Deno.serve(async (req: Request) => {
     return reply(200, {
       course: { key: course.course_key, version: course.version, title: course.title, status: course.status,
         acknowledgement_text: course.acknowledgement_text, available: course.status === "pilot" || course.status === "active" },
-      modules: moduleRows.map((module: any) => ({
+      modules: await Promise.all(moduleRows.map(async (module: any) => ({
         key: module.module_key, order: module.sort_order, title: module.title, summary: module.summary,
-        lesson_text: module.lesson_text, content_sha256: null, mandatory: module.mandatory,
+        lesson_text: module.lesson_text, content_sha256: await sha256(module.lesson_text), mandatory: module.mandatory,
         completed_at: completed.get(module.id) || null,
-      })),
+      }))),
       progress: { completed: completed.size, total_mandatory: moduleRows.filter((m: any) => m.mandatory).length },
     });
   }
@@ -118,20 +118,27 @@ Deno.serve(async (req: Request) => {
       .select("id,acknowledged_at").eq("driver_user_id", driverId).eq("module_id", module.id)
       .eq("course_version", course.version).maybeSingle();
     if (existingError) { safeError("training acknowledgement lookup failed", existingError); return reply(500, { error: "acknowledgement_lookup_failed" }); }
-    if (existing) return reply(200, { completed: true, already_recorded: true, completed_at: existing.acknowledged_at });
-
-    const { data: acknowledgement, error: ackError } = await admin.from("training_acknowledgements").insert({
-      driver_user_id: driverId, course_id: course.id, module_id: module.id,
-      course_version: course.version, module_content_sha256: contentHash,
-      acknowledgement_sha256: acknowledgementHash,
-    }).select("id,acknowledged_at").single();
-    if (ackError || !acknowledgement) {
-      safeError("training acknowledgement insert failed", ackError);
-      const { data: raced } = await admin.from("training_acknowledgements").select("id,acknowledged_at")
-        .eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
-      if (!raced) return reply(500, { error: "acknowledgement_record_failed" });
-      return reply(200, { completed: true, already_recorded: true, completed_at: raced.acknowledged_at });
+    let acknowledgement = existing;
+    if (!acknowledgement) {
+      const { data: createdAcknowledgement, error: ackError } = await admin.from("training_acknowledgements").insert({
+        driver_user_id: driverId, course_id: course.id, module_id: module.id,
+        course_version: course.version, module_content_sha256: contentHash,
+        acknowledgement_sha256: acknowledgementHash,
+      }).select("id,acknowledged_at").single();
+      if (ackError || !createdAcknowledgement) {
+        safeError("training acknowledgement insert failed", ackError);
+        const { data: raced } = await admin.from("training_acknowledgements").select("id,acknowledged_at")
+          .eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
+        if (!raced) return reply(500, { error: "acknowledgement_record_failed" });
+        acknowledgement = raced;
+      } else acknowledgement = createdAcknowledgement;
     }
+    if (!acknowledgement) return reply(500, { error: "acknowledgement_record_failed" });
+    const { data: existingCompletion, error: existingCompletionError } = await admin.from("training_module_completions")
+      .select("id,completed_at").eq("driver_user_id", driverId).eq("module_id", module.id)
+      .eq("course_version", course.version).maybeSingle();
+    if (existingCompletionError) { safeError("training completion lookup failed", existingCompletionError); return reply(500, { error: "completion_lookup_failed" }); }
+    if (existingCompletion) return reply(200, { completed: true, already_recorded: true, completed_at: existingCompletion.completed_at });
     const { data: completion, error: completionError } = await admin.from("training_module_completions").insert({
       driver_user_id: driverId, course_id: course.id, module_id: module.id,
       acknowledgement_id: acknowledgement.id, course_version: course.version,
