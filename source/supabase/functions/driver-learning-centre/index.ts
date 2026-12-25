@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
   try { body = JSON.parse(raw); } catch { return reply(400, { error: "invalid_json" }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply(400, { error: "invalid_request" });
 
-  const token = (req.headers.get("Authorization") || "").match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = (req.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return reply(401, { error: "missing_bearer_token" });
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
