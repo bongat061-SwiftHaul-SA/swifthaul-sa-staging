@@ -15,6 +15,7 @@ let knownCustomerOrderStates = new Map();
 let customerChatSeenByWaybill = new Map();
 let customerChatPollRunning = false;
 let firstCustomerOrderLoad = true;
+let paymentReturnTrackingPending = false;
 const quoteStatus = document.getElementById('quote-status');
 const calculateButton = document.getElementById('calculate-route');
 const localTime=value=>new Date(value).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SAST';
@@ -185,7 +186,8 @@ function showDriverAcceptedPaymentPrompt(order) {
   later.type = 'button';
   later.textContent = 'Not now';
   later.addEventListener('click', close);
-  if (order.payment_method === 'cash') {
+  const cashSelected = order.payment_method === 'cash' || order.load?.paymentPreference === 'cash';
+  if (cashSelected) {
     const understood = document.createElement('button');
     understood.type = 'button';
     understood.className = 'primary';
@@ -202,7 +204,7 @@ function showDriverAcceptedPaymentPrompt(order) {
     paystack.textContent = 'Pay with Paystack';
     paystack.addEventListener('click', () => { close(); startPaystackPageCheckout(order,paystack); });
     actions.append(paystack);
-    if (order.payment_method === 'dispatch' && Number(order.distance_meters) < 12000) {
+    if (order.payment_method === 'dispatch' && order.load?.paymentPreference !== 'cash' && Number(order.distance_meters) < 12000) {
       const cash = document.createElement('button');
       cash.type = 'button';
       cash.textContent = 'Choose cash at pickup';
@@ -580,6 +582,14 @@ async function loadOrders(silent = false) {
     if (version !== loadVersion) return;
     if (window.SwiftHaulLiveTrackingActive) { liveTrackingRefreshPending = true; return; }
     observeCustomerOrderUpdates(data.orders);
+    if (paymentReturnTrackingPending) {
+      const paidActive = (data.orders || []).filter(order => Boolean(order.paid_at) && !order.refunded_at && ['accepted','picked_up','in_transit'].includes(String(order.status || '').toLowerCase()));
+      if (paidActive.length) {
+        const target = paidActive.sort((a,b) => Date.parse(b.created_at || b.paid_at || 0) - Date.parse(a.created_at || a.paid_at || 0))[0];
+        paymentReturnTrackingPending = false;
+        window.dispatchEvent(new CustomEvent('swifthaul:open-tracking',{detail:{waybill:target.waybill}}));
+      }
+    }
     void observeCustomerChatMessages(data.orders);
     document.getElementById('legacy-import').hidden = !data.canImport;
     container.replaceChildren();
@@ -699,6 +709,7 @@ function downloadPDF(order) {
 document.addEventListener('account-ready', () => {
   calculateButton.disabled=false;loadOrders();
   const params=new URLSearchParams(location.search), payment=params.get('payment');
+  paymentReturnTrackingPending = payment === 'paystack_return' || payment === 'return';
   if(payment==='paystack_return') report('You returned from Paystack. Your card payment is awaiting server-side verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
   else if(payment==='return') report('You returned from checkout. Payment is awaiting server-side notification and verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
   else if(payment==='cancel') report('Checkout was cancelled. Your booking remains unpaid.');
