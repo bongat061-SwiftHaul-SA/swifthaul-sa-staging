@@ -26,10 +26,13 @@ jobs:
           node --check public/order-chat.js
           node --check public/inbox.js
           node --check public/notification-inbox.js
+          node --input-type=module --check < public/admob-native-entry.js
           node --check apps/driver/public/section-pages.js
       - name: Check inbox access and app wiring
         working-directory: source
-        run: node tests/delivery-inbox-static-check.cjs
+        run: |
+          node tests/delivery-inbox-static-check.cjs
+          node tests/admob-banner-ownership-static-check.cjs
       - name: Type-check delivery chat Edge Function
         working-directory: source
         run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
