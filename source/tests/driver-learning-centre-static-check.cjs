@@ -31,6 +31,9 @@ assert.ok(learning.includes("lessonPrint=el('button','learning-lesson-print','Do
 assert.ok(learning.includes("printBook.dataset.printModule=m.key"));
 assert.ok(learning.includes("section.dataset.moduleKey=m[0]"));
 assert.ok(learning.includes("window.addEventListener('afterprint'"));
+assert.ok(learning.includes("emailButton=el('button','learning-email-button','Email me the Learning Centre link')"));
+assert.ok(learning.includes("trainingCall({action:'email_handbook'})"));
+assert.ok(learning.includes('emailButton.hidden=!remoteCatalog?.course?.available'), 'Email action must remain hidden until course is published');
 assert.ok(learning.includes('window.print()'));
 assert.ok(learning.includes('learning-print-book'));
 assert.ok(css.includes('@media print'));
