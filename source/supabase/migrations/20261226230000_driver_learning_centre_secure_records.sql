@@ -172,3 +172,23 @@ SELECT id,'Can a serious allegation automatically determine the final outcome wi
 COMMENT ON TABLE public.training_questions IS 'Private assessment bank; answer keys must never be exposed to browser clients.';
 COMMENT ON TABLE public.training_module_completions IS 'Server-created only after a passed assessment and versioned acknowledgement.';
 COMMENT ON TABLE public.training_audit_events IS 'Append-only from application workflows; never expose mutation privileges to browser clients.';
+
+CREATE FUNCTION public.reject_training_record_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  RAISE EXCEPTION 'training_record_is_immutable';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.reject_training_record_mutation() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER training_acknowledgements_immutable
+BEFORE UPDATE OR DELETE ON public.training_acknowledgements
+FOR EACH ROW EXECUTE FUNCTION public.reject_training_record_mutation();
+CREATE TRIGGER training_module_completions_immutable
+BEFORE UPDATE OR DELETE ON public.training_module_completions
+FOR EACH ROW EXECUTE FUNCTION public.reject_training_record_mutation();
+CREATE TRIGGER training_audit_events_immutable
+BEFORE UPDATE OR DELETE ON public.training_audit_events
+FOR EACH ROW EXECUTE FUNCTION public.reject_training_record_mutation();
