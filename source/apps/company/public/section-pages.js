@@ -106,9 +106,10 @@
     'marketing-centre': { title:'Marketing Centre.', description:'Prepare and preview promotional campaigns against verified marketing consent.', show:['marketing-centre'] },
     'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },
     'cargo-review': { title:'Vehicle & cargo verification.', description:'Review Driver vehicle payload records, parcel measurements and combined-load evidence.', show:['cargo-review'] },
+    training: { title:'Driver Learning Centre approval.', description:'Review the mandatory driver training modules and approve a controlled pilot version.', show:['training'] },
     account: { title:'Company account.', description:'Company administrator profile and support information.', show:['account'] }
   };
-  const nodes = { stats, dispatches, drivers, customers: root.querySelector('#customer-directory'), account, refunds, payouts, offers, finance, paystack: root.querySelector('#paystack-balance'), reports, insurance, "insurance-claims": root.querySelector("#insurance-claims-admin"), deletions: root.querySelector("#account-deletions"), notifications: root.querySelector("#notification-audit"), "signup-notifications": root.querySelector("#signup-notifications"), "cash-reconciliation": root.querySelector("#cash-reconciliation"), "dash-rewards": root.querySelector("#dash-rewards-admin"), "legal-register": root.querySelector("#legal-acceptance-register"), "marketing-consent": root.querySelector("#marketing-consent-admin"), "marketing-centre": root.querySelector("#marketing-centre"), "human-support": root.querySelector("#human-support-admin"), "cargo-review": root.querySelector("#cargo-review") };
+  const nodes = { stats, dispatches, drivers, customers: root.querySelector('#customer-directory'), account, refunds, payouts, offers, finance, paystack: root.querySelector('#paystack-balance'), reports, insurance, "insurance-claims": root.querySelector("#insurance-claims-admin"), deletions: root.querySelector("#account-deletions"), notifications: root.querySelector("#notification-audit"), "signup-notifications": root.querySelector("#signup-notifications"), "cash-reconciliation": root.querySelector("#cash-reconciliation"), "dash-rewards": root.querySelector("#dash-rewards-admin"), "legal-register": root.querySelector("#legal-acceptance-register"), "marketing-consent": root.querySelector("#marketing-consent-admin"), "marketing-centre": root.querySelector("#marketing-centre"), "human-support": root.querySelector("#human-support-admin"), "cargo-review": root.querySelector("#cargo-review"), training: root.querySelector("#driver-training-admin") };
   function render(key, updateUrl) {
     const page = pages[key] || pages.overview;
     Object.entries(nodes).forEach(([name,node]) => { if(node) node.hidden = !page.show.includes(name); });
@@ -131,6 +132,7 @@
     if(key==='legal-register') window.swiftHaulLegalRegisterLoad?.();
     if(key==='marketing-consent') window.swiftHaulMarketingConsentLoad?.();
     if(key==='human-support') window.swiftHaulZendeskLoad?.();
+    if(key==='training') window.swiftHaulTrainingAdminLoad?.();
   }
   // Keep the full navigation expanded so every Company Admin workspace is immediately discoverable.
   const navigationDetails = nav?.closest('details.workspace-navigation');
