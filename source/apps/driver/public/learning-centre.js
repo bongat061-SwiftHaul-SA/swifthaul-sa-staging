@@ -18,7 +18,7 @@ let remoteCatalog=null;
 let trainingBusy=false;
 let trainingMessage='';
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
-async async function trainingCall(body){
+async function trainingCall(body){
  const client=window.swiftHaulSupabase;
  if(!client)throw new Error('Secure account connection is unavailable. Sign in again.');
  const {data,error}=await client.functions.invoke('driver-learning-centre',{body});
