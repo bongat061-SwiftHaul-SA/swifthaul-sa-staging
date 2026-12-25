@@ -68,7 +68,7 @@
   activityColumn.insertBefore(orderPicker,activityColumn.firstChild);
   const noTrackable = document.createElement('p');
   noTrackable.className = 'customer-no-trackable';
-  noTrackable.textContent = 'Live tracking becomes available after your driver accepts the delivery.';
+  noTrackable.textContent = 'Live tracking becomes available after your driver accepts and payment is verified.';
   noTrackable.hidden = true;
   activityColumn.append(noTrackable);
   const requestedWaybill = new URLSearchParams(location.search).get('waybill') || '';
@@ -77,7 +77,7 @@
   function syncOrderPicker() {
     if (!ordersContainer) return;
     const all = [...ordersContainer.querySelectorAll(':scope > .order')];
-    const trackingOrders = all.filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+    const trackingOrders = all.filter(card => card.dataset.deliveryPaid === 'true' && ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
     const page = body.dataset.customerPage;
     const choices = page === 'tracking' ? trackingOrders : all;
     const requestedCard = pendingWaybill && choices.find(card => card.dataset.waybill === pendingWaybill);
@@ -137,7 +137,7 @@
     const requestedPage = params.get('page');
     if (requestedPage && requestedPage !== 'home') return;
     const active = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])]
-      .filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+      .filter(card => card.dataset.deliveryPaid === 'true' && ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
     if (!active.length) return;
     const preferred = active.find(card => card.dataset.waybill === requestedWaybill) || active[0];
     autoFocusedActiveDelivery = true;
