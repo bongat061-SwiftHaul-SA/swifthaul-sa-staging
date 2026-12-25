@@ -18,6 +18,9 @@ assert.ok(service.includes('auth.auth.getUser(token)'), 'Validate the Supabase s
 assert.ok(service.includes('profile.role !== "driver" || profile.account_status !== "active"'), 'Require active driver role');
 assert.ok(service.includes('crypto.subtle.digest("SHA-256"'), 'Hash the exact lesson and acknowledgement versions');
 assert.ok(migration.includes('assessment_sha256 text NOT NULL'), 'Pin the assessment question bank version per attempt');
+assert.ok(migration.includes('training_audit_events_immutable'), 'Audit history must be immutable');
+assert.ok(migration.includes('training_module_completions_immutable'), 'Completion history must be immutable');
+assert.ok(migration.includes('training_acknowledgements_immutable'), 'Acknowledgement history must be immutable');
 assert.ok(service.includes('assessment_version_changed'), 'Reject attempts when the assessment bank changes');
 assert.ok(service.includes('course.status === "pilot" || course.status === "active"'), 'Only pilot/active courses can be taken');
 assert.ok(service.includes('training_not_published'), 'Draft course must reject attempts');
