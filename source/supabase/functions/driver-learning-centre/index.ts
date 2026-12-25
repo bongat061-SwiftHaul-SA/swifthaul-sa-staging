@@ -51,9 +51,55 @@ Deno.serve(async (req: Request) => {
   const { data: profile, error: profileError } = await admin.from("user_profiles")
     .select("role,account_status").eq("id", driverId).maybeSingle();
   if (profileError) { safeError("training profile lookup failed", profileError); return reply(500, { error: "profile_lookup_failed" }); }
-  if (!profile || profile.role !== "driver" || profile.account_status !== "active") {
-    return reply(403, { error: "active_driver_account_required" });
+  if (!profile || profile.account_status !== "active") {
+    return reply(403, { error: "account_not_active" });
   }
+
+  if (body.action === "admin_catalog" || body.action === "publish_course") {
+    if (profile.role !== "admin") return reply(403, { error: "company_admin_required" });
+    const { data: adminCourse, error: adminCourseError } = await admin.from("training_courses")
+      .select("id,course_key,version,title,status,acknowledgement_text,published_at")
+      .eq("course_key", "driver-core").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (adminCourseError) { safeError("admin training course lookup failed", adminCourseError); return reply(500, { error: "course_lookup_failed" }); }
+    if (!adminCourse) return reply(404, { error: "training_course_not_found" });
+    const { data: adminModules, error: adminModulesError } = await admin.from("training_modules")
+      .select("module_key,sort_order,title,summary,lesson_text,mandatory,active")
+      .eq("course_id", adminCourse.id).eq("active", true).order("sort_order", { ascending: true });
+    if (adminModulesError) { safeError("admin training module lookup failed", adminModulesError); return reply(500, { error: "modules_lookup_failed" }); }
+    if (body.action === "admin_catalog") {
+      return reply(200, { course: { key: adminCourse.course_key, version: adminCourse.version,
+        title: adminCourse.title, status: adminCourse.status, published_at: adminCourse.published_at },
+        modules: adminModules || [] });
+    }
+    if (body.target_status !== "pilot" || body.confirm_publish !== true || body.policy_review_confirmed !== true) {
+      return reply(400, { error: "explicit_pilot_publication_and_policy_review_confirmation_required" });
+    }
+    if (adminCourse.status !== "draft") {
+      return reply(409, { error: "course_not_in_draft", course_status: adminCourse.status });
+    }
+    const { data: published, error: publishError } = await admin.from("training_courses")
+      .update({ status: "pilot", published_at: new Date().toISOString() })
+      .eq("id", adminCourse.id).eq("status", "draft")
+      .select("id,course_key,version,status,published_at").maybeSingle();
+    if (publishError || !published) {
+      safeError("training course pilot publication failed", publishError);
+      return reply(409, { error: "course_publication_conflict" });
+    }
+    const { error: auditError } = await admin.from("training_audit_events").insert({
+      actor_user_id: driverId, driver_user_id: null, event_type: "course_published_to_pilot",
+      course_key: adminCourse.course_key, course_version: adminCourse.version,
+      module_key: null, details: { target_status: "pilot", policy_review_confirmed: true, published_at: published.published_at },
+    });
+    if (auditError) {
+      safeError("training publication audit insert failed", auditError);
+      await admin.from("training_courses").update({ status: "draft", published_at: null })
+        .eq("id", adminCourse.id).eq("status", "pilot");
+      return reply(500, { error: "publication_audit_failed_course_reverted_to_draft" });
+    }
+    return reply(200, { published: true, course: published });
+  }
+
+  if (profile.role !== "driver") return reply(403, { error: "driver_account_required" });
   const { data: driver, error: driverError } = await admin.from("driver_profiles")
     .select("user_id").eq("user_id", driverId).maybeSingle();
   if (driverError) { safeError("training driver lookup failed", driverError); return reply(500, { error: "driver_profile_lookup_failed" }); }
