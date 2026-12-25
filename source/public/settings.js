@@ -32,3 +32,10 @@ action(document.getElementById('delete-profile-form'),async()=>{const value=docu
 document.addEventListener('account-ready',()=>{if(!loaded)load();});
 document.addEventListener('account-cleared',clear);
 document.addEventListener('guest-preview',()=>{clear();report('Guest preview: sign in to manage customer settings.');});
+
+/* Keep the legacy two-column desktop account layout; use disclosure groups on mobile only. */
+const customerSettingGroups=[...document.querySelectorAll('#settings-content .customer-setting-group')];
+const customerSettingsBreakpoint=window.matchMedia('(min-width: 761px)');
+function syncCustomerSettingGroups(){customerSettingGroups.forEach(group=>{group.open=customerSettingsBreakpoint.matches;});}
+syncCustomerSettingGroups();
+customerSettingsBreakpoint.addEventListener?.('change',syncCustomerSettingGroups);
