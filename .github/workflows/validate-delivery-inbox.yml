@@ -25,6 +25,7 @@ jobs:
           node --check public/customer-pages.js
           node --check public/order-chat.js
           node --check public/inbox.js
+          node --check public/notification-inbox.js
           node --check apps/driver/public/section-pages.js
       - name: Check inbox access and app wiring
         working-directory: source
