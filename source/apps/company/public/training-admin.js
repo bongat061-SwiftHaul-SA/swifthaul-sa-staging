@@ -104,7 +104,7 @@
         confirm_publish: true,
         policy_review_confirmed: true
       });
-      status.textContent = 'Controlled pilot published for course version ' + result.course.version + '. Driver acknowledgements are now enabled after the backend deployment is completed.';
+      status.textContent = 'Controlled pilot published for course version ' + result.course.version + '. The Driver app can accept acknowledgements after this function version is deployed; if it is already deployed, refresh the Driver Learning Centre.';
       busy = false;
       await load();
     } catch (error) {
