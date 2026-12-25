@@ -169,15 +169,17 @@ function showDriverAcceptedPaymentPrompt(order) {
   dialog.className = 'driver-accepted-payment-dialog';
   dialog.setAttribute('aria-labelledby','driver-accepted-payment-title');
   const driverName = String(order.driver_details?.name || 'Your SwiftHaul driver').trim();
+  const savedCashPreference = order.payment_method !== 'cash' && order.load?.paymentPreference === 'cash';
+  const cashSelected = order.payment_method === 'cash' || savedCashPreference;
   const title = document.createElement('h2');
   title.id = 'driver-accepted-payment-title';
   title.textContent = 'Your driver accepted';
   const message = document.createElement('p');
-  message.textContent = driverName + ' accepted booking ' + order.waybill + '. Choose how you want to pay to continue.';
+  message.textContent = driverName + ' accepted booking ' + order.waybill + (savedCashPreference ? '. Your saved cash-at-pickup preference is being applied.' : cashSelected ? '. Cash at pickup is selected.' : '. Choose how you want to pay to continue.');
   const status = document.createElement('p');
   status.className = 'driver-accepted-payment-note';
-  status.textContent = order.payment_method === 'cash'
-    ? 'Cash is selected. Pay the full booking total when your driver arrives. The driver must record your signed receipt before collecting the parcel.'
+  status.textContent = cashSelected
+    ? (savedCashPreference ? 'Your saved cash preference is being applied. Pay the full booking total when your driver arrives. The driver must record your signed receipt before collecting the parcel.' : 'Cash is selected. Pay the full booking total when your driver arrives. The driver must record your signed receipt before collecting the parcel.')
     : 'Your booking is not paid yet. Paystack is confirmed only after SwiftHaul receives and verifies Paystack’s payment notification. Cash is available only for eligible routes under 12 km.';
   const actions = document.createElement('div');
   actions.className = 'driver-accepted-payment-actions';
@@ -186,12 +188,11 @@ function showDriverAcceptedPaymentPrompt(order) {
   later.type = 'button';
   later.textContent = 'Not now';
   later.addEventListener('click', close);
-  const cashSelected = order.payment_method === 'cash' || order.load?.paymentPreference === 'cash';
   if (cashSelected) {
     const understood = document.createElement('button');
     understood.type = 'button';
     understood.className = 'primary';
-    understood.textContent = 'Continue to booking';
+    understood.textContent = 'View booking';
     understood.addEventListener('click', () => {
       close();
       window.dispatchEvent(new CustomEvent('swifthaul:open-booking',{detail:{waybill:order.waybill}}));
