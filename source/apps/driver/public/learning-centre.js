@@ -31,7 +31,11 @@ async function trainingCall(body){
   const messages={
    training_not_published:'The Driver Learning Centre is awaiting Company Admin approval. You can read the lessons now; acknowledgements will open after publication.',
    active_driver_account_required:'An active Driver account is required to record training.',
-   driver_profile_required:'Your Driver profile could not be verified. Contact SwiftHaul Support.'
+   driver_profile_required:'Your Driver profile could not be verified. Contact SwiftHaul Support.',
+   verified_account_email_required:'Confirm your account email address before requesting an email link.',
+   handbook_email_not_configured:'Email delivery is not configured yet. You can still print or save the handbook as a PDF from this page.',
+   handbook_email_rate_limited:'For security, you can request the Learning Centre email link once per hour.',
+   handbook_email_delivery_failed:'The email could not be delivered. Please try again later or use Print / Save as PDF.'
   };
   throw new Error(messages[message]||message);
  }
