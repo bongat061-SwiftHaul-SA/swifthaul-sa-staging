@@ -1,0 +1,30 @@
+name: Validate Driver Learning Centre
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/customer-payment-tracking-mobile-milestones
+permissions:
+  contents: read
+jobs:
+  learning-centre:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Driver Learning Centre scripts
+        working-directory: source
+        run: |
+          node --check apps/driver/public/section-pages.js
+          node --check apps/driver/public/learning-centre.js
+          node tests/driver-learning-centre-static-check.cjs
+      - name: Build browser apps
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          test -f dist/driver/learning-centre.js
+          test -f dist/driver/learning-centre.css
+          grep -Fq 'src="learning-centre.js?v=learning-centre-foundation-20261226-v1"' dist/driver/index.html
+          node --check dist/driver/learning-centre.js
