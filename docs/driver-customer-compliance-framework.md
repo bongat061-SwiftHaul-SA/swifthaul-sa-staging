@@ -307,11 +307,11 @@ Recommended handbook structure:
 - Each chapter: learning objective, illustrated 3D-style visual, key rules, practical scenario, “before you go online” checklist and a short knowledge recap.
 - Final page: driver acknowledgement summary, support/reporting contact route, policy version and legal notice.
 
-The PDF is a companion reference, not a substitute for completing interactive lessons, knowledge checks or recorded acknowledgements in the authenticated app. Do not let downloading or emailing a PDF mark a course complete.
+The PDF is a companion reference, not a substitute for completing interactive lessons and recorded read-and-understood acknowledgements in the authenticated app. Do not let downloading or emailing a PDF mark a course complete.
 
 ### 14.2 Driver completion record / certificate
 
-After all mandatory modules and required assessments are passed, show **Download Training Completion Record (PDF)**. It should contain the driver's display name, course title/version, completion date, module completion summary and a unique verification reference. Avoid including ID numbers, licence numbers, home address, bank details or other unnecessary personal information. Make clear that this is a SwiftHaul internal training record, not a statutory licence, accreditation or external qualification.
+After all mandatory modules have been read and acknowledged, show **Download Training Completion Record (PDF)**. It should contain the driver's display name, course title/version, completion date, module completion summary and a unique verification reference. Avoid including ID numbers, licence numbers, home address, bank details or other unnecessary personal information. Make clear that this is a SwiftHaul internal training record, not a statutory licence, accreditation or external qualification.
 
 A driver may also request an email copy from their account. Send only to the verified email address associated with that authenticated account, after an explicit user action. Do not send sensitive documents to an address typed into an unverified field.
 
@@ -377,7 +377,7 @@ Use a short, readable summary and link to the full Customer Terms. Do not try to
 
 ## 15. Driver course content blueprint — build-ready lesson plan
 
-The following is the minimum instructional outline for the eight mandatory modules. Product content should use plain South African English, short screens, captions/alt text and realistic delivery scenarios. Durations are planning estimates, not paid-time or legal training-hour claims. A module must not be marked complete until the server records the required lesson acknowledgements and assessment result.
+The following is the minimum instructional outline for the eight mandatory modules. Product content should use plain South African English, short screens, captions/alt text and realistic delivery scenarios. Durations are planning estimates, not paid-time or legal training-hour claims. A module must not be marked complete until the server records the driver's explicit read-and-understood acknowledgement for that exact lesson version.
 
 ### Module 1 — Driver eligibility and vehicle readiness
 **Planning duration:** 12–15 minutes.
@@ -541,7 +541,7 @@ The following is the minimum instructional outline for the eight mandatory modul
 
 **Knowledge check:** “Does a temporary safety restriction mean the driver has already been found guilty and dismissed?” Expected answer: no; it is a protective interim measure that must be reviewed promptly and fairly.
 
-### Assessment and record rules for all modules
+### Read-and-understood acknowledgement and record rules for all modules
 
 - Use a short assessment after each module, including at least one scenario-based question; randomise question order where practical.
 - Set and publish a pass mark before a driver starts. Allow a reasonable retake path with feedback and access to the lesson again.
