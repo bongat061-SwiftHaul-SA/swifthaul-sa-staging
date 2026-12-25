@@ -11,3 +11,5 @@ assert.match(source,/if\(bannerSlotOwner==='dash'&&bannerSlotRequestId===request
 assert.match(source,/if\(bannerSlotOwner===null&&customerBannerEligible\(\)\)syncCustomerBanner\(\)/,"Releasing a pending Dash request must resync an eligible Customer banner.");
 assert.match(source,/if\(bannerSlotOwner===null&&document\.body\.dataset\.dashGameVisible==='true'\)void resumeDashBanner\(\)/,"Releasing a pending Customer request must resync a visible Dash banner.");
 console.log("AdMob shared banner ownership static checks passed.");
+
+assert.ok(source.includes("else if(customerBannerEligible())syncCustomerBanner()"),"Closing a payment dialog during banner suppression must restore an eligible Customer banner.");
