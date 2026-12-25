@@ -88,11 +88,26 @@ begin
 
   if not found then return new; end if;
 
+  if lower(coalesce(new.notes, '')) = 'driver arrived at pickup' then
+    v_category := 'delivery';
+    v_title := 'Driver arrived at pickup';
+    v_message := 'Your driver has arrived at the pickup address. Please complete the payment and handover steps in the app.';
+  elsif lower(coalesce(new.notes, '')) = 'driver arrived at drop-off' then
+    v_category := 'delivery';
+    v_title := 'Driver arrived at delivery';
+    v_message := 'Your driver has arrived at the delivery address. Please make sure the authorised recipient is ready.';
+  elsif new.new_status is not distinct from new.previous_status then
+    return new;
+  end if;
+
   if v_owner_hash ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
     v_customer_id := v_owner_hash::uuid;
   end if;
 
-  if new.new_status = 'assigned' then
+  if v_title is not null then
+    -- Arrival checkpoints retain the booking status but are explicit delivery events.
+    null;
+  elsif new.new_status = 'assigned' then
     v_category := 'delivery';
     v_title := 'Driver assigned';
     v_message := 'A driver has been assigned to your delivery. You can follow its progress in the Customer app.';
