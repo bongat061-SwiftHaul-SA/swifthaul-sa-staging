@@ -96,7 +96,8 @@ function render(){
  const lessonPrint=el('button','learning-lesson-print','Download this lesson · Print / Save as PDF');lessonPrint.type='button';lessonPrint.addEventListener('click',()=>{printBook.dataset.printModule=m.key;window.print()});detail.append(lessonPrint);detail.append(check);
  const pager=el('div','learning-pagination');const prev=el('button','','Previous module');prev.type='button';prev.disabled=selected===0;prev.addEventListener('click',()=>{selected=Math.max(0,selected-1);render()});const next=el('button','learning-next',selected===7?'Back to first module':'Next module');next.type='button';next.addEventListener('click',()=>{selected=(selected+1)%visibleModules.length;render()});pager.append(prev,next);detail.append(pager);
 }
-window.addEventListener('afterprint',()=>printBook.removeAttribute('data-print-module'));\nrender();document.addEventListener('swifthaul:page-change',e=>{if(e.detail?.app==='driver'&&e.detail.page==='learning')render()});
+window.addEventListener('afterprint',()=>printBook.removeAttribute('data-print-module'));
+render();document.addEventListener('swifthaul:page-change',e=>{if(e.detail?.app==='driver'&&e.detail.page==='learning')render()});
 document.addEventListener('account-ready',()=>{loadTrainingCatalog()});
 document.addEventListener('account-cleared',()=>{remoteCatalog=null;trainingMessage='Sign in to securely record your module acknowledgements.';render()});
 document.addEventListener('guest-preview',()=>{remoteCatalog=null;trainingMessage='Guest preview only. Sign in as a Driver to view your training records.';render()});
