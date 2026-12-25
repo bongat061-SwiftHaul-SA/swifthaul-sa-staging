@@ -16,6 +16,7 @@ let customerChatSeenByWaybill = new Map();
 let customerChatPollRunning = false;
 let firstCustomerOrderLoad = true;
 let paymentReturnTrackingPending = false;
+let paymentReturnWaybill = '';
 const quoteStatus = document.getElementById('quote-status');
 const calculateButton = document.getElementById('calculate-route');
 const localTime=value=>new Date(value).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SAST';
@@ -562,6 +563,11 @@ async function startPaystackPageCheckout(order, button) {
     }
     report('Opening secure Paystack checkout for ' + order.waybill + ' · ' +
       money(Number(data.amount_cents) / 100) + '. Your booking updates only after Paystack verifies payment.');
+    try {
+      sessionStorage.setItem('swifthaul:paystack:return-booking', JSON.stringify({waybill:order.waybill,createdAt:Date.now()}));
+    } catch (storageError) {
+      console.warn('Paystack return booking reference could not be saved in this browser session.', storageError);
+    }
     window.location.assign(data.authorization_url);
   } catch (error) {
     report(error instanceof Error ? error.message : 'Unable to start Paystack checkout.', true);
@@ -583,11 +589,12 @@ async function loadOrders(silent = false) {
     if (version !== loadVersion) return;
     if (window.SwiftHaulLiveTrackingActive) { liveTrackingRefreshPending = true; return; }
     observeCustomerOrderUpdates(data.orders);
-    if (paymentReturnTrackingPending) {
-      const paidActive = (data.orders || []).filter(order => Boolean(order.paid_at) && !order.refunded_at && ['accepted','picked_up','in_transit'].includes(String(order.status || '').toLowerCase()));
-      if (paidActive.length) {
-        const target = paidActive.sort((a,b) => Date.parse(b.created_at || b.paid_at || 0) - Date.parse(a.created_at || a.paid_at || 0))[0];
+    if (paymentReturnTrackingPending && paymentReturnWaybill) {
+      const target = (data.orders || []).find(order => order.waybill === paymentReturnWaybill && Boolean(order.paid_at) && !order.refunded_at && ['accepted','picked_up','in_transit'].includes(String(order.status || '').toLowerCase()));
+      if (target) {
         paymentReturnTrackingPending = false;
+        paymentReturnWaybill = '';
+        try { sessionStorage.removeItem('swifthaul:paystack:return-booking'); } catch {}
         window.dispatchEvent(new CustomEvent('swifthaul:open-tracking',{detail:{waybill:target.waybill}}));
       }
     }
@@ -708,9 +715,18 @@ function downloadPDF(order) {
   } catch { report('The PDF could not be generated. Please try again.', true); }
 }
 document.addEventListener('account-ready', () => {
-  calculateButton.disabled=false;loadOrders();
+  calculateButton.disabled=false;
   const params=new URLSearchParams(location.search), payment=params.get('payment');
   paymentReturnTrackingPending = payment === 'paystack_return' || payment === 'return';
+  paymentReturnWaybill = '';
+  if (paymentReturnTrackingPending) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('swifthaul:paystack:return-booking') || 'null');
+      if (saved && typeof saved.waybill === 'string' && /^SH-[A-F0-9-]{20,60}$/i.test(saved.waybill) && Number.isFinite(saved.createdAt) && Date.now() - saved.createdAt < 24 * 60 * 60 * 1000) paymentReturnWaybill = saved.waybill;
+      else sessionStorage.removeItem('swifthaul:paystack:return-booking');
+    } catch {}
+  }
+  loadOrders();
   if(payment==='paystack_return') report('You returned from Paystack. Your card payment is awaiting server-side verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
   else if(payment==='return') report('You returned from checkout. Payment is awaiting server-side notification and verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
   else if(payment==='cancel') report('Checkout was cancelled. Your booking remains unpaid.');
