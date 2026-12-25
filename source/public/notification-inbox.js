@@ -1,6 +1,8 @@
 (()=>{"use strict";
-const appId="za.co.swifthaul.customer";
-const header=document.querySelector('body[data-app="customer"] #workspace .topbar .account');
+const app=document.body?.dataset.app;
+if(!["customer","driver"].includes(app))return;
+const appId=app==="driver"?"za.co.swifthaul.driver":"za.co.swifthaul.customer";
+const header=document.querySelector(`body[data-app="${app}"] #workspace .topbar .account`);
 if(!header)return;
 const style=document.createElement("style");
 style.textContent=`
@@ -30,9 +32,10 @@ const sb=()=>window.swiftHaulSupabase;
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
  const p=u.pathname.replace(/\/$/,"");
- const allowed=[location.pathname.replace(/\/$/,""),"/customer","/customer/","/customer/index.html","/customer.html"];
- if(!allowed.includes(p)&&!p.endsWith("/customer.html"))return null;
- const page=u.searchParams.get("page");if(page&&!["book","home","activity","wallet","account","inbox"].includes(page))return null;
+ if(p!==location.pathname.replace(/\/$/,""))return null;
+ const page=u.searchParams.get("page");
+ const pages=app==="driver"?["home","deliveries","history","earnings","payouts","cash","account","inbox"]:["book","home","activity","wallet","account","inbox"];
+ if(page&&!pages.includes(page))return null;
  return u.pathname+u.search+u.hash;
  }catch{return null;}
 }
