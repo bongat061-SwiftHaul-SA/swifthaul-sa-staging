@@ -116,6 +116,20 @@
     const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
     if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
   });
+  window.addEventListener('swifthaul:open-tracking', event => {
+    const waybill = String(event.detail?.waybill || '');
+    if (!waybill) return;
+    selectedWaybill = waybill;
+    pendingWaybill = waybill;
+    const params = new URLSearchParams(location.search);
+    params.set('page','tracking');
+    params.set('waybill',waybill);
+    history.replaceState({page:'tracking',waybill},'',location.pathname+'?'+params.toString());
+    render('tracking',false);
+    syncOrderPicker();
+    const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
+    if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
+  });
   let autoFocusedActiveDelivery = false;
   function maybeFocusActiveDelivery() {
     if (autoFocusedActiveDelivery || body.dataset.guestPreview === 'true') return;
