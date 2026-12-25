@@ -127,6 +127,73 @@ Deno.serve(async (req: Request) => {
     if (error) safeError("training audit insert failed", error);
   };
 
+  if (body.action === "email_handbook") {
+    const verifiedEmail = authData.user.email_confirmed_at ? authData.user.email : null;
+    if (!verifiedEmail) return reply(403, { error: "verified_account_email_required" });
+    if (!["pilot", "active"].includes(course.status)) {
+      return reply(409, { error: "training_not_published", course_status: course.status });
+    }
+    const resendKey = Deno.env.get("RESEND_API_KEY");
+    const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
+    if (!resendKey || !fromEmail) return reply(503, { error: "handbook_email_not_configured" });
+
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { data: recentRequests, error: rateError } = await admin.from("training_audit_events")
+      .select("id").eq("driver_user_id", driverId)
+      .eq("event_type", "driver_handbook_email_requested").gte("created_at", since).limit(1);
+    if (rateError) {
+      safeError("handbook email rate-limit lookup failed", rateError);
+      return reply(500, { error: "handbook_email_rate_check_failed" });
+    }
+    if (recentRequests?.length) return reply(429, { error: "handbook_email_rate_limited" });
+
+    const { error: requestLogError } = await admin.from("training_audit_events").insert({
+      actor_user_id: driverId, driver_user_id: driverId,
+      event_type: "driver_handbook_email_requested", course_key: course.course_key,
+      course_version: course.version, module_key: null,
+      details: { destination: "verified_account_email", status: "requested" },
+    });
+    if (requestLogError) {
+      safeError("handbook email request audit insert failed", requestLogError);
+      return reply(500, { error: "handbook_email_audit_failed" });
+    }
+
+    const appUrl = "https://swifthaul-sa.co.za/driver/";
+    const subject = "Your SwiftHaul//SA Driver Learning Centre";
+    const text = "Your Driver Learning Centre is ready. Sign in to the SwiftHaul Driver app, open More → Driver Learning Centre, then choose Print handbook / Save as PDF. Your training completion is recorded only when you complete the read-and-understood acknowledgement in the app.\n\n" + appUrl;
+    const html = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#18202b"><h1>SwiftHaul//SA Driver Learning Centre</h1><p>Your driver handbook and eight learning modules are available in the authenticated Driver app.</p><p><a href="' + appUrl + '">Open the Driver app</a>, sign in, then open <strong>More → Driver Learning Centre</strong>. Choose <strong>Print handbook / Save as PDF</strong> to save a copy.</p><p>Printing or emailing this access link does not record training completion. Only the read-and-understood acknowledgement recorded in the app does that.</p></div>';
+    const idempotencyKey = "driver-handbook-" + driverId + "-" + Math.floor(Date.now() / 3600000);
+    let sendResponse: Response;
+    try {
+      sendResponse = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + resendKey,
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify({ from: fromEmail, to: [verifiedEmail], subject, text, html }),
+      });
+    } catch (error) {
+      safeError("handbook email provider request failed", error as { message?: string });
+      return reply(502, { error: "handbook_email_delivery_failed" });
+    }
+    if (!sendResponse.ok) {
+      const providerMessage = await sendResponse.text();
+      console.error("handbook email provider rejected request", sendResponse.status, providerMessage.slice(0, 500));
+      return reply(502, { error: "handbook_email_delivery_failed" });
+    }
+    const sendResult = await sendResponse.json().catch(() => ({}));
+    const { error: sentLogError } = await admin.from("training_audit_events").insert({
+      actor_user_id: driverId, driver_user_id: driverId,
+      event_type: "driver_handbook_email_sent", course_key: course.course_key,
+      course_version: course.version, module_key: null,
+      details: { destination: "verified_account_email", provider: "resend", provider_message_id: sendResult?.id || null },
+    });
+    if (sentLogError) safeError("handbook email sent audit insert failed", sentLogError);
+    return reply(200, { sent: true, destination: "verified_account_email" });
+  }
+
   if (body.action === "catalog") {
     const { data: completions, error: completionError } = await admin.from("training_module_completions")
       .select("module_id,course_version,completed_at").eq("driver_user_id", driverId)
