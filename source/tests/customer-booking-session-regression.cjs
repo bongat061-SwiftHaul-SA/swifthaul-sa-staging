@@ -27,6 +27,7 @@ assert.match(portal, /typeof code !== "string"[\s\S]*?typeof hash !== "string"/,
 assert.doesNotMatch(auth, /await supabase\.functions\.invoke\('customer-welcome-notify'/, 'Email notification must not block Customer workspace restoration.');
 assert.ok(auth.indexOf('workspace.hidden = false') < auth.indexOf("void supabase.functions.invoke('customer-welcome-notify'"), 'Customer workspace must be shown before best-effort welcome notification starts.');
 assert.ok(customer.includes("functions.invoke('paystack-payment-initialize'") && customer.includes("https://checkout.paystack.com/"), 'Customer Paystack checkout must use a server-initialized transaction URL.');
+assert.ok(customer.includes("sessionStorage.setItem('swifthaul:paystack:return-booking'") && customer.includes("order.waybill === paymentReturnWaybill") && customer.includes("sessionStorage.removeItem('swifthaul:paystack:return-booking')"), 'Paystack return must reopen only the exact booking started in this browser session after verified payment.');
 assert.ok(driverPremium.includes('d.mode!=="sandbox"') && driverPremium.includes('d.authorization_url'), 'Driver membership checkout must require the sandbox transaction response.');
 for (const [name, source] of [['customer',customerPaystack],['driver',driverPaystack]]) {
   assert.ok(source.includes('secret.startsWith("sk_test_")') && source.includes('staging_requires_paystack_test_mode'), name + ' Paystack checkout must reject live credentials in staging.');
