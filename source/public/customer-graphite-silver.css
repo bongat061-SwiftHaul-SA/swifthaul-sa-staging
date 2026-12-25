@@ -71,7 +71,7 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
 .customer-theme-preference label{display:grid;gap:6px;color:#d8dee6;font-size:12px;font-weight:700}
 .customer-theme-preference select{width:100%;min-height:42px;padding:9px 11px;border-radius:10px}
 @media(max-width:760px){
- body[data-app="customer"]{background:#f3f5f8!important;color:#1b2430}
+ body[data-app="customer"][data-customer-theme="light"]{background:#f3f5f8!important;color:#1b2430}
  body[data-app="customer"][data-customer-theme="light"] #workspace{background:#f3f5f8!important;color:#1b2430!important}
  body[data-app="customer"][data-customer-theme="light"] #workspace .panel,
  body[data-app="customer"][data-customer-theme="light"] #workspace .customer-home-intro,
