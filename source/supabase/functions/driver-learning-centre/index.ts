@@ -119,11 +119,11 @@ Deno.serve(async (req: Request) => {
       .eq("driver_user_id", driverId).eq("module_id", module.id).order("attempt_number", { ascending: false }).limit(20);
     if (previousError) { safeError("training attempts lookup failed", previousError); return reply(500, { error: "attempt_lookup_failed" }); }
     const attempts = previous || [];
-    const inProgress = attempts.find((attempt: any) => attempt.status === "started" && new Date(attempt.expires_at).getTime() > now.getTime());
+    const inProgress = attempts.find((attempt: any) => ["started", "submitting"].includes(attempt.status) && new Date(attempt.expires_at).getTime() > now.getTime());
     if (inProgress) return reply(409, { error: "attempt_already_in_progress", attempt_id: inProgress.id, expires_at: inProgress.expires_at });
-    const stale = attempts.filter((attempt: any) => attempt.status === "started" && new Date(attempt.expires_at).getTime() <= now.getTime());
+    const stale = attempts.filter((attempt: any) => ["started", "submitting"].includes(attempt.status) && new Date(attempt.expires_at).getTime() <= now.getTime());
     for (const attempt of stale) {
-      await admin.from("training_attempts").update({ status: "expired" }).eq("id", attempt.id).eq("status", "started");
+      await admin.from("training_attempts").update({ status: "expired" }).eq("id", attempt.id).in("status", ["started", "submitting"]);
     }
     const lastDay = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
     // The database-side count is authoritative; this query prevents a client from resetting the limit.
@@ -184,6 +184,11 @@ Deno.serve(async (req: Request) => {
     if (attempt.course_id !== course.id || attempt.course_version !== course.version) return reply(409, { error: "course_version_changed" });
     const module = moduleRows.find((row: any) => row.id === attempt.module_id);
     if (!module || await sha256(module.lesson_text) !== attempt.module_content_sha256) return reply(409, { error: "lesson_version_changed" });
+    const { data: claimed, error: claimError } = await admin.from("training_attempts")
+      .update({ status: "submitting" }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "started")
+      .select("id").maybeSingle();
+    if (claimError) { safeError("training submission claim failed", claimError); return reply(500, { error: "assessment_claim_failed" }); }
+    if (!claimed) return reply(409, { error: "attempt_already_submitted" });
     const { data: links, error: linksError } = await admin.from("training_attempt_questions")
       .select("question_id").eq("attempt_id", attempt.id).order("display_order", { ascending: true });
     if (linksError) { safeError("training attempt question lookup failed", linksError); return reply(500, { error: "attempt_questions_unavailable" }); }
@@ -209,7 +214,7 @@ Deno.serve(async (req: Request) => {
     const passed = score >= attempt.pass_mark && criticalMisses === 0;
     const { error: updateError } = await admin.from("training_attempts").update({
       status: passed ? "passed" : "failed", score, critical_misses: criticalMisses, submitted_at: new Date().toISOString(),
-    }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "started");
+    }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "submitting");
     if (updateError) { safeError("training attempt result update failed", updateError); return reply(500, { error: "assessment_result_save_failed" }); }
     await audit(passed ? "assessment_passed" : "assessment_failed", module.module_key, attempt.id,
       { score, pass_mark: attempt.pass_mark, critical_misses: criticalMisses, question_count: questions.length });
