@@ -24,6 +24,9 @@ type Body = {
   module_content_sha256?: string;
   acknowledged?: boolean;
   acknowledgement_text?: string;
+  target_status?: string;
+  confirm_publish?: boolean;
+  policy_review_confirmed?: boolean;
 };
 
 Deno.serve(async (req: Request) => {
