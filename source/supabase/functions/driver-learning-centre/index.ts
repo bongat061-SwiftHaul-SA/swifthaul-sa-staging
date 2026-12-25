@@ -140,9 +140,15 @@ Deno.serve(async (req: Request) => {
     const attemptNumber = Math.max(0, ...attempts.map((row: any) => row.attempt_number)) + 1;
     const expiresAt = new Date(now.getTime() + course.attempt_window_minutes * 60 * 1000).toISOString();
     const contentHash = await sha256(module.lesson_text);
+    const assessmentSnapshot = selected.map((question: any) => ({
+      id: question.id, prompt: question.prompt, options: question.options,
+      correct_option: question.correct_option, critical: question.critical,
+    }));
+    const assessmentHash = await sha256(JSON.stringify(assessmentSnapshot));
     const { data: attempt, error: attemptError } = await admin.from("training_attempts").insert({
       driver_user_id: driverId, course_id: course.id, module_id: module.id, course_version: course.version,
-      module_content_sha256: contentHash, attempt_number: attemptNumber, pass_mark: course.pass_mark, expires_at: expiresAt,
+      module_content_sha256: contentHash, assessment_sha256: assessmentHash,
+      attempt_number: attemptNumber, pass_mark: course.pass_mark, expires_at: expiresAt,
     }).select("id,attempt_number,expires_at,pass_mark").single();
     if (attemptError || !attempt) { safeError("training attempt insert failed", attemptError); return reply(500, { error: "attempt_start_failed" }); }
     const questionRows = selected.map((question: any, index: number) => ({ attempt_id: attempt.id, question_id: question.id, display_order: index + 1 }));
@@ -172,7 +178,7 @@ Deno.serve(async (req: Request) => {
       answers.set(item.question_id, item.option);
     }
     const { data: attempt, error: attemptError } = await admin.from("training_attempts")
-      .select("id,driver_user_id,course_id,module_id,course_version,module_content_sha256,status,expires_at,pass_mark,attempt_number")
+      .select("id,driver_user_id,course_id,module_id,course_version,module_content_sha256,assessment_sha256,status,expires_at,pass_mark,attempt_number")
       .eq("id", attemptId).eq("driver_user_id", driverId).maybeSingle();
     if (attemptError) { safeError("training attempt lookup failed", attemptError); return reply(500, { error: "attempt_lookup_failed" }); }
     if (!attempt) return reply(404, { error: "attempt_not_found" });
@@ -197,10 +203,18 @@ Deno.serve(async (req: Request) => {
       return reply(400, { error: "answers_do_not_match_attempt" });
     }
     const { data: questions, error: questionError } = await admin.from("training_questions")
-      .select("id,correct_option,critical").in("id", selectedIds);
+      .select("id,prompt,options,correct_option,critical").in("id", selectedIds);
     if (questionError || !questions || questions.length !== 5) { safeError("training assessment key lookup failed", questionError); return reply(500, { error: "assessment_unavailable" }); }
+    const questionMap = new Map((questions as any[]).map((question: any) => [question.id, question]));
+    const orderedQuestions = selectedIds.map((id: string) => questionMap.get(id)).filter(Boolean) as any[];
+    if (orderedQuestions.length !== 5) return reply(409, { error: "assessment_bank_changed" });
+    const currentAssessmentHash = await sha256(JSON.stringify(orderedQuestions.map((question: any) => ({
+      id: question.id, prompt: question.prompt, options: question.options,
+      correct_option: question.correct_option, critical: question.critical,
+    }))));
+    if (currentAssessmentHash !== attempt.assessment_sha256) return reply(409, { error: "assessment_version_changed" });
     let correct = 0, criticalMisses = 0;
-    for (const question of questions as any[]) {
+    for (const question of orderedQuestions) {
       const selectedOption = answers.get(question.id)!;
       const isCorrect = selectedOption === question.correct_option;
       if (isCorrect) correct++;
@@ -210,14 +224,14 @@ Deno.serve(async (req: Request) => {
         .eq("attempt_id", attempt.id).eq("question_id", question.id);
       if (error) { safeError("training answer record failed", error); return reply(500, { error: "assessment_record_failed" }); }
     }
-    const score = Math.round(correct / questions.length * 100);
+    const score = Math.round(correct / orderedQuestions.length * 100);
     const passed = score >= attempt.pass_mark && criticalMisses === 0;
     const { error: updateError } = await admin.from("training_attempts").update({
       status: passed ? "passed" : "failed", score, critical_misses: criticalMisses, submitted_at: new Date().toISOString(),
     }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "submitting");
     if (updateError) { safeError("training attempt result update failed", updateError); return reply(500, { error: "assessment_result_save_failed" }); }
     await audit(passed ? "assessment_passed" : "assessment_failed", module.module_key, attempt.id,
-      { score, pass_mark: attempt.pass_mark, critical_misses: criticalMisses, question_count: questions.length });
+      { score, pass_mark: attempt.pass_mark, critical_misses: criticalMisses, question_count: orderedQuestions.length });
     return reply(200, { passed, score, pass_mark: attempt.pass_mark, critical_items_passed: criticalMisses === 0,
       acknowledgement_required: passed, message: passed ? "Assessment passed. Confirm the module acknowledgement to record completion." : "Assessment not passed. Review the module and try again when eligible." });
   }
