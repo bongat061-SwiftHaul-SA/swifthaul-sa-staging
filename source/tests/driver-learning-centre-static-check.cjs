@@ -19,6 +19,9 @@ assert.ok(learning.includes("action:'catalog'"), 'Driver UI must load server-sid
 assert.ok(learning.includes("action:'acknowledge_module'"), 'Driver UI must submit explicit module acknowledgements');
 assert.ok(learning.includes('module_content_sha256'), 'Acknowledgements must be pinned to the server lesson hash');
 assert.ok(learning.includes('course_version'), 'Acknowledgements must be pinned to the course version');
+assert.ok(learning.includes('async function trainingCall'), 'Training API calls must be awaited');
+assert.ok(!learning.includes('Knowledge check') && !learning.includes('Expected answer'), 'Routine training must not expose graded quiz content');
+assert.ok(learning.includes('training_not_published'), 'Draft course state must be explained without enabling acknowledgements');
 assert.ok(learning.includes('input.checked'), 'Acknowledgement requires an affirmative unticked-by-default control');
 assert.ok(learning.includes('account-cleared'), 'Training progress must clear on sign-out');
 assert.ok(!/\.from\(['"]training_(?:attempts|acknowledgements)['"]\)\.(?:insert|upsert)/.test(learning),'Preview must not write false completion records');
