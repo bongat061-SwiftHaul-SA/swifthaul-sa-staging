@@ -32,7 +32,9 @@ const sb=()=>window.swiftHaulSupabase;
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
  const p=u.pathname.replace(/\/$/,"");
- if(p!==location.pathname.replace(/\/$/,""))return null;
+ const base=app==="driver"?"/driver":"/customer";
+ const allowed=[location.pathname.replace(/\/$/,""),base,base+"/index.html",base+".html"];
+ if(!allowed.includes(p))return null;
  const page=u.searchParams.get("page");
  const pages=app==="driver"?["home","deliveries","history","earnings","payouts","cash","account","inbox"]:["book","home","activity","wallet","account","inbox"];
  if(page&&!pages.includes(page))return null;
