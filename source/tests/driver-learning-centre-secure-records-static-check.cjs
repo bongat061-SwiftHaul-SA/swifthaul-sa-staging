@@ -20,7 +20,8 @@ assert.ok(migration.includes('training_module_completions_immutable'), 'Completi
 assert.ok(migration.includes('training_acknowledgements_immutable'), 'Acknowledgement history must be immutable');
 assert.ok(service.includes('auth.auth.getUser(token)'), 'Validate the Supabase session with Auth');
 assert.ok(service.includes(String.raw`match(/^Bearer\s+(.+)$/i)`), 'Parse the Authorization Bearer token correctly');
-assert.ok(service.includes('profile.role !== "driver" || profile.account_status !== "active"'), 'Require active driver role');
+assert.ok(service.includes('profile.account_status !== "active"'), 'Require an active account');
+assert.ok(service.includes('profile.role !== "driver"'), 'Driver actions must require the Driver role');
 assert.ok(service.includes('crypto.subtle.digest("SHA-256"'), 'Hash exact lesson and acknowledgement versions');
 assert.ok(service.includes('acknowledge_module'), 'Provide the read-and-understood acknowledgement action');
 assert.ok(service.includes('body.acknowledged !== true'), 'Require explicit affirmative acknowledgement');
