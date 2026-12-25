@@ -20,7 +20,7 @@ const head=document.createElement("div");head.className="sh-notice-head";const t
 const actions=document.createElement("div");actions.className="sh-notice-actions";
 const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Refresh";
 const allRead=document.createElement("button");allRead.type="button";allRead.textContent="Mark all read";
-const filter=document.createElement("select");filter.setAttribute("aria-label","Filter notifications");filter.innerHTML='<option value="all">All categories</option><option value="delivery">Delivery</option><option value="payment">Payment</option><option value="account">Account</option><option value="marketing">Marketing</option><option value="system">System</option>';
+const filter=document.createElement("select");filter.setAttribute("aria-label","Filter notifications");filter.innerHTML='<option value="all">All categories</option><option value="booking">Bookings</option><option value="delivery">Delivery</option><option value="payment">Payment</option><option value="account">Account</option><option value="marketing">Marketing</option><option value="system">System</option>';
 actions.append(filter,refresh,allRead);
 const status=document.createElement("p");status.className="sh-notice-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
 const list=document.createElement("div");list.className="sh-notice-list";
