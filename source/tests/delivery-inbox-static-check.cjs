@@ -26,6 +26,8 @@ assert.match(notificationInbox,/app==="driver"\?\["home","deliveries"/);
 assert.match(notificationMigration,/create trigger customer_booking_created_inbox/);
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
 assert.match(notificationMigration,/create trigger delivery_status_event_inbox/);
+assert.match(notificationMigration,/create trigger driver_profile_status_inbox/);
+assert.match(notificationMigration,/create trigger driver_payout_success_inbox/);
 assert.match(notificationMigration,/on conflict do nothing/);
 assert.match(notificationMigration,/new\.new_status is not distinct from new\.previous_status/);
 assert.match(notificationMigration,/driver arrived at pickup/);
