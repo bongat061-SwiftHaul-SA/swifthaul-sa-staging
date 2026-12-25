@@ -42,7 +42,7 @@ Add **Learning Centre** to the Driver app More/menu navigation. It must work in 
 Each course item should show:
 - Lesson title and short description.
 - Estimated duration.
-- Visual progress state: Not started, In progress, Completed, Retake required.
+- Visual progress state: Not started, In progress, Completed.
 - Required/optional designation.
 - Last completion date and policy/course version.
 - Accessibility-friendly text alternative for every 3D-style visual.
@@ -69,9 +69,9 @@ Do not design the app to discourage lawful rest breaks or require a driver to re
 ### 3.4 Completion and acknowledgement
 
 - Store course completion against the authenticated driver account, not local storage alone.
-- Record course ID, immutable version, lesson version, user ID, completion timestamp, acknowledgement text/version, assessment score and attempt number.
+- Record course ID, immutable version, lesson version, user ID, completion timestamp, acknowledgement text/version and lesson-content hash.
 - Require each stage's acknowledgement checkbox after the lesson content is presented.
-- For critical safety/payment modules, require a short knowledge check with a configurable pass mark and retake path. A checkbox alone is insufficient.
+- Do not require graded knowledge checks for routine completion of the eight core modules. Keep short scenarios as lesson examples, not scored tests.
 - Re-open and require acknowledgement when a materially revised policy/course version takes effect.
 - Make completed records visible to the driver and authorised compliance administrators.
 - Do not collect unnecessary biometric or identity data as proof of course completion.
@@ -83,7 +83,7 @@ Do not design the app to discourage lawful rest breaks or require a driver to re
 Display on Driver Home:
 - Application status: Draft, Submitted, Under review, Action required, Approved, Rejected.
 - Document status: Missing, Uploaded, Awaiting review, Approved, Rejected, Expired.
-- Course status: Outstanding, In progress, Completed, Retake required.
+- Course status: Outstanding, In progress, Completed.
 - Eligibility status: Not ready, Pending verification, Ready, Temporarily restricted.
 
 PrDP must remain a mandatory SwiftHaul company eligibility requirement for all delivery drivers. The legal text must distinguish this company standard from statutory PrDP thresholds.
@@ -245,7 +245,8 @@ Proposed tables/entities, names illustrative until existing schema is inspected:
 - `policy_acceptances`: user_id, document_key, version, accepted_at, text_hash, platform_version.
 - `training_courses`: course_key, version, title, required, pass_mark, status.
 - `training_lessons`: course_id, lesson_key, version, sequence, content/reference, criticality.
-- `training_attempts`: user_id, lesson_id/version, started_at, completed_at, score, passed, attempt_number.
+- `training_acknowledgements`: driver_user_id, course_id/version, module_id, lesson-content hash, acknowledgement-text hash and server timestamp.
+- `training_module_completions`: immutable server-created completion record linked to the acknowledgement.
 - `training_acknowledgements`: user_id, lesson_id/version, acknowledgement_text_hash, accepted_at.
 - `driver_work_sessions`: driver_id, started_at, ended_at, start_source, end_source, status; no overlapping active sessions.
 - `compliance_cases`: case_ref, category, severity, status, booking_id, driver_id, customer_id, opened_at, assigned_to, outcome.
@@ -276,7 +277,7 @@ Before adding migrations, inspect current tables, RLS, Edge Functions and existi
 
 1. **Discovery:** inspect current Driver navigation, onboarding, eligibility Edge Functions, Supabase schema/RLS, Customer booking/terms flow, Admin roles and evidence storage.
 2. **Policy foundation:** create versioned draft policy content and acceptance records; obtain legal review before publishing.
-3. **Learning Centre:** build lesson UI, progress, acknowledgements and assessments.
+3. **Learning Centre:** build lesson UI, progress and read-and-understood acknowledgements.
 4. **Readiness enforcement:** add backend gate only after schema and current eligibility logic are verified.
 5. **Driver Home:** connect application status, document/course checklist, map, availability session and verified earnings.
 6. **Customer Code of Conduct:** add booking-stage summaries and versioned acceptance; connect report options.
@@ -543,11 +544,11 @@ The following is the minimum instructional outline for the eight mandatory modul
 
 ### Read-and-understood acknowledgement and record rules for all modules
 
-- Use a short assessment after each module, including at least one scenario-based question; randomise question order where practical.
-- Set and publish a pass mark before a driver starts. Allow a reasonable retake path with feedback and access to the lesson again.
-- Record the course/module version, question-bank version, attempt number, answer outcome, score, server completion timestamp and acknowledgement text hash.
-- Critical payment, cargo-safety, accident and privacy questions should be mandatory pass items; a high aggregate score must not compensate for failing a critical safety question.
-- Do not show correct answers during an active attempt if doing so would undermine assessment integrity; show explanations after submission.
-- A course update that materially changes a safety or payment rule must invalidate the affected acknowledgement and require retraining before the affected work can be accepted.
-- The PDF handbook must match the published lesson version and clearly state that app completion and assessment are still required.
+- Do not require a graded quiz, pass mark, question bank or retake cycle for ordinary completion of the eight core modules. Keep scenario examples inside the lesson as teaching material, not scored tests.
+- After reading each module, require an affirmative action such as “I have read and understood this module”. Do not pre-tick the control or infer acknowledgement from opening, scrolling, downloading or emailing a document.
+- Record the authenticated driver, course and module version, exact lesson content hash, acknowledgement wording hash and server timestamp.
+- Make the handbook and lessons available for review at any time. A driver may revisit a module without losing a valid acknowledgement for the same version.
+- A material update to a safety, payment or operational rule should publish a new version and require fresh acknowledgement for the affected module before affected work is assigned, subject to legal and operational review.
+- Use supervisor observation, practical demonstration or task-specific training only where the actual task, risk, vehicle, cargo or law requires demonstrated competence; do not turn every routine module into a barrier-heavy examination.
+- The PDF handbook must match the published lesson version and clearly state that reading a PDF alone does not create a server completion record.
 - Course records support operational training and audit; they are not a substitute for statutory licences, PrDPs, accredited qualifications or professional legal advice.
