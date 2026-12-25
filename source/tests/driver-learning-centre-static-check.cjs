@@ -26,8 +26,14 @@ assert.ok(learning.includes('input.checked'), 'Acknowledgement requires an affir
 assert.ok(learning.includes('account-cleared'), 'Training progress must clear on sign-out');
 assert.ok(!/\.from\(['"]training_(?:attempts|acknowledgements)['"]\)\.(?:insert|upsert)/.test(learning),'Preview must not write false completion records');
 assert.ok(css.includes('@media(max-width:760px)'));
-assert.ok(learning.includes("printButton.textContent='Print handbook / Save as PDF'"));
+assert.ok(learning.includes("printButton.textContent='Download handbook · Print / Save as PDF'"));
+assert.ok(learning.includes("lessonPrint=el('button','learning-lesson-print','Download this lesson · Print / Save as PDF')"));
+assert.ok(learning.includes("printBook.dataset.printModule=m.key"));
+assert.ok(learning.includes("section.dataset.moduleKey=m[0]"));
+assert.ok(learning.includes("window.addEventListener('afterprint'"));
 assert.ok(learning.includes('window.print()'));
 assert.ok(learning.includes('learning-print-book'));
 assert.ok(css.includes('@media print'));
+for (const key of ['eligibility','cargo','between-deliveries','customer-conduct','payment-pod','emergencies','privacy','operations']) assert.ok(css.includes('data-print-module="'+key+'"'), 'Missing single-module print selector: '+key);
+assert.ok(css.includes('.learning-print-module{display:none!important}'), 'Single-module print must hide other chapters');
 console.log('Driver Learning Centre static checks passed (8 modules, secure acknowledgement integration, mobile styles and preview safeguards).');
