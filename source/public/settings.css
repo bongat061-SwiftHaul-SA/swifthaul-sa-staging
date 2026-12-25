@@ -27,3 +27,9 @@
  .customer-settings .customer-setting-group>form,.customer-settings .customer-setting-group>#marketing-email-preferences{padding:12px!important}
  .customer-settings .customer-setting-group form label{margin:.7rem 0}
 }
+
+@media(min-width:761px){
+ .customer-settings .customer-setting-group{display:contents;overflow:visible;border:0;border-radius:0;background:transparent}
+ .customer-settings .customer-setting-group>summary{display:none}
+ .customer-settings .customer-setting-group>form,.customer-settings .customer-setting-group>#marketing-email-preferences{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+}
