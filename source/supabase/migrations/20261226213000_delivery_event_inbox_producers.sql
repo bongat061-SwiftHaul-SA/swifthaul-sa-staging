@@ -177,3 +177,87 @@ drop trigger if exists delivery_status_event_inbox on public.delivery_status_eve
 create trigger delivery_status_event_inbox
 after insert on public.delivery_status_events
 for each row execute function public.enqueue_delivery_status_inbox_notifications();
+
+
+-- Driver account review and payout lifecycle notifications.
+create or replace function public.enqueue_driver_profile_inbox_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_title text;
+  v_message text;
+begin
+  if old.verification_status is not distinct from new.verification_status then
+    return new;
+  end if;
+
+  if new.verification_status = 'approved' then
+    v_title := 'Driver application approved';
+    v_message := 'Your driver application has been approved. Review your Driver Account for any remaining requirements before going online.';
+  elsif new.verification_status = 'rejected' then
+    v_title := 'Driver application needs attention';
+    v_message := 'Your driver application was not approved. Review your Driver Account for the next steps or contact SwiftHaul Support.';
+  elsif new.verification_status = 'suspended' then
+    v_title := 'Driver account restricted';
+    v_message := 'Your driver account is currently suspended. Contact SwiftHaul Support before attempting to accept deliveries.';
+  else
+    return new;
+  end if;
+
+  insert into public.user_notifications
+    (user_id, app_id, category, title, message, deep_link, dedupe_key, metadata)
+  values
+    (new.user_id, 'za.co.swifthaul.driver', 'account', v_title, v_message,
+     './?page=account',
+     'driver-profile:' || new.user_id::text || ':' || new.verification_status,
+     jsonb_build_object('source', 'driver_profile', 'verification_status', new.verification_status))
+  on conflict do nothing;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.enqueue_driver_profile_inbox_notification() from public, anon, authenticated;
+
+drop trigger if exists driver_profile_status_inbox on public.driver_profiles;
+create trigger driver_profile_status_inbox
+after update of verification_status on public.driver_profiles
+for each row execute function public.enqueue_driver_profile_inbox_notification();
+
+
+create or replace function public.enqueue_driver_payout_inbox_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.status is not distinct from new.status or new.status <> 'success' then
+    return new;
+  end if;
+
+  insert into public.user_notifications
+    (user_id, app_id, category, title, message, deep_link, dedupe_key, metadata)
+  values
+    (new.driver_user_id, 'za.co.swifthaul.driver', 'payment',
+     'Payout completed',
+     'Paystack has confirmed your SwiftHaul payout. Check Earnings for the transfer details.',
+     './?page=earnings',
+     'driver-payout:' || new.id::text || ':success',
+     jsonb_build_object('source', 'paystack_driver_payout', 'payout_record_id', new.id,
+       'reference', new.reference, 'amount_cents', new.amount_cents, 'currency', new.currency))
+  on conflict do nothing;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.enqueue_driver_payout_inbox_notification() from public, anon, authenticated;
+
+drop trigger if exists driver_payout_success_inbox on public.paystack_driver_payout_records;
+create trigger driver_payout_success_inbox
+after update of status on public.paystack_driver_payout_records
+for each row execute function public.enqueue_driver_payout_inbox_notification();
