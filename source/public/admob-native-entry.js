@@ -5,6 +5,7 @@ const GOOGLE_TEST_REWARDED_UNIT='ca-app-pub-3940256099942544/5224354917';
 const PRODUCTION_REWARDED_INTERSTITIAL_UNIT='ca-app-pub-3147406245010207/6387479095';
 const GOOGLE_TEST_REWARDED_INTERSTITIAL_UNIT='ca-app-pub-3940256099942544/5354046379';
 const PRODUCTION_BANNER_UNIT='ca-app-pub-3147406245010207/4727978728';
+const CUSTOMER_BANNER_UNIT='ca-app-pub-3147406245010207/8704741976';
 const GOOGLE_TEST_BANNER_UNIT='ca-app-pub-3940256099942544/6300978111';
 const TEST_BUILD=__SWIFTHAUL_AD_TEST_MODE__;
 let adsReady=false, initializing=null, active=false, bannerDismissed=false, bannerHeight=0, bannerClose=null, bannerShown=false, bannerListener=null;
@@ -79,9 +80,9 @@ async function showCustomerBanner(){
  try{
   await initializeAds();
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
-  await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:PRODUCTION_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
+  await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:CUSTOMER_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
   customerBannerShown=true;bannerShown=true;
-  if(!customerBannerClose){customerBannerClose=document.createElement("button");customerBannerClose.type="button";customerBannerClose.textContent="×";customerBannerClose.setAttribute("aria-label","Close Customer homepage advertisement");customerBannerClose.title="Close advertisement";customerBannerClose.style.cssText="position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008";customerBannerClose.addEventListener("click",async()=>{customerBannerDismissed=true;customerBannerShown=false;bannerShown=false;await AdMob.removeBanner().catch(()=>{});customerBannerClose?.remove();customerBannerClose=null;});document.body.append(customerBannerClose);}
+  if(!customerBannerClose){customerBannerClose=document.createElement("button");customerBannerClose.type="button";customerBannerClose.textContent="×";customerBannerClose.setAttribute("aria-label","Close Customer homepage advertisement");customerBannerClose.title="Close advertisement";customerBannerClose.style.cssText="position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008";customerBannerClose.addEventListener("click",async()=>{customerBannerDismissed=true;customerBannerShown=false;bannerShown=false;await AdMob.removeBanner().catch(()=>{});customerBannerClose?.remove();customerBannerClose=null;});document.body.append(customerBannerClose);}else customerBannerClose.hidden=false;
  }catch(error){console.warn("Customer homepage banner unavailable:",error);customerBannerShown=false;}
 }
 async function hideCustomerBanner(){
