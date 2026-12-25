@@ -14,6 +14,10 @@
   historyPanel.innerHTML = '<h2>Delivery history</h2><p class="subtle">Completed, failed and cancelled deliveries are listed here after your account loads its dispatch records.</p><div id="driver-delivery-history-list" class="operations-list"><p>No completed deliveries yet.</p></div>';
   grid?.insertAdjacentElement('afterend', historyPanel);
   const account = root.querySelector('#account-details');
+  const learningPanel = document.createElement('section');
+  learningPanel.id = 'driver-learning-centre'; learningPanel.className = 'panel driver-learning-centre'; learningPanel.hidden = true;
+  learningPanel.innerHTML = '<div id="driver-learning-centre-content"><p>Loading Driver Learning Centre…</p></div>';
+  root.append(learningPanel);
   const inboxPanel = document.createElement('section');
   inboxPanel.id = 'driver-inbox-panel';
   inboxPanel.className = 'panel driver-inbox-panel';
@@ -36,9 +40,10 @@
     membership: { title: 'Premium membership.', description: 'Manage membership, priority benefits and rewards.', show: ['premium'] },
     'insurance-claims': { title: 'Insurance claims.', description: 'Submit and track accident claims linked to your active assigned dispatches.', show: ['insurance-claims'] },
     account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] },
-    inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] }
+    inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] },
+    learning: { title: 'Driver Learning Centre.', description: 'Eight mandatory modules for safe, reliable delivery work.', show: ['learning'] }
   };
-  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, inbox: inboxPanel, 'insurance-claims': insuranceClaims };
+  const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, inbox: inboxPanel, learning: learningPanel, 'insurance-claims': insuranceClaims };
   let currentPageKey = new URLSearchParams(location.search).get('page') || 'home';
   let userNavigated = false;
   const bottomNav = document.createElement('nav');
@@ -56,7 +61,7 @@
   moreButton.innerHTML='<span aria-hidden="true">•••</span><small>More</small>';
   bottomNav.append(moreButton);
   const morePanel = document.createElement('div'); morePanel.className='driver-more-panel'; morePanel.hidden=true;
-  [['history','History'],['availability','Availability'],['payouts','Payouts'],['cash','Cash & deposits'],['membership','Premium & rewards'],['insurance-claims','Insurance claims'],['inbox','Delivery inbox']].forEach(([key,label])=>{
+  [['history','History'],['availability','Availability'],['payouts','Payouts'],['cash','Cash & deposits'],['membership','Premium & rewards'],['insurance-claims','Insurance claims'],['learning','Learning Centre'],['inbox','Delivery inbox']].forEach(([key,label])=>{
     const link=document.createElement('a'); link.href='?page='+key; link.dataset.driverPage=key; link.textContent=label; morePanel.append(link);
   });
   root.append(bottomNav,morePanel);
@@ -95,7 +100,7 @@
       link.classList.toggle('is-active',selected);
       if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
     });
-    const moreSelected=['history','availability','payouts','cash','membership','insurance-claims','inbox'].includes(currentPageKey);
+    const moreSelected=['history','availability','payouts','cash','membership','insurance-claims','learning','inbox'].includes(currentPageKey);
     moreButton.classList.toggle('is-active',moreSelected);
     morePanel.querySelectorAll('a[data-driver-page]').forEach(link=>{
       const selected=link.dataset.driverPage===currentPageKey;
