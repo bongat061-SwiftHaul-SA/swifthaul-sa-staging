@@ -105,6 +105,7 @@
         policy_review_confirmed: true
       });
       status.textContent = 'Controlled pilot published for course version ' + result.course.version + '. Driver acknowledgements are now enabled after the backend deployment is completed.';
+      busy = false;
       await load();
     } catch (error) {
       status.textContent = error.message || 'Pilot publication failed. The course remains unchanged.';
