@@ -33,6 +33,18 @@ assert.ok(service.includes('profile.role !== "admin"'), 'Only Company Admin may 
 assert.ok(service.includes('body.confirm_publish !== true || body.policy_review_confirmed !== true'), 'Pilot publication requires explicit Admin confirmation and legal/policy review attestation');
 assert.ok(service.includes('target_status !== "pilot"'), 'Admin can publish only to controlled Pilot status');
 assert.ok(service.includes('course_published_to_pilot'), 'Pilot publication must be recorded in the immutable audit trail');
+
+assert.ok(service.includes('body.action === "email_handbook"'), 'Verified-email handbook link action must exist');
+assert.ok(service.includes('authData.user.email_confirmed_at'), 'Handbook link must only go to a confirmed account email');
+assert.ok(service.includes('authData.user.email : null'), 'Recipient must come from the authenticated account, not client input');
+assert.ok(service.includes('RESEND_API_KEY') && service.includes('RESEND_FROM_EMAIL'), 'Email sending must use server-side Resend secrets');
+assert.ok(service.includes('driver_handbook_email_requested'), 'Handbook email requests must be rate-limited and audited');
+assert.ok(service.includes('60 * 60 * 1000'), 'Handbook email requests must be rate-limited to one per hour');
+assert.ok(service.includes('Idempotency-Key'), 'Email delivery must use a provider idempotency key');
+assert.ok(service.includes('driver_handbook_email_sent'), 'Successful handbook email delivery must be audited');
+assert.ok(service.includes('https://swifthaul-sa.co.za/driver/'), 'Email must link to the official Driver app');
+assert.ok(!/body\.email|body\.recipient|body\.to\b/.test(service), 'Client must not select the handbook email recipient');
+
 assert.ok(service.includes('training_not_published'), 'Draft course must reject acknowledgements');
 assert.ok(service.includes('module_read_and_understood_acknowledged'), 'Record the explicit acknowledgement in audit history');
 assert.ok(!/training_attempts|submit_attempt|start_attempt|correct_option|pass_mark/.test(service), 'No assessment flow or answer keys may remain');
