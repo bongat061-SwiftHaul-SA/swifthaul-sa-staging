@@ -70,7 +70,7 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
 .customer-theme-preference p{margin:0;font-size:12px;line-height:1.45}
 .customer-theme-preference label{display:grid;gap:6px;color:#d8dee6;font-size:12px;font-weight:700}
 .customer-theme-preference select{width:100%;min-height:42px;padding:9px 11px;border-radius:10px}
-@media(max-width:760px){
+@media(min-width:0px){
  body[data-app="customer"][data-customer-theme="light"]{background:#f3f5f8!important;color:#1b2430}
  body[data-app="customer"][data-customer-theme="light"] #workspace{background:#f3f5f8!important;color:#1b2430!important}
  body[data-app="customer"][data-customer-theme="light"] #workspace .panel,
@@ -106,7 +106,7 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
  body[data-app="customer"][data-customer-theme="light"] #workspace .vehicle small{color:#536274!important}
  body[data-app="customer"][data-customer-theme="light"] #workspace .booking-wizard-heading h2{color:#1b2634!important}
 }
-@media(max-width:760px) and (prefers-color-scheme:light){
+@media(prefers-color-scheme:light){
  body[data-app="customer"][data-customer-theme="system"] #workspace{background:#f3f5f8!important;color:#1b2430!important}
  body[data-app="customer"][data-customer-theme="system"] #workspace .panel,
  body[data-app="customer"][data-customer-theme="system"] #workspace .customer-home-intro,
@@ -144,10 +144,10 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
 /* Compact parcel/vehicle cards on phones; the existing inline silver 3D SVG artwork is retained. */
 @media(max-width:560px){
  body[data-app="customer"] #booking-form .booking-step .load-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
- body[data-app="customer"] #booking-form .booking-step .vehicle{min-height:132px!important;padding:54px 9px 10px!important;gap:6px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle{min-height:132px!important;padding:10px 9px!important;gap:6px!important}
  body[data-app="customer"] #booking-form .booking-step .vehicle:before{content:none!important;display:none!important}
- body[data-app="customer"] #booking-form .booking-step .vehicle:after{top:48px!important}
- body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art{display:block!important;width:100%;height:58px!important;margin:0 auto 3px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle:after{top:10px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art{display:block!important;width:100%;height:58px!important;min-height:58px!important;margin:0 auto 3px!important}
  body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art svg{width:100%;height:100%;display:block}
  body[data-app="customer"] #booking-form .booking-step .vehicle strong{font-size:12px!important}
  body[data-app="customer"] #booking-form .booking-step .vehicle small{font-size:10px!important}
