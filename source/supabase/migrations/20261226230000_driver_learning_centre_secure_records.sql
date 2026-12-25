@@ -25,7 +25,7 @@ CREATE TABLE public.training_attempts (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), driver_user_id uuid NOT NULL REFERENCES public.user_profiles(id) ON DELETE RESTRICT,
  course_id uuid NOT NULL REFERENCES public.training_courses(id) ON DELETE RESTRICT,
  module_id uuid NOT NULL REFERENCES public.training_modules(id) ON DELETE RESTRICT,
- course_version text NOT NULL, module_content_sha256 text NOT NULL,
+ course_version text NOT NULL, module_content_sha256 text NOT NULL, assessment_sha256 text NOT NULL,
  attempt_number integer NOT NULL CHECK(attempt_number > 0), status text NOT NULL DEFAULT 'started' CHECK(status IN ('started','submitting','passed','failed','expired')),
  score integer CHECK(score BETWEEN 0 AND 100), pass_mark integer NOT NULL CHECK(pass_mark BETWEEN 1 AND 100),
  critical_misses integer NOT NULL DEFAULT 0 CHECK(critical_misses >= 0), started_at timestamptz NOT NULL DEFAULT now(),
