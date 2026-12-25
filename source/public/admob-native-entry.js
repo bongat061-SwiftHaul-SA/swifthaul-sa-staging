@@ -71,7 +71,7 @@ async function watchReward(button,statusNode,counterNode,options={}){
 let customerBannerShown=false,customerBannerDismissed=false,customerBannerClose=null;
 function customerBannerEligible(){
  if(!nativeAndroid()||customerBannerDismissed||document.body.dataset.authState!=="authenticated"||document.body.dataset.customerPage!=="home"||document.body.dataset.guestPreview==="true"||document.body.dataset.dashGameActive==="true")return false;
- if(document.querySelector('[role="dialog"]:not([hidden]),.customer-payment-invoice-dialog:not([hidden]),#driver-accepted-payment-dialog'))return false;
+ if(document.querySelector('dialog[open],[role="dialog"]:not([hidden])'))return false;
  const active=[...(document.querySelectorAll('#ordersContainer > .order'))].some(card=>card.dataset.deliveryPaid==="true"&&["accepted","picked_up","in_transit"].includes(card.dataset.deliveryStatus));
  return !active;
 }
@@ -97,6 +97,7 @@ function observeCustomerBanner(){
  document.addEventListener("account-ready",syncCustomerBanner);document.addEventListener("account-cleared",hideCustomerBanner);
  document.addEventListener("swifthaul:dash-game-state",event=>{if(event.detail?.active===true)void hideCustomerBanner();else syncCustomerBanner();});
  const orders=document.getElementById("ordersContainer");if(orders)new MutationObserver(syncCustomerBanner).observe(orders,{childList:true,subtree:true,attributes:true,attributeFilter:["data-delivery-status","data-delivery-paid"]});
+ new MutationObserver(syncCustomerBanner).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","hidden"]});
  document.addEventListener("swifthaul:payment-dialog-open",hideCustomerBanner);
  document.addEventListener("swifthaul:payment-dialog-close",syncCustomerBanner);
  syncCustomerBanner();
