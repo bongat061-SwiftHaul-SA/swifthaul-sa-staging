@@ -190,11 +190,6 @@ Deno.serve(async (req: Request) => {
     if (attempt.course_id !== course.id || attempt.course_version !== course.version) return reply(409, { error: "course_version_changed" });
     const module = moduleRows.find((row: any) => row.id === attempt.module_id);
     if (!module || await sha256(module.lesson_text) !== attempt.module_content_sha256) return reply(409, { error: "lesson_version_changed" });
-    const { data: claimed, error: claimError } = await admin.from("training_attempts")
-      .update({ status: "submitting" }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "started")
-      .select("id").maybeSingle();
-    if (claimError) { safeError("training submission claim failed", claimError); return reply(500, { error: "assessment_claim_failed" }); }
-    if (!claimed) return reply(409, { error: "attempt_already_submitted" });
     const { data: links, error: linksError } = await admin.from("training_attempt_questions")
       .select("question_id").eq("attempt_id", attempt.id).order("display_order", { ascending: true });
     if (linksError) { safeError("training attempt question lookup failed", linksError); return reply(500, { error: "attempt_questions_unavailable" }); }
@@ -202,6 +197,11 @@ Deno.serve(async (req: Request) => {
     if (selectedIds.length !== 5 || selectedIds.some((id: string) => !answers.has(id)) || answers.size !== selectedIds.length) {
       return reply(400, { error: "answers_do_not_match_attempt" });
     }
+    const { data: claimed, error: claimError } = await admin.from("training_attempts")
+      .update({ status: "submitting" }).eq("id", attempt.id).eq("driver_user_id", driverId).eq("status", "started")
+      .select("id").maybeSingle();
+    if (claimError) { safeError("training submission claim failed", claimError); return reply(500, { error: "assessment_claim_failed" }); }
+    if (!claimed) return reply(409, { error: "attempt_already_submitted" });
     const { data: questions, error: questionError } = await admin.from("training_questions")
       .select("id,prompt,options,correct_option,critical").in("id", selectedIds);
     if (questionError || !questions || questions.length !== 5) { safeError("training assessment key lookup failed", questionError); return reply(500, { error: "assessment_unavailable" }); }
@@ -250,7 +250,7 @@ Deno.serve(async (req: Request) => {
     if (!module || await sha256(module.lesson_text) !== attempt.module_content_sha256) return reply(409, { error: "lesson_version_changed" });
     const acknowledgementHash = await sha256(course.acknowledgement_text);
     const { data: existing, error: existingError } = await admin.from("training_acknowledgements")
-      .select("id,acknowledged_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
+      .select("id,attempt_id,acknowledged_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
     if (existingError) { safeError("training acknowledgement lookup failed", existingError); return reply(500, { error: "acknowledgement_lookup_failed" }); }
     let acknowledgement = existing;
     if (!acknowledgement) {
@@ -261,7 +261,7 @@ Deno.serve(async (req: Request) => {
       }).select("id,acknowledged_at").single();
       if (ackError || !createdAck) {
         safeError("training acknowledgement insert failed", ackError);
-        const { data: racedAck } = await admin.from("training_acknowledgements").select("id,acknowledged_at")
+        const { data: racedAck } = await admin.from("training_acknowledgements").select("id,attempt_id,acknowledged_at")
           .eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
         if (!racedAck) return reply(500, { error: "acknowledgement_record_failed" });
         acknowledgement = racedAck;
@@ -271,8 +271,9 @@ Deno.serve(async (req: Request) => {
       .select("id,completed_at").eq("driver_user_id", driverId).eq("module_id", module.id).eq("course_version", course.version).maybeSingle();
     if (existingCompletionError) { safeError("training completion lookup failed", existingCompletionError); return reply(500, { error: "completion_lookup_failed" }); }
     if (existingCompletion) return reply(200, { completed: true, completed_at: existingCompletion.completed_at, already_recorded: true });
+    const completionAttemptId = acknowledgement.attempt_id || attempt.id;
     const { data: completion, error: completionError } = await admin.from("training_module_completions").insert({
-      driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: attempt.id,
+      driver_user_id: driverId, course_id: course.id, module_id: module.id, attempt_id: completionAttemptId,
       acknowledgement_id: acknowledgement.id, course_version: course.version,
       module_content_sha256: attempt.module_content_sha256,
     }).select("id,completed_at").single();
@@ -283,7 +284,7 @@ Deno.serve(async (req: Request) => {
       if (!racedCompletion) return reply(500, { error: "completion_record_failed" });
       return reply(200, { completed: true, completed_at: racedCompletion.completed_at, already_recorded: true });
     }
-    await audit("module_completed", module.module_key, attempt.id, { score: attempt.score, acknowledgement_sha256: acknowledgementHash, completion_id: completion.id });
+    await audit("module_completed", module.module_key, completionAttemptId, { score: attempt.score, acknowledgement_sha256: acknowledgementHash, completion_id: completion.id });
     return reply(201, { completed: true, completed_at: completion.completed_at, module_key: module.module_key, course_version: course.version });
   }
 
