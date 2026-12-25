@@ -27,6 +27,9 @@ assert.match(notificationInbox,/const base=app==="driver"\?"\/driver":"\/custome
 assert.ok(notificationInbox.includes('base+"/index.html",base+".html"'));
 assert.match(notificationMigration,/create trigger customer_booking_created_inbox/);
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
+assert.ok(notificationMigration.includes("elsif new.payment_source = 'wallet'"));
+assert.ok(notificationMigration.includes("elsif new.payment_source = 'paystack'"));
+assert.ok(notificationMigration.includes("elsif new.payment_source = 'pay_later'"));
 assert.match(notificationMigration,/create trigger delivery_status_event_inbox/);
 assert.match(notificationMigration,/create trigger driver_profile_status_inbox/);
 assert.match(notificationMigration,/create trigger driver_payout_success_inbox/);
