@@ -67,8 +67,40 @@ async function watchReward(button,statusNode,counterNode,options={}){
  }catch(error){setStatus(statusNode,error?.message||'Rewarded ads are temporarily unavailable.');button.disabled=false;}
  finally{active=false;}
 }
+let customerBannerShown=false,customerBannerDismissed=false,customerBannerClose=null;
+function customerBannerEligible(){
+ if(!nativeAndroid()||customerBannerDismissed||document.body.dataset.customerPage!=="home"||document.body.dataset.guestPreview==="true"||document.body.dataset.dashGameActive==="true")return false;
+ if(document.querySelector('[role="dialog"]:not([hidden]),.customer-payment-invoice-dialog:not([hidden]),#driver-accepted-payment-dialog'))return false;
+ const active=[...(document.querySelectorAll('#ordersContainer > .order'))].some(card=>card.dataset.deliveryPaid==="true"&&["accepted","picked_up","in_transit"].includes(card.dataset.deliveryStatus));
+ return !active;
+}
+async function showCustomerBanner(){
+ if(!customerBannerEligible()||customerBannerShown)return;
+ try{
+  await initializeAds();
+  if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
+  await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:PRODUCTION_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
+  customerBannerShown=true;bannerShown=true;
+  if(!customerBannerClose){customerBannerClose=document.createElement("button");customerBannerClose.type="button";customerBannerClose.textContent="×";customerBannerClose.setAttribute("aria-label","Close Customer homepage advertisement");customerBannerClose.title="Close advertisement";customerBannerClose.style.cssText="position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008";customerBannerClose.addEventListener("click",async()=>{customerBannerDismissed=true;customerBannerShown=false;bannerShown=false;await AdMob.removeBanner().catch(()=>{});customerBannerClose?.remove();customerBannerClose=null;});document.body.append(customerBannerClose);}
+ }catch(error){console.warn("Customer homepage banner unavailable:",error);customerBannerShown=false;}
+}
+async function hideCustomerBanner(){
+ if(!nativeAndroid()||!customerBannerShown)return;
+ await AdMob.hideBanner().catch(()=>{});customerBannerShown=false;bannerShown=false;if(customerBannerClose)customerBannerClose.hidden=true;
+}
+function syncCustomerBanner(){
+ if(customerBannerEligible())void showCustomerBanner();else void hideCustomerBanner();
+}
+function observeCustomerBanner(){
+ document.addEventListener("swifthaul:page-change",event=>{if(event.detail?.app==="customer")syncCustomerBanner();});
+ document.addEventListener("swifthaul:dash-game-state",event=>{if(event.detail?.active===true)void hideCustomerBanner();else syncCustomerBanner();});
+ const orders=document.getElementById("ordersContainer");if(orders)new MutationObserver(syncCustomerBanner).observe(orders,{childList:true,subtree:true,attributes:true,attributeFilter:["data-delivery-status","data-delivery-paid"]});
+ document.addEventListener("swifthaul:payment-dialog-open",hideCustomerBanner);
+ document.addEventListener("swifthaul:payment-dialog-close",syncCustomerBanner);
+ syncCustomerBanner();
+}
 async function showDashBanner(){
- if(!nativeAndroid()||bannerDismissed||bannerShown||document.body.dataset.dashGameActive==='true')return;
+ if(!nativeAndroid()||bannerDismissed||bannerShown||customerBannerShown||document.body.dataset.dashGameActive==='true')return;
  try{
   await initializeAds();
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+'px';});
@@ -138,5 +170,5 @@ function observeDashRewardPlacements(){
  }));
 }
 
-function observeRewards(){observeDashBanner();observeDashRewardPlacements();const refreshCounter=()=>{const panel=document.querySelector('[data-dash-rewards]');const counter=panel?.querySelector('[data-ad-reward-counter]');if(counter&&!counter.dataset.loaded){counter.dataset.loaded='true';refreshDailyCounter(counter);}};const observer=new MutationObserver(refreshCounter);observer.observe(document.body,{childList:true,subtree:true});refreshCounter();}
+function observeRewards(){observeCustomerBanner();observeDashBanner();observeDashRewardPlacements();const refreshCounter=()=>{const panel=document.querySelector('[data-dash-rewards]');const counter=panel?.querySelector('[data-ad-reward-counter]');if(counter&&!counter.dataset.loaded){counter.dataset.loaded='true';refreshDailyCounter(counter);}};const observer=new MutationObserver(refreshCounter);observer.observe(document.body,{childList:true,subtree:true});refreshCounter();}
 if(nativeAndroid()){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeRewards,{once:true});else observeRewards();}
