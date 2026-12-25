@@ -27,6 +27,9 @@ assert.match(notificationMigration,/create trigger customer_booking_created_inbo
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
 assert.match(notificationMigration,/create trigger delivery_status_event_inbox/);
 assert.match(notificationMigration,/on conflict do nothing/);
+assert.match(notificationMigration,/new\.new_status is not distinct from new\.previous_status/);
+assert.match(notificationMigration,/driver arrived at pickup/);
+assert.match(notificationMigration,/driver arrived at drop-off/);
 assert.match(driverHtml,/href="\?page=inbox" data-page="inbox"/);
 assert.match(inbox,/functions\.invoke\("order-chat",\{body:\{action:"inbox"\}\}\)/);
 assert.match(inbox,/openSwiftHaulChat/);
