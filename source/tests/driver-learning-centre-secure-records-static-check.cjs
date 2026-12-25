@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const migration = fs.readFileSync(__dirname + '/../supabase/migrations/20261226230000_driver_learning_centre_secure_records.sql', 'utf8');
 const service = fs.readFileSync(__dirname + '/../supabase/functions/driver-learning-centre/index.ts', 'utf8');
 const preview = fs.readFileSync(__dirname + '/../apps/driver/public/learning-centre.js', 'utf8');
+const adminUi = fs.readFileSync(__dirname + '/../apps/company/public/training-admin.js', 'utf8');
+const adminPages = fs.readFileSync(__dirname + '/../apps/company/public/section-pages.js', 'utf8');
+const adminHtml = fs.readFileSync(__dirname + '/../apps/company/public/index.html', 'utf8');
 
 for (const table of ['training_courses','training_modules','training_acknowledgements','training_module_completions','training_audit_events']) {
   assert.ok(migration.includes('CREATE TABLE public.' + table), 'Missing training table: ' + table);
@@ -24,8 +27,18 @@ assert.ok(service.includes('body.acknowledged !== true'), 'Require explicit affi
 assert.ok(service.includes('body.acknowledgement_text !== course.acknowledgement_text'), 'Pin the exact acknowledgement wording');
 assert.ok(service.includes('body.course_version !== course.version'), 'Reject stale course versions');
 assert.ok(service.includes('training_module_completions'), 'Completion must be server-created');
+assert.ok(service.includes('body.action === "admin_catalog" || body.action === "publish_course"'), 'Admin review and publication actions must exist');
+assert.ok(service.includes('profile.role !== "admin"'), 'Only Company Admin may review or publish the course');
+assert.ok(service.includes('body.confirm_publish !== true || body.policy_review_confirmed !== true'), 'Pilot publication requires explicit Admin confirmation and legal/policy review attestation');
+assert.ok(service.includes('target_status !== "pilot"'), 'Admin can publish only to controlled Pilot status');
+assert.ok(service.includes('course_published_to_pilot'), 'Pilot publication must be recorded in the immutable audit trail');
 assert.ok(service.includes('training_not_published'), 'Draft course must reject acknowledgements');
 assert.ok(service.includes('module_read_and_understood_acknowledged'), 'Record the explicit acknowledgement in audit history');
 assert.ok(!/training_attempts|submit_attempt|start_attempt|correct_option|pass_mark/.test(service), 'No assessment flow or answer keys may remain');
 assert.ok(preview.includes('does not mark a module complete') || preview.includes('does not record completion'), 'Preview remains non-completing');
+assert.ok(adminUi.includes('Approve and publish controlled pilot'), 'Company Admin must have a dedicated pilot approval action');
+assert.ok(adminUi.includes('policy_review_confirmed: true'), 'Admin UI must explicitly attest to policy/legal review');
+assert.ok(adminUi.includes('company_admin_required'), 'Admin UI must explain role restrictions');
+assert.ok(adminPages.includes("training: { title:'Driver Learning Centre approval.'"), 'Training approval route must be registered');
+assert.ok(adminHtml.includes('training-admin.js?v=driver-training-admin-20261226-v1'), 'Company Admin must load the training approval UI');
 console.log('Acknowledgement-only Driver Learning Centre checks passed (8 modules, explicit consent, version pinning, immutable server records).');
