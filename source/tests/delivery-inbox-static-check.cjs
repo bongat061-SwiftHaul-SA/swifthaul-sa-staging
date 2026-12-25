@@ -23,6 +23,8 @@ assert.match(customerHtml,/src="notification-inbox\.js\?/);
 assert.match(driverHtml,/src="\.\.\/\.\.\/\.\.\/public\/notification-inbox\.js\?/);
 assert.match(notificationInbox,/app==="driver"\?"za\.co\.swifthaul\.driver":"za\.co\.swifthaul\.customer"/);
 assert.match(notificationInbox,/app==="driver"\?\["home","deliveries"/);
+assert.match(notificationInbox,/const base=app==="driver"\?"\/driver":"\/customer"/);
+assert.match(notificationInbox,/base+"\/index\.html",base+"\.html"/);
 assert.match(notificationMigration,/create trigger customer_booking_created_inbox/);
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
 assert.match(notificationMigration,/create trigger delivery_status_event_inbox/);
