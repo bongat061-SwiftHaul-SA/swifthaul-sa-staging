@@ -66,7 +66,7 @@ CREATE INDEX training_audit_driver_created_idx ON public.training_audit_events(d
 DO $$ DECLARE t text; BEGIN
  FOREACH t IN ARRAY ARRAY['training_courses','training_modules','training_questions','training_attempts','training_attempt_questions','training_acknowledgements','training_module_completions','training_audit_events'] LOOP
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
-  EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated',t);
+  EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC, anon, authenticated',t);
   EXECUTE format('GRANT ALL ON TABLE public.%I TO service_role',t);
  END LOOP;
 END $$;
