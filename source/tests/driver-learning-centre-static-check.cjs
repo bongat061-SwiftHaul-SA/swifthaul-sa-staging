@@ -12,7 +12,7 @@ assert.ok(routes.includes("learning: { title: 'Driver Learning Centre.'"));
 assert.ok(routes.includes('learning: learningPanel'));
 assert.equal((learning.match(/\["(?:eligibility|cargo|between-deliveries|customer-conduct|payment-pod|emergencies|privacy|operations)"/g)||[]).length,8);
 for (const phrase of ['PrDP','3,500 kg','Cash may be collected','temporary restriction','PIN']) assert.ok(learning.includes(phrase), 'Missing required training rule: '+phrase);
-assert.ok(learning.includes('does not mark a module complete'));
+assert.ok(learning.includes('does not record completion'));
 assert.ok(learning.includes('not submitted or recorded yet'));
 assert.ok(!/\.from\(['"]training_(?:attempts|acknowledgements)['"]\)\.(?:insert|upsert)/.test(learning),'Preview must not write false completion records');
 assert.ok(css.includes('@media(max-width:760px)'));
