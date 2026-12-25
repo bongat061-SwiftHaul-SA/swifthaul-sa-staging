@@ -130,7 +130,10 @@ async function hideCustomerBanner(){
  // A pending show keeps ownership until its own continuation settles. This prevents
  // a second surface from racing the single native AdMob banner slot.
  if(customerBannerClose)customerBannerClose.hidden=true;
- if(bannerSlotOwner===null&&document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+ if(bannerSlotOwner===null){
+  if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+  else if(customerBannerEligible())syncCustomerBanner();
+ }
 }
 function syncCustomerBanner(){
  if(customerBannerEligible())void showCustomerBanner();else void hideCustomerBanner();
