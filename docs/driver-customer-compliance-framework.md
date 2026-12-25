@@ -292,3 +292,84 @@ Before adding migrations, inspect current tables, RLS, Edge Functions and existi
 - No changes to fares, commissions, cash thresholds, Paystack, payouts or existing booking economics.
 - No unrelated redesign or removal of existing desktop interfaces.
 - No merge into the existing Customer payment/Bakkie pull request.
+
+
+## 14. Downloadable PDF guides, brochures and email delivery
+
+### 14.1 Driver Learning Centre — downloadable training handbook
+
+Provide a **Download Driver Training Handbook (PDF)** action at the top of Learning Centre and a **Download lesson** action within each module.
+
+Recommended handbook structure:
+- Cover: SwiftHaul//SA Driver Learning Centre, handbook version, effective date and “Training reference — complete the lessons in the app”.
+- Quick-start page: driver readiness checklist and how to get help.
+- Eight short chapters matching the mandatory course modules in section 3.2.
+- Each chapter: learning objective, illustrated 3D-style visual, key rules, practical scenario, “before you go online” checklist and a short knowledge recap.
+- Final page: driver acknowledgement summary, support/reporting contact route, policy version and legal notice.
+
+The PDF is a companion reference, not a substitute for completing interactive lessons, knowledge checks or recorded acknowledgements in the authenticated app. Do not let downloading or emailing a PDF mark a course complete.
+
+### 14.2 Driver completion record / certificate
+
+After all mandatory modules and required assessments are passed, show **Download Training Completion Record (PDF)**. It should contain the driver's display name, course title/version, completion date, module completion summary and a unique verification reference. Avoid including ID numbers, licence numbers, home address, bank details or other unnecessary personal information. Make clear that this is a SwiftHaul internal training record, not a statutory licence, accreditation or external qualification.
+
+A driver may also request an email copy from their account. Send only to the verified email address associated with that authenticated account, after an explicit user action. Do not send sensitive documents to an address typed into an unverified field.
+
+### 14.3 Customer Code of Conduct — concise brochure
+
+Provide **View Customer Code of Conduct** and **Download Customer Guide (PDF)** in Customer app Account → Help & Safety / Code of Conduct.
+
+Recommended two-page brochure:
+- Page 1: “Before you book” — accurate parcel details, prohibited/restricted goods, packaging, safe vehicle selection and pickup access.
+- Page 2: “During and after delivery” — respectful conduct, approved payments, recipient PIN safety, changes/cancellations, reporting damage/loss/delay and customer support.
+- Footer: Customer Terms link, privacy notice link, document version/effective date and support contact route.
+
+Use a short, readable summary and link to the full Customer Terms. Do not try to reproduce all contractual terms in a marketing-style brochure or imply that the brochure replaces statutory consumer rights.
+
+### 14.4 Where to surface brochures and downloads
+
+**Driver app**
+- Learning Centre landing page: prominent handbook PDF download.
+- Each lesson: lesson-specific PDF/reference download.
+- Course completion screen: completion record PDF.
+- Driver Account → Documents & Training: previously generated completion records and handbook versions.
+- Optional email action: “Email me this handbook” or “Email completion record”, with confirmation and a send log.
+
+**Customer app**
+- Account → Help & Safety: full Code of Conduct and downloadable PDF.
+- Booking review: small “Read customer responsibilities” link opening the relevant short section, with an accessible PDF link.
+- Booking confirmation email: include a link to the current customer guide and terms, not a large attachment by default.
+- Payment/active-delivery screens: contextual short reminders and a “View guide” link, rather than repeatedly forcing users to open the whole brochure.
+- Delivery completion/receipt email: include support and claims links plus the current guide link where appropriate.
+
+**Company Admin**
+- Compliance → Policies & Guides: authorised staff can preview, approve, publish, retire and download versioned PDFs.
+- Keep separate draft and published states. Only an approved, effective version is exposed to users.
+- Admin should see the version each user was shown/accepted and the version linked to a booking or training completion.
+- Record publication, retirement, download generation and email-send events without treating a download as acceptance.
+
+### 14.5 PDF and email controls
+
+- Generate PDFs from the same approved, versioned policy/course content used by the app; avoid manually maintained PDFs that drift from the live policy.
+- Include document title, version, effective date, page numbers, support route and accessible selectable text. Do not publish image-only scans.
+- Use a consistent SwiftHaul//SA graphite, silver and blue visual system; keep layouts uncluttered, mobile-readable and printer-friendly.
+- Provide a low-data in-app HTML version as an alternative to downloading a PDF.
+- Email only on explicit request or as a clearly disclosed transactional communication; respect marketing preferences and applicable electronic-communications requirements.
+- Use verified account email, secure links where documents contain personal completion details, sensible link expiry, rate limits and delivery logs.
+- Avoid attaching identity documents, licence/PrDP scans, customer addresses, parcel photos or incident evidence to routine emails.
+- Do not expose private evidence or training records through public, guessable PDF URLs.
+- Keep an immutable published PDF snapshot or content hash for each version so the company can later establish exactly which document was available at a given time.
+- When a policy materially changes, notify affected users, show a change summary, require fresh acknowledgement where appropriate, and retain the earlier version for historical reference.
+- Provide translated versions only after legal review; identify the controlling version and avoid materially different obligations between languages.
+
+### 14.6 Acceptance criteria for guides
+
+- Driver can open the HTML handbook and download the current approved PDF on mobile web and Android.
+- Driver can download a completion record only after server-confirmed completion of all mandatory modules.
+- Customer can open and download the current Code of Conduct before booking confirmation.
+- Booking and email links resolve to the correct current published version.
+- PDFs are selectable/searchable, accessible, correctly paginated and readable on a phone and when printed.
+- Downloading, forwarding or emailing a guide never records policy acceptance or course completion.
+- Email sending is authenticated, user-initiated where appropriate, logged, rate-limited and sent only to a verified address.
+- Retired versions remain available to authorised Admin for audit but are not offered as current guidance.
+- No personal or incident evidence is exposed through public links.
