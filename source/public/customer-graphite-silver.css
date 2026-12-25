@@ -152,3 +152,6 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
  body[data-app="customer"] #booking-form .booking-step .vehicle strong{font-size:12px!important}
  body[data-app="customer"] #booking-form .booking-step .vehicle small{font-size:10px!important}
 }
+
+/* Bakkie raster artwork must fit the same compact mobile art viewport as the existing inline SVG vehicles. */
+@media(max-width:560px){body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art img{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;object-position:center}}
