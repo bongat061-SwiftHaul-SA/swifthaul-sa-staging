@@ -68,7 +68,7 @@ async function watchReward(button,statusNode,counterNode,options={}){
  }catch(error){setStatus(statusNode,error?.message||'Rewarded ads are temporarily unavailable.');button.disabled=false;}
  finally{active=false;}
 }
-let customerBannerShown=false,customerBannerDismissed=false,customerBannerClose=null,bannerSlotOwner=null;
+let customerBannerShown=false,customerBannerDismissed=false,customerBannerClose=null,bannerSlotOwner=null,customerBannerRequestId=0;
 function customerBannerEligible(){
  if(!nativeAndroid()||customerBannerDismissed||document.body.dataset.authState!=="authenticated"||document.body.dataset.customerPage!=="home"||document.body.dataset.guestPreview==="true"||document.body.dataset.dashGameActive==="true"||document.body.dataset.dashGameVisible==="true")return false;
  if(document.querySelector('dialog[open],[role="dialog"]:not([hidden])'))return false;
@@ -78,19 +78,21 @@ function customerBannerEligible(){
 async function showCustomerBanner(){
  if(!customerBannerEligible()||customerBannerShown||bannerSlotOwner)return;
  bannerSlotOwner='customer';
+ const requestId=++customerBannerRequestId;
+ const requestStillEligible=()=>requestId===customerBannerRequestId&&customerBannerEligible();
  try{
   await initializeAds();
-  if(!customerBannerEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
-  if(document.body.dataset.dashGameVisible!=='true'||document.body.dataset.dashGameActive==='true'){bannerSlotOwner=null;return;}
+  if(!requestStillEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
-  if(!customerBannerEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
+  if(!requestStillEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:CUSTOMER_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
-  if(!customerBannerEligible()){await AdMob.hideBanner().catch(()=>{});bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
+  if(!requestStillEligible()){await AdMob.hideBanner().catch(()=>{});if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   customerBannerShown=true;bannerShown=true;
   if(!customerBannerClose){customerBannerClose=document.createElement("button");customerBannerClose.type="button";customerBannerClose.textContent="×";customerBannerClose.setAttribute("aria-label","Close Customer homepage advertisement");customerBannerClose.title="Close advertisement";customerBannerClose.style.cssText="position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008";customerBannerClose.addEventListener("click",async()=>{customerBannerDismissed=true;customerBannerShown=false;bannerShown=false;await AdMob.removeBanner().catch(()=>{});customerBannerClose?.remove();customerBannerClose=null;});document.body.append(customerBannerClose);}else customerBannerClose.hidden=false;
  }catch(error){console.warn("Customer homepage banner unavailable:",error);customerBannerShown=false;if(bannerSlotOwner==='customer')bannerSlotOwner=null;}
 }
 async function hideCustomerBanner(){
+ customerBannerRequestId++;
  if(!nativeAndroid()||bannerSlotOwner!=='customer'||!customerBannerShown)return;
  await AdMob.hideBanner().catch(()=>{});customerBannerShown=false;bannerShown=false;bannerSlotOwner=null;if(customerBannerClose)customerBannerClose.hidden=true;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
 }
