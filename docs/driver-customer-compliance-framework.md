@@ -373,3 +373,181 @@ Use a short, readable summary and link to the full Customer Terms. Do not try to
 - Email sending is authenticated, user-initiated where appropriate, logged, rate-limited and sent only to a verified address.
 - Retired versions remain available to authorised Admin for audit but are not offered as current guidance.
 - No personal or incident evidence is exposed through public links.
+
+
+## 15. Driver course content blueprint — build-ready lesson plan
+
+The following is the minimum instructional outline for the eight mandatory modules. Product content should use plain South African English, short screens, captions/alt text and realistic delivery scenarios. Durations are planning estimates, not paid-time or legal training-hour claims. A module must not be marked complete until the server records the required lesson acknowledgements and assessment result.
+
+### Module 1 — Driver eligibility and vehicle readiness
+**Planning duration:** 12–15 minutes.
+
+**Learning outcomes**
+- Explain the difference between statutory requirements and SwiftHaul's stricter driver eligibility policy.
+- Confirm that the driver's identity, approved application, driving licence, valid PrDP under SwiftHaul policy and required vehicle documents are current.
+- Perform a pre-trip safety inspection and report a defect before accepting work.
+
+**Lesson screens**
+1. Driver approval and account status.
+2. Licence, PrDP and document expiry checks.
+3. Tyres, brakes, lights, mirrors, windscreen, wipers, seatbelts and visible leaks/damage.
+4. Registration, roadworthiness and insurance/document checks applicable to the vehicle and operation.
+5. Defect reporting, vehicle substitution approval and when not to go online.
+
+**Scenario:** A driver notices a tyre bulge during the pre-trip check while already marked available. Correct response: stop accepting work, make the vehicle unavailable, arrange a safe repair/replacement and report the issue through the app. Never conceal a safety defect to keep earning.
+
+**Knowledge check:** “Your licence is valid but the PrDP required by SwiftHaul policy has expired. Can you accept a delivery?” Expected answer: no; remain offline and resolve the document status.
+
+### Module 2 — Cargo, loading and vehicle limits
+**Planning duration:** 12–15 minutes.
+
+**Learning outcomes**
+- Select the correct vehicle for the actual parcel dimensions, weight, quantity and handling needs.
+- Understand the difference between payload, GVM, towing capacity and the vehicle's approved configuration.
+- Refuse unsafe, prohibited or inaccurately declared loads and request dispatch guidance.
+
+**Lesson screens**
+1. Ask and verify parcel dimensions, weight, quantity and special handling.
+2. Match bike, Bakkie, van or truck to the load and access conditions.
+3. Distribute and secure cargo; protect visibility, occupants, doors and emergency exits.
+4. Respect manufacturer ratings, plated limits, axle limits and load restraint requirements.
+5. Towing: verify the actual vehicle's approved towing rating, towbar, trailer and legal requirements; never assume every Bakkie can tow 3,500 kg.
+6. Prohibited/restricted goods, suspicious packages and safe refusal/escalation.
+
+**Scenario:** A customer adds heavy items after booking and asks the driver to stack them above the safe load line. Correct response: do not overload or improvise; pause collection and contact dispatch for a revised suitable vehicle/booking.
+
+**Knowledge check:** “A vehicle advertisement says it can tow up to 3,500 kg. Does that prove the SwiftHaul vehicle and trailer combination may tow that amount?” Expected answer: no; check the specific vehicle, towbar, trailer, manufacturer limits and applicable legal requirements.
+
+### Module 3 — Conduct between deliveries
+**Planning duration:** 10–12 minutes.
+
+**Learning outcomes**
+- Maintain lawful, safe and honest conduct while online and available.
+- Use online/offline status accurately and keep location permissions enabled only for the disclosed operational purpose.
+- Take breaks and personal time without leaving an active delivery unattended.
+
+**Lesson screens**
+1. Safe driving and no handheld phone use while driving.
+2. No intoxication, impairment, dangerous driving or unauthorised passengers.
+3. No false GPS/location, account sharing, false availability or misuse of SwiftHaul branding.
+4. Remain contactable through approved channels while available; update availability when circumstances change.
+5. Going offline, rest breaks, vehicle defects and safe handover of an active job.
+6. Do not claim private travel, personal expenses or unworked time as SwiftHaul work.
+
+**Scenario:** A driver needs a meal break while no delivery is active. Correct response: safely finish the current task, switch offline and take the break; do not drive while distracted or feel compelled to remain online indefinitely.
+
+**Knowledge check:** “You are driving and receive a dispatch message. What should you do?” Expected answer: do not handle the phone; stop safely before reading or responding, or allow the app's safe notification process to wait.
+
+### Module 4 — Customer and recipient conduct
+**Planning duration:** 10–12 minutes.
+
+**Learning outcomes**
+- Communicate respectfully with customers, recipients, security staff and SwiftHaul support.
+- Protect personal boundaries and use approved in-app contact and escalation channels.
+- Recognise harassment, threats, unsafe access and suspected discrimination or abuse.
+
+**Lesson screens**
+1. Professional language, punctual updates and respectful conduct.
+2. No harassment, threats, discrimination, intimidation, retaliation or unwanted contact.
+3. No unauthorised entry, private payment solicitation or sharing personal customer details.
+4. Safe pickup/drop-off access; do not enter unsafe premises or confront aggressive persons.
+5. Report a concern, disengage from danger and preserve relevant evidence.
+
+**Scenario:** A recipient becomes threatening and demands that the driver enter a private building. Correct response: remain in a safe public location, do not escalate or trespass, contact dispatch/support and follow the incident procedure.
+
+**Knowledge check:** “A customer asks for your personal banking details to pay you directly. What is the correct response?” Expected answer: decline and use only the approved in-app payment process; report pressure to support.
+
+### Module 5 — Pickup, payment and proof of delivery
+**Planning duration:** 15 minutes.
+
+**Learning outcomes**
+- Verify the correct booking, parcel, pickup and recipient before handover.
+- Distinguish an accepted booking from a paid booking and rely on server-confirmed payment state.
+- Follow the approved cash receipt process and complete delivery PIN/proof honestly.
+
+**Lesson screens**
+1. Match waybill, parcel description, pickup contact and destination.
+2. Driver acceptance does not mean payment is complete.
+3. Paystack: proceed only when the app/backend confirms successful payment; never rely on a screenshot or customer claim alone.
+4. Cash: collect only where the booking is eligible and the app authorises it; record the full confirmed amount and signed receipt before collection/pickup; do not accept an off-platform amount.
+5. Keep the parcel secure and update each milestone accurately.
+6. Recipient PIN: request it only after the parcel is physically received by the authorised recipient.
+7. Proof of delivery: truthful recipient details, approved evidence and no staged/fake photo or PIN.
+
+**Scenario:** The customer shows a payment screenshot but the booking still displays unpaid. Correct response: do not collect the parcel or mark it paid; ask the customer to refresh/check the in-app payment status and contact support if it remains unresolved.
+
+**Knowledge check:** “When may a driver enter the delivery PIN as verified?” Expected answer: only after the parcel has actually been handed to the authorised recipient and the recipient provides the correct PIN.
+
+### Module 6 — Accidents, breakdowns, theft and emergencies
+**Planning duration:** 12–15 minutes.
+
+**Learning outcomes**
+- Prioritise life and immediate safety over parcel or delivery targets.
+- Escalate emergencies through the appropriate emergency services and SwiftHaul channels.
+- Preserve accurate records without putting anyone at further risk.
+
+**Lesson screens**
+1. Stop in a safe place, protect people and avoid secondary collisions.
+2. Contact emergency services where there is injury, danger, fire or a crime in progress.
+3. Notify SwiftHaul promptly using the SOS/support process.
+4. Breakdown, unsafe vehicle and roadside assistance.
+5. Theft, attempted robbery, parcel loss or suspected tampering.
+6. Record factual details, witnesses and evidence only when safe and lawful.
+7. Do not admit liability on behalf of SwiftHaul, speculate, conceal or alter records; cooperate with the authorised claims process.
+
+**Scenario:** A vehicle is involved in a collision and the parcel is damaged. Correct response: secure the scene and obtain help first, notify authorities/emergency services as appropriate, then notify SwiftHaul and preserve factual evidence when safe.
+
+**Knowledge check:** “Should a driver continue a delivery to protect the service rating after a serious collision?” Expected answer: no; protect people, obtain help and report the incident.
+
+### Module 7 — Privacy, honesty and fraud prevention
+**Planning duration:** 10–12 minutes.
+
+**Learning outcomes**
+- Handle customer, recipient and driver information only for legitimate delivery purposes.
+- Protect PINs, addresses, contact details, photographs, identity records and account credentials.
+- Identify and report suspected fraud, tampering or data exposure.
+
+**Lesson screens**
+1. Use customer data only for the assigned delivery and approved support purpose.
+2. Do not copy, publish, sell or privately retain addresses, phone numbers, parcel images or PINs.
+3. Keep passwords and one-time codes private; never share an account or device session.
+4. No fake GPS, false proof, parcel substitution, theft, collusion, manipulated earnings or false cash reconciliation.
+5. Use approved secure upload and reporting channels.
+6. Report a lost device, misdirected message, exposed customer details or suspected account compromise promptly.
+
+**Scenario:** A driver receives a message asking for a customer's delivery PIN before arrival. Correct response: do not disclose or request the PIN early; keep it private and follow the verified handover process.
+
+**Knowledge check:** “May a driver keep a customer's address in a personal contact list for future marketing?” Expected answer: no; use the information only for the authorised delivery and approved operational purposes.
+
+### Module 8 — Operational rules and consequences
+**Planning duration:** 12–15 minutes.
+
+**Learning outcomes**
+- Follow offer acceptance, decline, cancellation, active-delivery and handover rules.
+- Reconcile cash and company property using the approved process.
+- Understand the difference between a temporary protective restriction and a final disciplinary/contractual outcome.
+
+**Lesson screens**
+1. Review the offer, vehicle/load fit, route and capacity before accepting.
+2. Accept/decline within the app; never accept work that cannot be completed safely.
+3. Follow dispatch instructions for changes, cancellations, failed delivery and reassignment.
+4. Keep customers updated using approved channels; do not privately renegotiate fares.
+5. Cash collected for SwiftHaul is not personal earnings; record and reconcile it accurately.
+6. Report incidents and complaints honestly; cooperate with a fair review.
+7. Possible responses: coaching, retraining, warning, temporary restriction, investigation, suspension or termination/deactivation, depending on evidence, severity, agreement and applicable law.
+8. Where the relationship is employment, applicable labour law and fair dismissal process apply; an allegation or automated score alone must not make a final finding.
+
+**Scenario:** A driver is temporarily restricted from new offers after a credible safety report. Correct response: review the notice, submit a factual response through the stated channel and cooperate with the review; the temporary restriction is not automatically a final finding.
+
+**Knowledge check:** “Does a temporary safety restriction mean the driver has already been found guilty and dismissed?” Expected answer: no; it is a protective interim measure that must be reviewed promptly and fairly.
+
+### Assessment and record rules for all modules
+
+- Use a short assessment after each module, including at least one scenario-based question; randomise question order where practical.
+- Set and publish a pass mark before a driver starts. Allow a reasonable retake path with feedback and access to the lesson again.
+- Record the course/module version, question-bank version, attempt number, answer outcome, score, server completion timestamp and acknowledgement text hash.
+- Critical payment, cargo-safety, accident and privacy questions should be mandatory pass items; a high aggregate score must not compensate for failing a critical safety question.
+- Do not show correct answers during an active attempt if doing so would undermine assessment integrity; show explanations after submission.
+- A course update that materially changes a safety or payment rule must invalidate the affected acknowledgement and require retraining before the affected work can be accepted.
+- The PDF handbook must match the published lesson version and clearly state that app completion and assessment are still required.
+- Course records support operational training and audit; they are not a substitute for statutory licences, PrDPs, accredited qualifications or professional legal advice.
