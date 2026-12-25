@@ -16,4 +16,8 @@ assert.ok(learning.includes('does not mark a module complete'));
 assert.ok(learning.includes('not submitted or recorded yet'));
 assert.ok(!/\.from\(['"]training_(?:attempts|acknowledgements)['"]\)\.(?:insert|upsert)/.test(learning),'Preview must not write false completion records');
 assert.ok(css.includes('@media(max-width:760px)'));
+assert.ok(learning.includes("printButton.textContent='Print handbook / Save as PDF'"));
+assert.ok(learning.includes('window.print()'));
+assert.ok(learning.includes('learning-print-book'));
+assert.ok(css.includes('@media print'));
 console.log('Driver Learning Centre static checks passed (8 modules, route, mobile styles, preview-only safeguards).');
