@@ -83,6 +83,7 @@ async function showCustomerBanner(){
   if(!customerBannerEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   if(document.body.dataset.dashGameVisible!=='true'||document.body.dataset.dashGameActive==='true'){bannerSlotOwner=null;return;}
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
+  if(!customerBannerEligible()){if(bannerSlotOwner==='customer')bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:CUSTOMER_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
   if(!customerBannerEligible()){await AdMob.hideBanner().catch(()=>{});bannerSlotOwner=null;if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();return;}
   customerBannerShown=true;bannerShown=true;
