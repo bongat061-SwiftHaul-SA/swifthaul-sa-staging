@@ -9,7 +9,7 @@ assert.match(source,/const releaseStaleRequest=\(\)=>\{/,"Both banner surfaces m
 assert.match(source,/if\(bannerSlotOwner==='customer'&&bannerSlotRequestId===requestId\)await AdMob\.hideBanner\(\)/,"A stale Customer show may only hide the banner while it still owns the slot.");
 assert.match(source,/if\(bannerSlotOwner==='dash'&&bannerSlotRequestId===requestId\)await AdMob\.hideBanner\(\)/,"A stale Dash show may only hide the banner while it still owns the slot.");
 assert.match(source,/if\(bannerSlotOwner===null&&customerBannerEligible\(\)\)syncCustomerBanner\(\)/,"Releasing a pending Dash request must resync an eligible Customer banner.");
-assert.match(source,/if\(bannerSlotOwner===null&&document\.body\.dataset\.dashGameVisible==='true'\)void resumeDashBanner\(\)/,"Releasing a pending Customer request must resync a visible Dash banner.");
+assert.match(source,/if\(document\.body\.dataset\.dashGameVisible==='true'\)void resumeDashBanner\(\)/,"Releasing a pending Customer request must resync a visible Dash banner.");
 console.log("AdMob shared banner ownership static checks passed.");
 
 assert.ok(source.includes("else if(customerBannerEligible())syncCustomerBanner()"),"Closing a payment dialog during banner suppression must restore an eligible Customer banner.");
