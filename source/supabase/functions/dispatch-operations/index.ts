@@ -435,7 +435,7 @@ Deno.serve(async (req: Request) => {
       admin.from("user_profiles").select("full_name").eq("id",driver.user_id).maybeSingle()
     ]);
     const trackingCode=String(order.tracking_code||order.waybill||"");
-    const appUrl=(Deno.env.get("CUSTOMER_APP_URL")||"https://bongat061-swifthaul-sa.github.io/swifthaul-sa-preview").replace(/\/$/,"");
+    const appUrl=(Deno.env.get("CUSTOMER_APP_URL")||"https://swifthaul-sa.co.za").replace(/\/$/,"");
     const trackingUrl=appUrl+"/track/"+encodeURIComponent(trackingCode);
     const payload={driver_first_name:String(driverUser?.full_name||"Your driver").trim().split(/\s+/)[0],vehicle_registration:String(driverContact?.vehicle_registration||""),tracking_url:trackingUrl,pickup_area:String(order.pickup||""),dropoff_area:String(order.dropoff||"")};
     if(sender?.phone&&order.recipient_phone)await sendNotification({event_type:"order_dispatched",recipients:[{recipient_type:"sender",recipient_phone:sender.phone},{recipient_type:"recipient",recipient_phone:order.recipient_phone}],payload_json:payload});
