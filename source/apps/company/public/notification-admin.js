@@ -20,11 +20,6 @@
       signupList.replaceChildren();
       const rows=data?.notifications||[];
       if(!rows.length){signupStatus.textContent='No customer sign-ups or driver application notifications have been recorded yet.';return;}
-      if(data.message_scan_truncated||data.conversation_list_truncated){
-        const limitNotice=document.createElement('p');limitNotice.className='subtle';
-        limitNotice.textContent='Showing the latest 100 conversations from up to 2,000 recent messages. Older conversations or messages may not appear; this view is capped.';
-        messageList.append(limitNotice);
-      }
       rows.forEach(row=>{
         const card=document.createElement('article');card.className='notification-row';
         const heading=document.createElement('div');heading.className='notification-row-heading';
@@ -135,6 +130,11 @@
     try{
       const data=await messageApi({action:'admin_inbox'});if(seq!==messageRequest)return;
       messageList.replaceChildren();
+      if(data.message_scan_truncated||data.conversation_list_truncated){
+        const limitNotice=document.createElement('p');limitNotice.className='subtle';
+        limitNotice.textContent='Showing the latest 100 conversations from up to 2,000 recent messages. Older conversations or messages may not appear; this view is capped.';
+        messageList.append(limitNotice);
+      }
       const rows=data.conversations||[];
       if(!rows.length){messageStatus.textContent='No delivery conversations have messages yet.';return;}
       rows.forEach(row=>{
