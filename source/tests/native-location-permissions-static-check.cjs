@@ -28,6 +28,7 @@ assert.ok(firstUse.includes('makeButton("Continue to app")'), 'First-use setup m
 assert.ok(picker.includes('window.SwiftHaulLocation') && picker.includes('navigator.geolocation'), 'Booking map must support native and browser location');
 assert.ok(!picker.includes('.swift-sheet-tools,.swift-geocoder-credit,#loc-status,#loc-continue-booking,#loc-current,#loc-open{display:none!important}'), 'Current-location controls and status must remain visible');
 assert.ok(driverLive.includes('window.SwiftHaulLocation') && driverLive.includes('navigator.geolocation'), 'Driver live sharing must support native and browser location');
+assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Driver live sharing startup must use the native/browser fallback helper');
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
