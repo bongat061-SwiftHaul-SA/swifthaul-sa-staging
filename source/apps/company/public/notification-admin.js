@@ -20,6 +20,11 @@
       signupList.replaceChildren();
       const rows=data?.notifications||[];
       if(!rows.length){signupStatus.textContent='No customer sign-ups or driver application notifications have been recorded yet.';return;}
+      if(data.message_scan_truncated||data.conversation_list_truncated){
+        const limitNotice=document.createElement('p');limitNotice.className='subtle';
+        limitNotice.textContent='Showing the latest 100 conversations from up to 2,000 recent messages. Older conversations or messages may not appear; this view is capped.';
+        messageList.append(limitNotice);
+      }
       rows.forEach(row=>{
         const card=document.createElement('article');card.className='notification-row';
         const heading=document.createElement('div');heading.className='notification-row-heading';
@@ -144,7 +149,7 @@
         const open=document.createElement('button');open.type='button';open.textContent='Open conversation';open.addEventListener('click',()=>void openAdminConversation(row));
         card.append(heading,detail,latest,when,open);messageList.append(card);
       });
-      messageStatus.textContent=rows.length+' delivery conversation(s).';
+      messageStatus.textContent=rows.length+' delivery conversation(s) shown (maximum 100).';
     }catch(error){if(seq===messageRequest)messageStatus.textContent=error.message;}
   }
   async function openAdminConversation(row){
