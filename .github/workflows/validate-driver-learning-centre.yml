@@ -29,7 +29,7 @@ jobs:
           node scripts/build-pages.cjs
           test -f dist/driver/learning-centre.js
           test -f dist/driver/learning-centre.css
-          grep -Fq 'src="learning-centre.js?v=learning-centre-foundation-20261226-v1"' dist/driver/index.html
+          grep -Fq 'src="learning-centre.js?v=hosted-learning-pdfs-20261226-v1"' dist/driver/index.html
           node --check dist/driver/learning-centre.js
           test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
           test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
