@@ -1,0 +1,31 @@
+name: Validate Customer Guide PDF
+on:
+  pull_request:
+    branches:
+      - main
+      - feat/driver-learning-centre-hosted-pdfs
+permissions:
+  contents: read
+jobs:
+  customer-guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Customer Guide scripts and content
+        working-directory: source
+        run: |
+          node --check scripts/generate-customer-guide-pdf.cjs
+          node tests/customer-guide-static-check.cjs
+          node tests/customer-guide-pdf-generation-check.cjs
+      - name: Build site and verify Customer and Driver PDF assets
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          test -f dist/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf
+          test -f dist/customer/customer-guide.html
+          test -f dist/customer/customer-guide-content.json
+          test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
+          test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
