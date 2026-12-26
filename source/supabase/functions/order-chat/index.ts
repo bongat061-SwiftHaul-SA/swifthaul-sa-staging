@@ -18,17 +18,21 @@ Deno.serve(async(req:Request)=>{
   if(!actorId||!["admin","company_admin"].includes(role))return reply(403,{error:"company_admin_required"});
   const {data:messages,error:messageError}=await db.from("order_messages")
    .select("id,order_id,sender_role,sender_id,message_text,is_read,created_at")
-   .order("created_at",{ascending:false}).limit(2000);
+   .order("created_at",{ascending:false}).limit(2001);
   if(messageError)return reply(500,{error:"admin_message_history_unavailable"});
+  const messageScanTruncated=(messages||[]).length>2000;
+  const scannedMessages=(messages||[]).slice(0,2000);
   const latestByOrder=new Map<string,any>(),counts=new Map<string,{count:number,unread:number}>();
-  for(const message of messages||[]){
+  for(const message of scannedMessages){
    const stats=counts.get(message.order_id)||{count:0,unread:0};
-   stats.count++;if(message.sender_id!==actorId&&!message.is_read)stats.unread++;
+   stats.count++;if(message.sender_role!=="admin"&&!message.is_read)stats.unread++;
    counts.set(message.order_id,stats);
    if(!latestByOrder.has(message.order_id))latestByOrder.set(message.order_id,message);
   }
-  const waybills=Array.from(latestByOrder.keys()).slice(0,100);
-  if(!waybills.length)return reply(200,{success:true,conversations:[]});
+  const allWaybills=Array.from(latestByOrder.keys());
+  const conversationsTruncated=allWaybills.length>100;
+  const waybills=allWaybills.slice(0,100);
+  if(!waybills.length)return reply(200,{success:true,conversations:[],message_scan_truncated:messageScanTruncated,conversation_list_truncated:false,limits:{message_scan:2000,conversations:100}});
   const {data:bookings,error:bookingListError}=await db.from("customer_bookings")
    .select("waybill,tracking_code,driver_user_id,status,pickup,dropoff,created_at,completed_at,cancelled_at")
    .in("waybill",waybills);
@@ -37,7 +41,7 @@ Deno.serve(async(req:Request)=>{
    const latest=latestByOrder.get(booking.waybill),stats=counts.get(booking.waybill)||{count:0,unread:0};
    return {...booking,latest_message:latest.message_text||"",latest_message_at:latest.created_at,latest_sender_role:latest.sender_role,message_count:stats.count,unread_count:stats.unread};
   }).sort((a:any,b:any)=>new Date(b.latest_message_at).getTime()-new Date(a.latest_message_at).getTime());
-  return reply(200,{success:true,conversations});
+  return reply(200,{success:true,conversations,message_scan_truncated:messageScanTruncated,conversation_list_truncated:conversationsTruncated,limits:{message_scan:2000,conversations:100}});
  }
  if(body.action==="inbox"){
   if(!actorId||!["customer","driver"].includes(role))return reply(403,{error:"signed_in_customer_or_driver_required"});
