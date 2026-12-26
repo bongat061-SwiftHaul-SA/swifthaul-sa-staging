@@ -15,10 +15,12 @@ on:
   pull_request:
     branches:
       - fix/integrated-notification-admin-inbox
+      - fix/admin-inbox-truncation-notice-placement
     paths:
       - "source/public/notification-inbox.js"
       - "source/apps/company/public/notification-admin.js"
       - "source/supabase/functions/order-chat/**"
+      - "source/supabase/migrations/20261226213000_delivery_event_inbox_producers.sql"
       - "source/tests/delivery-inbox-static-check.cjs"
       - ".github/workflows/validate-integrated-notification-admin-inbox.yml"
 permissions:
