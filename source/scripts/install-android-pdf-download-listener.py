@@ -30,14 +30,14 @@ imports = [
 for name in imports:
     line = f"import {name}" + (";" if path.suffix == ".java" else "")
     if line not in source:
-        package = re.search(r"^package\\s+[^;]+;?\\s*$", source, re.MULTILINE)
+        package = re.search(r"^package\s+[^;]+;?\s*$", source, re.MULTILINE)
         if package:
-            source = source[:package.end()] + "\\n" + line + source[package.end():]
+            source = source[:package.end()] + "\n" + line + source[package.end():]
         else:
-            source = line + "\\n" + source
+            source = line + "\n" + source
 
 if path.suffix == ".java":
-    if not re.search(r"class\\s+MainActivity\\s+extends\\s+BridgeActivity", source):
+    if not re.search(r"class\s+MainActivity\s+extends\s+BridgeActivity", source):
         raise SystemExit("Generated Java MainActivity does not extend BridgeActivity.")
     if "onCreate(" in source:
         raise SystemExit("Unexpected existing Java onCreate method; refusing an ambiguous patch.")
@@ -69,7 +69,7 @@ if path.suffix == ".java":
         raise SystemExit("Java MainActivity class closing brace not found.")
     source = source[:class_close] + method + source[class_close:]
 else:
-    if not re.search(r"class\\s+MainActivity\\s*:\\s*BridgeActivity", source):
+    if not re.search(r"class\s+MainActivity\s*:\s*BridgeActivity", source):
         raise SystemExit("Generated Kotlin MainActivity does not extend BridgeActivity.")
     if "onCreate(" in source:
         raise SystemExit("Unexpected existing Kotlin onCreate method; refusing an ambiguous patch.")
@@ -94,8 +94,8 @@ else:
         }}
     }}
 """
-    if re.search(r"class\\s+MainActivity\\s*:\\s*BridgeActivity\\(\\)\\s*$", source):
-        source = re.sub(r"class\\s+MainActivity\\s*:\\s*BridgeActivity\\(\\)\\s*$", "class MainActivity : BridgeActivity() {\\n" + method + "\\n}", source)
+    if re.search(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", source):
+        source = re.sub(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", "class MainActivity : BridgeActivity() {\n" + method + "\n}", source)
     else:
         class_close = source.rfind("}")
         if class_close < 0:
