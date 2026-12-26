@@ -63,6 +63,11 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
 
+      # Bundle the shared Capacitor Geolocation bridge for each native app.
+      - name: Bundle native location permission bridge
+        working-directory: ${{ matrix.path }}
+        run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --outfile=public/location-permissions.bundle.js
+
       # Package the current customer website, not the legacy root entry point.
       - name: Use current customer website as APK entry point
         if: matrix.label == 'Customer'
