@@ -33,7 +33,7 @@ assert.ok(consentApi.includes('auth.auth.getUser(token)'), 'Consent administrati
 assert.ok(consentApi.includes('event_type:"admin_exported"') && consentApi.includes('event_type:"admin_emailed"'), 'Consent register exports and email actions must be audited.');
 
 assert.ok(admob.includes('AdMob.requestConsentInfo()') && admob.includes('AdMob.showConsentForm()'), 'AdMob must obtain required user consent before requesting ads.');
-assert.ok(admob.includes('if(!TEST_BUILD){const session=await invoke("start_ad_reward"'), 'Only production builds may start creditable reward sessions.');
+assert.ok(admob.includes("if(!TEST_BUILD){const session=await invoke('start_ad_reward'"), 'Only production builds may start creditable reward sessions.');
 assert.ok(admob.includes('isTesting:TEST_BUILD'), 'Staging APKs must request Google test ads.');
 assert.ok(admob.includes('3 ads used today') && admob.includes('300 Game Boost Points'), 'Rewarded-ad UI must disclose the three-per-day limit and reward amount.');
 assert.ok(ssv.includes('crypto.subtle.verify') && ssv.includes('admob_key_fetch_failed'), "AdMob reward callback must verify Google's signed server-side verification request.");
