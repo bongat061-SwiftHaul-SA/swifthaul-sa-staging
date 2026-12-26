@@ -103,7 +103,7 @@
     '.swift-booking-actions #submit{min-height:46px!important;border-radius:11px!important;background:#142d23!important;font-size:12px!important}',
     '@media(max-width:650px){#delivery-map-stage{height:430px!important;min-height:390px!important;max-height:58svh!important;margin:0 -4px 16px!important;border-radius:15px!important}.swift-location-sheet{left:8px!important;right:8px!important;bottom:8px!important;max-height:76%!important;padding:11px 12px 10px!important;border-radius:15px!important}.swift-sheet-head h3{font-size:14px!important}.swift-sheet-head p{font-size:9px!important}.swift-route-steps{gap:5px!important;padding:5px 7px!important;font-size:7px!important}.swift-location-fields{gap:4px!important}.swift-location-fields input{height:37px!important;min-height:37px!important;font-size:11px!important}.swift-sheet-tools{gap:5px!important}.swift-sheet-tools button{min-height:29px!important;padding:5px 7px!important;font-size:8px!important}.swift-pin-meta{font-size:8px!important}.swift-sheet-quote #quote-map{height:110px!important}.swift-booking-actions{margin:8px -12px -10px!important;padding:8px 12px 10px!important}}'
   ].join('\n');
-  style.textContent += '\n.swift-google-check,.swift-pin-button,.swift-pin-meta,.swift-sheet-tools,.swift-geocoder-credit,#loc-status,#loc-continue-booking,#loc-current,#loc-open{display:none!important}';
+  // Keep the current-location action, pin details and live status visible in the booking sheet.
   document.head.append(style);
 
   const pickupWrap = pickup.closest('.field');
@@ -526,11 +526,13 @@
     if (!location?.getCurrentPosition) { $('loc-status').textContent = 'Location services are still loading. You can still place a pin manually.'; return; }
     $('loc-status').textContent = 'Requesting location permission…';
     try {
-      const position = await location.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+      const position = await location.getCurrentPosition({ enableHighAccuracy: false, timeout: 30000, maximumAge: 120000 });
+      const target = activeField || pickup;
       ensureMap();
-      saveLocation(activeField || pickup, position.coords.latitude, position.coords.longitude, 'Your device location is selected. Check the pin before continuing.');
+      saveLocation(target, position.coords.latitude, position.coords.longitude, 'Your device location is selected. Check the pin before continuing.');
+      reverseLabel(target, position.coords.latitude, position.coords.longitude);
     } catch (error) {
-      $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : 'Could not get your location. Place a pin manually instead.';
+      $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : error.code === 3 ? 'Android could not obtain a location fix. Turn on Location and Google Location Accuracy, then try again outdoors or near a window.' : 'Location could not be read. Check Android Location settings or place a pin manually.';
     }
   });
 
