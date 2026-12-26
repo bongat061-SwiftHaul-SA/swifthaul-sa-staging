@@ -47,7 +47,7 @@
         status.textContent = "Location permission granted on this device. Location is not being continuously shared.";
         locate.textContent = "Location enabled";
       } catch (error) {
-        status.textContent = error.code === 1 ? "Location permission was not granted. You can enable it later in Android app settings." : "Could not get a location fix. Check device location settings and try again.";
+        status.textContent = error.code === 1 ? "Location permission was not granted. You can enable it later in Android app settings." : error.code === 3 ? "Android could not obtain a location fix. Turn on Location and Google Location Accuracy, then try again outdoors or near a window." : "Location could not be read. Check Android Location settings and try again.";
       } finally { locate.disabled = false; }
     });
     skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); });
