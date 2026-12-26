@@ -1,0 +1,34 @@
+name: Validate Customer and Driver account themes
+
+on:
+  pull_request:
+    branches:
+      - fix/customer-payment-tracking-mobile-milestones
+      - main
+      - feat/customer-driver-account-themes
+      - integration/january-2027-beta-20261226
+  push:
+    branches:
+      - feat/customer-driver-account-themes
+      - integration/january-2027-beta-20261226
+
+permissions:
+  contents: read
+
+jobs:
+  account-themes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Driver theme JavaScript
+        run: node --check source/apps/driver/public/driver-theme.js
+      - name: Check Customer theme JavaScript
+        run: node --input-type=module --check < source/public/settings.js
+      - name: Validate account theme coverage
+        run: node source/tests/account-theme-static-check.cjs
+      - name: Validate Customer vehicle class contract when included
+        if: ${{ hashFiles('source/tests/customer-vehicle-class-static-check.cjs') != '' }}
+        run: node source/tests/customer-vehicle-class-static-check.cjs
