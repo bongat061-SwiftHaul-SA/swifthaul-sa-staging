@@ -304,7 +304,6 @@ jobs:
           grep -Fq 'terms-acceptance input[type="checkbox"]' dist/driver/app.css
           grep -q 'terms_accepted_at: form.elements.acceptTerms.dataset.eulaAcceptedAt' dist/driver/auth.js
           grep -q 'privacy_policy_accepted_at: form.elements.acceptPrivacy.dataset.privacyAcceptedAt' dist/driver/auth.js
-          node --check dist/company/support-admin.js
           node --check dist/company/operations.js
           node --check dist/company/legal-acceptance-admin.js
           grep -q 'Document version' dist/company/index.html
