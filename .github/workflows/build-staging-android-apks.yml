@@ -137,7 +137,7 @@ jobs:
               marker = '<application'
               if marker not in source:
                   raise SystemExit('Android manifest has no application element')
-              source = source.replace(marker, '\\n'.join(missing) + '\\n    ' + marker, 1)
+              source = source.replace(marker, '\n'.join(missing) + '\n    ' + marker, 1)
               manifest.write_text(source)
           for permission in permissions:
               if permission not in source:
