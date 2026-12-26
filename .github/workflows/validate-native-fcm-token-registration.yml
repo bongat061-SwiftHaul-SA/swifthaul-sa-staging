@@ -1,0 +1,27 @@
+name: Validate native FCM token registration
+
+on:
+  push:
+    branches:
+      - feat/native-fcm-token-registration
+  pull_request:
+    paths:
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/migrations/20261226220000_native_fcm_tokens.sql"
+      - "source/tests/native-fcm-token-registration-static-check.cjs"
+      - ".github/workflows/validate-native-fcm-token-registration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate native FCM token storage and endpoint security
+        run: node source/tests/native-fcm-token-registration-static-check.cjs
