@@ -10,6 +10,15 @@ on:
       - "source/supabase/functions/order-chat/**"
       - "source/tests/delivery-inbox-static-check.cjs"
       - ".github/workflows/validate-integrated-notification-admin-inbox.yml"
+  pull_request:
+    branches:
+      - fix/integrated-notification-admin-inbox
+    paths:
+      - "source/public/notification-inbox.js"
+      - "source/apps/company/public/notification-admin.js"
+      - "source/supabase/functions/order-chat/**"
+      - "source/tests/delivery-inbox-static-check.cjs"
+      - ".github/workflows/validate-integrated-notification-admin-inbox.yml"
 permissions:
   contents: read
 jobs:
