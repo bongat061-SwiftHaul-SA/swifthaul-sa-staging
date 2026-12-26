@@ -5,6 +5,7 @@ const workflow = fs.readFileSync("../.github/workflows/build-staging-android-apk
 const companyPackage = JSON.parse(fs.readFileSync("apps/company/package.json", "utf8"));
 const capacitor = JSON.parse(fs.readFileSync("apps/company/capacitor.config.json", "utf8"));
 const companyHtml = fs.readFileSync("apps/company/public/index.html", "utf8");
+const locationEntry = fs.readFileSync("apps/company/public/location-permissions-entry.js", "utf8");
 
 assert.match(workflow, /source\/apps\/company\/\*\*/);
 assert.match(workflow, /label: Customer[\s\S]*?path: source[\s\S]*?artifact: swifthaul-customer-staging-apk/);
@@ -16,6 +17,11 @@ assert.match(workflow, /Generate Android project and sync app assets[\s\S]*?npx 
 assert.match(workflow, /Build debug APK[\s\S]*?assembleDebug/);
 assert.match(workflow, /Publish staging APK artifact[\s\S]*?upload-artifact@v4/);
 assert.equal(companyPackage.dependencies["@capacitor/android"], "7.6.10");
+assert.equal(companyPackage.dependencies["@capacitor/geolocation"], "7.1.8");
+assert.ok(companyPackage.devDependencies.esbuild, "Company Admin must bundle its native location bridge.");
+assert.ok(workflow.includes("Bundle native location permission bridge"));
+assert.ok(workflow.includes("Load native location bridge in Android app entry page"));
+assert.ok(locationEntry.includes("../../../public/location-permissions.js"));
 assert.equal(capacitor.appId, "za.co.swifthaul.company");
 assert.equal(capacitor.webDir, "public");
 assert.match(companyHtml, /\.\.\/\.\.\/\.\.\/public\/first-use-setup\.js/);
