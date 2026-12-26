@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/integrated-notification-admin-inbox
+      - fix/admin-inbox-truncation-notice-placement
     paths:
       - "source/public/notification-inbox.js"
       - "source/apps/company/public/notification-admin.js"
