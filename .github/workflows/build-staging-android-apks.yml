@@ -31,16 +31,19 @@ jobs:
       matrix:
         include:
           - label: Customer
+            app_id: customer
             package_name: za.co.swifthaul.customer
             path: source
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
+            app_id: driver
             package_name: za.co.swifthaul.driver
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company-Admin
+            app_id: company
             package_name: za.co.swifthaul.company
             path: source/apps/company
             artifact: swifthaul-company-admin-staging-apk
@@ -119,6 +122,29 @@ jobs:
           export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
+
+      - name: Prepare and bundle native FCM bridge
+        working-directory: ${{ matrix.path }}
+        env:
+          SWIFTHAUL_APP_ID: ${{ matrix.app_id }}
+        run: |
+          if [ "$SWIFTHAUL_APP_ID" = "driver" ]; then
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.js
+          elif [ "$SWIFTHAUL_APP_ID" = "company" ]; then
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.js
+          fi
+          npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'$SWIFTHAUL_APP_ID'"' --outfile=public/native-fcm.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-fcm.bundle.js"></script>'
+          if tag not in html:
+              if '</body>' not in html:
+                  raise SystemExit('Could not find </body> in app index.html')
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          PY
 
       - name: Generate Android project and sync app assets
         working-directory: ${{ matrix.path }}

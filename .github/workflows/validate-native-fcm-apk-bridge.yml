@@ -1,0 +1,30 @@
+name: Validate native FCM APK bridge
+
+on:
+  push:
+    branches:
+      - feat/native-fcm-apk-bridge
+  pull_request:
+    paths:
+      - "source/public/native-fcm-entry.js"
+      - "source/public/first-use-setup.js"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - "source/tests/native-fcm-apk-bridge-static-check.cjs"
+      - ".github/workflows/validate-native-fcm-apk-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate native FCM APK integration
+        run: node source/tests/native-fcm-apk-bridge-static-check.cjs
