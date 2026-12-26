@@ -144,7 +144,7 @@ jobs:
           '''
           if 'super.onCreate(savedInstanceState);' not in source:
               raise SystemExit('Generated MainActivity onCreate hook was not found.')
-          source = source.replace('super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\\n' + handler, 1)
+          source = source.replace('super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\n' + handler, 1)
           if 'setDownloadListener' not in source:
               raise SystemExit('Failed to install the Driver PDF download listener.')
           path.write_text(source)
