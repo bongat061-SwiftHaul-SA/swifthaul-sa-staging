@@ -3,7 +3,7 @@ name: Validate Company Admin in-app broadcasts
 on:
   push:
     branches:
-      - feat/company-admin-in-app-broadcast
+      - fix/admin-broadcast-exact-recipient-cap
     paths:
       - "source/supabase/functions/notification-dispatch/**"
       - "source/apps/company/public/notification-admin.js"
