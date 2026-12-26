@@ -1,0 +1,134 @@
+/* Driver account appearance selector and full workspace light palette.
+   Dark remains the default. Maps retain their own cartographic styling. */
+body[data-app="driver"] .driver-appearance-group .driver-theme-controls{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,190px);align-items:center;gap:12px;
+  padding:12px 14px 15px;color:#cbd2dc;font-size:12px;font-weight:700;
+}
+body[data-app="driver"] .driver-appearance-group select{
+  width:100%;min-height:43px;padding:9px 11px;border:1px solid #465160;border-radius:10px;
+  background:#0b1017;color:#f4f6f8;font:inherit;
+}
+@media(max-width:560px){
+ body[data-app="driver"] .driver-appearance-group .driver-theme-controls{grid-template-columns:minmax(0,1fr);gap:8px;padding:11px 12px 13px}
+}
+body[data-app="driver"][data-driver-theme="light"]{
+  color-scheme:light!important;background:#f3f5f8!important;color:#1b2430!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace{
+  background:#f3f5f8!important;color:#1b2430!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace>.topbar{
+  background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .wordmark,
+body[data-app="driver"][data-driver-theme="light"] #workspace .wordmark span,
+body[data-app="driver"][data-driver-theme="light"] #workspace h1,
+body[data-app="driver"][data-driver-theme="light"] #workspace h2,
+body[data-app="driver"][data-driver-theme="light"] #workspace h3,
+body[data-app="driver"][data-driver-theme="light"] #workspace h4,
+body[data-app="driver"][data-driver-theme="light"] #workspace strong,
+body[data-app="driver"][data-driver-theme="light"] #workspace label,
+body[data-app="driver"][data-driver-theme="light"] #workspace p,
+body[data-app="driver"][data-driver-theme="light"] #workspace small,
+body[data-app="driver"][data-driver-theme="light"] #workspace .subtle,
+body[data-app="driver"][data-driver-theme="light"] #workspace .eyebrow{
+  color:#263344!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .panel,
+body[data-app="driver"][data-driver-theme="light"] #workspace .stat,
+body[data-app="driver"][data-driver-theme="light"] #workspace .empty,
+body[data-app="driver"][data-driver-theme="light"] #workspace .help,
+body[data-app="driver"][data-driver-theme="light"] #workspace .operations-card,
+body[data-app="driver"][data-driver-theme="light"] #workspace .management-card,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-profile-photo,
+body[data-app="driver"][data-driver-theme="light"] #workspace #driver-documents-panel{
+  background:#fff!important;color:#1b2430!important;border:1px solid #d6dce5!important;box-shadow:0 5px 18px #1825380b!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group>summary,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group[open]>summary{
+  background:#f5f7fa!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group>summary strong,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group>summary small,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-group>summary>b,
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-icon{
+  color:#263344!important;background:#edf1f5!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body[data-app="driver"][data-driver-theme="light"] #workspace select,
+body[data-app="driver"][data-driver-theme="light"] #workspace textarea{
+  background:#fff!important;color:#17212e!important;border:1px solid #c8d1dd!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace button:not(.primary),
+body[data-app="driver"][data-driver-theme="light"] #workspace .quiet{
+  background:#edf1f5!important;color:#1d2938!important;border-color:#cbd4df!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace button.primary,
+body[data-app="driver"][data-driver-theme="light"] #workspace button[type=submit]{
+  background:linear-gradient(180deg,#263647,#101c2a)!important;color:#fff!important;border-color:#263647!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .section-links,
+body[data-app="driver"][data-driver-theme="light"] #workspace .workspace-navigation{
+  background:#fff!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .section-links a,
+body[data-app="driver"][data-driver-theme="light"] #workspace .workspace-navigation>summary{
+  color:#263344!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .section-links a.is-active,
+body[data-app="driver"][data-driver-theme="light"] #workspace .section-links a[aria-current=page]{
+  background:#263647!important;color:#fff!important;border-color:#263647!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace table,
+body[data-app="driver"][data-driver-theme="light"] #workspace table td{
+  background:#fff!important;color:#263344!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace table th{
+  background:#edf1f5!important;color:#263344!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .footer{
+  background:#fff!important;color:#536274!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-danger{
+  background:#fff8f8!important;border-color:#e6c9cd!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-setting-danger>summary strong{
+  color:#8a303b!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace #driver-documents-panel .driver-wizard-step{
+  background:#f5f7fa!important;color:#263344!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace #driver-documents-panel .driver-wizard-step.is-current{
+  background:#263647!important;color:#fff!important;border-color:#263647!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-appearance-group .driver-theme-controls{
+  color:#263344!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #workspace .driver-appearance-group select{
+  background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #auth-screen{
+  background:#f3f5f8!important;color:#1b2430!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #auth-screen .auth-panel,
+body[data-app="driver"][data-driver-theme="light"] #auth-screen .auth-story{
+  background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #auth-screen h1,
+body[data-app="driver"][data-driver-theme="light"] #auth-screen h2,
+body[data-app="driver"][data-driver-theme="light"] #auth-screen p,
+body[data-app="driver"][data-driver-theme="light"] #auth-screen label{
+  color:#263344!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #auth-screen input,
+body[data-app="driver"][data-driver-theme="light"] #auth-screen select{
+  background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important;
+}
+body[data-app="driver"][data-driver-theme="light"] #auth-screen .auth-story p{
+  color:#536274!important;
+}
+/* Keep maps in their native cartographic scheme. */
+body[data-app="driver"][data-driver-theme="light"] #workspace .maplibregl-map,
+body[data-app="driver"][data-driver-theme="light"] #workspace .leaflet-container,
+body[data-app="driver"][data-driver-theme="light"] #workspace .gm-style{color:initial!important}
