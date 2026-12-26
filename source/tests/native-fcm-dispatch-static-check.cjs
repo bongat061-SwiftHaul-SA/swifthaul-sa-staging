@@ -7,6 +7,7 @@ const config = fs.readFileSync(path.join(root, "supabase/config.toml"), "utf8");
 
 for (const required of [
   "verify_swifthaul_user_notification_signature",
+  "Object.hasOwn(apps, notice.app_id)",
   "FIREBASE_SERVICE_ACCOUNT_JSON",
   "https://www.googleapis.com/auth/firebase.messaging",
   "https://fcm.googleapis.com/v1/projects/swifthaul-sa/messages:send",
@@ -14,7 +15,6 @@ for (const required of [
   'notice.account_status',
   'target',
 ]) {
-  if (required === "notice.account_status" || required === "target") continue;
   if (!fn.includes(required)) throw new Error(`Missing native FCM dispatch behavior: ${required}`);
 }
 for (const packageName of ["za.co.swifthaul.customer", "za.co.swifthaul.driver", "za.co.swifthaul.company"]) {
