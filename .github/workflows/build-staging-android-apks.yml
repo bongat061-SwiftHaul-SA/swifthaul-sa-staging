@@ -64,7 +64,9 @@ jobs:
 
       - name: Bundle native location permission bridge
         working-directory: ${{ matrix.path }}
-        run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --node-path=./node_modules --outfile=public/location-permissions.bundle.js
+        env:
+          NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
+        run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --outfile=public/location-permissions.bundle.js
 
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
