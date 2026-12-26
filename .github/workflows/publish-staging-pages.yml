@@ -150,6 +150,24 @@ jobs:
             grep -Fq 'syncWorkspaceNavigation' "source/dist/$app/index.html"
           done
 
+      - name: Add WhatsApp Business support popup to website and all three apps
+        run: |
+          set -euxo pipefail
+          test -f source/public/whatsapp-support.js
+          test -f source/public/whatsapp-support.css
+          node --check source/public/whatsapp-support.js
+          node --check overrides/inject-whatsapp-support.cjs
+          node overrides/inject-whatsapp-support.cjs
+          for page in source/dist/index.html source/dist/support/index.html source/dist/customer/index.html source/dist/customer/customer.html source/dist/driver/index.html source/dist/company/index.html source/dist/admin/index.html; do
+            test -f "$page"
+            grep -Fq 'whatsapp-support.css?v=whatsapp-support-20261226-v1' "$page"
+            grep -Fq 'whatsapp-support.js?v=whatsapp-support-20261226-v1' "$page"
+          done
+          grep -Fq '27615083880' source/public/whatsapp-support.js
+          grep -Fq 'data-platform="customer"' source/dist/customer/index.html
+          grep -Fq 'data-platform="driver"' source/dist/driver/index.html
+          grep -Fq 'data-platform="company"' source/dist/company/index.html
+
       - name: Verify all three app entry points and staging isolation
         working-directory: source
         run: |

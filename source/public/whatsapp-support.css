@@ -1,0 +1,39 @@
+#swift-haul-whatsapp-launcher-wrap{position:fixed;right:20px;bottom:92px;z-index:100010;display:flex;align-items:flex-start;gap:6px;font-family:Manrope,system-ui,sans-serif}
+#swift-haul-whatsapp-launcher-wrap[hidden]{display:none!important}
+#swift-haul-whatsapp-launcher{position:relative;display:flex;align-items:center;gap:11px;min-width:220px;padding:11px 14px;border:1px solid #25d366;border-radius:11px;background:#10231a;color:#f5fff8;box-shadow:0 12px 36px #0009;cursor:pointer;text-align:left}
+#swift-haul-whatsapp-launcher .shwa-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#25d366;color:#092012;font-size:21px;font-weight:900}
+#swift-haul-whatsapp-launcher .shwa-launch-copy{display:grid;gap:3px}
+#swift-haul-whatsapp-launcher strong{font-size:12px;font-weight:800}
+#swift-haul-whatsapp-launcher small{font-size:9px;color:#c0d7c8}
+#swift-haul-whatsapp-launcher .shwa-arrow{margin-left:auto;font-size:15px}
+#swift-haul-whatsapp-dismiss{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;padding:0;border:1px solid #cbd5e1;border-radius:50%;background:#263545;color:#fff;font:20px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0008}
+#swift-haul-whatsapp-dismiss:hover{background:#40536a}
+#swift-haul-whatsapp-popup[hidden]{display:none!important}
+#swift-haul-whatsapp-popup{position:fixed;right:20px;bottom:156px;z-index:100011;width:min(390px,calc(100vw - 28px));overflow:hidden;border:1px solid #25d366;border-radius:14px;background:#101a14;color:#f4fff7;box-shadow:0 22px 65px #000b;font-family:Manrope,system-ui,sans-serif}
+#swift-haul-whatsapp-popup .shwa-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#13291d;border-bottom:1px solid #315640}
+#swift-haul-whatsapp-popup .shwa-brand{display:flex;align-items:center;gap:10px;min-width:0}
+#swift-haul-whatsapp-popup .shwa-brand-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:50%;background:#25d366;color:#082010;font-size:20px}
+#swift-haul-whatsapp-popup .shwa-brand>span:last-child{display:grid;gap:4px}
+#swift-haul-whatsapp-popup .shwa-header strong{font-size:13px}
+#swift-haul-whatsapp-popup .shwa-header small{font-size:10px;color:#bad0c1}
+#shwa-close{width:34px;height:34px;flex:0 0 34px;border:1px solid #789083;border-radius:50%;background:#1e3829;color:#fff;font:24px/1 Arial,sans-serif;cursor:pointer}
+#swift-haul-whatsapp-popup .shwa-content{padding:17px}
+#swift-haul-whatsapp-popup .shwa-intro{margin:0 0 16px;color:#d0ded4;font-size:12px;line-height:1.65}
+#swift-haul-whatsapp-popup .shwa-chat-button{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid #25d366;border-radius:9px;background:#25d366;color:#082010;text-decoration:none}
+#swift-haul-whatsapp-popup .shwa-chat-button>span:first-child{font-size:24px}
+#swift-haul-whatsapp-popup .shwa-chat-button>span:nth-child(2){display:grid;gap:4px}
+#swift-haul-whatsapp-popup .shwa-chat-button strong{font-size:12px}
+#swift-haul-whatsapp-popup .shwa-chat-button small{font-size:10px;color:#153d25}
+#swift-haul-whatsapp-popup .shwa-chat-button b{margin-left:auto;font-size:17px}
+#swift-haul-whatsapp-popup .shwa-notification-row{display:flex;align-items:center;gap:10px;margin-top:15px;padding:13px 0;border-top:1px solid #34503d;border-bottom:1px solid #34503d}
+#swift-haul-whatsapp-popup .shwa-bell{font-size:21px;color:#a9e9bd}
+#swift-haul-whatsapp-popup .shwa-notification-copy{display:grid;gap:4px;min-width:0;flex:1}
+#swift-haul-whatsapp-popup .shwa-notification-copy strong{font-size:11px}
+#swift-haul-whatsapp-popup .shwa-notification-copy small{font-size:9px;line-height:1.45;color:#b2c5b7}
+#shwa-enable-notifications{padding:8px 10px;border:1px solid #8aa895;border-radius:6px;background:#1d3a29;color:#fff;font-size:10px;font-weight:700;cursor:pointer}
+#shwa-enable-notifications:disabled{opacity:.7;cursor:default}
+#swift-haul-whatsapp-popup .shwa-notice{margin:12px 0 0;color:#9fb5a5;font-size:9px;line-height:1.6}
+.shwa-unread{position:absolute;top:-7px;right:-7px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid #10231a;border-radius:20px;background:#e74b4b;color:#fff;font:700 10px/1 system-ui,sans-serif}
+.shwa-unread[hidden]{display:none!important}
+@media(max-width:600px){#swift-haul-whatsapp-launcher-wrap{right:12px;bottom:calc(82px + env(safe-area-inset-bottom))}#swift-haul-whatsapp-launcher{min-width:0;padding:9px 11px;gap:8px}#swift-haul-whatsapp-popup{right:12px;bottom:calc(146px + env(safe-area-inset-bottom));width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){#swift-haul-whatsapp-popup *,#swift-haul-whatsapp-launcher-wrap *{transition:none!important}}
