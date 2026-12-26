@@ -1,0 +1,77 @@
+name: Android dependency lockfile validation
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/android-lockfile-validation.yml"
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/driver/package-lock.json"
+      - "source/apps/company/package.json"
+      - "source/apps/company/package-lock.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate-and-validate:
+    name: Generate and validate app lockfiles
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            source/package-lock.json
+            source/apps/driver/package-lock.json
+            source/apps/company/package-lock.json
+
+      - name: Generate Customer app lockfile
+        working-directory: source
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Generate Driver app lockfile
+        working-directory: source/apps/driver
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Generate Company Admin app lockfile
+        working-directory: source/apps/company
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Validate Customer app lockfile
+        working-directory: source
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Validate Driver app lockfile
+        working-directory: source/apps/driver
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Validate Company Admin app lockfile
+        working-directory: source/apps/company
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Commit generated lockfiles to this PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/package-lock.json source/apps/driver/package-lock.json source/apps/company/package-lock.json
+          if git diff --cached --quiet; then
+            echo "All three lockfiles are already current."
+            exit 0
+          fi
+          git commit -m "build: generate reproducible Android app lockfiles"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
