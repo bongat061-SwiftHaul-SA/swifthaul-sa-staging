@@ -1,6 +1,17 @@
 name: Android dependency lockfile validation
 
 on:
+  push:
+    branches:
+      - "build/android-lockfile-validation"
+    paths:
+      - ".github/workflows/android-lockfile-validation.yml"
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/driver/package-lock.json"
+      - "source/apps/company/package.json"
+      - "source/apps/company/package-lock.json"
   pull_request:
     paths:
       - ".github/workflows/android-lockfile-validation.yml"
