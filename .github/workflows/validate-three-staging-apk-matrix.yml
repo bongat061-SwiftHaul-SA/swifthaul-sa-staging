@@ -1,0 +1,26 @@
+name: Validate three-app staging APK matrix
+
+on:
+  push:
+    branches:
+      - fix/staging-company-admin-apk-build
+    paths:
+      - ".github/workflows/build-staging-android-apks.yml"
+      - "source/apps/company/**"
+      - "source/tests/staging-apk-matrix-static-check.cjs"
+      - ".github/workflows/validate-three-staging-apk-matrix.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Customer, Driver and Company Admin staging APK packaging
+        working-directory: source
+        run: node tests/staging-apk-matrix-static-check.cjs
