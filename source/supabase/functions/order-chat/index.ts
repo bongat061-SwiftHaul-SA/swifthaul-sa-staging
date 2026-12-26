@@ -11,7 +11,7 @@ Deno.serve(async(req:Request)=>{
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
  const bearer=(req.headers.get("Authorization")||"").match(/^Bearer\s+(.+)$/i)?.[1]||"";
  let actorId:string|null=null,role="recipient";
- if(bearer){const {data,error}=await auth.auth.getUser(bearer);if(!error&&data.user){actorId=data.user.id;const {data:p}=await db.from("user_profiles").select("role,account_status").eq("id",actorId).maybeSingle();if(!p||p.account_status!=="active")return reply(403,{error:"account_not_active"});role=p.role;}}
+ if(bearer){const {data,error}=await auth.auth.getUser(bearer);if(error||!data.user)return reply(401,{error:"invalid_or_expired_session"});actorId=data.user.id;const {data:p,error:profileError}=await db.from("user_profiles").select("role,account_status").eq("id",actorId).maybeSingle();if(profileError)return reply(500,{error:"account_profile_lookup_failed"});if(!p||p.account_status!=="active")return reply(403,{error:"account_not_active"});role=p.role;}
  let body:Record<string,unknown>={};if(req.method==="POST"){try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}}
 
  if(body.action==="admin_inbox"){
