@@ -4,13 +4,17 @@ on:
   push:
     branches:
       - main
+      - build/android-lockfile-validation
     paths:
       - "source/public/**"
       - "source/apps/driver/**"
       - "source/apps/company/**"
       - "source/package.json"
+      - "source/package-lock.json"
       - "source/apps/driver/package.json"
+      - "source/apps/driver/package-lock.json"
       - "source/apps/company/package.json"
+      - "source/apps/company/package-lock.json"
       - "source/.github/workflows/android-apks.yml"
       - ".github/workflows/build-staging-android-apks.yml"
   workflow_dispatch:
@@ -66,7 +70,7 @@ jobs:
 
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
