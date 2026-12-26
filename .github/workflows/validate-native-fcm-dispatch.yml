@@ -1,0 +1,28 @@
+name: Validate native FCM server dispatch
+
+on:
+  push:
+    branches:
+      - feat/native-fcm-delivery
+  pull_request:
+    paths:
+      - "source/supabase/config.toml"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/20261226230000_native_fcm_dispatch.sql"
+      - "source/tests/native-fcm-dispatch-static-check.cjs"
+      - ".github/workflows/validate-native-fcm-dispatch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate signed FCM dispatch and secret handling
+        run: node source/tests/native-fcm-dispatch-static-check.cjs
