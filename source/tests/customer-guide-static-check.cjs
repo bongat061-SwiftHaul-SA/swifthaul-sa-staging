@@ -25,4 +25,6 @@ if (!build.includes('generate-customer-guide-pdf.cjs')) throw new Error('Pages b
 if (!android.includes('Enable hosted Customer Guide downloads in Customer Android WebView')) throw new Error('Customer APK must install the PDF download handler.');
 if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/')) throw new Error('Customer APK handler must allow-list the official Customer PDF path.');
 if (!android.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
+if (!android.includes("source = source.replace('super.onCreate(savedInstanceState);'")) throw new Error('Download handler must be installed inside the generated Capacitor onCreate method.');
+if (android.includes("method = '''")) throw new Error('Download handler must not create a duplicate onCreate method.');
 console.log('Customer Guide static checks passed (canonical two-page content, Help & Safety, booking/tracking links and Android download handling).');
