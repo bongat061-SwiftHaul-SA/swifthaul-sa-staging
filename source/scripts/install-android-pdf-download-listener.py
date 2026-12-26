@@ -30,7 +30,7 @@ imports = [
 for name in imports:
     line = f"import {name}" + (";" if path.suffix == ".java" else "")
     if line not in source:
-        package = re.search(r"^package\s+[^;]+;?\s*$", source, re.MULTILINE)
+        package = re.search(r"^package[ \t]+[^\r\n;]+;?[ \t]*$", source, re.MULTILINE)
         if package:
             source = source[:package.end()] + "\n" + line + source[package.end():]
         else:
@@ -94,8 +94,8 @@ else:
         }}
     }}
 """
-    if re.search(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", source):
-        source = re.sub(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", "class MainActivity : BridgeActivity() {\n" + method + "\n}", source)
+    if re.search(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", source.rstrip()):
+        source = re.sub(r"class\s+MainActivity\s*:\s*BridgeActivity\(\)\s*$", "class MainActivity : BridgeActivity() {\n" + method + "\n}", source.rstrip()) + "\n"
     else:
         class_close = source.rfind("}")
         if class_close < 0:
