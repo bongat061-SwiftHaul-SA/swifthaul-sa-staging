@@ -13,6 +13,32 @@ Deno.serve(async(req:Request)=>{
  let actorId:string|null=null,role="recipient";
  if(bearer){const {data,error}=await auth.auth.getUser(bearer);if(!error&&data.user){actorId=data.user.id;const {data:p}=await db.from("user_profiles").select("role,account_status").eq("id",actorId).maybeSingle();if(!p||p.account_status!=="active")return reply(403,{error:"account_not_active"});role=p.role;}}
  let body:Record<string,unknown>={};if(req.method==="POST"){try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}}
+
+ if(body.action==="admin_inbox"){
+  if(!actorId||!["admin","company_admin"].includes(role))return reply(403,{error:"company_admin_required"});
+  const {data:bookings,error:bookingListError}=await db.from("customer_bookings")
+   .select("waybill,tracking_code,owner_hash,driver_user_id,status,pickup,dropoff,created_at,completed_at,cancelled_at")
+   .order("created_at",{ascending:false}).limit(100);
+  if(bookingListError)return reply(500,{error:"admin_message_inbox_unavailable"});
+  const rows=bookings||[],waybills=rows.map((row:any)=>row.waybill);
+  if(!waybills.length)return reply(200,{success:true,conversations:[]});
+  const {data:messages,error:messageError}=await db.from("order_messages")
+   .select("id,order_id,sender_role,sender_id,message_text,is_read,created_at")
+   .in("order_id",waybills).order("created_at",{ascending:false}).limit(2000);
+  if(messageError)return reply(500,{error:"admin_message_history_unavailable"});
+  const latestByOrder=new Map<string,any>(),counts=new Map<string,{count:number,unread:number}>();
+  for(const message of messages||[]){
+   const stats=counts.get(message.order_id)||{count:0,unread:0};
+   stats.count++;if(message.sender_id!==actorId&&!message.is_read)stats.unread++;
+   counts.set(message.order_id,stats);
+   if(!latestByOrder.has(message.order_id))latestByOrder.set(message.order_id,message);
+  }
+  const conversations=rows.filter((booking:any)=>latestByOrder.has(booking.waybill)).map((booking:any)=>{
+   const latest=latestByOrder.get(booking.waybill),stats=counts.get(booking.waybill)||{count:0,unread:0};
+   return {...booking,latest_message:latest.message_text||"",latest_message_at:latest.created_at,latest_sender_role:latest.sender_role,message_count:stats.count,unread_count:stats.unread};
+  }).sort((a:any,b:any)=>new Date(b.latest_message_at).getTime()-new Date(a.latest_message_at).getTime());
+  return reply(200,{success:true,conversations});
+ }
  if(body.action==="inbox"){
   if(!actorId||!["customer","driver"].includes(role))return reply(403,{error:"signed_in_customer_or_driver_required"});
   let inboxQuery=db.from("customer_bookings").select("waybill,tracking_code,driver_user_id,status,pickup,dropoff,created_at,completed_at,cancelled_at").order("created_at",{ascending:false}).limit(100);
