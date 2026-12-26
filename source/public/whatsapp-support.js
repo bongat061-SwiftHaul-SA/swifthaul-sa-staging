@@ -48,7 +48,7 @@
         <span aria-hidden="true">◉</span><span><strong>Message SwiftHaul on WhatsApp</strong><small>Open a direct WhatsApp conversation</small></span><b aria-hidden="true">↗</b>
       </a>
       <div class="shwa-notification-row">
-        <span class="shwa-bell" aria-hidden="true">♧</span>
+        <span class="shwa-bell" aria-hidden="true">🔔</span>
         <span class="shwa-notification-copy"><strong>New-message notifications</strong><small id="shwa-notification-status">Enable device notifications for SwiftHaul alerts.</small></span>
         <button type="button" id="shwa-enable-notifications" aria-label="Enable notifications">Enable</button>
       </div>
@@ -93,6 +93,19 @@
       notice.textContent = 'Use WhatsApp directly for replies. Device notifications are not supported by this browser.';
       return;
     }
+    // Reuse the app's existing authenticated push-subscription flow where it exists.
+    if (['customer', 'driver', 'company'].includes(platform)) {
+      const appPushButton = document.querySelector('.push-alert-toggle');
+      if (appPushButton) {
+        status.textContent = 'Connecting this signed-in account to SwiftHaul device alerts…';
+        appPushButton.click();
+        notice.textContent = 'The existing SwiftHaul push service is being enabled for this account. Incoming WhatsApp alerts will begin only after the Business inbox webhook is connected.';
+        return;
+      }
+      status.textContent = 'Sign in to your SwiftHaul account before enabling app notifications.';
+      notice.textContent = 'After signing in, open this WhatsApp panel again and enable notifications. The app will use its existing secure push-subscription service.';
+      return;
+    }
     try {
       const permission = Notification.permission === 'default'
         ? await Notification.requestPermission()
@@ -105,7 +118,7 @@
       status.textContent = 'Device notification permission is enabled.';
       enable.textContent = 'Enabled';
       enable.disabled = true;
-      notice.textContent = 'Permission is ready. Actual incoming WhatsApp alerts while the app is closed require the WhatsApp Business webhook and push-service connection, which is a separate server integration.';
+      notice.textContent = 'Permission is ready. Incoming WhatsApp alerts still require a browser push subscription and the WhatsApp Business webhook connection.';
     } catch (error) {
       status.textContent = 'Could not enable notifications on this device.';
     }
