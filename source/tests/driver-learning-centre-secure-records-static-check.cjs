@@ -46,7 +46,7 @@ assert.ok(service.includes('https://swifthaul-sa.co.za/driver/'), 'Email must li
 assert.ok(!/body\.email|body\.recipient|body\.to\b/.test(service), 'Client must not select the handbook email recipient');
 
 assert.ok(service.includes('training_not_published'), 'Draft course must reject acknowledgements');
-assert.ok(service.includes('module_read_and_understood_acknowledged'), 'Record the explicit acknowledgement in audit history');
+assert.ok(atomicMigration.includes('module_read_and_understood_acknowledged'), 'The atomic database operation must write the explicit acknowledgement audit event');
 assert.ok(!/training_attempts|submit_attempt|start_attempt|correct_option|pass_mark/.test(service), 'No assessment flow or answer keys may remain');
 assert.ok(preview.includes('does not mark a module complete') || preview.includes('does not record completion'), 'Preview remains non-completing');
 assert.ok(adminUi.includes('Approve and publish controlled pilot'), 'Company Admin must have a dedicated pilot approval action');
