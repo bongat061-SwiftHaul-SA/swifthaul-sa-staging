@@ -10,7 +10,7 @@ create table if not exists public.native_push_tokens (
     'za.co.swifthaul.company'
   )),
   platform text not null default 'android' check (platform = 'android'),
-  token text not null check (char_length(token) between 100 and 4096),
+  token text not null check (char_length(token) between 20 and 4096),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
