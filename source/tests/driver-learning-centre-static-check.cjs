@@ -5,7 +5,7 @@ const html = fs.readFileSync(root + 'index.html','utf8');
 const routes = fs.readFileSync(root + 'section-pages.js','utf8');
 const learning = fs.readFileSync(root + 'learning-centre.js','utf8');
 const css = fs.readFileSync(root + 'learning-centre.css','utf8');
-assert.ok(html.includes('learning-centre.css'));
+assert.ok(html.includes('learning-centre.css?v=hosted-learning-pdfs-20261226-v1'), 'Driver Learning Centre stylesheet cache version must match the hosted PDF release');
 assert.ok(html.includes('learning-centre.js'));
 assert.ok(routes.includes("['learning','Learning Centre']"));
 assert.ok(routes.includes("learning: { title: 'Driver Learning Centre.'"));
