@@ -18,7 +18,7 @@ check(miniVan.includes('Up to 600 kg'),'Mini-Van must display its supported load
 check(bakkie.includes('Bakkie — Single, Super &amp; Extended Cab'),'Bakkie must offer the requested cab variants.');
 check(bakkie.includes('Up to 1,000 kg payload'),'Bakkie must distinguish payload capacity from towing capacity.');
 check(bakkie.includes('3,500 kg towing only on compatible models'),'Towing capacity must be qualified to compatible models.');
-check(fourTon.includes('4-Ton H1 / Closed Truck'),'The selectable four-ton class must remain available.');
+check(fourTon.includes('<strong>H1 / Closed Truck</strong>') && fourTon.includes('4-Ton · R599 first 5 km + R25/km thereafter'),'The selectable four-ton class and its displayed tariff must remain available.');
 check(eightTon.includes('disabled') && eightTon.includes('8-Ton Freight Truck'),'Eight-ton selection must remain disabled while unavailable.');
 check(portal.includes('light_commercial: { label: "Mini-Van / Light Commercial", capacity: 600'),'Mini-Van must map to the backend light-commercial tariff.');
 check(portal.includes('one_ton_bakkie: { label: "1-Ton Bakkie / Panel Van", capacity: 1000'),'Bakkie must map to the distinct one-ton tariff class.');
