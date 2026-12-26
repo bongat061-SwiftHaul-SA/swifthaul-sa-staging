@@ -4,7 +4,7 @@ on:
     branches:
       - main
       - fix/customer-payment-tracking-mobile-milestones
-      - integration/driver-learning-pdfs-20261226
+      - integration/january-2027-beta-20261226
 permissions:
   contents: read
 jobs:
