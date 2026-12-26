@@ -38,7 +38,7 @@ jobs:
       - name: Check out the pull request branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -85,4 +85,4 @@ jobs:
             exit 0
           fi
           git commit -m "build: generate reproducible Android app lockfiles"
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
