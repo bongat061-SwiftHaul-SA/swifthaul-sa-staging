@@ -32,6 +32,7 @@ assert.ok(cashReceipt.includes("set paid_at=now(),payment_source='cash'"), 'Cash
 assert.ok(cashUi.includes('if(!signed)') && cashUi.includes('action:"record_receipt"'), 'Driver UI must require a captured customer signature before submitting the receipt.');
 assert.ok(dispatch.includes('body.action==="pickup"&&!order.arrived_pickup_at') && dispatch.includes('body.action==="pickup"&&!order.paid_at'), 'Dispatch must block parcel pickup until arrival and payment are recorded.');
 assert.ok(dispatch.includes('"https://swifthaul-sa.co.za"') && !dispatch.includes('swifthaul-sa-preview'), 'Delivery tracking links must default to the official SwiftHaul domain, not the retired preview host.');
+assert.ok(dispatch.includes('const trackingUrl=appUrl+"/track.html?code="+encodeURIComponent(trackingCode);'), 'Delivery tracking notifications must use the published track.html query route handled by the GitHub Pages 404 fallback.');
 
 assert.ok(wallet.includes('if(body||query)throw new Error(\'This wallet action is not available yet.\')'), 'Unimplemented Pay Later/wallet payment actions must remain disabled.');
 assert.ok(wallet.includes('Paystack Pay Later repayments and bank payouts are not enabled yet'), 'Wallet must clearly disclose that Pay Later repayment and bank payouts are not enabled.');
