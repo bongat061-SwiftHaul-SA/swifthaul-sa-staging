@@ -37,14 +37,27 @@
       control.click();
       status.textContent = "Notification setup started. Follow your browser's permission prompt.";
     });
-    locate.addEventListener("click", () => {
-      if (!navigator.geolocation) { status.textContent = "Location is not supported by this device or browser."; return; }
+    locate.addEventListener("click", async () => {
+      const nativeLocation = window.SwiftHaulLocation;
+      const getPosition = nativeLocation?.getCurrentPosition
+        ? options => nativeLocation.getCurrentPosition(options)
+        : options => new Promise((resolve, reject) => {
+            if (!navigator.geolocation) { reject(Object.assign(new Error("Location is not supported by this device or browser."), { code: 2 })); return; }
+            navigator.geolocation.getCurrentPosition(resolve, reject, options);
+          });
       locate.disabled = true; status.textContent = "Requesting location permission…";
-      navigator.geolocation.getCurrentPosition(
-        position => { window.swiftHaulInitialLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy, capturedAt: position.timestamp }; status.textContent = "Location permission granted on this device. Location is not being continuously shared."; locate.textContent = "Location enabled"; locate.disabled = false; },
-        error => { status.textContent = error.code === 1 ? "Location permission was not granted. You can enable it later in browser settings." : "Could not get a location fix. Check device location settings and try again."; locate.disabled = false; },
-        { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }
-      );
+      try {
+        const position = await getPosition({ enableHighAccuracy: false, maximumAge: 60000, timeout: 30000 });
+        window.swiftHaulInitialLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude, accuracy: position.coords.accuracy, capturedAt: position.timestamp };
+        status.textContent = "Location permission granted on this device. Location is not being continuously shared.";
+        locate.textContent = "Location enabled";
+      } catch (error) {
+        status.textContent = error.code === 1
+          ? "Location permission was not granted. You can enable it later in Android app settings."
+          : error.code === 3
+            ? "Android could not obtain a location fix. Turn on Location and Google Location Accuracy, then try again outdoors or near a window."
+            : "Location could not be read. Check device Location settings and try again.";
+      } finally { locate.disabled = false; }
     });
     skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); });
     actions.append(notify, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
