@@ -55,6 +55,7 @@
   trackingIntro.innerHTML = '<h2>Your delivery is on the move</h2><p>Your selected booking is now the focus. Follow its delivery progress, view the route and open live driver location when sharing is enabled. Other bookings remain available under Orders.</p>';
   grid.before(trackingIntro);
 
+  trackingIntro.insertAdjacentHTML('beforeend', '<p class="subtle customer-pin-reminder">Delivery PIN reminder: share your PIN only after the intended recipient has physically received the parcel.</p>');
   const ordersContainer = root.querySelector('#ordersContainer');
   const orderPicker = document.createElement('section');
   orderPicker.className = 'customer-order-picker';
@@ -194,6 +195,31 @@
     link.innerHTML = '<span aria-hidden="true">'+icon+'</span><span>'+label+'</span>';
     morePanel.append(link);
   });
+  const codeLink = document.createElement('a');
+  codeLink.className = 'customer-more-link';
+  codeLink.href = './customer-code-of-conduct.html';
+  codeLink.target = '_blank';
+  codeLink.rel = 'noopener noreferrer';
+  codeLink.innerHTML = '<span aria-hidden="true">§</span><span>Customer Code of Conduct</span>';
+  morePanel.append(codeLink);
+  if (account && !account.querySelector('[data-customer-code-link]')) {
+    const accountCodeLink = document.createElement('a');
+    accountCodeLink.href = './customer-code-of-conduct.html';
+    accountCodeLink.target = '_blank';
+    accountCodeLink.rel = 'noopener noreferrer';
+    accountCodeLink.dataset.customerCodeLink = 'true';
+    accountCodeLink.className = 'customer-code-account-link';
+    accountCodeLink.textContent = 'Read the Customer Code of Conduct ↗';
+    account.append(accountCodeLink);
+  }
+  const bookingForm = root.querySelector('#booking-form');
+  if (bookingForm && !bookingForm.querySelector('[data-customer-code-reminder]')) {
+    const reminder = document.createElement('p');
+    reminder.dataset.customerCodeReminder = 'true';
+    reminder.className = 'subtle customer-code-reminder';
+    reminder.innerHTML = 'Before confirming, make sure your parcel details are accurate, the goods are permitted and the selected vehicle is suitable. <a href="./customer-code-of-conduct.html" target="_blank" rel="noopener noreferrer">Read the Customer Code of Conduct</a>.';
+    bookingForm.prepend(reminder);
+  }
   const helpLink = document.createElement('a');
   helpLink.className = 'customer-more-link';
   helpLink.href = 'https://wa.me/27615083880';
