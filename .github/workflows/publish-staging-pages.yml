@@ -101,6 +101,9 @@ jobs:
           test -f support/support-requests.js
           cp support/help-centre.js source/dist/support/help-centre.js
           cp support/support-requests.js source/dist/support/support-requests.js
+          test -f support/data/help-centre-export.json
+          mkdir -p source/dist/support/data
+          cp support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
           test -f support/ai-chat.css
           test -f support/swift-haul-ai.js
           cp support/ai-chat.css source/dist/support/ai-chat.css
