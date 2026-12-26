@@ -21,6 +21,8 @@ jobs:
           node --check apps/driver/public/section-pages.js
           node --check apps/driver/public/learning-centre.js
           node tests/driver-learning-centre-static-check.cjs
+          python3 -m py_compile scripts/install-android-pdf-download-listener.py
+          python3 tests/test_android_pdf_download_installer.py
           node --check scripts/generate-driver-learning-pdfs.cjs
           node tests/driver-learning-pdf-generation-check.cjs
           node --check scripts/generate-customer-guide-pdf.cjs

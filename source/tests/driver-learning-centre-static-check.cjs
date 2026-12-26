@@ -44,9 +44,12 @@ assert.ok(learning.includes('https://swifthaul-sa.co.za/driver/learning-centre/d
 assert.ok(learning.includes('trainingCall({action:\'email_handbook\'})'), 'Existing secure email-handbook action must remain available');
 assert.ok(learning.includes("action:'acknowledge_module'"), 'Secure module acknowledgement must remain available');
 const androidWorkflow = fs.readFileSync(__dirname + '/../../.github/workflows/build-staging-android-apks.yml','utf8');
-assert.ok(androidWorkflow.includes('setDownloadListener'), 'Driver Android WebView must handle PDF downloads');
-assert.ok(androidWorkflow.includes('DownloadManager.Request'), 'Android downloads must use DownloadManager');
-assert.ok(androidWorkflow.includes('Environment.DIRECTORY_DOWNLOADS'), 'PDFs must save to Downloads');
+const androidDownloadInstaller = fs.readFileSync(__dirname + '/../scripts/install-android-pdf-download-listener.py','utf8');
+assert.ok(androidWorkflow.includes('install-android-pdf-download-listener.py'), 'Driver Android build must install the shared PDF download handler');
+assert.ok(androidDownloadInstaller.includes('setDownloadListener'), 'Driver Android WebView must handle PDF downloads');
+assert.ok(androidDownloadInstaller.includes('DownloadManager.Request'), 'Android downloads must use DownloadManager');
+assert.ok(androidDownloadInstaller.includes('Environment.DIRECTORY_DOWNLOADS'), 'PDFs must save to Downloads');
+assert.ok(androidWorkflow.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/'), 'Driver Android build must pass the official versioned PDF path to the installer');
 assert.ok(androidWorkflow.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/'), 'Android handler must allow-list the official versioned PDF path');
 for (const key of ['eligibility','cargo','between-deliveries','customer-conduct','payment-pod','emergencies','privacy','operations']) assert.ok(css.includes('data-print-module="'+key+'"'), 'Missing single-module print selector: '+key);
 assert.ok(css.includes('.learning-print-module{display:none!important}'), 'Single-module print must hide other chapters');
