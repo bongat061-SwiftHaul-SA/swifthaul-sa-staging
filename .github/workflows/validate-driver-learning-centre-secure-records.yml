@@ -6,6 +6,7 @@ on:
     paths:
       - "source/supabase/functions/driver-learning-centre/**"
       - "source/supabase/migrations/*driver_learning_centre_secure_records*"
+      - "source/supabase/migrations/*driver_learning_centre_atomic_audit*"
       - "source/tests/driver-learning-centre-secure-records-static-check.cjs"
       - "source/apps/company/public/training-admin.js"
       - "source/apps/company/public/section-pages.js"
