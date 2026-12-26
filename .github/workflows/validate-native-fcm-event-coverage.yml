@@ -1,0 +1,25 @@
+name: Validate native FCM event coverage
+on:
+  push:
+    branches:
+      - feat/native-fcm-event-coverage
+  pull_request:
+    paths:
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/20261227010000_native_fcm_notification_event_producers.sql"
+      - "source/tests/native-fcm-event-coverage-static-check.cjs"
+      - ".github/workflows/validate-native-fcm-event-coverage.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Customer, Driver and Company Admin FCM event coverage
+        run: node source/tests/native-fcm-event-coverage-static-check.cjs
