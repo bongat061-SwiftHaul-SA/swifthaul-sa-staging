@@ -99,7 +99,8 @@
     insurance: { title:'Driver insurance management.', description:'Verify Premium eligibility and manage insurer-issued driver policies.', show:['insurance'] },
     'insurance-claims': { title:'Insurance claims review.', description:'Review dispatch-bound GPS evidence, route compliance and insurer decisions.', show:['insurance-claims'] },
     deletions: { title:'Account deletion requests.', description:'Review customer and driver account closure requests while protecting active deliveries and financial records.', show:['deletions'] },
-    notifications: { title:'Notifications & sign-up activity.', description:'Review customer registrations, driver applications, WhatsApp and SMS delivery receipts, automatic fallback and failed-message retries.', show:['notifications','signup-notifications','notification-broadcast'] },\n    'delivery-messages': { title:'Delivery messages.', description:'Review private Customer–Driver delivery conversations and send secure in-app replies.', show:['delivery-messages'] },
+    notifications: { title:'Notifications & sign-up activity.', description:'Review customer registrations, driver applications, WhatsApp and SMS delivery receipts, automatic fallback and failed-message retries.', show:['notifications','signup-notifications','notification-broadcast'] },
+    'delivery-messages': { title:'Delivery messages.', description:'Review private Customer–Driver delivery conversations and send secure in-app replies.', show:['delivery-messages'] },
     'dash-rewards': { title:'Dash Rewards verification.', description:'Verify customer game milestones and approve or reject discount rewards.', show:['dash-rewards'] },
     'legal-register': { title:'Legal & consent register.', description:'Review recorded customer booking and driver onboarding terms acceptance. Records are read-only.', show:['legal-register'] },
     'marketing-consent': { title:'Email marketing consent register.', description:'Review and export proof of optional promotional email consent and unsubscribe events.', show:['marketing-consent'] },
@@ -130,7 +131,8 @@
     // Keep the navigation available and preserve the operator's scroll position.
     if(key==='legal-register') window.swiftHaulLegalRegisterLoad?.();
     if(key==='marketing-consent') window.swiftHaulMarketingConsentLoad?.();
-    if(key==='human-support') window.swiftHaulZendeskLoad?.();\n    if(key==='delivery-messages') window.swiftHaulAdminMessagesLoad?.();
+    if(key==='human-support') window.swiftHaulZendeskLoad?.();
+    if(key==='delivery-messages') window.swiftHaulAdminMessagesLoad?.();
   }
   // Keep the full navigation expanded so every Company Admin workspace is immediately discoverable.
   const navigationDetails = nav?.closest('details.workspace-navigation');
