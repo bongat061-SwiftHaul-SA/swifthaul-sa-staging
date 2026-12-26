@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!notice) return reply(404, { error: "notification_not_found" });
 
-  if (!(notice.app_id in apps)) return reply(200, { success: true, skipped: "unsupported_app" });
+  if (typeof notice.app_id !== "string" || !Object.hasOwn(apps, notice.app_id)) return reply(200, { success: true, skipped: "unsupported_app" });
   const app = apps[notice.app_id as AppPackage];
 
   const { data: profile, error: profileError } = await admin.from("user_profiles")
