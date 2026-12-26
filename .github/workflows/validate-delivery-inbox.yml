@@ -33,6 +33,7 @@ jobs:
         run: |
           node tests/delivery-inbox-static-check.cjs
           node tests/payment-handoff-static-check.cjs
+          node tests/beta-safety-static-check.cjs
           node tests/admob-banner-ownership-static-check.cjs
       - name: Type-check delivery chat Edge Function
         working-directory: source
