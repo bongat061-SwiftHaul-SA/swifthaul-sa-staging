@@ -26,13 +26,15 @@ window.addEventListener('load', async () => {
  const center={lat:-29.0,lng:25.0};
  const cities={johannesburg:{center:{lat:-26.2041,lng:28.0473},zoom:11},pretoria:{center:{lat:-25.7479,lng:28.2293},zoom:11},durban:{center:{lat:-29.8587,lng:31.0218},zoom:11},'cape-town':{center:{lat:-33.9249,lng:18.4249},zoom:11},gqeberha:{center:{lat:-33.9608,lng:25.6022},zoom:11},bloemfontein:{center:{lat:-29.0852,lng:26.2299},zoom:11}};
  const query=document.getElementById('address-query'),searchButton=document.getElementById('address-search'),results=document.getElementById('address-results'),pinCoords=document.getElementById('pin-coordinates'),pinLabel=document.getElementById('pin-label'),pinPlus=document.getElementById('pin-plus-code'),pinAddress=document.getElementById('pin-address'),copyPin=document.getElementById('copy-pin'),pinKind=document.getElementById('pin-kind');
- let map=null,geocoder=null,gpsMarker=null,activePin=pinKind.value;const pins={pickup:null,dropoff:null,selected:null};
+ let map=null,maps=null,geocoder=null,gpsMarker=null,activePin=pinKind.value;const pins={pickup:null,dropoff:null,selected:null};
  const updateSummary=(kind,point)=>{pinLabel.textContent=kind==='pickup'?'Pickup pin':kind==='dropoff'?'Drop-off pin':'Selected pin';pinCoords.textContent=point.lat().toFixed(6)+', '+point.lng().toFixed(6);pinPlus.textContent=window.OpenLocationCode?.encode(point.lat(),point.lng(),10)||'Unavailable';copyPin.disabled=false;};
  const reverseAddress=(point)=>{geocoder.geocode({location:point},(matches,code)=>{pinAddress.textContent=code==='OK'&&matches?.[0]?matches[0].formatted_address:'No mapped street address found. Use the coordinates and Plus Code above.';});};
  const placePin=(kind,point,title)=>{if(pins[kind])pins[kind].setMap(null);const color=kind==='pickup'?'#16845b':kind==='dropoff'?'#2878c8':'#b46b21';const marker=new maps.Marker({map,position:point,draggable:true,title:title||'Selected map pin',icon:{path:maps.SymbolPath.CIRCLE,scale:11,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});pins[kind]=marker;updateSummary(kind,point);reverseAddress(point);marker.addListener('dragend',event=>{updateSummary(kind,event.latLng);reverseAddress(event.latLng);status.textContent='Pin moved. Coordinates and Plus Code updated.';});status.textContent=(title||'Location')+' selected.';};
+ let googleMapsAuthFailed=false;
+ window.gm_authFailure=()=>{googleMapsAuthFailed=true;status.textContent='Google Maps rejected this app origin. For the Android beta, add https://localhost/* to the restricted browser key HTTP referrers in Google Cloud Console; keep the Maps JavaScript API restriction enabled.';};
  try{
   if(!window.SwiftHaulGoogleMaps?.load)throw new Error('The shared Google Maps loader is unavailable.');
-  const maps=await window.SwiftHaulGoogleMaps.load();window.google.maps.importLibrary?.('places');
+  maps=await window.SwiftHaulGoogleMaps.load();window.google.maps.importLibrary?.('places');
   map=new maps.Map(canvas,{center,zoom:5,minZoom:3,maxZoom:20,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,zoomControl:true,gestureHandling:'greedy',backgroundColor:'#e4e9ed'});
   geocoder=new maps.Geocoder();
   maps.event.addListener(map,'tilesloaded',()=>{status.textContent='Google Maps ready. Zoom, pan or use My location to centre the map.';});
@@ -44,7 +46,7 @@ window.addEventListener('load', async () => {
   document.getElementById('reset').addEventListener('click',()=>{document.querySelectorAll('[data-city]').forEach(b=>b.setAttribute('aria-pressed','false'));map.panTo(center);map.setZoom(5);});
   document.querySelectorAll('[data-city]').forEach(button=>button.addEventListener('click',()=>{const city=cities[button.dataset.city];if(!city)return;document.querySelectorAll('[data-city]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));map.panTo(city.center);map.setZoom(city.zoom);status.textContent='Showing '+button.textContent+' and the surrounding area.';}));
   document.getElementById('locate').addEventListener('click',()=>{if(!navigator.geolocation){status.textContent='Location is not supported by this browser.';return;}status.textContent='Requesting your device location…';navigator.geolocation.getCurrentPosition(position=>{const point={lat:position.coords.latitude,lng:position.coords.longitude};if(gpsMarker)gpsMarker.setMap(null);gpsMarker=new maps.Marker({map,position:point,title:'Your device location',icon:{path:maps.SymbolPath.CIRCLE,scale:9,fillColor:'#9eb6d4',fillOpacity:1,strokeColor:'#fff',strokeWeight:4}});map.panTo(point);map.setZoom(14);status.textContent='Showing your device location on this device only.';},error=>{status.textContent=error.code===1?'Location permission was denied. Enable location access in your browser.':'Your location is unavailable. Check device location settings.';},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});});
- }catch(error){status.textContent='Google Maps could not be initialised. '+(error?.message||'Please reload and try again.');}
+ }catch(error){if(!googleMapsAuthFailed)status.textContent='Google Maps could not be initialised. '+(error?.message||'Please reload and try again.');}
 });
 </script>
 </body></html>
