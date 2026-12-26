@@ -114,7 +114,7 @@
           .catch(fail);
       };
 
-      window.SwiftHaulLocation.getCurrentPosition(gpsOptions).then(position => {
+      getPosition(gpsOptions).then(position => {
         const entry = { timer: null, status, start, stop, publishing: false };
         watches.set(order.waybill, entry);
         stop.disabled = false;
