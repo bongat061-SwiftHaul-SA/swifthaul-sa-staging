@@ -28,3 +28,12 @@ jobs:
         if: hashFiles('source/tests/customer-vehicle-class-static-check.cjs') != ''
         working-directory: source
         run: node tests/customer-vehicle-class-static-check.cjs
+
+      - name: Validate native location permission bridge
+        working-directory: source
+        run: |
+          node --input-type=module --check < public/location-permissions.js
+          node --check public/first-use-setup.js
+          node --check public/location-picker.js
+          node --check apps/driver/public/live-location.js
+          node tests/native-location-permissions-static-check.cjs
