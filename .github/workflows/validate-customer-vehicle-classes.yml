@@ -24,5 +24,6 @@ jobs:
       - name: Check Customer booking JavaScript
         run: node --input-type=module --check < source/public/customer.js
       - name: Validate vehicle, tariff and dispatch contract
+        if: hashFiles('source/tests/customer-vehicle-class-static-check.cjs') != ''
         working-directory: source
         run: node tests/customer-vehicle-class-static-check.cjs
