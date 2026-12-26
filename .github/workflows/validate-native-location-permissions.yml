@@ -1,0 +1,55 @@
+name: Validate native location permissions
+
+on:
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - 'source/public/location-permissions.js'
+      - 'source/public/location-permissions-entry.js'
+      - 'source/public/first-use-setup.js'
+      - 'source/public/location-picker.js'
+      - 'source/apps/driver/public/location-permissions-entry.js'
+      - 'source/apps/driver/public/live-location.js'
+      - 'source/package.json'
+      - 'source/apps/driver/package.json'
+      - 'source/tests/native-location-permissions-static-check.cjs'
+      - '.github/workflows/build-staging-android-apks.yml'
+      - '.github/workflows/validate-native-location-permissions.yml'
+  pull_request:
+    paths:
+      - 'source/public/location-permissions.js'
+      - 'source/public/location-permissions-entry.js'
+      - 'source/public/first-use-setup.js'
+      - 'source/public/location-picker.js'
+      - 'source/apps/driver/public/location-permissions-entry.js'
+      - 'source/apps/driver/public/live-location.js'
+      - 'source/package.json'
+      - 'source/apps/driver/package.json'
+      - 'source/tests/native-location-permissions-static-check.cjs'
+      - '.github/workflows/build-staging-android-apks.yml'
+      - '.github/workflows/validate-native-location-permissions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  location-permissions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check shared native bridge syntax
+        working-directory: source
+        run: node --input-type=module --check < public/location-permissions.js
+      - name: Check Customer and Driver location scripts
+        working-directory: source
+        run: |
+          node --check public/first-use-setup.js
+          node --check public/location-picker.js
+          node --check apps/driver/public/live-location.js
+      - name: Validate native location contracts
+        working-directory: source
+        run: node tests/native-location-permissions-static-check.cjs

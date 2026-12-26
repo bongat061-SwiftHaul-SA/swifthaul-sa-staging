@@ -11,6 +11,14 @@
   const client = () => window.swiftHaulSupabase;
   const gpsOptions = { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 };
 
+  const getPosition = options => {
+    if (window.SwiftHaulLocation?.getCurrentPosition) return window.SwiftHaulLocation.getCurrentPosition(options);
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { reject(Object.assign(new Error("Location is not supported by this device or browser."), { code: 2 })); return; }
+      navigator.geolocation.getCurrentPosition(resolve, reject, options);
+    });
+  };
+
   async function locationRequest(body) {
     const supabase = client();
     if (!supabase) throw new Error("Secure account connection is unavailable.");
@@ -51,8 +59,8 @@
     card.append(wrap);
 
     start.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        status.textContent = "This device does not support GPS location.";
+      if (!window.SwiftHaulLocation?.getCurrentPosition && !navigator.geolocation) {
+        status.textContent = "Location services are still loading. Please try again.";
         return;
       }
       if (watches.has(order.waybill)) return;
@@ -101,14 +109,12 @@
 
       const requestFreshFix = entry => {
         if (watches.get(order.waybill) !== entry || entry.publishing) return;
-        navigator.geolocation.getCurrentPosition(
-          position => publish(position, entry),
-          fail,
-          gpsOptions
-        );
+        getPosition(gpsOptions)
+          .then(position => publish(position, entry))
+          .catch(fail);
       };
 
-      navigator.geolocation.getCurrentPosition(position => {
+      getPosition(gpsOptions).then(position => {
         const entry = { timer: null, status, start, stop, publishing: false };
         watches.set(order.waybill, entry);
         stop.disabled = false;
@@ -117,7 +123,7 @@
         // This continues uploads when watchPosition would remain silent because
         // a stationary device has not moved enough to trigger another callback.
         entry.timer = setInterval(() => requestFreshFix(entry), 8000);
-      }, fail, gpsOptions);
+      }).catch(fail);
     });
 
     stop.addEventListener("click", () => stopLocal(order.waybill));

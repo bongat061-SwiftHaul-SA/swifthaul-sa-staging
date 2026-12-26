@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - main
+      - integration/january-2027-beta-20261226
     paths:
       - "source/public/**"
+      - "source/package.json"
       - "source/apps/driver/**"
       - "source/.github/workflows/android-apks.yml"
       - ".github/workflows/build-staging-android-apks.yml"
@@ -54,6 +56,12 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
 
+      - name: Bundle native location permission bridge
+        working-directory: ${{ matrix.path }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
+        run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --outfile=public/location-permissions.bundle.js
+
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
         working-directory: source
@@ -75,6 +83,25 @@ jobs:
         run: |
           mkdir -p source/apps/driver/public/public
           cp -a source/public/. source/apps/driver/public/public/
+
+      - name: Load native location bridge in Android app entry page
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="location-permissions.bundle.js"></script>'
+          anchor = '<script defer src="location-picker.js'
+          if tag not in html:
+              if anchor not in html:
+                  raise SystemExit('Location picker script anchor not found in Android app entry page.')
+              html = html.replace(anchor, tag + anchor, 1)
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native location bridge was not added to the Android entry page.')
+          PY
 
       - name: Configure isolated staging backend for Customer APK
         if: matrix.label == 'Customer'
