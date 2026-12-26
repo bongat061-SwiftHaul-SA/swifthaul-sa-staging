@@ -101,14 +101,12 @@
 
       const requestFreshFix = entry => {
         if (watches.get(order.waybill) !== entry || entry.publishing) return;
-        window.SwiftHaulLocation.getCurrentPosition(
-          position => publish(position, entry),
-          fail,
-          gpsOptions
-        );
+        window.SwiftHaulLocation.getCurrentPosition(gpsOptions)
+          .then(position => publish(position, entry))
+          .catch(fail);
       };
 
-      window.SwiftHaulLocation.getCurrentPosition(position => {
+      window.SwiftHaulLocation.getCurrentPosition(gpsOptions).then(position => {
         const entry = { timer: null, status, start, stop, publishing: false };
         watches.set(order.waybill, entry);
         stop.disabled = false;
@@ -117,7 +115,7 @@
         // This continues uploads when watchPosition would remain silent because
         // a stationary device has not moved enough to trigger another callback.
         entry.timer = setInterval(() => requestFreshFix(entry), 8000);
-      }, fail, gpsOptions);
+      }).catch(fail);
     });
 
     stop.addEventListener("click", () => stopLocal(order.waybill));
