@@ -25,3 +25,9 @@ jobs:
       - name: Generate and verify handbook and module PDFs
         working-directory: source
         run: node tests/driver-learning-pdf-generation-check.cjs
+      - name: Build site and verify published PDF paths
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
+          test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
