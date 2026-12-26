@@ -36,6 +36,10 @@ jobs:
           node --check apps/driver/public/driver-theme.js
           node --input-type=module --check < public/settings.js
           node tests/account-theme-static-check.cjs
+      - name: Validate payment and cash handoff safety
+        if: hashFiles('source/tests/payment-handoff-static-check.cjs') != ''
+        working-directory: source
+        run: node tests/payment-handoff-static-check.cjs
       - name: Validate native location permission bridge
         working-directory: source
         run: |
