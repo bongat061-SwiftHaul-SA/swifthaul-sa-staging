@@ -120,6 +120,17 @@
     <section class="section contact-section" id="contact">
       <div><div class="eyebrow"><i></i> HUMAN HELP IS AVAILABLE</div><h2>Still need<br><span>a hand?</span></h2><p>Start a support request with the relevant details. For an existing enquiry, sign in to the Help Centre to review your requests and replies.</p></div>
       <div class="contact-actions"><a class="contact-option" href="#contact-request" target="_blank" rel="noopener noreferrer"><span>01</span><b>Submit a new enquiry</b><small>Send your question to SwiftHaul Support.</small><strong>Open support form ↗</strong></a><a class="contact-option" href="#support-history"><span>02</span><b>Previous support requests</b><small>Sign in to review your support history.</small><strong>View my requests ↗</strong></a><a class="contact-option" href="../#contact"><span>03</span><b>General contact form</b><small>Reach the appropriate SwiftHaul team.</small><strong>Contact SwiftHaul ↗</strong></a><a class="contact-option whatsapp-option" href="https://wa.me/27615083880" target="_blank" rel="noopener noreferrer"><span>04 / WHATSAPP BUSINESS</span><b>Chat with SwiftHaul on WhatsApp</b><small>WhatsApp Business: <strong>061 508 3880</strong>. Message us about bookings, driver support or general enquiries.</small><strong>Start WhatsApp chat ↗</strong></a></div>
+      <div class="native-support-panel" id="contact-request">
+        <div class="eyebrow"><i></i> SWIFTHAUL HUMAN SUPPORT</div><h3>Open a support request</h3>
+        <p>Send your enquiry directly to SwiftHaul Support. Your request is saved in SwiftHaul's support system, and a human agent can reply here.</p>
+        <form id="native-support-form">
+          <div class="support-form-grid"><label>Your name<input name="name" maxlength="100" autocomplete="name" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
+          <label>What do you need help with?<select name="topic" required><option value="">Choose a topic</option><option>Customer booking</option><option>Delivery tracking</option><option>Payments and wallet</option><option>Driver application</option><option>Driver support</option><option>Account access</option><option>Complaint or feedback</option><option>Other</option></select></label>
+          <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Include your booking reference if relevant. Do not include passwords, PINs or full bank/card details."></textarea></label>
+          <button class="primary-button" type="submit" id="native-support-submit">Submit support request</button><p id="native-support-status" class="native-support-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="native-support-history" id="support-history"><div class="eyebrow"><i></i> YOUR SUPPORT ACTIVITY</div><h3>My support requests</h3><p>Requests created from this browser are listed here. Use the same browser to view replies and updates.</p><div id="native-support-history-list"><p>Loading your support requests…</p></div></div>
     </section>
   </main>
 
