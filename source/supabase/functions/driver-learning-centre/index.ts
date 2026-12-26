@@ -119,12 +119,14 @@ Deno.serve(async (req: Request) => {
     .eq("course_id", course.id).eq("active", true).order("sort_order", { ascending: true });
   if (moduleError) { safeError("training modules lookup failed", moduleError); return reply(500, { error: "modules_lookup_failed" }); }
   const moduleRows = modules || [];
-  const audit = async (eventType: string, moduleKey: string | null, details: Record<string, unknown> = {}) => {
+  const logHandbookEmailFailure = async (reason: string) => {
     const { error } = await admin.from("training_audit_events").insert({
-      actor_user_id: driverId, driver_user_id: driverId, event_type: eventType,
-      course_key: course.course_key, course_version: course.version, module_key: moduleKey, details,
+      actor_user_id: driverId, driver_user_id: driverId,
+      event_type: "driver_handbook_email_failed", course_key: course.course_key,
+      course_version: course.version, module_key: null,
+      details: { destination: "verified_account_email", status: "failed", reason },
     });
-    if (error) safeError("training audit insert failed", error);
+    if (error) safeError("handbook email failure audit insert failed", error);
   };
 
   if (body.action === "email_handbook") {
@@ -140,7 +142,7 @@ Deno.serve(async (req: Request) => {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { data: recentRequests, error: rateError } = await admin.from("training_audit_events")
       .select("id").eq("driver_user_id", driverId)
-      .eq("event_type", "driver_handbook_email_requested").gte("created_at", since).limit(1);
+      .eq("event_type", "driver_handbook_email_sent").gte("created_at", since).limit(1);
     if (rateError) {
       safeError("handbook email rate-limit lookup failed", rateError);
       return reply(500, { error: "handbook_email_rate_check_failed" });
@@ -176,11 +178,13 @@ Deno.serve(async (req: Request) => {
       });
     } catch (error) {
       safeError("handbook email provider request failed", error as { message?: string });
+      await logHandbookEmailFailure("provider_request_failed");
       return reply(502, { error: "handbook_email_delivery_failed" });
     }
     if (!sendResponse.ok) {
       const providerMessage = await sendResponse.text();
       console.error("handbook email provider rejected request", sendResponse.status, providerMessage.slice(0, 500));
+      await logHandbookEmailFailure("provider_rejected_" + sendResponse.status);
       return reply(502, { error: "handbook_email_delivery_failed" });
     }
     const sendResult = await sendResponse.json().catch(() => ({}));
@@ -190,7 +194,10 @@ Deno.serve(async (req: Request) => {
       course_version: course.version, module_key: null,
       details: { destination: "verified_account_email", provider: "resend", provider_message_id: sendResult?.id || null },
     });
-    if (sentLogError) safeError("handbook email sent audit insert failed", sentLogError);
+    if (sentLogError) {
+      safeError("handbook email sent audit insert failed", sentLogError);
+      return reply(502, { error: "handbook_email_sent_audit_failed_retry_same_hour" });
+    }
     return reply(200, { sent: true, destination: "verified_account_email" });
   }
 
@@ -250,26 +257,26 @@ Deno.serve(async (req: Request) => {
       } else acknowledgement = createdAcknowledgement;
     }
     if (!acknowledgement) return reply(500, { error: "acknowledgement_record_failed" });
-    const { data: existingCompletion, error: existingCompletionError } = await admin.from("training_module_completions")
-      .select("id,completed_at").eq("driver_user_id", driverId).eq("module_id", module.id)
-      .eq("course_version", course.version).maybeSingle();
-    if (existingCompletionError) { safeError("training completion lookup failed", existingCompletionError); return reply(500, { error: "completion_lookup_failed" }); }
-    if (existingCompletion) return reply(200, { completed: true, already_recorded: true, completed_at: existingCompletion.completed_at });
-    const { data: completion, error: completionError } = await admin.from("training_module_completions").insert({
-      driver_user_id: driverId, course_id: course.id, module_id: module.id,
-      acknowledgement_id: acknowledgement.id, course_version: course.version,
-      module_content_sha256: contentHash,
-    }).select("id,completed_at").single();
-    if (completionError || !completion) {
-      safeError("training completion insert failed", completionError);
-      return reply(500, { error: "completion_record_failed_retry_same_module" });
-    }
-    await audit("module_read_and_understood_acknowledged", moduleKey, {
-      acknowledgement_id: acknowledgement.id, acknowledgement_sha256: acknowledgementHash,
-      module_content_sha256: contentHash, completion_id: completion.id,
+    const { data: recordedRows, error: recordError } = await admin.rpc("record_driver_training_completion", {
+      p_driver_user_id: driverId,
+      p_course_id: course.id,
+      p_module_id: module.id,
+      p_acknowledgement_id: acknowledgement.id,
+      p_course_version: course.version,
+      p_module_content_sha256: contentHash,
+      p_acknowledgement_sha256: acknowledgementHash,
+      p_course_key: course.course_key,
+      p_module_key: moduleKey,
     });
-    return reply(201, { completed: true, completed_at: completion.completed_at,
-      module_key: moduleKey, course_version: course.version });
+    if (recordError || !Array.isArray(recordedRows) || !recordedRows[0]) {
+      safeError("atomic training completion and audit operation failed", recordError);
+      return reply(500, { error: "completion_and_audit_record_failed_retry_same_module" });
+    }
+    const recorded = recordedRows[0];
+    return reply(recorded.inserted ? 201 : 200, {
+      completed: true, already_recorded: !recorded.inserted,
+      completed_at: recorded.completed_at, module_key: moduleKey, course_version: course.version,
+    });
   }
   return reply(400, { error: "unsupported_action" });
 });
