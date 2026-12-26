@@ -101,6 +101,8 @@ jobs:
           test -f support/support-requests.js
           cp support/help-centre.js source/dist/support/help-centre.js
           cp support/support-requests.js source/dist/support/support-requests.js
+          install -D support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
+          test -s source/dist/support/data/help-centre-export.json
           test -f support/data/help-centre-export.json
           mkdir -p source/dist/support/data
           cp support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
@@ -200,7 +202,7 @@ jobs:
           test -f dist/support/support-requests.js
           node --check dist/support/help-centre.js
           node --check dist/support/support-requests.js
-          test -f dist/support/data/help-centre-export.json
+          test -s dist/support/data/help-centre-export.json
           grep -Fq 'How can we' dist/support/index.html
           grep -Fq 'swift-haul-ai-launcher' dist/support/index.html
           test -f dist/support-inbox.html
