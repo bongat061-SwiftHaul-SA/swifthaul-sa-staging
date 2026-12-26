@@ -7,7 +7,7 @@
   <meta name="description" content="SwiftHaul//SA Support Centre. Find customer and driver help, delivery information, community resources and support.">
   <link rel="icon" href="../landing/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./support.css?v=launcher-dismiss-fix-20261224">
-  <link rel="stylesheet" href="./ai-chat.css?v=swift-haul-ai-20261226">
+  <link rel="stylesheet" href="./ai-chat.css?v=swift-haul-ai-20261226">\n  <link rel="stylesheet" href="./support.css?v=native-help-centre-20261226">
   <title>Support & Community Centre | SwiftHaul//SA</title>
 </head>
 <body>
@@ -52,7 +52,12 @@
       <div class="no-results" id="no-results" hidden>No matching support topics found. Try another phrase or contact our support team.</div>
     </section>
 
-    <section class="section portal-band">
+    <section class="section help-library-section" id="help-library">
+    <div class="section-heading"><div><div class="eyebrow"><i></i> SWIFTHAUL KNOWLEDGE BASE</div><h2>Help articles<br><span>and answers.</span></h2></div><p>Browse SwiftHaul guides hosted directly on the SwiftHaul website.</p></div>
+    <div class="help-library-tools"><label class="sr-only" for="article-filter">Filter help articles</label><input id="article-filter" type="search" placeholder="Search all help articles…"><span id="article-count" aria-live="polite"></span></div>
+    <div id="help-article-list" class="help-article-list"><p>Loading SwiftHaul help articles…</p></div>
+  </section>
+  <section class="section portal-band">
       <div><div class="eyebrow"><i></i> YOUR SWIFTHAUL WORKSPACE</div><h2>Go straight to<br><span>your platform.</span></h2><p>Use your existing SwiftHaul account to manage your activity. The Support Centre does not replace either app.</p></div>
       <div class="portal-actions">
         <a class="portal-card" href="../customer/"><span class="portal-icon">▣</span><span><b>Customer platform</b><small>Book deliveries, follow progress and manage your account.</small></span><strong>Open customer ↗</strong></a>
@@ -64,9 +69,9 @@
     <section class="section knowledge" id="customer-help">
       <div class="eyebrow"><i></i> CUSTOMER GUIDANCE</div><h2>Customer <span>help.</span></h2>
       <div class="knowledge-grid">
-        <article class="knowledge-card searchable" data-keywords="booking pickup delivery quote customer app"><h3>Making a booking</h3><p>Sign in to the Customer platform, enter collection and delivery details, describe the load, select an available vehicle and review the booking before confirming.</p><a href="../customer/">Open Customer platform ↗</a><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663150908959-How-do-I-book-a-SwiftHaul-delivery" target="_blank" rel="noopener noreferrer">Read the booking guide ↗</a></article>
-        <article class="knowledge-card searchable" data-keywords="tracking delivery status driver customer map"><h3>Tracking a delivery</h3><p>Open your booking in the Customer platform to review its latest available status and delivery progress.</p><a href="../customer/">View your bookings ↗</a><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663122006687-How-can-I-check-my-SwiftHaul-booking-status-and-delivery-progress" target="_blank" rel="noopener noreferrer">Read the tracking guide ↗</a></article>
-        <article class="knowledge-card searchable" data-keywords="cancel booking refund payment customer support"><h3>Changes and booking queries</h3><p>For a booking change, cancellation or payment query, include your booking reference when contacting support. Refund eligibility is assessed against the applicable terms.</p><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663363493535-How-to-cancel-or-change-a-delivery-booking-after-submission" target="_blank" rel="noopener noreferrer">Read the booking changes guide ↗</a><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/requests/new" target="_blank" rel="noopener noreferrer">Submit a support request ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="booking pickup delivery quote customer app"><h3>Making a booking</h3><p>Sign in to the Customer platform, enter collection and delivery details, describe the load, select an available vehicle and review the booking before confirming.</p><a href="../customer/">Open Customer platform ↗</a><a href="#help-library">Read the booking guide ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="tracking delivery status driver customer map"><h3>Tracking a delivery</h3><p>Open your booking in the Customer platform to review its latest available status and delivery progress.</p><a href="../customer/">View your bookings ↗</a><a href="#help-library" target="_blank" rel="noopener noreferrer">Read the tracking guide ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="cancel booking refund payment customer support"><h3>Changes and booking queries</h3><p>For a booking change, cancellation or payment query, include your booking reference when contacting support. Refund eligibility is assessed against the applicable terms.</p><a href="#help-library" target="_blank" rel="noopener noreferrer">Read the booking changes guide ↗</a><a href="#contact-request">Submit a support request ↗</a></article>
       </div>
     </section>
 
@@ -75,7 +80,7 @@
       <div class="knowledge-grid">
         <article class="knowledge-card searchable" data-keywords="driver application onboarding registration"><h3>Joining SwiftHaul</h3><p>Start from the Driver platform and complete the application steps shown in your account. Applications are subject to verification and approval.</p><a href="../driver/">Open Driver platform ↗</a></article>
         <article class="knowledge-card searchable" data-keywords="licence prdp vehicle certificate licence disc driver documents"><h3>Documents to prepare</h3><p>Have your valid driver's licence, PrDP, vehicle certificate and current vehicle licence disc ready for verification.</p><a href="../driver/">Manage driver application ↗</a></article>
-        <article class="knowledge-card searchable" data-keywords="driver earnings subscription deliveries help"><h3>Driver account and earnings</h3><p>Use the Driver platform for your delivery activity and available account information. Contact support if a specific record needs investigation.</p><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/requests/new" target="_blank" rel="noopener noreferrer">Ask driver support ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="driver earnings subscription deliveries help"><h3>Driver account and earnings</h3><p>Use the Driver platform for your delivery activity and available account information. Contact support if a specific record needs investigation.</p><a href="#contact-request" target="_blank" rel="noopener noreferrer">Ask driver support ↗</a></article>
       </div>
     </section>
 
@@ -84,22 +89,22 @@
       <div class="knowledge-grid">
         <article class="knowledge-card searchable" data-keywords="motorbike small parcel delivery"><h3>Motorbike</h3><p>For suitable smaller parcels that can be safely secured and transported by motorcycle.</p></article>
         <article class="knowledge-card searchable" data-keywords="mini van bakkie light commercial bulky loads"><h3>Mini-van and light commercial</h3><p>For larger items and loads that need more enclosed or carrying capacity. Check the available vehicle choices in the booking flow.</p></article>
-        <article class="knowledge-card searchable" data-keywords="truck cargo dimensions weight loading prohibited items"><h3>Cargo preparation</h3><p>Describe the dimensions, weight and handling needs accurately. Securely package items and disclose any special handling requirements before booking.</p><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663332669727-How-to-book-a-delivery-and-choose-the-right-vehicle" target="_blank" rel="noopener noreferrer">Read the vehicle selection guide ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="truck cargo dimensions weight loading prohibited items"><h3>Cargo preparation</h3><p>Describe the dimensions, weight and handling needs accurately. Securely package items and disclose any special handling requirements before booking.</p><a href="#help-library" target="_blank" rel="noopener noreferrer">Read the vehicle selection guide ↗</a></article>
       </div>
     </section>
 
     <section class="section knowledge alt" id="payments-help">
       <div class="eyebrow"><i></i> ACCOUNT & PAYMENT GUIDANCE</div><h2>Payments & <span>accounts.</span></h2>
       <div class="knowledge-grid">
-        <article class="knowledge-card searchable" data-keywords="paystack card payment"><h3>Paystack payments</h3><p>Follow the payment instructions displayed during checkout. Keep your payment confirmation and booking reference for any follow-up.</p><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663121994015-How-are-SwiftHaul-delivery-fares-and-payment-handled" target="_blank" rel="noopener noreferrer">Read the payment guide ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="paystack card payment"><h3>Paystack payments</h3><p>Follow the payment instructions displayed during checkout. Keep your payment confirmation and booking reference for any follow-up.</p><a href="#help-library" target="_blank" rel="noopener noreferrer">Read the payment guide ↗</a></article>
         <article class="knowledge-card searchable" data-keywords="cash payment cash delivery"><h3>Cash payments</h3><p>Cash is an available payment option where it is presented in the booking flow. Follow the instructions shown for your booking.</p></article>
-        <article class="knowledge-card searchable" data-keywords="account password login security reset"><h3>Account access</h3><p>Use the password-recovery option on your relevant SwiftHaul platform. Never share your password, one-time code or card details with support.</p><a href="../customer/">Customer sign in ↗</a> · <a href="../driver/">Driver sign in ↗</a><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6663311154079-How-to-update-your-profile-details-password-or-notification-preferences" target="_blank" rel="noopener noreferrer">Read the account guide ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="account password login security reset"><h3>Account access</h3><p>Use the password-recovery option on your relevant SwiftHaul platform. Never share your password, one-time code or card details with support.</p><a href="../customer/">Customer sign in ↗</a> · <a href="../driver/">Driver sign in ↗</a><a href="#help-library" target="_blank" rel="noopener noreferrer">Read the account guide ↗</a></article>
       </div>
     </section>
 
     <section class="section community-section" id="community">
-      <div class="community-copy"><div class="eyebrow"><i></i> BETTER TOGETHER</div><h2>Join the<br><span>SwiftHaul community.</span></h2><p>Connect with customers and delivery drivers, exchange practical knowledge and share constructive ideas to help strengthen the SwiftHaul experience.</p><a class="primary-button" href="https://swifthaulsahelp.zendesk.com/hc/en-us/community/topics" target="_blank" rel="noopener noreferrer">Explore community discussions ↗</a></div>
-      <div class="community-points"><div><b>01</b><span><strong>Ask and learn</strong><small>Find answers and exchange useful service knowledge.</small></span></div><div><b>02</b><span><strong>Share experience</strong><small>Offer respectful feedback and practical suggestions.</small></span></div><div><b>03</b><span><strong>Stay informed</strong><small>Follow service information and community updates.</small></span></div><p class="community-note">Community access and posting options depend on the features enabled for the SwiftHaul Zendesk Help Centre.</p></div>
+      <div class="community-copy"><div class="eyebrow"><i></i> BETTER TOGETHER</div><h2>Join the<br><span>SwiftHaul community.</span></h2><p>Our community space is being brought onto SwiftHaul. You can still share ideas and feedback directly with our support team while the discussion board is prepared.</p><a class="primary-button" href="#contact-request">Share an idea with SwiftHaul ↗</a></div>
+      <div class="community-points"><div><b>01</b><span><strong>Ask and learn</strong><small>Find answers and exchange useful service knowledge.</small></span></div><div><b>02</b><span><strong>Share experience</strong><small>Offer respectful feedback and practical suggestions.</small></span></div><div><b>03</b><span><strong>Stay informed</strong><small>Follow service information and community updates.</small></span></div><p class="community-note">Our community discussion space is being moved into SwiftHaul. In the meantime, send feedback or ideas through the SwiftHaul human-support request form.</p></div>
     </section>
 
     <section class="section insights" id="insights">
@@ -107,14 +112,25 @@
       <div class="insight-grid">
         <article class="insight-card"><span>FOR CUSTOMERS</span><h3>Preparing your parcel for collection</h3><p>Simple preparation tips: package securely, describe the contents accurately and share clear collection instructions.</p><a href="#delivery-help">Read delivery guidance ↗</a></article>
         <article class="insight-card"><span>FOR DRIVERS</span><h3>Building a reliable delivery routine</h3><p>Keep your documents current, check delivery details carefully and communicate promptly when a route needs attention.</p><a href="#driver-help">Read driver guidance ↗</a></article>
-        <article class="insight-card"><span>FOR THE COMMUNITY</span><h3>Understanding last-mile delivery</h3><p>Explore how clear information and reliable coordination contribute to a better delivery experience.</p><a href="https://swifthaulsahelp.zendesk.com/hc/en-us/articles/6676163690655-About-us" target="_blank" rel="noopener noreferrer">Read about SwiftHaul ↗</a><a href="https://swifthaulsahelp.zendesk.com/hc/en-us" target="_blank" rel="noopener noreferrer">Explore all help articles ↗</a></article>
+        <article class="insight-card"><span>FOR THE COMMUNITY</span><h3>Understanding last-mile delivery</h3><p>Explore how clear information and reliable coordination contribute to a better delivery experience.</p><a href="#help-library" target="_blank" rel="noopener noreferrer">Read about SwiftHaul ↗</a><a href="#help-library" target="_blank" rel="noopener noreferrer">Explore all help articles ↗</a></article>
       </div>
       <p class="editorial-note">More company articles and announcements can be published through the connected Help Centre as the knowledge library grows.</p>
     </section>
 
     <section class="section contact-section" id="contact">
       <div><div class="eyebrow"><i></i> HUMAN HELP IS AVAILABLE</div><h2>Still need<br><span>a hand?</span></h2><p>Start a support request with the relevant details. For an existing enquiry, sign in to the Help Centre to review your requests and replies.</p></div>
-      <div class="contact-actions"><a class="contact-option" href="https://swifthaulsahelp.zendesk.com/hc/en-us/requests/new" target="_blank" rel="noopener noreferrer"><span>01</span><b>Submit a new enquiry</b><small>Send your question to SwiftHaul Support.</small><strong>Open support form ↗</strong></a><a class="contact-option" href="https://swifthaulsahelp.zendesk.com/hc/en-us/requests" target="_blank" rel="noopener noreferrer"><span>02</span><b>Previous support requests</b><small>Sign in to review your support history.</small><strong>View my requests ↗</strong></a><a class="contact-option" href="../#contact"><span>03</span><b>General contact form</b><small>Reach the appropriate SwiftHaul team.</small><strong>Contact SwiftHaul ↗</strong></a><a class="contact-option whatsapp-option" href="https://wa.me/27615083880" target="_blank" rel="noopener noreferrer"><span>04 / WHATSAPP BUSINESS</span><b>Chat with SwiftHaul on WhatsApp</b><small>WhatsApp Business: <strong>061 508 3880</strong>. Message us about bookings, driver support or general enquiries.</small><strong>Start WhatsApp chat ↗</strong></a></div>
+      <div class="contact-actions"><a class="contact-option" href="#contact-request" target="_blank" rel="noopener noreferrer"><span>01</span><b>Submit a new enquiry</b><small>Send your question to SwiftHaul Support.</small><strong>Open support form ↗</strong></a><a class="contact-option" href="#support-history"><span>02</span><b>Previous support requests</b><small>Sign in to review your support history.</small><strong>View my requests ↗</strong></a><a class="contact-option" href="../#contact"><span>03</span><b>General contact form</b><small>Reach the appropriate SwiftHaul team.</small><strong>Contact SwiftHaul ↗</strong></a><a class="contact-option whatsapp-option" href="https://wa.me/27615083880" target="_blank" rel="noopener noreferrer"><span>04 / WHATSAPP BUSINESS</span><b>Chat with SwiftHaul on WhatsApp</b><small>WhatsApp Business: <strong>061 508 3880</strong>. Message us about bookings, driver support or general enquiries.</small><strong>Start WhatsApp chat ↗</strong></a></div>
+      <div class="native-support-panel" id="contact-request">
+        <div class="eyebrow"><i></i> SWIFTHAUL HUMAN SUPPORT</div><h3>Open a support request</h3>
+        <p>Send your enquiry directly to SwiftHaul Support. Your request is saved in SwiftHaul's support system, and a human agent can reply here.</p>
+        <form id="native-support-form">
+          <div class="support-form-grid"><label>Your name<input name="name" maxlength="100" autocomplete="name" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
+          <label>What do you need help with?<select name="topic" required><option value="">Choose a topic</option><option>Customer booking</option><option>Delivery tracking</option><option>Payments and wallet</option><option>Driver application</option><option>Driver support</option><option>Account access</option><option>Complaint or feedback</option><option>Other</option></select></label>
+          <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Include your booking reference if relevant. Do not include passwords, PINs or full bank/card details."></textarea></label>
+          <button class="primary-button" type="submit" id="native-support-submit">Submit support request</button><p id="native-support-status" class="native-support-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="native-support-history" id="support-history"><div class="eyebrow"><i></i> YOUR SUPPORT ACTIVITY</div><h3>My support requests</h3><p>Requests created from this browser are listed here. Use the same browser to view replies and updates.</p><div id="native-support-history-list"><p>Loading your support requests…</p></div></div>
     </section>
   </main>
 
@@ -123,6 +139,8 @@
   <div id="swift-haul-ai-launcher-wrap"><button id="swift-haul-ai-launcher" type="button" aria-label="Open SwiftHaul AI support chat" aria-expanded="false"><span class="support-launcher-icon" aria-hidden="true">✦</span><span><strong>Need help?</strong><small>Chat with SwiftHaul Support</small></span><span class="support-launcher-arrow" aria-hidden="true">↗</span></button><button id="swift-haul-ai-launcher-dismiss" type="button" aria-label="Hide chat launcher until page refresh" title="Hide chat launcher">×</button></div>
   <section id="swift-haul-ai-popup" class="support-chat-popup" role="dialog" aria-label="SwiftHaul AI support" aria-modal="false" hidden><header class="support-chat-popup-header"><span><strong>SwiftHaul AI</strong><small>Official SwiftHaul assistant · South Africa</small></span><button id="swift-haul-ai-close" type="button" aria-label="Close support chat">×</button></header><div id="swift-haul-ai-frame" class="support-chat-popup-frame"><div class="swift-ai-messages" id="swift-ai-messages" role="log" aria-live="polite"><p class="swift-ai-message assistant">Hello! I’m SwiftHaul AI. I can help with bookings, delivery options, driver requirements, payments and general support.</p></div><form class="swift-ai-form" id="swift-ai-form"><label class="sr-only" for="swift-ai-input">Message SwiftHaul AI</label><textarea id="swift-ai-input" rows="2" maxlength="1200" placeholder="Type your message…" required></textarea><button id="swift-ai-send" type="submit">Send</button></form><p class="swift-ai-disclaimer">AI can make mistakes. For account-specific or urgent matters, use the human support options below.</p></div></section>
   <script src="./swift-haul-ai.js?v=swift-haul-ai-20261226" defer></script>
+  <script src="./help-centre.js?v=native-help-centre-20261226" defer></script>
+  <script src="./support-requests.js?v=native-support-requests-20261226" defer></script>
   <script src="../public/cookie-preferences.js?v=support-first-visit-legal-cookie-20261224" defer></script>
   <script src="./support.js?v=support-centre-20261223" defer></script>
 </body>

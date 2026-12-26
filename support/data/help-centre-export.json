@@ -1,0 +1,265 @@
+{
+  "source": "SwiftHaul Support Centre knowledge library",
+  "exported_at": "2026-12-26T16:13:48.087Z",
+  "note": "Publicly published Help Centre content preserved for native SwiftHaul hosting. Draft and user-segment-restricted articles were excluded.",
+  "categories": [
+    {
+      "id": 6663343035295,
+      "name": "Bookings and Delivery Management",
+      "description": "",
+      "locale": "en-us"
+    },
+    {
+      "id": 6663327986719,
+      "name": "Account Growth and Rewards",
+      "description": "",
+      "locale": "en-us"
+    },
+    {
+      "id": 6663327986207,
+      "name": "Wallet, Payments, and Payouts",
+      "description": "",
+      "locale": "en-us"
+    },
+    {
+      "id": 6643029366047,
+      "name": "General",
+      "description": "",
+      "locale": "en-us"
+    }
+  ],
+  "sections": [
+    {
+      "id": 6676243945247,
+      "name": "Company overview",
+      "category_id": 6643029366047,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663343036703,
+      "name": "Referrals and Rewards",
+      "category_id": 6663327986719,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663343036447,
+      "name": "Banking and Account Security",
+      "category_id": 6663327986207,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663343036063,
+      "name": "Wallet Withdrawals and Refunds",
+      "category_id": 6663327986207,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663343035679,
+      "name": "Booking Changes and History",
+      "category_id": 6663343035295,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663343035551,
+      "name": "Create and Manage Deliveries",
+      "category_id": 6663343035295,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663113027999,
+      "name": "Refund Policy",
+      "category_id": 6643029366047,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663121028511,
+      "name": "Shipping Info",
+      "category_id": 6643029366047,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663150923167,
+      "name": "Payment Options",
+      "category_id": 6643029366047,
+      "locale": "en-us"
+    },
+    {
+      "id": 6663112980639,
+      "name": "Order Process",
+      "category_id": 6643029366047,
+      "locale": "en-us"
+    }
+  ],
+  "articles": [
+    {
+      "id": 6676163690655,
+      "title": "About us",
+      "body": "<p>SwiftHaul SA is a South African delivery platform that helps customers book, manage, and track deliveries through a dedicated customer workspace. The service supports everyday parcels, furniture moves, and other local deliveries, with pickup and drop-off addresses, recipient details, delivery notes, scheduled times, return deliveries, and vehicle selection managed in one booking flow.</p><p></p><p>Customers can choose from vehicle options including motorbikes, mini-vans or light commercial vehicles, one-ton bakkies or panel vans, and H1 trucks. Delivery fares are calculated from the mapped driving distance and selected vehicle, with indicative Gauteng tariffs shown before booking. Customers can review the route, check the quote, request loading or carrying assistance, and submit a booking or counter-offer. SwiftHaul dispatch assigns a driver before payment is requested; after the driver accepts, the booking displays a payment request through Paystack or, for eligible routes below 12 km, cash.</p><p></p><p>To check an order status, customers should sign in to the SwiftHaul customer workspace and open the Activity or bookings area. Bookings can be reviewed from the customer account, and new bookings remain available across devices. The delivery progresses after SwiftHaul dispatch assigns a driver and the driver accepts the job; payment is requested at that point. Customers should review the booking details, mapped pickup and drop-off locations, payment request, and any dispatch updates shown in the workspace. SwiftHaul also provides a route preview, but the customer-facing preview does not include live driver GPS or live traffic information.</p><p></p><p>Customers can download invoices from their bookings. Refund balances remain available in the SwiftHaul wallet for spending or withdrawal, while promotional credits can only be used toward delivery payments and cannot be withdrawn. Refund withdrawals require saved bank details, and processing times are estimates subject to the bank and payment provider. Optional handling, special equipment, unusually heavy items, stairs, and long carries may require separate dispatch confirmation and a written quote.</p>",
+      "locale": "en-us",
+      "section_id": 6676243945247,
+      "updated_at": "2026-12-03T22:35:55Z",
+      "promoted": true,
+      "position": 0
+    },
+    {
+      "id": 6663363497887,
+      "title": "How to delete your SwiftHaul customer profile",
+      "body": "<h2>Introduction</h2><p>If you no longer need your SwiftHaul customer account, you can delete your profile from your account settings. This guide explains what to do before you delete your profile and what happens after deletion.</p><h2>Before you delete your profile</h2><p>Before deleting your profile, make sure your account is in good standing. You must settle any wallet balance, repayment, pending payment, or withdrawal first. If you have an active dispatch, cancel it separately by contacting dispatch before you proceed.</p><h2>Step-by-step instructions</h2><ol>\n<li><p>Sign in to your SwiftHaul account.</p></li>\n<li><p>Go to Settings.</p></li>\n<li><p>Scroll to Delete profile.</p></li>\n<li><p>Type DELETE to confirm.</p></li>\n<li><p>Submit the request to permanently delete your profile.</p></li>\n</ol><h2>What gets deleted</h2><p>Deleting your profile removes your customer account, profile photo, banking details, quotes, and saved bookings. Your financial transaction history is kept with a hashed account reference for record-keeping and compliance purposes.</p><h2>Important notes</h2><ul>\n<li><p>Any active dispatch must be cancelled separately by contacting dispatch.</p></li>\n<li><p>You cannot delete your profile until all wallet balances and repayment items are resolved.</p></li>\n<li><p>Deletion is permanent and may not be reversible.</p></li>\n</ul><h2>Need help?</h2><p>If you need help settling an account balance or cancelling an active dispatch, contact SwiftHaul dispatch through your usual WhatsApp coordination channel or reach out through the support options in your account.</p><h2>Additional information</h2><p>If you are deleting your profile because you no longer need delivery services, you can always create a new account later if needed. For account recovery or data questions, contact support before submitting the deletion request.</p>",
+      "locale": "en-us",
+      "section_id": 6663343036447,
+      "updated_at": "2026-12-01T21:45:31Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663363493535,
+      "title": "How to cancel or change a delivery booking after submission",
+      "body": "<h2>Introduction</h2><p>If you need to update a delivery after submitting it, SwiftHaul SA makes it easy to request a change before dispatch confirms the job. This guide explains when you can cancel or edit a booking, and what to do if the booking is already active.</p><h2>When you can make changes</h2><p>You can usually cancel or change a booking only while it is still pending. Once dispatch has confirmed the job or assigned a driver, changes may be limited or a new booking may be required.</p><ul>\n<li>Pickup time</li>\n<li>Pickup address</li>\n<li>Recipient details</li>\n<li>Vehicle type or delivery needs</li>\n<li>Cancellation request</li>\n</ul><h2>How to cancel or change a booking</h2><ol>\n<li>Open My Bookings in your SwiftHaul SA account.</li>\n<li>Select the booking you want to update.</li>\n<li>If the booking is still pending, choose Contact dispatch or WhatsApp dispatch.</li>\n<li>Send your request clearly, including what needs to change or whether you want to cancel the booking.</li>\n<li>Wait for dispatch to confirm whether the update can be made.</li>\n</ol><h2>What to include in your request</h2><p>To help dispatch process your request quickly, include your booking reference and the exact change you need. For example, mention the new pickup time, corrected address, updated recipient name, or different vehicle requirement.</p><h2>If the booking is already active</h2><p>If dispatch has already confirmed the job or a driver has been assigned, the booking may no longer be editable. Dispatch will let you know whether the request can still be updated or whether you need to create a new booking.</p><h2>Refunds and fee adjustments</h2><p>Any refund or fee adjustment depends on the booking status and whether work has already started. If a cancellation is approved, dispatch or support will confirm the next steps for any applicable refund.</p><h2>Need help?</h2><p>If you are unsure whether your booking can still be changed, contact dispatch as soon as possible through My Bookings or WhatsApp dispatch. Fast action gives you the best chance of updating the delivery before it is assigned.</p>",
+      "locale": "en-us",
+      "section_id": 6663343035679,
+      "updated_at": "2026-12-01T21:49:56Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663343043743,
+      "title": "How to use your referral code or claim a referral reward",
+      "body": "<h2>Introduction</h2><p>SwiftHaul SA referrals let you share your personal code or link with other customers and earn eligible promotional rewards when they complete a qualifying booking. This guide explains where to find your referral details, how rewards are applied, and what to do if a reward does not appear.</p><h2>How referrals work</h2><p>Your referral code or share link is available in your account under Referrals. When another customer signs up or books through your referral, and the booking meets the referral rules, any eligible reward is added to your wallet or shown in your referral activity.</p><h2>Before you start</h2><p>Make sure you have an active SwiftHaul SA account and access to your customer workspace. You will also need your referral code or share link and, if you are checking a reward, enough time for the referral to be reviewed and processed.</p><h2>Step-by-step instructions</h2><ol>\n<li><p>Sign in to your SwiftHaul SA account.</p></li>\n<li><p>Open Referrals in your account dashboard.</p></li>\n<li><p>Copy your personal referral code or share link.</p></li>\n<li><p>Send the code or link to another customer so they can sign up or book through SwiftHaul.</p></li>\n<li><p>Wait for the referral to be completed and reviewed against the referral rules.</p></li>\n<li><p>Check your wallet balance or referral activity to confirm whether the reward has been added.</p></li>\n</ol><h2>Where to find your reward</h2><p>Eligible referral rewards may appear in your wallet as promotional credit or in your referral activity history. These rewards are promotional credits and cannot be withdrawn to a bank account.</p><h2>If your reward does not appear</h2><p>If a reward is missing, first confirm that the referred customer used your code correctly or opened the booking through your share link. Next, check that their booking meets the referral rules and has been completed successfully. If everything looks correct and the reward still does not show, contact dispatch or support for help.</p><h2>Tips and best practices</h2><ul>\n<li><p>Share your code or link only with customers who are likely to complete a qualifying booking.</p></li>\n<li><p>Keep a record of who you referred in case you need to compare it with your referral activity.</p></li>\n<li><p>Remember that referral rewards are promotional and may be subject to eligibility rules and processing time.</p></li>\n</ul><h2>Additional information</h2><p>Referral rewards, wallet credits, and eligibility rules may change from time to time. For the latest details, review the referral section in your account or contact SwiftHaul SA support.</p>",
+      "locale": "en-us",
+      "section_id": 6663343036703,
+      "updated_at": "2026-12-01T21:48:14Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663343043359,
+      "title": "How to contact dispatch or send special instructions after booking",
+      "body": "<h2>Introduction</h2><p>After you confirm a booking with SwiftHaul SA, you can contact dispatch to share any special delivery instructions or request an update. This helps keep your delivery coordinated, especially when timing, access, or recipient details change.</p><h2>How to contact dispatch</h2><p>Open the booking details for your confirmed delivery and select Contact dispatch or WhatsApp dispatch. Use that option to send your message directly to the dispatch team.</p><ol>\n<li>Open your booking history or current booking details.</li>\n<li>Select Contact dispatch or WhatsApp dispatch.</li>\n<li>Enter your message and include any relevant delivery notes.</li>\n<li>Send the message and wait for dispatch to respond if follow-up is needed.</li>\n</ol><h2>What to include in your message</h2><p>To help dispatch coordinate your delivery quickly, include clear and specific instructions. Useful details may include:</p><ul>\n<li>Gate codes or access instructions</li>\n<li>Recipient contact details</li>\n<li>Loading help requirements</li>\n<li>Fragile item handling notes</li>\n<li>Pickup timing changes</li>\n<li>Any other special delivery instructions</li>\n</ul><h2>When to contact dispatch</h2><p>If your booking is still being arranged, dispatch can use your notes to coordinate the driver and update you on the request. For urgent changes, contact dispatch as soon as possible so they can check whether the booking can still be updated.</p><h2>Tips for faster handling</h2><ul>\n<li>Keep your message short and clear.</li>\n<li>Include your booking reference if available.</li>\n<li>Send changes as soon as you know about them.</li>\n<li>Use WhatsApp dispatch for quick coordination when available.</li>\n</ul><h2>Additional information</h2><p>If you need help finding your booking details or the dispatch contact option, check your booking history or contact SwiftHaul SA support through your account workspace.</p>",
+      "locale": "en-us",
+      "section_id": 6663343035551,
+      "updated_at": "2026-12-01T21:49:17Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663332673055,
+      "title": "How to save or update your banking details",
+      "body": "IntroductionSwiftHaul SA lets you manage your banking details securely from your account settings. Use this guide to add, update, or remove the bank account information used for refunds and withdrawals.Process descriptionSaving your banking details ensures SwiftHaul SA can process eligible refunds and withdrawals to the correct account. You can update the information at any time from Settings.PrerequisitesBefore you begin, make sure you have your bank name, account holder name, account number, and branch code ready.Gathering materials/resourcesYou will need the following information:Step-by-step instructions1. Sign in to your SwiftHaul SA account.2. Go to Settings and open Banking details.3. Enter your bank name, account holder name, account number, and branch code.4. Click Save details to store the information.5. To update existing details, overwrite the fields with the new information and save again.6. To remove your saved bank account, leave all banking fields empty and save.Tips and best practicesOnly enter banking details that belong to you or your business. These details are used for refunds and withdrawals only, and they do not authorize any payment.Never enter card details, PINs, or banking passwords in the banking details section.Next stepsAfter saving your details, you can continue managing your bookings, wallet, and account profile from your SwiftHaul SA workspace.Additional informationIf your refund or withdrawal details change, update them as soon as possible to avoid delays. If you need help, contact SwiftHaul SA support through the platform or WhatsApp dispatch channel.DisclaimerBanking details are used only for approved refunds and withdrawals. SwiftHaul SA will never ask for your card PIN or banking password.",
+      "locale": "en-us",
+      "section_id": 6663343036447,
+      "updated_at": "2026-12-01T21:45:59Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663332671135,
+      "title": "How to withdraw money from your SwiftHaul wallet to your bank account",
+      "body": "<h2>Introduction</h2><p>This guide explains how to withdraw money from your SwiftHaul wallet to your bank account. It also covers the key requirements, fees, and common reasons a withdrawal may not go through.</p><h2>Why wallet withdrawals matter</h2><p>Withdrawing wallet funds helps you move eligible balances into your bank account for easier access and recordkeeping. This is especially useful when you have refund money or other withdrawable funds available in your SwiftHaul wallet.</p><h2>Before you start</h2><p>Before requesting a withdrawal, make sure your bank details are saved in Settings and that the bank account matches the account you want to use for the payout. You should also confirm that your wallet balance is eligible for withdrawal.</p><ul>\n<li>A SwiftHaul account with wallet funds available for withdrawal</li>\n<li>Saved bank details in Settings</li>\n<li>A bank account that matches the details on file</li>\n<li>No active balance, pending repayment, or unresolved payout issue</li>\n</ul><h2>How to request a withdrawal</h2><ol>\n<li><p>Go to Wallet in your SwiftHaul account.</p></li>\n<li><p>Select Withdraw refund money.</p></li>\n<li><p>Check that your bank details are saved in Settings and that the selected bank account is correct.</p></li>\n<li><p>Enter the amount you want to withdraw.</p></li>\n<li><p>Choose a processing speed, if available.</p></li>\n<li><p>Review the fees and submit your withdrawal request.</p></li>\n</ol><h2>What to expect after you submit</h2><p>Fees are deducted from the amount you request, so the final payout may be lower than the amount entered. Processing times depend on your bank and the payout provider, and timing can vary based on the speed you selected.</p><h2>Important withdrawal rules</h2><ul>\n<li>Promotional credits cannot be withdrawn.</li>\n<li>You must settle any active balance before requesting a withdrawal.</li>\n<li>Pending repayment must be cleared first.</li>\n<li>Resolve any payout issue before trying again.</li>\n<li>Your bank account details must match the account selected for the withdrawal.</li>\n</ul><h2>Tips for a smoother payout</h2><ul>\n<li>Double-check your bank details before submitting the request.</li>\n<li>Make sure your wallet balance contains withdrawable funds, not promotional credit.</li>\n<li>Clear any outstanding repayment or account issue first.</li>\n<li>Keep an eye on your wallet and bank account for the payout status.</li>\n</ul><h2>Need help?</h2><p>If your withdrawal is not processing as expected, contact SwiftHaul support or dispatch for assistance. Be ready to share your account details, withdrawal amount, and any error message you received.</p><h2>Additional information</h2><p>For the best results, keep your profile and banking information up to date in SwiftHaul. If you need to change your bank account, update it in Settings before submitting a new withdrawal request.</p>",
+      "locale": "en-us",
+      "section_id": 6663343036063,
+      "updated_at": "2026-12-01T21:47:43Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663332669727,
+      "title": "How to book a delivery and choose the right vehicle",
+      "body": "<h2>Introduction</h2><p>Use this guide to book a delivery with SwiftHaul SA and select a vehicle that matches your parcel, van, or truck load. The booking flow is designed to help you get a fast fare estimate, choose the right vehicle, and confirm your request with confidence.</p><h2>Why booking the right vehicle matters</h2><p>Choosing the correct vehicle helps you avoid delays, extra charges, and failed pickups. It also makes sure your load is handled safely and that the fare you see reflects the route and vehicle size you need.</p><h2>Before you start</h2><p>Have the pickup and drop-off addresses ready, along with a clear idea of what you are sending. If possible, know the parcel size, approximate weight, and whether the load needs special handling.</p><ul><li>\n<p>Pickup address</p>\n<p>Drop-off address</p>\n<p>Parcel or load size</p>\n<p>Approximate weight</p>\n<p>Any delivery notes or special instructions</p>\n</li></ul><h2>Step-by-step instructions</h2><ol>\n<li><p>Go to Book Delivery in your SwiftHaul SA account.</p></li>\n<li><p>Enter the pickup address and the drop-off address.</p></li>\n<li><p>Review the fare calculated for the route.</p></li>\n<li><p>Compare the available vehicle options matched to your load size and weight.</p></li>\n<li><p>Select the vehicle that best fits your parcel, van, or truck delivery.</p></li>\n<li><p>Review the booking details and total price.</p></li>\n<li><p>Confirm the booking.</p></li>\n</ol><h2>How to choose the right vehicle</h2><p>Match the vehicle to the size, weight, and handling needs of your load. If your parcel is small and light, a smaller vehicle may be enough. For bulkier items, heavier loads, or multiple parcels, choose a van or truck option that gives enough space and capacity.</p><h3>Small parcel deliveries</h3><p>Choose this option for lightweight items, documents, or compact parcels that do not require extra cargo space.</p><h3>Van deliveries</h3><p>Choose a van when your load is larger, needs more room, or includes several items that should travel together.</p><h3>Truck deliveries</h3><p>Choose a truck for heavy, bulky, or high-volume loads that need greater carrying capacity.</p><h2>Using WhatsApp dispatch coordination</h2><p>If your delivery needs special instructions, pickup updates, or coordination with dispatch, use WhatsApp-based communication after booking. This is helpful for access instructions, timing changes, or any message that should reach the driver or dispatch team quickly.</p><h2>After you book</h2><p>Once your booking is confirmed, you can track the request from your account and view it later in booking history. This makes it easier to follow up on active deliveries, check past bookings, and keep records for your account or business use.</p><h2>Tips and best practices</h2><ul>\n<li><p>Double-check both addresses before confirming.</p></li>\n<li><p>Choose a vehicle with enough capacity for the full load, including packaging.</p></li>\n<li><p>Add clear delivery notes if access is difficult or timing is important.</p></li>\n<li><p>Use WhatsApp dispatch coordination for urgent updates or special instructions.</p></li>\n</ul><h2>Additional information</h2><p>If you need help with booking, vehicle selection, or delivery coordination, contact SwiftHaul SA support through your account or the available dispatch channels. For related help, see [Booking history and invoices], [Wallet and refunds], and [WhatsApp dispatch coordination].</p>",
+      "locale": "en-us",
+      "section_id": 6663343035551,
+      "updated_at": "2026-12-01T21:48:43Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663332668831,
+      "title": "How to get a delivery quote and book a return delivery",
+      "body": "<h2>Introduction</h2><p>Use this guide to get an outbound delivery quote and request a return delivery on SwiftHaul SA. This process helps you confirm the route, choose the right vehicle, and send the booking details to dispatch quickly via WhatsApp.</p><h2>Why this process is important</h2><p>Getting the quote first helps you review pricing before you book. If you need a return trip, adding it during booking lets dispatch quote the return leg separately and arrange the full delivery more efficiently.</p><h2>Prerequisites</h2><p>Before you start, make sure you have the following details ready:</p><ul>\n<li>Pickup address</li>\n<li>Drop-off address</li>\n<li>Recipient name and contact details</li>\n<li>Delivery notes or special instructions</li>\n<li>Return address and requested return date/time, if needed</li>\n</ul><h2>Step-by-step instructions</h2><ol>\n<li>Go to New delivery in your SwiftHaul SA workspace.</li>\n<li>Enter the pickup address and the drop-off address.</li>\n<li>Add the recipient details and any notes that dispatch should know.</li>\n<li>If you need a return trip, tick Request a return delivery.</li>\n<li>Enter the return address and the requested return date/time.</li>\n<li>Review the outbound quote shown on the map. SwiftHaul calculates the outbound fare first, and the return leg is quoted separately by dispatch.</li>\n<li>Confirm that the vehicle is suitable for the parcel size, weight, or load type.</li>\n<li>Select Book &amp; share on WhatsApp to send the booking details to dispatch.</li>\n<li>Wait for dispatch to arrange the booking and confirm payment.</li>\n</ol><h2>Tips and best practices</h2><ul>\n<li>Keep the quote valid for 15 minutes by booking promptly after reviewing it.</li>\n<li>Double-check addresses and contact details before sharing the booking.</li>\n<li>Use the notes field for access instructions, gate codes, or handling requirements.</li>\n<li>Make sure the selected vehicle matches the delivery size and weight.</li>\n<li>If the return trip is time-sensitive, include the requested date and time clearly.</li>\n</ul><h2>Next steps</h2><p>After dispatch confirms the booking, keep an eye on WhatsApp for updates and payment instructions. You can also review your booking history, wallet balance, or invoice details in your SwiftHaul SA account.</p><h2>Additional information</h2><p>If you do not see the return option or need help with a quote, contact dispatch through WhatsApp from your booking flow or visit the SwiftHaul SA help center for related articles.</p><h2>Disclaimer</h2><p>Quotes, vehicle suitability, and payment confirmation are subject to dispatch review and arrangement. Availability and pricing may change based on route, timing, and delivery requirements.</p>",
+      "locale": "en-us",
+      "section_id": 6663343035551,
+      "updated_at": "2026-12-01T21:50:40Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663327992863,
+      "title": "Why you may not be able to withdraw your wallet balance",
+      "body": "Start by checking your wallet balance type and withdrawal settings. In SwiftHaul SA, only refund balance can be withdrawn. Promotional credits and referral rewards can be used for deliveries, but they cannot be paid out to your bank account.h2Issue descriptionGo to Wallet and open Withdraw refund money. If the withdrawal amount looks lower than expected, it is usually because the amount you enter includes the fee, so the final payout received may be lower after fees are deducted.h2SignsYou may be experiencing one or more of the following:ulliYour wallet shows a balance, but the withdraw option is unavailableliThe amount received is lower than the amount you enteredliPromotional credits or referral rewards are visible, but cannot be cashed outliA withdrawal is pending, delayed, or failedh2Basic troubleshooting stepsCheck the following before requesting a payout:ulliConfirm that the balance is a refund balance, not a promotional credit or referral rewardliSave your bank details in Settings before requesting a withdrawalliSelect the bank that matches the account you want to useliEnter the amount you want to withdraw, including the feeliCheck whether you have a pending repayment or an overdue pay-later balanceliLook for any unresolved payout issue or failed withdrawal that may still be reservedh2Advanced troubleshooting stepsIf the withdrawal is still unavailable, review these cases:h3Step 1: Verify your bank detailsOpen Settings and make sure your bank account information is complete and accurate. The bank you select must match the account that will receive the payout.h3Step 2: Check for account restrictionsReview whether a repayment is pending, a pay-later balance is overdue, or another payout issue is blocking the withdrawal. Funds stay reserved until the payout is confirmed or a failure is verified.h2Contact supportIf you still cannot withdraw your refund balance, contact dispatch or support through your SwiftHaul SA workspace or WhatsApp channel for assistance. Include your wallet balance, withdrawal amount, and any error message you see.h2Additional informationFor the fastest resolution, keep your bank details updated and make sure you are requesting a withdrawal from refund balance only. If a payout fails, the reserved funds should remain available until the failure is confirmed and the issue is resolved.",
+      "locale": "en-us",
+      "section_id": 6663343036063,
+      "updated_at": "2026-12-01T21:47:24Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663311154079,
+      "title": "How to update your profile details, password, or notification preferences",
+      "body": "<h2>Introduction</h2><p>Keep your SwiftHaul SA account details up to date so your bookings, WhatsApp dispatch messages, and account notifications reach you without delays. This guide shows you how to update your profile details, change your password, and manage notification preferences in your account settings.</p><h2>Why keeping your account details updated matters</h2><p>Accurate account information helps SwiftHaul SA send booking updates, dispatch coordination messages, and important account notifications to the right contact details. It also helps protect your account and makes it easier to manage delivery bookings, invoices, and wallet activity.</p><h2>What you can update</h2><ul>\n<li>\n<p>Name and surname</p>\n<p>Phone number</p>\n<p>Email address</p>\n<p>Other personal profile details</p>\n</li>\n<li><p>Password</p></li>\n<li><p>Notification preferences for booking and dispatch updates</p></li>\n</ul><h2>How to update your profile details</h2><ol>\n<li>\n<h3>Open Settings</h3>\n<p>Sign in to your SwiftHaul SA account and go to Settings.</p>\n</li>\n<li>\n<h3>Select Profile or Account details</h3>\n<p>Open Profile or Account details to view your current personal information.</p>\n</li>\n<li>\n<h3>Edit your details</h3>\n<p>Update your name, phone number, email address, or other available fields as needed.</p>\n</li>\n<li>\n<h3>Save your changes</h3>\n<p>Review the information carefully, then save the changes to keep your profile current.</p>\n</li>\n</ol><h2>How to change your password</h2><ol>\n<li>\n<h3>Go to Change password</h3>\n<p>From Settings, open the Change password option.</p>\n</li>\n<li>\n<h3>Enter your current and new password</h3>\n<p>Follow the prompts to enter your current password and choose a new password.</p>\n</li>\n<li>\n<h3>Confirm the update</h3>\n<p>Save the new password and sign in again if prompted.</p>\n</li>\n</ol><h2>How to update notification preferences</h2><ol>\n<li>\n<h3>Open notification settings</h3>\n<p>In Settings, open the notification preferences section.</p>\n</li>\n<li>\n<h3>Choose how you want to receive updates</h3>\n<p>Select the options that suit you best for booking updates, dispatch messages, and account notifications.</p>\n</li>\n<li>\n<h3>Save your preferences</h3>\n<p>Save your changes so your notification settings take effect.</p>\n</li>\n</ol><h2>Tips and best practices</h2><ul>\n<li><p>Update your phone number as soon as it changes so WhatsApp dispatch and booking alerts continue to reach you.</p></li>\n<li><p>Use a secure password that is difficult to guess and change it regularly if needed.</p></li>\n<li><p>Check your notification settings after making changes to confirm you are receiving updates in your preferred way.</p></li>\n</ul><h2>Next steps</h2><p>After updating your details, review your booking history, wallet balance, and dispatch contact options to make sure your account is fully up to date. If you need help, contact SwiftHaul SA support through the available help or dispatch channels.</p><h2>Additional information</h2><p>If you use SwiftHaul SA for regular deliveries, keeping your account information current helps ensure smoother communication, faster booking updates, and more reliable service across your deliveries in South Africa.</p>",
+      "locale": "en-us",
+      "section_id": 6663343036447,
+      "updated_at": "2026-12-01T21:46:17Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663311153439,
+      "title": "How to view booking history and download invoices",
+      "body": "<h2>Introduction</h2><p>Use your account to review past and current deliveries in SwiftHaul SA. This article explains where to find your booking history, how to open a booking, and how to download an invoice when one is available.</p><h2>View your booking history</h2><p>Go to My Bookings or Booking History in your account to see your delivery records. You may need to sign in to the correct profile if you use more than one account.</p><ol><li>\n<p>Sign in to your SwiftHaul SA account.</p>\n<p>Open My Bookings or Booking History from the dashboard or account menu.</p>\n<p>Select a booking to view the full delivery details.</p>\n</li></ol><h2>What you can see in a booking</h2><p>When you open a booking, you can review the main delivery details linked to that trip.</p><ul>\n<li><p>Pickup and drop-off details</p></li>\n<li><p>Vehicle used</p></li>\n<li><p>Fare and billing information</p></li>\n<li><p>Booking status</p></li>\n<li><p>Dispatch notes and coordination details</p></li>\n</ul><h2>Download an invoice</h2><p>If an invoice is available, you can download it from the booking details or billing section. Invoices are usually tied to completed bookings and account activity.</p><ol><li>\n<p>Open the completed booking in My Bookings or Booking History.</p>\n<p>Look for Download invoice in the booking details or billing section.</p>\n<p>Select the option to save or open the invoice.</p>\n</li></ol><h2>If you cannot find a booking or invoice</h2><p>If a booking is missing, it may have been created under a different account, or the delivery may still be pending completion. Make sure you are signed in to the correct profile before checking again.</p><ul>\n<li><p>Confirm you are using the correct account email or login details.</p></li>\n<li><p>Check whether the booking is still in progress.</p></li>\n<li><p>Review the billing section for invoice availability.</p></li>\n<li><p>If needed, contact dispatch for help locating the booking.</p></li>\n</ul><h2>Additional information</h2><p>For the best results, keep your account details up to date and use the same profile for all bookings. If you need help with account access, billing, or missing records, contact SwiftHaul SA support through your usual support channel.</p>",
+      "locale": "en-us",
+      "section_id": 6663343035679,
+      "updated_at": "2026-12-01T21:46:52Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663311153183,
+      "title": "How to import old browser bookings into your account",
+      "body": "If you created bookings before customer accounts were available, you can import them into your SwiftHaul customer account to keep everything in one place. This helps you manage your delivery history, view booking details, and download invoices from any device.<h2>Introduction</h2>Use the import option in Your bookings to move older browser-based bookings into your signed-in account. This is the easiest way to keep your delivery records organised and accessible across devices.<h2>Why importing your bookings is important</h2>Importing your old browser bookings helps you keep all your delivery activity in one customer profile. It also makes it easier to find past bookings, check booking details, and download invoices when you need them for records or reconciliation.<h2>Prerequisites</h2><ul>\n<li>A signed-in SwiftHaul customer account</li>\n<li>Access to the same browser where the old bookings were originally created</li>\n<li>The correct account for the bookings you want to import</li>\n</ul><h2>Step-by-step instructions</h2><ol>\n<li><p>Sign in to your SwiftHaul customer account in the browser where your old bookings were created.</p></li>\n<li><p>Go to Your bookings in your customer workspace.</p></li>\n<li><p>Select Import this browser’s bookings.</p></li>\n<li><p>Wait for SwiftHaul to move the bookings into your signed-in customer account.</p></li>\n<li><p>Open the imported bookings to review the details and download invoices if needed.</p></li>\n</ol><h2>Troubleshooting import issues</h2>If the import option does not appear or the bookings do not show up after import, check the following:<ul>\n<li>Make sure you are signed in to the correct customer account</li>\n<li>Retry the import from the same browser where the bookings were originally created</li>\n<li>Refresh the page and check Your bookings again</li>\n</ul><h2>Next steps</h2>After your bookings are imported, you can manage them from your account, view booking details, and download invoices whenever you need them. If you still cannot see the bookings, contact SwiftHaul dispatch or support for help.<h2>Additional information</h2>Imported bookings are linked to the account you were signed in to when you completed the import. For best results, always use the same browser and the correct customer account when moving older bookings.",
+      "locale": "en-us",
+      "section_id": 6663343035679,
+      "updated_at": "2026-12-01T21:50:21Z",
+      "promoted": false,
+      "position": 0
+    },
+    {
+      "id": 6663122023071,
+      "title": "How do SwiftHaul invoices, refunds, and promotional credits work?",
+      "body": "<p>SwiftHaul provides delivery invoices through the booking in the separate SwiftHaul Customer workspace. Sign in to the workspace, open the <strong>Activity</strong> or bookings area, select the relevant booking, and download the invoice from the booking.</p><h2 id=\"h_01M8SPGHT91NJTZF6ENZFYRD0M\">Refund balances</h2><p>Refund balances remain available for you to spend or withdraw. These balances are separate from promotional credits and can be used or withdrawn according to the balance shown for you.</p><h2 id=\"h_01M8SPGHTAWV1R0R2WKTKVWW3K\">Promotional credits</h2><p>Promotional credits can only be used for future deliveries. They cannot be treated as refund balances for withdrawal.</p><p>The Customer workspace also lets you review booking details and follow delivery progress. To view information related to a particular invoice, refund balance, or promotional credit, open the relevant booking or account information available in the workspace.</p>",
+      "locale": "en-us",
+      "section_id": 6663113027999,
+      "updated_at": "2026-12-01T21:51:37Z",
+      "promoted": true,
+      "position": 0
+    },
+    {
+      "id": 6663122006687,
+      "title": "How can I check my SwiftHaul booking status and delivery progress?",
+      "body": "<p>To check an order status, sign in to the separate SwiftHaul Customer workspace and open the <strong>Activity</strong> or bookings area.</p><h2 id=\"h_01M8SPJ84N7W96SFBS7VECXXEW\">Booking stages</h2><p>A new booking first remains <strong>pending assignment</strong> while SwiftHaul reviews it and assigns a driver. After a driver accepts, the booking progresses to payment and dispatch.</p><p>You can monitor delivery progress from the customer workspace as the booking moves through these stages. The workspace also lets you:</p><ul>\n<li data-list-item-id=\"e7243bd1a18313cb81cebd14c0af46ec3\">Review booking details</li>\n<li data-list-item-id=\"e2bba360886d30d99238fa968b2108e61\">Follow delivery progress</li>\n<li data-list-item-id=\"ee21d86b892c9ed32c44e4aab4b30c934\">Download an invoice from the booking</li>\n</ul><p>You do not need to pay when creating a booking. A payment request appears after a driver accepts the booking. Payment can be made through Paystack, while cash is available for routes below 12 km.</p><p>Use the Customer workspace to view the current information associated with your booking and to follow its progress after dispatch.</p>",
+      "locale": "en-us",
+      "section_id": 6663121028511,
+      "updated_at": "2026-12-01T21:51:13Z",
+      "promoted": true,
+      "position": 0
+    },
+    {
+      "id": 6663121994015,
+      "title": "How are SwiftHaul delivery fares and payment handled?",
+      "body": "<p>SwiftHaul calculates an indicative delivery fare using the mapped distance between the pickup and drop-off locations. After entering both addresses, review the matched locations and the calculated fare before submitting the booking.</p><h2 id=\"h_01M8SSFF98YX9YTMJZKP1G6PHJ\">Important quote details</h2><ul>\n<li data-list-item-id=\"ea4ce360f4f6d9a56987ed89081e47633\">Quotes exclude VAT.</li>\n<li data-list-item-id=\"ee69ef8a89ad6be0923e78aca98177b0d\">Quotes remain valid for 15 minutes.</li>\n<li data-list-item-id=\"e4197797d39a4feb12b3e8275ce1a3f6e\">The quote is indicative.</li>\n</ul><p>You are not required to pay when you create a booking. SwiftHaul assigns a driver first. Once the driver accepts, the booking displays a payment request.</p><h2 id=\"h_01M8SSFF98CZ6CCHFEZ27XYCE8\">Payment methods</h2><p>You can pay through Paystack. Cash is also available for routes below 12 km.</p><h2 id=\"h_01M8SSFF98CZ95ZN4BCE0D4CNF\">Counter-offers</h2><p>Customers may submit a counter-offer for eligible routes below 24 km. The original quoted fare remains in place until the counter-offer is accepted. Submitting a counter-offer does not replace the original quoted fare immediately.</p><p>The available fare and payment information is shown as your booking progresses. After a driver accepts the booking, complete payment using the payment request displayed on the booking.</p>",
+      "locale": "en-us",
+      "section_id": 6663150923167,
+      "updated_at": "2026-12-01T21:52:05Z",
+      "promoted": true,
+      "position": 0
+    },
+    {
+      "id": 6663150908959,
+      "title": "How do I book a SwiftHaul delivery?",
+      "body": "<p>You can book a SwiftHaul delivery for everyday parcels, furniture moves, and other local deliveries.</p><h2 id=\"h_01M8SSGETJ1TP4S0XAFQY0EK67\">Information to provide</h2><p>When creating a booking, enter:</p><ul>\n<li data-list-item-id=\"eab5e1342e227f1586286cc51de243eab\">Pickup and drop-off addresses</li>\n<li data-list-item-id=\"ee6a74538037f6d4dfddc930a11dc839b\">Recipient details</li>\n<li data-list-item-id=\"e9c7a956c37a6410ccba339c1da325088\">Item information</li>\n<li data-list-item-id=\"eaf1bb797936040b84c513d301ab979e1\">Preferred delivery timing</li>\n<li data-list-item-id=\"e162db662ebc5f364845c1d70221495d2\">Vehicle requirements</li>\n</ul><p>After entering the addresses, review the matched locations and the calculated fare. The fare is based on the mapped distance between the locations. Select a suitable vehicle and submit the booking.</p><h2 id=\"h_01M8SSGETS09BY17M2940DGDJR\">Vehicle options</h2><p>The standard booking flow offers:</p><ul>\n<li data-list-item-id=\"e6c195ed392e2790d56d1ce8987c82472\">Motorbikes</li>\n<li data-list-item-id=\"e0dd5c99c01acfdb2064f3e26707f6527\">Mini-vans or light commercial vehicles</li>\n<li data-list-item-id=\"e8c89135a872157834b96040bd32fbde8\">One-ton bakkies or panel vans</li>\n<li data-list-item-id=\"eb6ea710034870da2c90bab36551e39d5\">H1 trucks</li>\n</ul><p>Freight trucks are not yet available through the standard booking flow.</p><p>You can also select available delivery options such as scheduled deliveries, return deliveries, and optional loading or carrying assistance.</p><h2 id=\"h_01M8SSGEV0G1JEBABYJ5A5C1T2\">Quotes and payment timing</h2><p>Quotes are indicative, exclude VAT, and remain valid for 15 minutes. You do not need to pay when creating the booking. SwiftHaul first assigns a driver. After the driver accepts the booking, a payment request appears on the booking.</p><p>Payment can be made through Paystack. Cash is available for routes below 12 km. For eligible routes below 24 km, you may also submit a counter-offer. The original quoted fare remains in place until the counter-offer is accepted.</p>",
+      "locale": "en-us",
+      "section_id": 6663112980639,
+      "updated_at": "2026-12-01T21:52:38Z",
+      "promoted": true,
+      "position": 0
+    }
+  ]
+}
