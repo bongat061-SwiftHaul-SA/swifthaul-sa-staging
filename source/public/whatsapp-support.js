@@ -52,7 +52,7 @@
         <span class="shwa-notification-copy"><strong>New-message notifications</strong><small id="shwa-notification-status">Enable device notifications for SwiftHaul alerts.</small></span>
         <button type="button" id="shwa-enable-notifications" aria-label="Enable notifications">Enable</button>
       </div>
-      <p class="shwa-notice" id="shwa-notice" role="status" aria-live="polite">Background WhatsApp message alerts will work once the WhatsApp Business inbox is connected to SwiftHaul's push-notification service.</p>
+      <p class="shwa-notice" id="shwa-notice" role="status" aria-live="polite">Incoming WhatsApp messages alert subscribed Company Admin devices. Replies are handled in the WhatsApp Business inbox.</p>
     </div>`;
   document.body.appendChild(popup);
 
@@ -99,7 +99,7 @@
       if (appPushButton) {
         status.textContent = 'Connecting this signed-in account to SwiftHaul device alerts…';
         appPushButton.click();
-        notice.textContent = 'The existing SwiftHaul push service is being enabled for this account. Incoming WhatsApp alerts will begin only after the Business inbox webhook is connected.';
+        notice.textContent = 'SwiftHaul device alerts are being enabled. New customer WhatsApp messages will alert subscribed Company Admin devices.';
         return;
       }
       status.textContent = 'Sign in to your SwiftHaul account before enabling app notifications.';
@@ -118,7 +118,7 @@
       status.textContent = 'Device notification permission is enabled.';
       enable.textContent = 'Enabled';
       enable.disabled = true;
-      notice.textContent = 'Permission is ready. Incoming WhatsApp alerts still require a browser push subscription and the WhatsApp Business webhook connection.';
+      notice.textContent = 'Permission is ready. Incoming customer WhatsApp messages alert subscribed Company Admin devices; replies are managed in the WhatsApp Business inbox.';
     } catch (error) {
       status.textContent = 'Could not enable notifications on this device.';
     }
