@@ -37,7 +37,7 @@ begin
     raise exception 'Approved active driver required' using errcode='42501';
   end if;
   if v_booking.driver_user_id is distinct from v_driver
-    or v_booking.payment_method<>'cash'
+    or v_booking.payment_method is distinct from 'cash'
     or v_booking.status<>'accepted'
     or v_booking.arrived_pickup_at is null then
     raise exception 'Only the assigned driver at a recorded pickup arrival may record cash for this booking' using errcode='42501';
