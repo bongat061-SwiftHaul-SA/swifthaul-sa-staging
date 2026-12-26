@@ -51,8 +51,8 @@
     card.append(wrap);
 
     start.addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        status.textContent = "This device does not support GPS location.";
+      if (!window.SwiftHaulLocation?.getCurrentPosition) {
+        status.textContent = "Location services are still loading. Please try again.";
         return;
       }
       if (watches.has(order.waybill)) return;
