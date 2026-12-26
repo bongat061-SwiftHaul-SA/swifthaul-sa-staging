@@ -5,7 +5,8 @@ function applyCustomerTheme(value, persist=false){
  document.body.dataset.customerTheme=theme;
  if(themeSelect)themeSelect.value=theme;
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=theme==='light'?'#f3f5f8':'#080a0e';
+ const resolved=theme==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
+ if(meta)meta.content=resolved==='light'?'#f3f5f8':'#080a0e';
  if(persist){try{localStorage.setItem(themeStorageKey,theme);}catch{}}
 }
 let savedTheme='dark';
@@ -42,3 +43,6 @@ const customerSettingsBreakpoint=window.matchMedia('(min-width: 761px)');
 function syncCustomerSettingGroups(){customerSettingGroups.forEach(group=>{group.open=customerSettingsBreakpoint.matches;});}
 syncCustomerSettingGroups();
 customerSettingsBreakpoint.addEventListener?.('change',syncCustomerSettingGroups);
+
+const customerSystemTheme=window.matchMedia('(prefers-color-scheme: light)');
+customerSystemTheme.addEventListener?.('change',()=>{if(document.body.dataset.customerTheme==='system')applyCustomerTheme('system');});
