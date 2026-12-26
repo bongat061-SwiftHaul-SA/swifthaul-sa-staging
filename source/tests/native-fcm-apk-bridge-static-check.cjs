@@ -14,7 +14,7 @@ for (const required of [
   'PushNotifications.requestPermissions()',
   'client.functions.invoke("native-push-tokens"',
   "window.swiftHaulNativePush",
-  "target.origin !== window.location.origin",
+  "target.origin === window.location.origin",
 ]) {
   if (!entry.includes(required)) throw new Error(`Missing native FCM bridge behavior: ${required}`);
 }
