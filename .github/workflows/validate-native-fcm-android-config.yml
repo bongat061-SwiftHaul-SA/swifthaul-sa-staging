@@ -1,0 +1,44 @@
+name: Validate native FCM Android configuration
+
+on:
+  push:
+    branches:
+      - feat/native-fcm-android-config
+    paths:
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-native-fcm-android-config.yml"
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - "source/capacitor.config.json"
+      - "source/apps/driver/capacitor.config.json"
+      - "source/apps/company/capacitor.config.json"
+      - "source/tests/native-fcm-android-config-static-check.cjs"
+  pull_request:
+    branches:
+      - fix/staging-company-admin-apk-build
+    paths:
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-native-fcm-android-config.yml"
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - "source/capacitor.config.json"
+      - "source/apps/driver/capacitor.config.json"
+      - "source/apps/company/capacitor.config.json"
+      - "source/tests/native-fcm-android-config-static-check.cjs"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate three-app native FCM configuration
+        working-directory: source
+        run: node tests/native-fcm-android-config-static-check.cjs
