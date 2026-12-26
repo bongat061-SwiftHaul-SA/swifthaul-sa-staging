@@ -1,5 +1,8 @@
 name: Validate Customer Guide PDF
 on:
+  push:
+    branches:
+      - feat/customer-learning-guide-pdf
   pull_request:
     branches:
       - main
