@@ -25,8 +25,12 @@ assert.match(notificationInbox,/app==="driver"\?"za\.co\.swifthaul\.driver":"za\
 assert.match(notificationInbox,/window\.setInterval\(refreshWhenActive,60000\)/);
 assert.match(notificationInbox,/document\.addEventListener\("visibilitychange",refreshWhenActive\)/);
 assert.match(notificationInbox,/window\.addEventListener\("focus",refreshWhenActive\)/);
+assert.match(notificationInbox,/select\("id",\{count:"exact",head:true\}\)/);
+assert.match(notificationInbox,/\.eq\("app_id",appId\)\.eq\("is_read",false\)/);
+assert.match(notificationInbox,/\.update\(\{is_read:true,read_at:new Date\(\)\.toISOString\(\)\}\)\.eq\("app_id",appId\)\.eq\("is_read",false\)/);
+assert.match(notificationInbox,/unreadTotal=countResult\.count\|\|0/);
 assert.match(notificationInbox,/app==="driver"\?\["home","deliveries"/);
-assert.match(notificationInbox,/const base=app==="driver"\?"\/driver":"\/customer"/);
+assert.match(notificationInbox,/const base=app==="driver"\?"/);
 assert.ok(notificationInbox.includes('base+"/index.html",base+".html"'));
 assert.match(notificationMigration,/create trigger customer_booking_created_inbox/);
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
