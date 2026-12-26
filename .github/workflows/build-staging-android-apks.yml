@@ -162,17 +162,17 @@ jobs:
           root_gradle = Path("android/build.gradle")
           root_text = root_gradle.read_text()
           if "com.google.gms:google-services" not in root_text:
-              match = re.search(r"dependencies\\s*\\{", root_text)
+              match = re.search(r"dependencies\s*\{", root_text)
               if not match:
                   raise SystemExit("Could not find project-level Gradle dependencies block.")
               insert_at = match.end()
-              root_text = root_text[:insert_at] + "\\n        classpath 'com.google.gms:google-services:4.6.0'" + root_text[insert_at:]
+              root_text = root_text[:insert_at] + "\n        classpath 'com.google.gms:google-services:4.6.0'" + root_text[insert_at:]
               root_gradle.write_text(root_text)
 
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
           if "com.google.gms.google-services" not in app_text:
-              app_gradle.write_text(app_text.rstrip() + "\\n\\napply plugin: 'com.google.gms.google-services'\\n")
+              app_gradle.write_text(app_text.rstrip() + "\n\napply plugin: 'com.google.gms.google-services'\n")
 
           print(f"Firebase Android config validated and installed for {expected}.")
           PY
