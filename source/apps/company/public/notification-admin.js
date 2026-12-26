@@ -82,7 +82,31 @@
   panel.querySelector('#notification-refresh').addEventListener('click',load);
   panel.querySelector('#notification-process-queued').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;button.textContent='Processing…';try{const result=await invoke({action:'process_queue'});status.textContent=(result.processed||0)+' queued alert(s) processed.';await load();}catch(error){status.textContent=error.message;}finally{button.disabled=false;button.textContent='Process queued alerts';}});
   filter.addEventListener('change',load);
-  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;if(active){load();loadSignups();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';}});
-  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';});
+  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;broadcastActive=active;if(active){load();loadSignups();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';}});
+  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;broadcastActive=false;request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';});
+
+  const broadcastPanel=document.createElement('section');
+  broadcastPanel.id='notification-broadcast';broadcastPanel.className='panel';broadcastPanel.hidden=true;
+  broadcastPanel.innerHTML='<h2>In-app announcement</h2><p class="subtle">Send an operational announcement to active Customer accounts, Driver accounts or both. This creates inbox notifications only; it does not send email, WhatsApp or SMS.</p><div class="notification-toolbar"><label for="broadcast-audience">Audience<select id="broadcast-audience"><option value="customers">Active customers</option><option value="drivers">Active drivers</option><option value="all">All active customers and drivers</option></select></label><label for="broadcast-title">Title<input id="broadcast-title" type="text" maxlength="80" autocomplete="off" placeholder="Announcement title"></label></div><label for="broadcast-message">Message<textarea id="broadcast-message" maxlength="1000" rows="4" placeholder="Write a clear operational update for app users."></textarea></label><div class="notification-toolbar"><button type="button" id="broadcast-send">Send in-app announcement</button></div><p id="broadcast-status" role="status" aria-live="polite">Sign in as a Company Admin to send an announcement.</p>';
+  root.append(broadcastPanel);
+  const broadcastStatus=broadcastPanel.querySelector('#broadcast-status');
+  const broadcastButton=broadcastPanel.querySelector('#broadcast-send');
+  let broadcastActive=false;
+  broadcastButton.addEventListener('click',async()=>{
+    if(!broadcastActive)return;
+    const audience=broadcastPanel.querySelector('#broadcast-audience').value;
+    const title=broadcastPanel.querySelector('#broadcast-title').value.trim();
+    const message=broadcastPanel.querySelector('#broadcast-message').value.trim();
+    if(title.length<3||message.length<3){broadcastStatus.textContent='Enter a title and message (at least 3 characters each).';return;}
+    const audienceLabel={customers:'active customers',drivers:'active drivers',all:'all active customers and drivers'}[audience];
+    if(!window.confirm('Send this in-app announcement to '+audienceLabel+'? No email, WhatsApp or SMS will be sent.'))return;
+    broadcastButton.disabled=true;broadcastButton.textContent='Sending…';broadcastStatus.textContent='Creating secure in-app notifications…';
+    try{
+      const result=await invoke({action:'broadcast',audience,title,message});
+      broadcastStatus.textContent=(result.recipient_count||0)+' in-app notification(s) created for '+audienceLabel+'.';
+      if(result.recipient_count){broadcastPanel.querySelector('#broadcast-title').value='';broadcastPanel.querySelector('#broadcast-message').value='';}
+    }catch(error){broadcastStatus.textContent=error.message||'Announcement could not be sent.';}
+    finally{broadcastButton.disabled=false;broadcastButton.textContent='Send in-app announcement';}
+  });
   window.swiftHaulNotificationAudit={load};
 })();
