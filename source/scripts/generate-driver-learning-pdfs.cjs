@@ -11,8 +11,8 @@ const source = fs.readFileSync(learningFile, 'utf8');
 const match = source.match(/const modules=(\[\[.*?\]\]);\s*const intro=/s);
 if (!match) throw new Error('Could not locate the canonical eight-module Learning Centre catalogue.');
 const modules = JSON.parse(match[1]);
-if (modules.length !== 8 || modules.some((module) => module.length !== 7)) {
-  throw new Error('The Learning Centre catalogue must contain exactly eight complete modules.');
+if (modules.length !== 8 || modules.some((module) => module.length !== 5)) {
+  throw new Error('The Learning Centre catalogue must contain exactly eight five-field modules.');
 }
 
 function ascii(value) {
@@ -114,14 +114,14 @@ function makePdf(title, subtitle, sections) {
 fs.mkdirSync(outputDir, { recursive: true });
 const handbookSections = modules.map((m, i) => ({
   heading: 'MODULE ' + String(i + 1).padStart(2, '0') + ' - ' + m[1],
-  paragraphs: ['Learning objective: ' + m[2], 'Core rules: ' + m[3], 'Practical scenario: ' + m[4], 'Knowledge check: ' + m[5], 'Expected answer: ' + m[6]],
+  paragraphs: ['Learning objective: ' + m[2], 'Core rules: ' + m[3], 'Practical scenario: ' + m[4], 'Read-and-understood acknowledgement: I confirm that I have read and understood this module and will follow its requirements.'],
 }));
 const files = [{ name: 'driver-learning-handbook.pdf', title: 'Driver Learning Handbook', subtitle: 'Eight mandatory learning modules', sections: handbookSections }];
 modules.forEach((m, i) => files.push({
   name: 'module-' + String(i + 1).padStart(2, '0') + '-' + m[0] + '.pdf',
   title: 'Module ' + String(i + 1).padStart(2, '0') + ' - ' + m[1],
   subtitle: 'SwiftHaul//SA Driver Learning Centre',
-  sections: [{ heading: 'LEARNING OBJECTIVE', paragraphs: [m[2]] }, { heading: 'CORE RULES', paragraphs: [m[3]] }, { heading: 'PRACTICAL SCENARIO', paragraphs: [m[4]] }, { heading: 'KNOWLEDGE CHECK', paragraphs: [m[5]] }, { heading: 'EXPECTED ANSWER', paragraphs: [m[6]] }],
+  sections: [{ heading: 'LEARNING OBJECTIVE', paragraphs: [m[2]] }, { heading: 'CORE RULES', paragraphs: [m[3]] }, { heading: 'PRACTICAL SCENARIO', paragraphs: [m[4]] }, { heading: 'READ AND UNDERSTOOD', paragraphs: ['I confirm that I have read and understood this module and will follow its safety, customer, payment, privacy and operational requirements.'] }],
 }));
 for (const file of files) fs.writeFileSync(path.join(outputDir, file.name), makePdf(file.title, file.subtitle, file.sections));
 console.log('Generated ' + files.length + ' version ' + version + ' Driver Learning Centre PDFs in ' + outputDir);
