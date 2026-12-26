@@ -40,6 +40,13 @@ jobs:
         run: |
           set -euxo pipefail
           node --check source/public/whatsapp-support.js
+          grep -Fq 'data-platform="customer"' source/public/customer.html
+          grep -Fq 'data-platform="driver"' source/apps/driver/public/index.html
+          grep -Fq 'data-platform="company"' source/apps/company/public/index.html
+          test -f source/apps/driver/public/whatsapp-support.js
+          test -f source/apps/driver/public/whatsapp-support.css
+          test -f source/apps/company/public/whatsapp-support.js
+          test -f source/apps/company/public/whatsapp-support.css
           node --check overrides/inject-whatsapp-support.cjs
           node overrides/inject-whatsapp-support.cjs
           for page in source/dist/index.html source/dist/support/index.html source/dist/customer/index.html source/dist/customer/customer.html source/dist/driver/index.html source/dist/company/index.html source/dist/admin/index.html; do
