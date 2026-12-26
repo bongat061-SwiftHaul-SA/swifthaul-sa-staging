@@ -1,6 +1,9 @@
 name: Validate native FCM APK bridge
 
 on:
+  push:
+    branches:
+      - feat/native-fcm-apk-bridge
   pull_request:
     paths:
       - "source/public/native-fcm-entry.js"
