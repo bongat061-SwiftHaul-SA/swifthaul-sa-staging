@@ -27,8 +27,10 @@ actions.append(filter,refresh,allRead);
 const status=document.createElement("p");status.className="sh-notice-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
 const list=document.createElement("div");list.className="sh-notice-list";
 panel.append(head,actions,status,list);wrap.append(trigger,panel);header.prepend(wrap);
-let rows=[],busy=false;
+let rows=[],busy=false,unreadTotal=0;
 const sb=()=>window.swiftHaulSupabase;
+function paintBadge(){badge.hidden=!unreadTotal;badge.textContent=unreadTotal>99?"99+":String(unreadTotal);trigger.setAttribute("aria-label",unreadTotal?unreadTotal+" unread notifications":"Open notifications");}
+async function refreshUnreadCount(){const client=sb();if(!client)throw Error("Notification service is unavailable.");const {count,error}=await client.from("user_notifications").select("id",{count:"exact",head:true}).eq("app_id",appId).eq("is_read",false);if(error)throw error;unreadTotal=count||0;paintBadge();}
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
  const p=u.pathname.replace(/\/$/,"");
@@ -56,23 +58,27 @@ function paint(){
   if(!row.is_read){const b=document.createElement("button");b.type="button";b.className="sh-notice-actions";b.textContent="Mark read";b.addEventListener("click",()=>markRead(row.id));card.append(b);}
   list.append(card);
  }
- status.textContent=visible.length+" notification"+(visible.length===1?"":"s")+" · "+rows.filter(r=>!r.is_read).length+" unread";
+ status.textContent=visible.length+" notification"+(visible.length===1?"":"s")+" · "+unreadTotal+" unread";
 }
 async function load(){
  if(busy)return;busy=true;refresh.disabled=true;status.textContent="Loading notifications…";
  try{const client=sb();if(!client||document.body.dataset.guestPreview==="true")throw Error("Sign in to view your notifications.");
- const {data,error}=await client.from("user_notifications").select("id,app_id,category,title,message,deep_link,is_read,created_at").eq("app_id",appId).order("created_at",{ascending:false}).limit(60);
- if(error)throw error;rows=data||[];const unread=rows.filter(r=>!r.is_read).length;badge.hidden=!unread;badge.textContent=unread>99?"99+":String(unread);trigger.setAttribute("aria-label",unread?unread+" unread notifications":"Open notifications");paint();
+ const [notificationResult,countResult]=await Promise.all([
+  client.from("user_notifications").select("id,app_id,category,title,message,deep_link,is_read,created_at").eq("app_id",appId).order("created_at",{ascending:false}).limit(60),
+  client.from("user_notifications").select("id",{count:"exact",head:true}).eq("app_id",appId).eq("is_read",false)
+ ]);
+ if(notificationResult.error)throw notificationResult.error;if(countResult.error)throw countResult.error;
+ rows=notificationResult.data||[];unreadTotal=countResult.count||0;paintBadge();paint();
  }catch(e){status.textContent=e.message||"Notifications could not be loaded.";badge.hidden=true;}
  finally{busy=false;refresh.disabled=false;}
 }
-async function markRead(id){try{const client=sb();const {error}=await client.from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id);if(error)throw error;rows=rows.map(r=>r.id===id?{...r,is_read:true}:r);const unread=rows.filter(r=>!r.is_read).length;badge.hidden=!unread;badge.textContent=unread>99?"99+":String(unread);paint();}catch(e){status.textContent=e.message||"Could not update notification.";}}
+async function markRead(id){try{const client=sb();const {error}=await client.from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id).eq("app_id",appId).eq("is_read",false);if(error)throw error;rows=rows.map(r=>r.id===id?{...r,is_read:true}:r);await refreshUnreadCount();paint();}catch(e){status.textContent=e.message||"Could not update notification.";}}
 trigger.addEventListener("click",()=>{const open=panel.hidden;panel.hidden=!open;trigger.setAttribute("aria-expanded",String(open));if(open)void load();});
 close.addEventListener("click",()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");});
 refresh.addEventListener("click",load);filter.addEventListener("change",paint);
-allRead.addEventListener("click",async()=>{const ids=rows.filter(r=>!r.is_read).map(r=>r.id);if(!ids.length)return;try{const {error}=await sb().from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).in("id",ids);if(error)throw error;rows=rows.map(r=>({...r,is_read:true}));badge.hidden=true;paint();}catch(e){status.textContent=e.message||"Could not mark notifications read.";}}); 
+allRead.addEventListener("click",async()=>{try{const {error}=await sb().from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).eq("app_id",appId).eq("is_read",false);if(error)throw error;rows=rows.map(r=>({...r,is_read:true}));unreadTotal=0;paintBadge();paint();}catch(e){status.textContent=e.message||"Could not mark notifications read."; }});
 document.addEventListener("account-ready",load);
-document.addEventListener("account-cleared",()=>{rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+document.addEventListener("account-cleared",()=>{rows=[];unreadTotal=0;paintBadge();list.replaceChildren();status.textContent="Sign in to view your notifications.";});
 const refreshWhenActive=()=>{if(!document.hidden&&sb()&&document.body.dataset.guestPreview!=="true")void load();};
 document.addEventListener("visibilitychange",refreshWhenActive);
 window.addEventListener("focus",refreshWhenActive);
