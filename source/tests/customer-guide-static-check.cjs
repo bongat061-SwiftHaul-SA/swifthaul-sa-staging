@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'public', 'customer-guide.html'), 'utf8');
+const customerHtml = fs.readFileSync(path.join(root, 'public', 'customer.html'), 'utf8');
 const content = JSON.parse(fs.readFileSync(path.join(root, 'public', 'customer-guide-content.json'), 'utf8'));
 const customerPages = fs.readFileSync(path.join(root, 'public', 'customer-pages.js'), 'utf8');
 const bookingWizard = fs.readFileSync(path.join(root, 'public', 'booking-wizard.js'), 'utf8');
@@ -17,6 +18,8 @@ for (const phrase of ['BEFORE BOOKING','DURING DELIVERY','AT HANDOVER','AFTER DE
 if (!page.includes('customer-guide-content.json')) throw new Error('Customer Guide page must use the canonical JSON content.');
 if (!page.includes('customer-guide/downloads/v1.0.0/customer-guide.pdf')) throw new Error('Customer Guide page must expose the hosted PDF.');
 if (!page.includes('window.print()')) throw new Error('Customer Guide must retain browser Print / Save as PDF.');
+if (!customerHtml.includes('booking-wizard.js?v=customer-responsibilities-20261226-v1')) throw new Error('Customer booking review cache version must refresh.');
+if (!customerHtml.includes('customer-guide.css?v=customer-guide-help-safety-20261226-v1')) throw new Error('Customer Help and Safety styles must load.');
 if (!code.includes('Draft for legal review')) throw new Error('Full Customer Code must remain labelled as a draft pending legal review.');
 for (const phrase of ['Customer Guide · Help &amp; Safety','data-customer-help-safety','customer-guide.html','physically received the parcel']) {
   if (!customerPages.includes(phrase)) throw new Error('Customer app is missing Customer Guide integration: ' + phrase);
