@@ -155,3 +155,58 @@ body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals 
 
 /* Bakkie raster artwork must fit the same compact mobile art viewport as the existing inline SVG vehicles. */
 @media(max-width:560px){body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art img{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;object-position:center}}
+
+
+/* Account appearance: make Customer settings and disclosure groups follow the selected light theme. */
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-theme-preference{
+  background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;
+}
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group>summary,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group[open]>summary{
+  background:#f5f7fa!important;border-color:#d6dce5!important;
+}
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group>summary strong,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group>summary small,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-setting-group>summary>b,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings h3,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings label,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-theme-preference h3,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings .customer-theme-preference label{
+  color:#263344!important;
+}
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings form,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings fieldset{
+  color:#263344!important;border-color:#d6dce5!important;
+}
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings select,
+body[data-app="customer"][data-customer-theme="light"] #workspace .customer-settings textarea{
+  background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important;
+}
+@media(prefers-color-scheme:light){
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-theme-preference{
+  background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;
+ }
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group>summary,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group[open]>summary{
+  background:#f5f7fa!important;border-color:#d6dce5!important;
+ }
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group>summary strong,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group>summary small,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-setting-group>summary>b,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings h3,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings label,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-theme-preference h3,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings .customer-theme-preference label,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings form,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings fieldset{
+  color:#263344!important;border-color:#d6dce5!important;
+ }
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings input:not([type=checkbox]):not([type=radio]):not([type=file]),
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings select,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-settings textarea{
+  background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important;
+ }
+}
