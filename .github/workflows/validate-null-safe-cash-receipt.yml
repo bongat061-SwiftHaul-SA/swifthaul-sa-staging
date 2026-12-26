@@ -1,0 +1,32 @@
+name: Validate null-safe cash receipt guard
+
+on:
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - 'source/supabase/functions/dispatch-operations/index.ts'
+      - 'source/supabase/migrations/20261224100000_require_cash_receipt_before_pickup.sql'
+      - 'source/tests/payment-handoff-static-check.cjs'
+      - '.github/workflows/validate-null-safe-cash-receipt.yml'
+  pull_request:
+    paths:
+      - 'source/supabase/functions/dispatch-operations/index.ts'
+      - 'source/supabase/migrations/20261224100000_require_cash_receipt_before_pickup.sql'
+      - 'source/tests/payment-handoff-static-check.cjs'
+      - '.github/workflows/validate-null-safe-cash-receipt.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cash-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate payment and cash handoff regression checks
+        working-directory: source
+        run: node tests/payment-handoff-static-check.cjs
