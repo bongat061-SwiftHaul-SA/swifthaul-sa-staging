@@ -18,5 +18,6 @@ assert.match(workflow, /Publish staging APK artifact[\s\S]*?upload-artifact@v4/)
 assert.equal(companyPackage.dependencies["@capacitor/android"], "7.6.10");
 assert.equal(capacitor.appId, "za.co.swifthaul.company");
 assert.equal(capacitor.webDir, "public");
-assert.match(companyHtml, /\.\.\/\.\.\/\.\.\/public\/notification-inbox\.js/);
+assert.match(companyHtml, /\.\.\/\.\.\/\.\.\/public\/first-use-setup\.js/);
+assert.match(companyHtml, /\.\.\/\.\.\/\.\.\/public\/workspace-courier-nav\.js/);
 console.log("Three-app staging Android APK matrix checks passed.");
