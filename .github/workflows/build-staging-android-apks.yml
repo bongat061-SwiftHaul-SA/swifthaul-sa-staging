@@ -129,9 +129,9 @@ jobs:
           SWIFTHAUL_APP_ID: ${{ matrix.app_id }}
         run: |
           if [ "$SWIFTHAUL_APP_ID" = "driver" ]; then
-            cp source/public/native-fcm-entry.js public/native-fcm-entry.js
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.js
           elif [ "$SWIFTHAUL_APP_ID" = "company" ]; then
-            cp source/public/native-fcm-entry.js public/native-fcm-entry.js
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.js
           fi
           npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'$SWIFTHAUL_APP_ID'"' --outfile=public/native-fcm.bundle.js
           python3 - <<'PY'
