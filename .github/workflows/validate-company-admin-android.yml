@@ -1,0 +1,38 @@
+name: Validate Company Admin staging Android packaging
+
+on:
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - '.github/workflows/build-staging-android-apks.yml'
+      - 'source/apps/company/package.json'
+      - 'source/apps/company/public/index.html'
+      - 'source/apps/company/public/location-permissions-entry.js'
+      - 'source/apps/company/capacitor.config.json'
+      - 'source/tests/company-admin-android-build-check.cjs'
+      - '.github/workflows/validate-company-admin-android.yml'
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - '.github/workflows/build-staging-android-apks.yml'
+      - 'source/apps/company/package.json'
+      - 'source/apps/company/public/index.html'
+      - 'source/apps/company/public/location-permissions-entry.js'
+      - 'source/tests/company-admin-android-build-check.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  company-admin-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Company Admin APK packaging contract
+        run: node source/tests/company-admin-android-build-check.cjs
