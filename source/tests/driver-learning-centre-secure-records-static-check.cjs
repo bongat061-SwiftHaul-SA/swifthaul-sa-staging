@@ -54,4 +54,16 @@ assert.ok(adminUi.includes('policy_review_confirmed: true'), 'Admin UI must expl
 assert.ok(adminUi.includes('company_admin_required'), 'Admin UI must explain role restrictions');
 assert.ok(adminPages.includes("training: { title:'Driver Learning Centre approval.'"), 'Training approval route must be registered');
 assert.ok(adminHtml.includes('training-admin.js?v=driver-training-admin-20261226-v1'), 'Company Admin must load the training approval UI');
+
+const atomicMigration = fs.readFileSync(__dirname + '/../supabase/migrations/20261227000000_driver_learning_centre_atomic_audit.sql', 'utf8');
+assert.ok(atomicMigration.includes('SECURITY DEFINER'), 'Atomic completion RPC must execute as a trusted database function');
+assert.ok(atomicMigration.includes('training_audit_completion_idempotency_idx'), 'Completion audit events must be idempotent');
+assert.ok(atomicMigration.includes('ON CONFLICT DO NOTHING'), 'Atomic audit insertion must safely support retries');
+assert.ok(atomicMigration.includes('REVOKE ALL ON FUNCTION public.record_driver_training_completion'), 'Browser roles must not execute the privileged completion RPC');
+assert.ok(atomicMigration.includes('TO service_role'), 'Only the trusted service role may execute the completion RPC');
+assert.ok(service.includes('admin.rpc("record_driver_training_completion"'), 'Completion and audit must be recorded through the atomic database RPC');
+assert.ok(!service.includes('await audit('), 'The Edge Function must not report completion after a best-effort audit write');
+assert.ok(service.includes('.eq("event_type", "driver_handbook_email_sent")'), 'Only successfully audited handbook sends may trigger the one-hour rate limit');
+assert.ok(service.includes('driver_handbook_email_failed'), 'Failed handbook email attempts must be audited without consuming the success rate limit');
+
 console.log('Acknowledgement-only Driver Learning Centre checks passed (8 modules, explicit consent, version pinning, immutable server records).');
