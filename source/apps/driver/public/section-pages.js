@@ -44,7 +44,7 @@
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'driver-bottom-nav';
   bottomNav.setAttribute('aria-label','Driver navigation');
-  const driverNavItems = [['home','Home','⌂'],['deliveries','Dispatch','↗'],['earnings','Earnings','R'],['account','Account','◎']];
+  const driverNavItems = [['home','Home','⌂'],['deliveries','Jobs','↗'],['earnings','Earnings','R'],['account','Account','◎']];
   driverNavItems.forEach(([key,label,mark]) => {
     const link = document.createElement('a'); link.href='?page='+key; link.dataset.driverPage=key;
     link.innerHTML='<span aria-hidden="true">'+mark+'</span><small>'+label+'</small>';
