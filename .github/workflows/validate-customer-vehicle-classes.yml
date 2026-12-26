@@ -6,6 +6,7 @@ on:
       - feat/customer-driver-account-themes
       - fix/customer-payment-tracking-mobile-milestones
       - main
+      - integration/january-2027-beta-20261226
   push:
     branches:
       - fix/customer-vehicle-class-selection
