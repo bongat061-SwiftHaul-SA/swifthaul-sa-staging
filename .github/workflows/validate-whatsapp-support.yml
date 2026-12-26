@@ -33,6 +33,8 @@ jobs:
           cp index.html source/dist/index.html
           mkdir -p source/dist/support
           cp support/index.html support/support.css support/support.js source/dist/support/
+          rm -rf source/dist/admin
+          cp -R source/dist/company source/dist/admin
 
       - name: Inject and verify WhatsApp support UI
         run: |
