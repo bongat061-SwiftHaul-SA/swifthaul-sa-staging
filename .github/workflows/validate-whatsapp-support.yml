@@ -1,0 +1,51 @@
+name: Validate WhatsApp support staging rollout
+
+on:
+  push:
+    branches:
+      - feature/whatsapp-support-popups-20261226
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out staging repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build all three browser apps
+        working-directory: source
+        run: node scripts/build-pages.cjs
+
+      - name: Overlay landing page and Support Centre
+        run: |
+          set -euo pipefail
+          cp index.html source/dist/index.html
+          mkdir -p source/dist/support
+          cp support/index.html support/support.css support/support.js source/dist/support/
+
+      - name: Inject and verify WhatsApp support UI
+        run: |
+          set -euxo pipefail
+          node --check source/public/whatsapp-support.js
+          node --check overrides/inject-whatsapp-support.cjs
+          node overrides/inject-whatsapp-support.cjs
+          for page in source/dist/index.html source/dist/support/index.html source/dist/customer/index.html source/dist/customer/customer.html source/dist/driver/index.html source/dist/company/index.html source/dist/admin/index.html; do
+            test -f "$page"
+            grep -Fq 'whatsapp-support.css?v=whatsapp-support-20261226-v1' "$page"
+            grep -Fq 'whatsapp-support.js?v=whatsapp-support-20261226-v1' "$page"
+          done
+          grep -Fq '27615083880' source/public/whatsapp-support.js
+          grep -Fq 'data-platform="customer"' source/dist/customer/index.html
+          grep -Fq 'data-platform="driver"' source/dist/driver/index.html
+          grep -Fq 'data-platform="company"' source/dist/company/index.html
