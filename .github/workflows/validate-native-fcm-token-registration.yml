@@ -1,6 +1,9 @@
 name: Validate native FCM token registration
 
 on:
+  push:
+    branches:
+      - feat/native-fcm-token-registration
   pull_request:
     paths:
       - "source/supabase/functions/native-push-tokens/**"
