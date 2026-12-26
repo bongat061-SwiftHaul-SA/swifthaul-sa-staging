@@ -39,7 +39,7 @@ for (const app of apps) {
   assert.equal(config.webDir, 'public', `${app.label}: Capacitor webDir must remain public`);
   assert.equal(manifest.dependencies?.['@capacitor/core'], '7.6.10', `${app.label}: Capacitor core version drift`);
   assert.equal(manifest.dependencies?.['@capacitor/android'], '7.6.10', `${app.label}: Capacitor Android version drift`);
-  assert.equal(manifest.dependencies?.['@capacitor/push-notifications'], '7.2.0', `${app.label}: push plugin missing or version drift`);
+  assert.equal(manifest.dependencies?.['@capacitor/push-notifications'], '7.0.7', `${app.label}: push plugin missing or version drift`);
   assert.equal(manifest.devDependencies?.['@capacitor/cli'], '7.6.10', `${app.label}: Capacitor CLI version drift`);
 
   const html = read(app.html);

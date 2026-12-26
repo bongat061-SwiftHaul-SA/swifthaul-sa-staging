@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const entry = fs.readFileSync(path.join(root, "public/native-fcm-entry.js"), "utf8");
-const workflow = fs.readFileSync(path.join(root, "../../.github/workflows/build-staging-android-apks.yml"), "utf8");
+const workflow = fs.readFileSync(path.join(root, "../.github/workflows/build-staging-android-apks.yml"), "utf8");
 const setup = fs.readFileSync(path.join(root, "public/first-use-setup.js"), "utf8");
 
 for (const required of [
