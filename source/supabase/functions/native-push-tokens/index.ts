@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const token = body.token;
-  if (typeof token !== "string" || token.length < 100 || token.length > 4096 || token.trim() !== token) {
+  if (typeof token !== "string" || token.length < 20 || token.length > 4096 || token.trim() !== token) {
     return reply(400, { error: "invalid_registration_token" });
   }
 
