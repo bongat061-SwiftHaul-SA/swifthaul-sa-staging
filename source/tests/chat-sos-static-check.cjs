@@ -19,7 +19,7 @@ assert.match(companyMessages,/textContent=message\.message_text/);
 assert.match(companyNavigation,/delivery-messages/);
 assert.match(companyHtml,/data-page="delivery-messages"/);
 assert.match(chat,/if\(error\|\|!data\.user\)return reply\(401,\{error:"invalid_or_expired_session"\}\)/);
-assert.match(chat,/if(profileError)return reply\(500,\{error:"account_profile_lookup_failed"\}\)/);
+assert.match(chat,/if\\(profileError\\)return reply\(500,\{error:"account_profile_lookup_failed"\}\)/);
 assert.match(chat,/if(!p\|\|p\.account_status!=="active"\)return reply\(403,\{error:"account_not_active"\}\)/);
 assert.match(chat,/tracking_code/);
 assert.match(chat,/body.action==="admin_inbox"/);
