@@ -82,8 +82,8 @@
   panel.querySelector('#notification-refresh').addEventListener('click',load);
   panel.querySelector('#notification-process-queued').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;button.textContent='Processing…';try{const result=await invoke({action:'process_queue'});status.textContent=(result.processed||0)+' queued alert(s) processed.';await load();}catch(error){status.textContent=error.message;}finally{button.disabled=false;button.textContent='Process queued alerts';}});
   filter.addEventListener('change',load);
-  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;broadcastActive=active;if(active){load();loadSignups();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';}});
-  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;broadcastActive=false;request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';});
+  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;broadcastActive=active;if(active){load();loadSignups();messagesActive=true;loadMessages();}else{messagesActive=false;messageRequest++;messageList.replaceChildren();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';}});
+  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;broadcastActive=false;messagesActive=false;messageRequest++;currentConversation=null;thread.hidden=true;messageList.replaceChildren();request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';});
 
   const broadcastPanel=document.createElement('section');
   broadcastPanel.id='notification-broadcast';broadcastPanel.className='panel';broadcastPanel.hidden=true;
@@ -108,5 +108,79 @@
     }catch(error){broadcastStatus.textContent=error.message||'Announcement could not be sent.';}
     finally{broadcastButton.disabled=false;broadcastButton.textContent='Send in-app announcement';}
   });
+
+  const messagesPanel=document.createElement('section');
+  messagesPanel.id='admin-delivery-messages';messagesPanel.className='panel';messagesPanel.hidden=true;
+  messagesPanel.innerHTML='<h2>Delivery messages</h2><p class="subtle">Review private delivery conversations and reply as Company Admin. Messages remain attached to the delivery and are visible to the customer and assigned driver. This inbox does not send WhatsApp, SMS or email.</p><div class="notification-toolbar"><button type="button" id="admin-message-refresh">Refresh conversations</button></div><p id="admin-message-status" role="status" aria-live="polite">Sign in as a Company Admin to review delivery messages.</p><div id="admin-message-list" class="notification-list"></div><section id="admin-message-thread" class="admin-message-thread" hidden><div class="notification-toolbar"><strong id="admin-message-thread-title">Delivery conversation</strong><button type="button" id="admin-message-thread-close">Back to conversations</button></div><div id="admin-message-history" class="admin-message-history" aria-live="polite"></div><form id="admin-message-compose" class="admin-message-compose"><label for="admin-message-text">Reply to customer / driver<textarea id="admin-message-text" maxlength="2000" rows="3" required placeholder="Write a delivery-related reply…"></textarea></label><button type="submit">Send in-app reply</button><p id="admin-message-reply-status" role="status" aria-live="polite"></p></form></section>';
+  root.append(messagesPanel);
+  const messageStatus=messagesPanel.querySelector('#admin-message-status'),messageList=messagesPanel.querySelector('#admin-message-list');
+  const thread=messagesPanel.querySelector('#admin-message-thread'),history=messagesPanel.querySelector('#admin-message-history');
+  const threadTitle=messagesPanel.querySelector('#admin-message-thread-title'),replyForm=messagesPanel.querySelector('#admin-message-compose');
+  const replyInput=messagesPanel.querySelector('#admin-message-text'),replyStatus=messagesPanel.querySelector('#admin-message-reply-status');
+  let messagesActive=false,messageRequest=0,currentConversation=null;
+  async function messageApi(body){
+    const sb=client();if(!sb)throw new Error('Secure administrator connection is unavailable.');
+    const {data,error}=await sb.functions.invoke('order-chat',{body});
+    if(error||data?.error)throw new Error(data?.error||error?.message||'Delivery messages are unavailable.');
+    return data||{};
+  }
+  async function loadMessages(){
+    if(!messagesActive)return;
+    const seq=++messageRequest;messageStatus.textContent='Loading delivery conversations…';
+    try{
+      const data=await messageApi({action:'admin_inbox'});if(seq!==messageRequest)return;
+      messageList.replaceChildren();
+      const rows=data.conversations||[];
+      if(!rows.length){messageStatus.textContent='No delivery conversations have messages yet.';return;}
+      rows.forEach(row=>{
+        const card=document.createElement('article');card.className='notification-row';
+        const heading=document.createElement('div');heading.className='notification-row-heading';
+        const title=document.createElement('strong');title.textContent=row.waybill+' · '+(row.status||'delivery').replaceAll('_',' ');
+        const badge=document.createElement('span');badge.className='notification-status';badge.textContent=(row.unread_count||0)+' unread';
+        heading.append(title,badge);
+        const detail=document.createElement('p');detail.textContent=[row.pickup||'Pickup',row.dropoff||'Drop-off'].join(' → ');
+        const latest=document.createElement('p');latest.textContent=(row.latest_sender_role||'Message')+' · '+(row.latest_message||'Attachment');
+        const when=document.createElement('p');when.className='subtle';when.textContent=new Date(row.latest_message_at).toLocaleString('en-ZA')+' · '+row.message_count+' message(s)';
+        const open=document.createElement('button');open.type='button';open.textContent='Open conversation';open.addEventListener('click',()=>void openAdminConversation(row));
+        card.append(heading,detail,latest,when,open);messageList.append(card);
+      });
+      messageStatus.textContent=rows.length+' delivery conversation(s).';
+    }catch(error){if(seq===messageRequest)messageStatus.textContent=error.message;}
+  }
+  async function openAdminConversation(row){
+    currentConversation=row;thread.hidden=false;messageList.hidden=true;messageStatus.hidden=true;
+    threadTitle.textContent=row.waybill+' · '+(row.pickup||'Pickup')+' → '+(row.dropoff||'Drop-off');
+    history.replaceChildren();replyInput.value='';replyStatus.textContent='Loading message history…';
+    try{await refreshAdminThread();}catch(error){replyStatus.textContent=error.message;}
+  }
+  async function refreshAdminThread(){
+    if(!currentConversation)return;
+    const data=await messageApi({action:'list',order_id:currentConversation.waybill,tracking_code:currentConversation.tracking_code});
+    history.replaceChildren();
+    for(const message of data.messages||[]){
+      const item=document.createElement('article');item.className='admin-message-item'+(message.sender_role==='admin'?' is-admin':'');
+      const who=document.createElement('strong');who.textContent=message.sender_role==='admin'?'Company Admin':message.sender_role==='driver'?'Driver':message.sender_role==='customer'?'Customer':'Recipient';
+      const when=document.createElement('small');when.textContent=new Date(message.created_at).toLocaleString('en-ZA');
+      const body=document.createElement('p');body.textContent=message.message_text||'Attachment';
+      item.append(who,when,body);history.append(item);
+    }
+    history.scrollTop=history.scrollHeight;
+    replyStatus.textContent=data.read_only?'This delivery chat is archived. Replies are disabled.':'History loaded. Replies are visible in the delivery chat.';
+    replyInput.disabled=!!data.read_only;replyForm.querySelector('button[type="submit"]').disabled=!!data.read_only;
+  }
+  replyForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!messagesActive||!currentConversation)return;
+    const message_text=replyInput.value.trim();if(!message_text)return;
+    const button=replyForm.querySelector('button[type="submit"]');button.disabled=true;replyStatus.textContent='Sending in-app reply…';
+    try{
+      await messageApi({order_id:currentConversation.waybill,tracking_code:currentConversation.tracking_code,message_text});
+      replyInput.value='';await refreshAdminThread();replyStatus.textContent='Reply sent to the delivery conversation.';
+      await loadMessages();
+    }catch(error){replyStatus.textContent=error.message||'Reply could not be sent.';}
+    finally{button.disabled=replyInput.disabled;}
+  });
+  messagesPanel.querySelector('#admin-message-refresh').addEventListener('click',loadMessages);
+  messagesPanel.querySelector('#admin-message-thread-close').addEventListener('click',()=>{currentConversation=null;thread.hidden=true;messageList.hidden=false;messageStatus.hidden=false;void loadMessages();});
+  window.swiftHaulAdminMessagesLoad=loadMessages;
   window.swiftHaulNotificationAudit={load};
 })();
