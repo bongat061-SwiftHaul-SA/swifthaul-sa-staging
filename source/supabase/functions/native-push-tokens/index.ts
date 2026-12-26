@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
   if (action !== "register" && action !== "remove") {
     return reply(400, { error: "invalid_action" });
   }
-  if (typeof appId !== "string" || !(appId in apps)) {
+  if (typeof appId !== "string" || !Object.hasOwn(apps, appId)) {
     return reply(400, { error: "invalid_app_id" });
   }
   const app = apps[appId as AppId];
