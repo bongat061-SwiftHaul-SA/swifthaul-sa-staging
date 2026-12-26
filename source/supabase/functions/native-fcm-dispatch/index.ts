@@ -219,7 +219,7 @@ Deno.serve(async (req: Request) => {
 
     const errorBody = await result.json().catch(() => ({}));
     const errorDetails = Array.isArray(errorBody?.error?.details) ? errorBody.error.details : [];
-    const unregistered = result.status === 404 || errorDetails.some(
+    const unregistered = errorDetails.some(
       (detail: Record<string, unknown>) => detail?.errorCode === "UNREGISTERED",
     );
     if (unregistered) {
