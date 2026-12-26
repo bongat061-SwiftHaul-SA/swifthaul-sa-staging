@@ -118,6 +118,7 @@ jobs:
           imports = '''import android.app.DownloadManager;
           import android.content.Context;
           import android.net.Uri;
+          import android.os.Bundle;
           import android.os.Environment;
           import android.webkit.CookieManager;
           import android.webkit.URLUtil;
