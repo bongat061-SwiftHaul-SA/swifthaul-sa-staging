@@ -36,7 +36,7 @@ assert.ok(admob.includes('AdMob.requestConsentInfo()') && admob.includes('AdMob.
 assert.ok(admob.includes('if(!TEST_BUILD){const session=await invoke("start_ad_reward"'), 'Only production builds may start creditable reward sessions.');
 assert.ok(admob.includes('isTesting:TEST_BUILD'), 'Staging APKs must request Google test ads.');
 assert.ok(admob.includes('3 ads used today') && admob.includes('300 Game Boost Points'), 'Rewarded-ad UI must disclose the three-per-day limit and reward amount.');
-assert.ok(ssv.includes('crypto.subtle.verify') && ssv.includes('admob_key_fetch_failed'), 'AdMob reward callback must verify Google's signed server-side verification request.');
+assert.ok(ssv.includes('crypto.subtle.verify') && ssv.includes('admob_key_fetch_failed'), "AdMob reward callback must verify Google's signed server-side verification request.");
 assert.ok(ssv.includes('rewardAmount!==REWARD_AMOUNT') && ssv.includes('rewardItem!==REWARD_ITEM'), 'AdMob callback must validate the exact reward amount and item.');
 assert.ok(ssv.includes('customer_dash_credit_ad_reward'), 'Points must be credited through the authoritative database function.');
 assert.ok(rewards.includes('daily_limit:3') && rewards.includes('daily_ad_reward_limit_reached'), 'Reward session creation must enforce the daily ad cap.');
