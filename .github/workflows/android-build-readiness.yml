@@ -1,0 +1,50 @@
+name: Android build readiness (static)
+
+on:
+  pull_request:
+    paths:
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - "source/capacitor.config.json"
+      - "source/apps/driver/capacitor.config.json"
+      - "source/apps/company/capacitor.config.json"
+      - "source/public/customer.html"
+      - "source/apps/driver/public/index.html"
+      - "source/apps/company/public/index.html"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/android-build-readiness.yml"
+      - "source/tests/android-build-readiness-static-check.cjs"
+  push:
+    branches:
+      - main
+    paths:
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - "source/capacitor.config.json"
+      - "source/apps/driver/capacitor.config.json"
+      - "source/apps/company/capacitor.config.json"
+      - "source/public/customer.html"
+      - "source/apps/driver/public/index.html"
+      - "source/apps/company/public/index.html"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/android-build-readiness.yml"
+      - "source/tests/android-build-readiness-static-check.cjs"
+
+permissions:
+  contents: read
+
+jobs:
+  static-readiness:
+    name: Check three Android app configurations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate app IDs, dependencies and Firebase build wiring
+        run: node source/tests/android-build-readiness-static-check.cjs
