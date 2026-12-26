@@ -97,6 +97,10 @@ jobs:
           cp support/index.html source/dist/support/index.html
           cp support/support.css source/dist/support/support.css
           cp support/support.js source/dist/support/support.js
+          test -f support/ai-chat.css
+          test -f support/swift-haul-ai.js
+          cp support/ai-chat.css source/dist/support/ai-chat.css
+          cp support/swift-haul-ai.js source/dist/support/swift-haul-ai.js
           test -f support-inbox.html
           test -f support-inbox.js
           cp support-inbox.html source/dist/support-inbox.html
