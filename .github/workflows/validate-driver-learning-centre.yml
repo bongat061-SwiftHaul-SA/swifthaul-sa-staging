@@ -5,6 +5,7 @@ on:
       - main
       - fix/customer-payment-tracking-mobile-milestones
       - feat/driver-learning-centre-secure-records
+      - feat/driver-learning-centre-hosted-pdfs
 permissions:
   contents: read
 jobs:
