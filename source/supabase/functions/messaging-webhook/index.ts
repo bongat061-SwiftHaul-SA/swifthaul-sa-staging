@@ -25,6 +25,46 @@ async function verifyTwilioSignature(url:string, params:URLSearchParams, signatu
   return mismatch===0;
 }
 
+async function notifyCompanyAdmins(db:any, message:{id:string;from:string;name:string}) {
+  const url=Deno.env.get("SUPABASE_URL")||"";
+  const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+  if(!url||!service)throw new Error("push_service_configuration_missing");
+  const {data:admins,error}=await db.from("user_profiles").select("id")
+    .in("role",["admin","company_admin"]).eq("account_status","active");
+  if(error)throw new Error("company_admin_lookup_failed");
+  let sent=0,failed=0;
+  for(const admin of admins||[]) {
+    const response=await fetch(url.replace(/\/$/,"")+"/functions/v1/push-notifications",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+service,"apikey":service,"Content-Type":"application/json"},
+      body:JSON.stringify({
+        action:"send",user_id:admin.id,
+        title:"New WhatsApp message",
+        body:"A new WhatsApp message was received from "+message.name+" ("+message.from+"). Open the Company Admin app to review.",
+        url:"./?page=notifications",
+        tag:"whatsapp-message-"+message.id,
+        category:"support",type:"whatsapp-message"
+      })
+    });
+    if(response.ok)sent++;else{failed++;console.error("WhatsApp admin push failed",response.status);}
+  }
+  return {sent,failed};
+}
+function getMessagePreview(message:any) {
+  const type=String(message?.type||"unknown");
+  if(type==="text")return String(message.text?.body||"").slice(0,1000);
+  if(type==="image")return String(message.image?.caption||"Image received").slice(0,1000);
+  if(type==="video")return String(message.video?.caption||"Video received").slice(0,1000);
+  if(type==="document")return String(message.document?.caption||("Document received"+(message.document?.filename?": "+message.document.filename:""))).slice(0,1000);
+  if(type==="audio"||type==="voice")return "Voice message received";
+  if(type==="sticker")return "Sticker received";
+  if(type==="location")return "Location shared";
+  if(type==="contacts")return "Contact card shared";
+  if(type==="interactive")return "Interactive WhatsApp message received";
+  if(type==="button")return String(message.button?.text||"Button response received").slice(0,1000);
+  return (type==="unknown"?"WhatsApp message received":type+" message received").slice(0,1000);
+}
+
 Deno.serve(async(req:Request) => {
   const verifyToken = Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN") || "";
   if (req.method === "GET") {
@@ -62,7 +102,39 @@ Deno.serve(async(req:Request) => {
   if (!await verifySignature(raw,req.headers.get("x-hub-signature-256") || "",secret)) return reply(401,{error:"invalid_signature"});
   let body:any; try { body=JSON.parse(raw); } catch { return reply(400,{error:"invalid_json"}); }
   const db=adminClient();
-  let updated=0, fallbacks=0;
+  let updated=0, fallbacks=0, received=0, notified=0, notificationFailures=0;
+  for (const entry of body.entry || []) for (const change of entry.changes || []) {
+    const value=change.value||{};
+    const contacts=new Map<string,string>((value.contacts||[]).map((contact:any)=>[
+      String(contact.wa_id||""),String(contact.profile?.name||"WhatsApp customer").slice(0,120)
+    ]));
+    for(const message of value.messages||[]) {
+      const providerId=String(message.id||"");
+      const senderDigits=String(message.from||"").replace(/[^0-9]/g,"");
+      if(!providerId||!senderDigits||senderDigits.length<8||senderDigits.length>15)continue;
+      const senderPhone="+"+senderDigits;
+      const senderName=contacts.get(senderDigits)||"WhatsApp customer";
+      const messageType=String(message.type||"unknown").slice(0,40);
+      const messageText=getMessagePreview(message);
+      const epoch=Number(message.timestamp||0);
+      const providerTimestamp=Number.isFinite(epoch)&&epoch>0?new Date(epoch*1000).toISOString():null;
+      const {data:created,error:insertError}=await db.from("whatsapp_inbound_messages").upsert({
+        provider_message_id:providerId,sender_phone:senderPhone,sender_name:senderName,
+        message_type:messageType,message_text:messageText,provider_timestamp:providerTimestamp,
+        metadata:{wa_id:senderDigits,context_message_id:message.context?.id||null}
+      },{onConflict:"provider_message_id",ignoreDuplicates:true}).select("id");
+      if(insertError){console.error("WhatsApp inbound message save failed",insertError.message);continue;}
+      if(!created?.length)continue;
+      received++;
+      try {
+        const result=await notifyCompanyAdmins(db,{id:providerId,from:senderPhone,name:senderName});
+        notified+=result.sent;notificationFailures+=result.failed;
+      } catch(error) {
+        notificationFailures++;
+        console.error("WhatsApp admin notification failed",String(error).slice(0,180));
+      }
+    }
+  }
   for (const entry of body.entry || []) for (const change of entry.changes || []) for (const status of change.value?.statuses || []) {
     const providerId=String(status.id || "");
     if (!providerId) continue;
@@ -83,5 +155,5 @@ Deno.serve(async(req:Request) => {
       fallbacks++;
     }
   }
-  return reply(200,{success:true,updated,fallbacks});
+  return reply(200,{success:true,received,notified,notificationFailures,updated,fallbacks});
 });
