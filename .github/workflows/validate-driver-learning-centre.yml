@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - fix/customer-payment-tracking-mobile-milestones
+      - integration/driver-learning-pdfs-20261226
 permissions:
   contents: read
 jobs:
@@ -20,11 +21,16 @@ jobs:
           node --check apps/driver/public/section-pages.js
           node --check apps/driver/public/learning-centre.js
           node tests/driver-learning-centre-static-check.cjs
+          node --check scripts/generate-driver-learning-pdfs.cjs
+          node tests/driver-learning-pdf-generation-check.cjs
       - name: Build browser apps
         working-directory: source
         run: |
           node scripts/build-pages.cjs
           test -f dist/driver/learning-centre.js
           test -f dist/driver/learning-centre.css
-          grep -Fq 'src="learning-centre.js?v=learning-centre-email-link-20261226-v1"' dist/driver/index.html
+          grep -Fq 'href="learning-centre.css?v=hosted-learning-pdfs-20261226-v1"' dist/driver/index.html
+          grep -Fq 'src="learning-centre.js?v=hosted-learning-pdfs-20261226-v1"' dist/driver/index.html
+          test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
+          test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
           node --check dist/driver/learning-centre.js
