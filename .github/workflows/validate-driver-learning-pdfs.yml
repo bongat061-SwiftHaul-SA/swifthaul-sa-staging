@@ -1,0 +1,27 @@
+name: Validate hosted Driver Learning Centre PDFs
+
+on:
+  pull_request:
+    paths:
+      - 'source/apps/driver/public/learning-centre.js'
+      - 'source/scripts/generate-driver-learning-pdfs.cjs'
+      - 'source/tests/driver-learning-pdf-generation-check.cjs'
+      - '.github/workflows/validate-driver-learning-pdfs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pdf-generation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check PDF generator syntax
+        run: node --check source/scripts/generate-driver-learning-pdfs.cjs
+      - name: Generate and verify handbook and module PDFs
+        working-directory: source
+        run: node tests/driver-learning-pdf-generation-check.cjs
