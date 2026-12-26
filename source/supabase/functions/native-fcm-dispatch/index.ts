@@ -14,7 +14,7 @@ const reply = (status: number, body: Record<string, unknown>) =>
 const apps = {
   "za.co.swifthaul.customer": { id: "customer", roles: ["customer"] },
   "za.co.swifthaul.driver": { id: "driver", roles: ["driver"] },
-  "za.co.swifthaul.company": { id: "company", roles: ["admin", "company_admin"] },
+  "za.co.swifthaul.company": { id: "company", roles: ["admin", "dispatcher", "company_admin"] },
 } as const;
 
 type AppPackage = keyof typeof apps;
