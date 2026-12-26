@@ -29,5 +29,5 @@ check(customerAccountCss.includes('@media(max-width:760px)') && customerAccountC
 check(customerAccountCss.includes('@media(min-width:761px)') && customerAccountCss.includes('display:contents'), 'Customer account must retain its desktop two-column layout.');
 check(driverAccountCss.includes('@media(max-width:640px)') && driverAccountCss.includes('grid-template-columns:minmax(0,1fr)'), 'Driver account must use a single-column phone layout.');
 check(driverAccountCss.includes('min-height:43px') && driverAccountCss.includes('width:100%'), 'Driver account form controls must remain full-width and touch-friendly.');
-check(sharedMobileCss.includes('min-width:320px') && sharedMobileCss.includes('overflow-x: clip'), 'Customer and Driver workspaces must guard against horizontal overflow on phones.');
+check(sharedMobileCss.includes('min-width: 320px') && sharedMobileCss.includes('overflow-x: clip'), 'Customer and Driver workspaces must guard against horizontal overflow on phones.');
 console.log('Customer and Driver account theme checks passed.');
