@@ -10,6 +10,7 @@ const bookingWizard = fs.readFileSync(path.join(root, 'public', 'booking-wizard.
 const code = fs.readFileSync(path.join(root, 'public', 'customer-code-of-conduct.html'), 'utf8');
 const build = fs.readFileSync(path.join(root, 'scripts', 'build-pages.cjs'), 'utf8');
 const android = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-staging-android-apks.yml'), 'utf8');
+const welcomeEmail = fs.readFileSync(path.join(root, 'supabase', 'functions', 'customer-welcome-notify', 'index.ts'), 'utf8');
 
 if (content.version !== '1.0.0' || content.pages.length !== 2) throw new Error('Customer Guide must be a two-page version 1.0.0 brochure.');
 for (const phrase of ['BEFORE BOOKING','DURING DELIVERY','AT HANDOVER','AFTER DELIVERY','NEED HELP?']) {
@@ -32,4 +33,7 @@ if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downlo
 if (!android.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
 if (!android.includes("source = source.replace('super.onCreate(savedInstanceState);'")) throw new Error('Download handler must be installed inside the generated Capacitor onCreate method.');
 if (android.includes("method = '''")) throw new Error('Download handler must not create a duplicate onCreate method.');
+if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/')) throw new Error('Customer welcome email must use the official Customer app URL.');
+if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide.html')) throw new Error('Customer welcome email must link to the Customer Guide page.');
+if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf')) throw new Error('Customer welcome email must link to the hosted Customer Guide PDF.');
 console.log('Customer Guide static checks passed (canonical two-page content, Help & Safety, booking/tracking links and Android download handling).');
