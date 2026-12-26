@@ -39,6 +39,37 @@ Deno.serve(async (req: Request) => {
     return reply(200,{success:true,notifications:data || []});
   }
 
+
+  if (body.action === "broadcast") {
+    if (isInternal || !userId) return reply(403,{error:"admin_session_required"});
+    const audience = clean(body.audience,20);
+    if (!["customers","drivers","all"].includes(audience)) return reply(400,{error:"invalid_broadcast_audience"});
+    const title = clean(body.title,80);
+    const message = clean(body.message,1000);
+    if (title.length < 3 || message.length < 3) return reply(400,{error:"broadcast_title_and_message_required"});
+    const targets = audience === "all" ? ["customer","driver"] : [audience === "customers" ? "customer" : "driver"];
+    const recipients:any[] = [];
+    for (const role of targets) {
+      const {data:profiles,error:profileError} = await db.from("user_profiles")
+        .select("id").eq("role",role).eq("account_status","active").limit(1001);
+      if (profileError) return reply(500,{error:"broadcast_recipient_lookup_failed"});
+      if ((profiles||[]).length > 1000) return reply(413,{error:"broadcast_recipient_limit_exceeded",limit:1000});
+      for (const profile of profiles||[]) recipients.push({
+        user_id:profile.id,
+        app_id:role === "driver" ? "za.co.swifthaul.driver" : "za.co.swifthaul.customer",
+        category:"system",
+        title,
+        message,
+        dedupe_key:"admin-broadcast:" + crypto.randomUUID() + ":" + profile.id,
+        metadata:{source:"company_admin_broadcast",created_by:userId}
+      });
+    }
+    if (!recipients.length) return reply(200,{success:true,recipient_count:0,audience});
+    const {error:insertError} = await db.from("user_notifications").insert(recipients);
+    if (insertError) return reply(500,{error:"broadcast_notification_insert_failed"});
+    return reply(200,{success:true,recipient_count:recipients.length,audience,channel:"in_app"});
+  }
+
   if (body.action === "process_queue") {
     const {data:queued,error}=await db.from("notification_logs").select("*").eq("status","queued").lte("next_attempt_at",new Date().toISOString()).order("created_at",{ascending:true}).limit(25);
     if(error)return reply(500,{error:"notification_queue_lookup_failed"});
