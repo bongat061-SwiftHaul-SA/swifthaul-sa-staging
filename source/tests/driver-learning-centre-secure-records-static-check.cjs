@@ -6,6 +6,7 @@ const preview = fs.readFileSync(__dirname + '/../apps/driver/public/learning-cen
 const adminUi = fs.readFileSync(__dirname + '/../apps/company/public/training-admin.js', 'utf8');
 const adminPages = fs.readFileSync(__dirname + '/../apps/company/public/section-pages.js', 'utf8');
 const adminHtml = fs.readFileSync(__dirname + '/../apps/company/public/index.html', 'utf8');
+const atomicMigration = fs.readFileSync(__dirname + '/../supabase/migrations/20261227000000_driver_learning_centre_atomic_audit.sql', 'utf8');
 
 for (const table of ['training_courses','training_modules','training_acknowledgements','training_module_completions','training_audit_events']) {
   assert.ok(migration.includes('CREATE TABLE public.' + table), 'Missing training table: ' + table);
@@ -19,7 +20,7 @@ assert.ok(migration.includes('training_audit_events_immutable'), 'Audit history 
 assert.ok(migration.includes('training_module_completions_immutable'), 'Completion history must be immutable');
 assert.ok(migration.includes('training_acknowledgements_immutable'), 'Acknowledgement history must be immutable');
 assert.ok(service.includes('auth.auth.getUser(token)'), 'Validate the Supabase session with Auth');
-assert.ok(service.includes(String.raw`match(/^Bearer\s+(.+)$/i)`), 'Parse the Authorization Bearer token correctly');
+assert.ok(service.includes(String.raw`match(/^Bearer\\s+(.+)$/i)`), 'Parse the Authorization Bearer token correctly');
 assert.ok(service.includes('profile.account_status !== "active"'), 'Require an active account');
 assert.ok(service.includes('profile.role !== "driver"'), 'Driver actions must require the Driver role');
 assert.ok(service.includes('crypto.subtle.digest("SHA-256"'), 'Hash exact lesson and acknowledgement versions');
@@ -55,7 +56,6 @@ assert.ok(adminUi.includes('company_admin_required'), 'Admin UI must explain rol
 assert.ok(adminPages.includes("training: { title:'Driver Learning Centre approval.'"), 'Training approval route must be registered');
 assert.ok(adminHtml.includes('training-admin.js?v=driver-training-admin-20261226-v1'), 'Company Admin must load the training approval UI');
 
-const atomicMigration = fs.readFileSync(__dirname + '/../supabase/migrations/20261227000000_driver_learning_centre_atomic_audit.sql', 'utf8');
 assert.ok(atomicMigration.includes('SECURITY DEFINER'), 'Atomic completion RPC must execute as a trusted database function');
 assert.ok(atomicMigration.includes('training_audit_completion_idempotency_idx'), 'Completion audit events must be idempotent');
 assert.ok(atomicMigration.includes('ON CONFLICT DO NOTHING'), 'Atomic audit insertion must safely support retries');
