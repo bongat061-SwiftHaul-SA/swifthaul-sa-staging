@@ -1,0 +1,34 @@
+name: Validate exact notification unread counts
+
+on:
+  push:
+    branches:
+      - fix/exact-notification-unread-count
+    paths:
+      - "source/public/notification-inbox.js"
+      - "source/tests/delivery-inbox-static-check.cjs"
+      - ".github/workflows/validate-exact-notification-unread-count.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "source/public/notification-inbox.js"
+      - "source/tests/delivery-inbox-static-check.cjs"
+      - ".github/workflows/validate-exact-notification-unread-count.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check notification inbox JavaScript
+        run: node --check source/public/notification-inbox.js
+      - name: Check Customer and Driver delivery inbox regressions
+        working-directory: source
+        run: node tests/delivery-inbox-static-check.cjs
