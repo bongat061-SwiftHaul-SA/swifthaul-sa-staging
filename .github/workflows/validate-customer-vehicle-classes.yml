@@ -29,6 +29,13 @@ jobs:
         working-directory: source
         run: node tests/customer-vehicle-class-static-check.cjs
 
+      - name: Validate Customer and Driver account themes
+        if: hashFiles('source/tests/account-theme-static-check.cjs') != ''
+        working-directory: source
+        run: |
+          node --check apps/driver/public/driver-theme.js
+          node --input-type=module --check < public/settings.js
+          node tests/account-theme-static-check.cjs
       - name: Validate native location permission bridge
         working-directory: source
         run: |
