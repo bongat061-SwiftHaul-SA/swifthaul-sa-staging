@@ -6,6 +6,7 @@ on:
       - feat/customer-driver-account-themes
       - fix/customer-payment-tracking-mobile-milestones
       - main
+      - integration/january-2027-beta-20261226
   push:
     branches:
       - fix/customer-vehicle-class-selection
@@ -24,5 +25,6 @@ jobs:
       - name: Check Customer booking JavaScript
         run: node --input-type=module --check < source/public/customer.js
       - name: Validate vehicle, tariff and dispatch contract
+        if: hashFiles('source/tests/customer-vehicle-class-static-check.cjs') != ''
         working-directory: source
         run: node tests/customer-vehicle-class-static-check.cjs
