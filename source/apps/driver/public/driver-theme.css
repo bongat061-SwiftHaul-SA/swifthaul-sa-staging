@@ -132,3 +132,69 @@ body[data-app="driver"][data-driver-theme="light"] #auth-screen .auth-story p{
 body[data-app="driver"][data-driver-theme="light"] #workspace .maplibregl-map,
 body[data-app="driver"][data-driver-theme="light"] #workspace .leaflet-container,
 body[data-app="driver"][data-driver-theme="light"] #workspace .gm-style{color:initial!important}
+
+/* Driver homepage refresh — premium navy-blue, without changing trip or payment logic. */
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .page-heading{
+  position:relative;isolation:isolate;overflow:hidden;display:block;
+  padding:clamp(24px,3.5vw,38px);margin:0 0 18px;border:1px solid #29496d;
+  border-radius:22px;background:linear-gradient(125deg,#081a31 0%,#12345b 58%,#24558a 100%);
+  color:#f7faff;box-shadow:0 16px 38px rgba(8,26,49,.2)
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .page-heading:after{
+  content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-72px;top:-145px;
+  border:1px solid #ffffff28;border-radius:50%;box-shadow:0 0 0 30px #ffffff0b,0 0 0 62px #ffffff08
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .page-heading .eyebrow{color:#b9d2ee}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .page-heading h1{color:#fff;font-size:clamp(30px,4vw,43px);letter-spacing:-1.8px;margin:9px 0}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .page-heading>.subtle{color:#d5e2f1;max-width:560px;margin:0}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-hero{
+  display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:22px;
+  padding:clamp(24px,4vw,40px);border:1px solid #244b76;border-radius:22px;
+  background:linear-gradient(135deg,#0b1f3a 0%,#173d66 65%,#24558a 100%);
+  box-shadow:0 16px 38px rgba(11,31,58,.17)
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-kicker{
+  color:#b9d2ee;font-size:10px;font-weight:850;letter-spacing:1.8px
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-copy h2{
+  color:#fff;font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-1.1px;margin:10px 0
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-copy p{
+  color:#d5e2f1;max-width:650px;line-height:1.75
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-actions a{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 16px;
+  margin:10px 8px 0 0;border:1px solid #d9e8f8;border-radius:12px;
+  background:#f4f8fd;color:#102b4b;font-size:12px;font-weight:850;text-decoration:none
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-mark{
+  display:grid;place-items:center;align-content:center;gap:8px;min-height:128px;
+  border:1px solid #ffffff35;border-radius:20px;background:#ffffff12;color:#fff;text-align:center
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-mark>span{font-size:48px;line-height:1}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace .driver-home-mark small{
+  color:#d5e2f1;font-size:9px;font-weight:850;letter-spacing:1.4px;line-height:1.6
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #earnings .stat{
+  border:1px solid #2b3d54;background:linear-gradient(160deg,#172438,#101a29);
+  box-shadow:0 8px 20px rgba(0,0,0,.12)
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #earnings .stat span{color:#aebed1}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #earnings .stat strong{color:#f4f8ff}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #dispatches,
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #account-details{
+  border:1px solid #2c3a4d;background:#121c2a;color:#edf4fc
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #dispatches h2,
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #account-details h2{color:#f4f8ff}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #dispatches .empty{
+  border-color:#40536b;background:#172438;color:#bdcadd
+}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #account-details p{color:#c5d1df}
+body[data-app="driver"]:not([data-driver-theme="light"]) #workspace #account-details a{color:#b9d2ee}
+@media(max-width:700px){
+ body[data-app="driver"] #workspace .page-heading{padding:22px 20px;border-radius:18px}
+ body[data-app="driver"] #workspace .driver-home-hero{grid-template-columns:minmax(0,1fr);gap:16px;padding:22px 19px;border-radius:18px}
+ body[data-app="driver"] #workspace .driver-home-mark{display:none}
+ body[data-app="driver"] #workspace .driver-home-copy h2{font-size:25px}
+}
