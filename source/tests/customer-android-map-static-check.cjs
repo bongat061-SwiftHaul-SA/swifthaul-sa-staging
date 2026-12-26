@@ -17,6 +17,8 @@ assert.match(workflow, /Declare Customer Android location permissions/);
 assert.match(workflow, /if: matrix\.label == 'Customer'/);
 assert.match(workflow, /ACCESS_COARSE_LOCATION/);
 assert.match(workflow, /ACCESS_FINE_LOCATION/);
+assert.ok(workflow.includes(String.raw`source.replace(marker, '\\n'.join(missing) + '\\n    '` ) === false);
+assert.ok(workflow.includes(String.raw`source.replace(marker, '\n'.join(missing) + '\n    '`));
 // Keep the already-added Driver permissions isolated to the Driver matrix entry.
 assert.match(workflow, /if: matrix\.label == 'Driver'/);
 console.log("Customer APK map loader order, WebView geolocation permissions and Driver isolation passed.");
