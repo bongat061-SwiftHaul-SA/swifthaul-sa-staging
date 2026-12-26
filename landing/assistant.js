@@ -8,8 +8,9 @@
   const frame = document.getElementById("swift-haul-ai-frame");
   if (!launcher || !popup || !closeButton || !frame) return;
 
-  let rendered = false;
-  let rendering = false;
+  const endpoint = "https://swifthaul-ai-api.swifthaul-sa.workers.dev/chat";
+  let history = [];
+  let busy = false;
   const toast = document.createElement("p");
   toast.className = "support-chat-dismissed-note";
   toast.setAttribute("role", "status");
@@ -19,6 +20,21 @@
   document.body.append(toast);
   let toastTimer = 0;
 
+  frame.innerHTML = '<div class="landing-ai-messages" id="landing-ai-messages" role="log" aria-live="polite"><div class="landing-ai-message assistant">Hello! I’m SwiftHaul AI. I can help with general booking, delivery, driver and app questions. What can I help you with?</div></div><form class="landing-ai-form" id="landing-ai-form"><textarea id="landing-ai-input" rows="2" maxlength="1200" placeholder="Type your message…" aria-label="Your message" required></textarea><button type="submit">Send ↗</button></form><p class="landing-ai-note">Automated assistance. Please do not share passwords, one-time codes or payment details.</p>';
+  const messages = frame.querySelector("#landing-ai-messages");
+  const form = frame.querySelector("#landing-ai-form");
+  const input = frame.querySelector("#landing-ai-input");
+  const send = form.querySelector("button");
+
+  const addMessage = (role, value) => {
+    const node = document.createElement("div");
+    node.className = "landing-ai-message " + role;
+    node.textContent = value;
+    messages.append(node);
+    messages.scrollTop = messages.scrollHeight;
+    return node;
+  };
+
   const setOpen = open => {
     popup.hidden = !open;
     launcher.setAttribute("aria-expanded", String(open));
@@ -26,39 +42,11 @@
     else launcher.focus({ preventScroll: true });
   };
 
-  const renderChat = () => {
-    if (rendered || rendering) return;
-    if (typeof window.zE !== "function") return;
-    rendering = true;
-    window.zE("messenger", "render", {
-      mode: "embedded",
-      widget: { targetElement: "#swift-haul-ai-frame" }
-    }, error => {
-      rendering = false;
-      if (error) {
-        frame.innerHTML = '<p class="support-chat-error">Support chat could not load. Please close this window and try again.</p>';
-        return;
-      }
-      rendered = true;
-    });
-  };
-
   const openChat = () => {
     window.clearTimeout(toastTimer);
     toast.style.display = "none";
     setOpen(true);
-    if (rendered || rendering) return;
-    const started = Date.now();
-    const attempt = () => {
-      if (typeof window.zE === "function") {
-        renderChat();
-      } else if (Date.now() - started < 15000) {
-        window.setTimeout(attempt, 250);
-      } else {
-        frame.innerHTML = '<p class="support-chat-error">Support chat is taking too long to load. Please try again.</p>';
-      }
-    };
-    attempt();
+    input.focus({ preventScroll: true });
   };
 
   launcher.addEventListener("click", () => {
@@ -81,5 +69,40 @@
   });
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && !popup.hidden) setOpen(false);
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || busy || message.length > 1200) return;
+    input.value = "";
+    addMessage("user", message);
+    history.push({ role: "user", content: message });
+    history = history.slice(-8);
+    busy = true;
+    send.disabled = true;
+    send.textContent = "…";
+    const pending = addMessage("assistant pending", "SwiftHaul AI is preparing a reply…");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "customer", messages: history })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.reply !== "string") throw new Error(data.error || "SwiftHaul AI is temporarily unavailable. Please try again.");
+      pending.textContent = data.reply;
+      pending.classList.remove("pending");
+      history.push({ role: "assistant", content: data.reply });
+      history = history.slice(-8);
+    } catch (error) {
+      pending.textContent = error.message || "SwiftHaul AI is temporarily unavailable. Please try again.";
+      pending.classList.remove("pending");
+    } finally {
+      busy = false;
+      send.disabled = false;
+      send.textContent = "Send ↗";
+      input.focus();
+    }
   });
 })();
