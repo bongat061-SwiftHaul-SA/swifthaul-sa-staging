@@ -71,6 +71,11 @@ trigger.addEventListener("click",()=>{const open=panel.hidden;panel.hidden=!open
 close.addEventListener("click",()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");});
 refresh.addEventListener("click",load);filter.addEventListener("change",paint);
 allRead.addEventListener("click",async()=>{const ids=rows.filter(r=>!r.is_read).map(r=>r.id);if(!ids.length)return;try{const {error}=await sb().from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).in("id",ids);if(error)throw error;rows=rows.map(r=>({...r,is_read:true}));badge.hidden=true;paint();}catch(e){status.textContent=e.message||"Could not mark notifications read.";}}); 
-document.addEventListener("account-ready",load);document.addEventListener("account-cleared",()=>{rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+document.addEventListener("account-ready",load);
+document.addEventListener("account-cleared",()=>{rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+const refreshWhenActive=()=>{if(!document.hidden&&sb()&&document.body.dataset.guestPreview!=="true")void load();};
+document.addEventListener("visibilitychange",refreshWhenActive);
+window.addEventListener("focus",refreshWhenActive);
+window.setInterval(refreshWhenActive,60000);
 if(window.swiftHaulSupabase)void load();
 })();
