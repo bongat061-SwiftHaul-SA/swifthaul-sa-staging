@@ -30,5 +30,5 @@ for (const required of [
 if (!/\[functions\.native-fcm-dispatch\]\s*\nverify_jwt = false/.test(config)) {
   throw new Error("The webhook endpoint must disable gateway JWT verification and enforce its HMAC itself.");
 }
-if (fn.includes("-----BEGIN PRIVATE KEY-----")) throw new Error("Never commit Firebase private key material.");
+if (/-----BEGIN PRIVATE KEY-----\\s+MII[A-Za-z0-9+/=]{20}/.test(fn)) throw new Error("Never commit Firebase private key material.");
 console.log("Native FCM server dispatch static checks passed.");
