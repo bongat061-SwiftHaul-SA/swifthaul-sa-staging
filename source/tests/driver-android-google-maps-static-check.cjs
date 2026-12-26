@@ -19,5 +19,5 @@ assert.match(docs, /Maps JavaScript API/);
 assert.match(apkWorkflow, /Declare Driver Android location permissions/);
 assert.match(apkWorkflow, /ACCESS_COARSE_LOCATION/);
 assert.match(apkWorkflow, /ACCESS_FINE_LOCATION/);
-assert.match(apkWorkflow, /if: matrix\\.label == 'Driver'/);
+assert.match(apkWorkflow, /if: matrix\.label == 'Driver'/);
 console.log("Driver Android Google Maps scope, syntax and origin diagnostics passed.");
