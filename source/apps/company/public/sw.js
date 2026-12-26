@@ -40,7 +40,11 @@ self.addEventListener('push', event => {
     data: { url: String(payload.url || './') },
     renotify: true
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(title, options);
+    const clients = await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for (const client of clients) client.postMessage({type:'swifthaul:push-notification',payload});
+  })());
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
