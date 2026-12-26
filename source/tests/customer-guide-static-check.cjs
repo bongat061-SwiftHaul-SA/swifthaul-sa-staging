@@ -5,6 +5,7 @@ const root = path.resolve(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'public', 'customer-guide.html'), 'utf8');
 const content = JSON.parse(fs.readFileSync(path.join(root, 'public', 'customer-guide-content.json'), 'utf8'));
 const customerPages = fs.readFileSync(path.join(root, 'public', 'customer-pages.js'), 'utf8');
+const bookingWizard = fs.readFileSync(path.join(root, 'public', 'booking-wizard.js'), 'utf8');
 const code = fs.readFileSync(path.join(root, 'public', 'customer-code-of-conduct.html'), 'utf8');
 const build = fs.readFileSync(path.join(root, 'scripts', 'build-pages.cjs'), 'utf8');
 const android = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-staging-android-apks.yml'), 'utf8');
@@ -17,10 +18,11 @@ if (!page.includes('customer-guide-content.json')) throw new Error('Customer Gui
 if (!page.includes('customer-guide/downloads/v1.0.0/customer-guide.pdf')) throw new Error('Customer Guide page must expose the hosted PDF.');
 if (!page.includes('window.print()')) throw new Error('Customer Guide must retain browser Print / Save as PDF.');
 if (!code.includes('Draft for legal review')) throw new Error('Full Customer Code must remain labelled as a draft pending legal review.');
-for (const phrase of ['Customer Guide · Help &amp; Safety','data-customer-help-safety','Read Customer Responsibilities','customer-guide.html','physically received the parcel']) {
+for (const phrase of ['Customer Guide · Help &amp; Safety','data-customer-help-safety','customer-guide.html','physically received the parcel']) {
   if (!customerPages.includes(phrase)) throw new Error('Customer app is missing Customer Guide integration: ' + phrase);
 }
 if (!customerPages.includes('customer-code-of-conduct.html')) throw new Error('Existing full Customer Code link must remain available.');
+if (!bookingWizard.includes('Read Customer Responsibilities') || !bookingWizard.includes('customer-guide.html')) throw new Error('Booking review must link to Customer Responsibilities.');
 if (!build.includes('generate-customer-guide-pdf.cjs')) throw new Error('Pages build must generate the Customer Guide PDF.');
 if (!android.includes('Enable hosted Customer Guide downloads in Customer Android WebView')) throw new Error('Customer APK must install the PDF download handler.');
 if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/')) throw new Error('Customer APK handler must allow-list the official Customer PDF path.');
