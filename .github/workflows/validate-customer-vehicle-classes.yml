@@ -1,0 +1,28 @@
+name: Validate Customer vehicle class selection
+
+on:
+  pull_request:
+    branches:
+      - feat/customer-driver-account-themes
+      - fix/customer-payment-tracking-mobile-milestones
+      - main
+  push:
+    branches:
+      - fix/customer-vehicle-class-selection
+
+permissions:
+  contents: read
+
+jobs:
+  vehicle-classes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Customer booking JavaScript
+        run: node --input-type=module --check < source/public/customer.js
+      - name: Validate vehicle, tariff and dispatch contract
+        working-directory: source
+        run: node tests/customer-vehicle-class-static-check.cjs
