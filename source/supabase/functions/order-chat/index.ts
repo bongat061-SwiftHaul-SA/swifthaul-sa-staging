@@ -80,7 +80,7 @@ Deno.serve(async(req:Request)=>{
  const archiveAt=terminalAt?new Date(new Date(terminalAt).getTime()+15*60*1000):null;
  const readOnly=!!archiveAt&&Date.now()>=archiveAt.getTime();
  if(req.method==="GET"||body.action==="list"){
-  const {data,error}=await db.from("order_messages").select("id,order_id,sender_role,sender_id,message_text,attachment_url,is_read,created_at").eq("order_id",waybill).order("created_at",{ascending:true}).limit(100);
+  const {data,error}=await db.from("order_messages").select("id,order_id,sender_role,sender_id,message_text,attachment_url,is_read,created_at").eq("order_id",waybill).order("created_at",{ascending:false}).limit(100);
   if(error)return reply(500,{error:"chat_history_unavailable"});
   if(actorId){await db.from("order_messages").update({is_read:true}).eq("order_id",waybill).neq("sender_id",actorId).eq("is_read",false)};
   const {data:statusEvents,error:statusEventsError}=await db.from("delivery_status_events")
@@ -89,7 +89,7 @@ Deno.serve(async(req:Request)=>{
    .order("created_at",{ascending:true})
    .limit(50);
   if(statusEventsError)return reply(500,{error:"delivery_timeline_unavailable"});
-  return reply(200,{success:true,order:{waybill,status:booking.status,pickup:booking.pickup,dropoff:booking.dropoff,vehicle:booking.vehicle,paid_at:booking.paid_at,price:booking.price},events:statusEvents||[],messages:data||[],read_only:readOnly,archive_at:archiveAt?.toISOString()||null,server_time:new Date().toISOString()});
+  return reply(200,{success:true,order:{waybill,status:booking.status,pickup:booking.pickup,dropoff:booking.dropoff,vehicle:booking.vehicle,paid_at:booking.paid_at,price:booking.price},events:statusEvents||[],messages:(data||[]).reverse(),read_only:readOnly,archive_at:archiveAt?.toISOString()||null,server_time:new Date().toISOString()});
  }
  if(readOnly)return reply(423,{error:"chat_archived",archive_at:archiveAt?.toISOString()||null});
  const message=typeof body.message_text==="string"?body.message_text.trim():"";
