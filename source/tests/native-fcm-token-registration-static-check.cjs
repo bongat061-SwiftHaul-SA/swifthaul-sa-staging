@@ -12,6 +12,7 @@ for (const role of ['customer', 'driver', 'admin', 'company_admin']) {
 }
 for (const required of [
   "auth.getUser(bearer)",
+  "Object.hasOwn(apps, appId)",
   'profile.account_status !== "active"',
   'onConflict: "app_id,token"',
   '.eq("user_id", userId)',
