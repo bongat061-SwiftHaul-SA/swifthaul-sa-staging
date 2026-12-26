@@ -8,6 +8,9 @@ on:
       - "source/public/**"
       - "source/apps/driver/**"
       - "source/apps/company/**"
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
       - "source/.github/workflows/android-apks.yml"
       - ".github/workflows/build-staging-android-apks.yml"
   workflow_dispatch:
@@ -28,14 +31,17 @@ jobs:
       matrix:
         include:
           - label: Customer
+            package_name: za.co.swifthaul.customer
             path: source
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
+            package_name: za.co.swifthaul.driver
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company-Admin
+            package_name: za.co.swifthaul.company
             path: source/apps/company
             artifact: swifthaul-company-admin-staging-apk
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
@@ -119,6 +125,57 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure Firebase Cloud Messaging for this Android app
+        working-directory: ${{ matrix.path }}
+        env:
+          FIREBASE_ANDROID_CONFIG_JSON: ${{ secrets.FIREBASE_ANDROID_CONFIG_JSON }}
+          EXPECTED_ANDROID_PACKAGE: ${{ matrix.package_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_ANDROID_CONFIG_JSON", "")
+          if not raw:
+              raise SystemExit("Missing protected repository secret FIREBASE_ANDROID_CONFIG_JSON.")
+          config = json.loads(raw)
+          if config.get("project_info", {}).get("project_id") != "swifthaul-sa":
+              raise SystemExit("Firebase project_id does not match swifthaul-sa.")
+          expected = os.environ["EXPECTED_ANDROID_PACKAGE"]
+          clients = config.get("client", [])
+          matches = [
+              item for item in clients
+              if item.get("client_info", {}).get("android_client_info", {}).get("package_name") == expected
+          ]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one Firebase Android client for {expected}; found {len(matches)}.")
+          if not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+              raise SystemExit(f"Firebase Android client for {expected} has no mobilesdk_app_id.")
+
+          app_dir = Path("android/app")
+          app_dir.mkdir(parents=True, exist_ok=True)
+          (app_dir / "google-services.json").write_text(json.dumps(config, separators=(",", ":")))
+
+          root_gradle = Path("android/build.gradle")
+          root_text = root_gradle.read_text()
+          if "com.google.gms:google-services" not in root_text:
+              match = re.search(r"dependencies\\s*\\{", root_text)
+              if not match:
+                  raise SystemExit("Could not find project-level Gradle dependencies block.")
+              insert_at = match.end()
+              root_text = root_text[:insert_at] + "\\n        classpath 'com.google.gms:google-services:4.6.0'" + root_text[insert_at:]
+              root_gradle.write_text(root_text)
+
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          if "com.google.gms.google-services" not in app_text:
+              app_gradle.write_text(app_text.rstrip() + "\\n\\napply plugin: 'com.google.gms.google-services'\\n")
+
+          print(f"Firebase Android config validated and installed for {expected}.")
+          PY
 
       - name: Configure AdMob test mode for Customer Android app
         if: matrix.label == 'Customer'
