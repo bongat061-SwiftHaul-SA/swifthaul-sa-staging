@@ -97,6 +97,10 @@ jobs:
           cp support/index.html source/dist/support/index.html
           cp support/support.css source/dist/support/support.css
           cp support/support.js source/dist/support/support.js
+          test -f support/help-centre.js
+          test -f support/support-requests.js
+          cp support/help-centre.js source/dist/support/help-centre.js
+          cp support/support-requests.js source/dist/support/support-requests.js
           test -f support/ai-chat.css
           test -f support/swift-haul-ai.js
           cp support/ai-chat.css source/dist/support/ai-chat.css
@@ -189,6 +193,11 @@ jobs:
           test -f dist/support/support.css
           test -f dist/support/support.js
           node --check dist/support/support.js
+          test -f dist/support/help-centre.js
+          test -f dist/support/support-requests.js
+          node --check dist/support/help-centre.js
+          node --check dist/support/support-requests.js
+          test -f dist/support/data/help-centre-export.json
           grep -Fq 'How can we' dist/support/index.html
           grep -Fq 'swift-haul-ai-launcher' dist/support/index.html
           test -f dist/support-inbox.html
