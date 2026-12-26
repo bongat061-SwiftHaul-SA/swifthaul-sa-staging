@@ -1,0 +1,21 @@
+name: Validate null-safe cash receipt guard
+
+on:
+  push:
+    branches:
+      - fix/payment-cash-null-safe-guard
+
+permissions:
+  contents: read
+
+jobs:
+  cash-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate payment and cash handoff regression checks
+        working-directory: source
+        run: node tests/payment-handoff-static-check.cjs
