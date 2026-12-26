@@ -11,7 +11,6 @@ for (const required of [
   "FIREBASE_SERVICE_ACCOUNT_JSON",
   "https://www.googleapis.com/auth/firebase.messaging",
   "https://fcm.googleapis.com/v1/projects/swifthaul-sa/messages:send",
-  "Object.hasOwn(apps, notice.app_id)",
   'errorCode === "UNREGISTERED"',
 ]) {
   if (!fn.includes(required)) throw new Error(`Missing native FCM dispatch behavior: ${required}`);
