@@ -30,6 +30,18 @@
     status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite"); status.style.cssText="min-height:18px;margin:4px 0 0;color:#c5ced8;font-size:12px;line-height:1.5";
     const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
     notify.addEventListener("click", () => {
+      const nativePush = window.swiftHaulNativePush;
+      if (nativePush?.isNative) {
+        notify.disabled = true;
+        status.textContent = "Requesting Android notification permission…";
+        nativePush.enableFromUserGesture().then(result => {
+          status.textContent = result.message;
+          notify.textContent = result.granted ? "Notifications enabled" : "Try notifications again";
+        }).catch(() => {
+          status.textContent = "Could not enable native notifications. Check Android app settings and try again.";
+        }).finally(() => { notify.disabled = false; });
+        return;
+      }
       if (!supportedPush()) { status.textContent = "Push notifications are not supported by this browser or device."; return; }
       if (Notification.permission === "denied") { status.textContent = "Notifications are blocked in browser settings. Allow them there, then return to SwiftHaul."; return; }
       const control = document.querySelector(".push-alert-toggle");
