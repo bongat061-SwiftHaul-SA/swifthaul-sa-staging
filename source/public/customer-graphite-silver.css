@@ -62,3 +62,96 @@ body[data-app="customer"] .wallet-subcard input,body[data-app="customer"] .walle
 body[data-app="customer"] .wallet-activity-card{margin-top:14px}
 body[data-app="customer"] .wallet-entries p,#wallet-loans p,#wallet-withdrawals p{padding:10px 0;border-bottom:1px solid #303946;line-height:1.5}
 @media(max-width:640px){body[data-app="customer"] .wallet-heading-row{align-items:flex-start}body[data-app="customer"] .wallet-balance-cards,body[data-app="customer"] .wallet-tools-grid{grid-template-columns:1fr}body[data-app="customer"] .wallet-referral-top{gap:8px}body[data-app="customer"] .wallet-reward-mark{width:58px;height:58px;flex-basis:58px;border-radius:16px}body[data-app="customer"] .wallet-code-panel{align-items:flex-start}body[data-app="customer"] .wallet-code-panel strong{font-size:1.05rem}body[data-app="customer"] .wallet-referral-actions button{flex:1 1 100%}}
+
+
+/* Customer mobile appearance preference: dark is default; light/system affect Customer UI only. */
+.customer-theme-preference{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,190px);align-items:center;gap:14px;margin:0 0 18px;padding:15px 16px;border:1px solid #465160;border-radius:16px;background:#171e28}
+.customer-theme-preference h3{margin:0 0 4px;color:#f4f6f8}
+.customer-theme-preference p{margin:0;font-size:12px;line-height:1.45}
+.customer-theme-preference label{display:grid;gap:6px;color:#d8dee6;font-size:12px;font-weight:700}
+.customer-theme-preference select{width:100%;min-height:42px;padding:9px 11px;border-radius:10px}
+@media(min-width:0px){
+ body[data-app="customer"][data-customer-theme="light"]{background:#f3f5f8!important;color:#1b2430}
+ body[data-app="customer"][data-customer-theme="light"] #workspace{background:#f3f5f8!important;color:#1b2430!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .panel,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-home-intro,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-tracking-intro,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-order-picker,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .order,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .booking-wizard,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .booking-step>.field,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .booking-step>fieldset,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .booking-review-card,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .wallet-subcard,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .wallet-activity-card{background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;box-shadow:0 5px 18px #1825380b!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace h1,
+ body[data-app="customer"][data-customer-theme="light"] #workspace h2,
+ body[data-app="customer"][data-customer-theme="light"] #workspace h3,
+ body[data-app="customer"][data-customer-theme="light"] #workspace h4,
+ body[data-app="customer"][data-customer-theme="light"] #workspace p,
+ body[data-app="customer"][data-customer-theme="light"] #workspace label,
+ body[data-app="customer"][data-customer-theme="light"] #workspace dt,
+ body[data-app="customer"][data-customer-theme="light"] #workspace dd,
+ body[data-app="customer"][data-customer-theme="light"] #workspace small{color:#263344!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace input:not([type=checkbox]):not([type=radio]):not([type=file]),
+ body[data-app="customer"][data-customer-theme="light"] #workspace select,
+ body[data-app="customer"][data-customer-theme="light"] #workspace textarea{background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace button:not(.primary){background:#edf1f5!important;color:#1d2938!important;border-color:#cbd4df!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace button.primary{background:linear-gradient(180deg,#263647,#101c2a)!important;color:#fff!important;border-color:#263647!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-theme-preference{background:#fff!important;border-color:#d6dce5!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-theme-preference h3,
+ body[data-app="customer"][data-customer-theme="light"] #workspace .customer-theme-preference label{color:#263344!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .vehicle{background:linear-gradient(145deg,#fff,#edf1f5)!important;border-color:#cbd4df!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .vehicle strong{color:#1b2634!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .vehicle small{color:#536274!important}
+ body[data-app="customer"][data-customer-theme="light"] #workspace .booking-wizard-heading h2{color:#1b2634!important}
+}
+@media(prefers-color-scheme:light){
+ body[data-app="customer"][data-customer-theme="system"] #workspace{background:#f3f5f8!important;color:#1b2430!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .panel,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-home-intro,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-tracking-intro,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-order-picker,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .order,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .booking-wizard,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .booking-step>.field,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .booking-step>fieldset,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .booking-review-card,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .wallet-subcard,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .wallet-activity-card{background:#fff!important;color:#1b2430!important;border-color:#d6dce5!important;box-shadow:0 5px 18px #1825380b!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace h1,
+ body[data-app="customer"][data-customer-theme="system"] #workspace h2,
+ body[data-app="customer"][data-customer-theme="system"] #workspace h3,
+ body[data-app="customer"][data-customer-theme="system"] #workspace h4,
+ body[data-app="customer"][data-customer-theme="system"] #workspace p,
+ body[data-app="customer"][data-customer-theme="system"] #workspace label,
+ body[data-app="customer"][data-customer-theme="system"] #workspace dt,
+ body[data-app="customer"][data-customer-theme="system"] #workspace dd,
+ body[data-app="customer"][data-customer-theme="system"] #workspace small{color:#263344!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace input:not([type=checkbox]):not([type=radio]):not([type=file]),
+ body[data-app="customer"][data-customer-theme="system"] #workspace select,
+ body[data-app="customer"][data-customer-theme="system"] #workspace textarea{background:#fff!important;color:#17212e!important;border-color:#c8d1dd!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace button:not(.primary){background:#edf1f5!important;color:#1d2938!important;border-color:#cbd4df!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace button.primary{background:linear-gradient(180deg,#263647,#101c2a)!important;color:#fff!important;border-color:#263647!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-theme-preference{background:#fff!important;border-color:#d6dce5!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-theme-preference h3,
+ body[data-app="customer"][data-customer-theme="system"] #workspace .customer-theme-preference label{color:#263344!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .vehicle{background:linear-gradient(145deg,#fff,#edf1f5)!important;border-color:#cbd4df!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .vehicle strong{color:#1b2634!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .vehicle small{color:#536274!important}
+ body[data-app="customer"][data-customer-theme="system"] #workspace .booking-wizard-heading h2{color:#1b2634!important}
+}
+/* Compact parcel/vehicle cards on phones; the existing inline silver 3D SVG artwork is retained. */
+@media(max-width:560px){
+ body[data-app="customer"] #booking-form .booking-step .load-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle{min-height:132px!important;padding:10px 9px!important;gap:6px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle:before{content:none!important;display:none!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle:after{top:10px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art{display:block!important;width:100%;height:58px!important;min-height:58px!important;margin:0 auto 3px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art svg{width:100%;height:100%;display:block}
+ body[data-app="customer"] #booking-form .booking-step .vehicle strong{font-size:12px!important}
+ body[data-app="customer"] #booking-form .booking-step .vehicle small{font-size:10px!important}
+}
+
+/* Bakkie raster artwork must fit the same compact mobile art viewport as the existing inline SVG vehicles. */
+@media(max-width:560px){body[data-app="customer"] #booking-form .booking-step .vehicle .vehicle-3d-art img{display:block!important;width:100%!important;height:100%!important;max-width:100%;object-fit:contain;object-position:center}}

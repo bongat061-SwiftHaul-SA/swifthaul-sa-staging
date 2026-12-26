@@ -15,6 +15,8 @@ let knownCustomerOrderStates = new Map();
 let customerChatSeenByWaybill = new Map();
 let customerChatPollRunning = false;
 let firstCustomerOrderLoad = true;
+let paymentReturnTrackingPending = false;
+let paymentReturnWaybill = '';
 const quoteStatus = document.getElementById('quote-status');
 const calculateButton = document.getElementById('calculate-route');
 const localTime=value=>new Date(value).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})+' SAST';
@@ -158,39 +160,74 @@ async function observeCustomerChatMessages(orders) {
     }
   } finally { customerChatPollRunning=false; }
 }
+const driverPaymentPrompted = new Set();
 function showDriverAcceptedPaymentPrompt(order) {
-  if (!order || order.paid_at || order.refunded_at || order.payment_method === 'cash' || order.load?.paymentPreference === 'cash') return;
+  if (!order || order.paid_at || order.refunded_at || !order.waybill || driverPaymentPrompted.has(order.waybill)) return;
   if (document.getElementById('driver-accepted-payment-dialog')) return;
+  driverPaymentPrompted.add(order.waybill);
   const dialog = document.createElement('dialog');
   dialog.id = 'driver-accepted-payment-dialog';
   dialog.className = 'driver-accepted-payment-dialog';
   dialog.setAttribute('aria-labelledby','driver-accepted-payment-title');
   const driverName = String(order.driver_details?.name || 'Your SwiftHaul driver').trim();
+  const savedCashPreference = order.payment_method !== 'cash' && order.load?.paymentPreference === 'cash';
+  const cashSelected = order.payment_method === 'cash' || savedCashPreference;
   const title = document.createElement('h2');
   title.id = 'driver-accepted-payment-title';
   title.textContent = 'Your driver accepted';
   const message = document.createElement('p');
-  message.textContent = driverName + ' has accepted booking ' + order.waybill + '. Your booking is ready for payment.';
-  const note = document.createElement('p');
-  note.className = 'driver-accepted-payment-note';
-  note.textContent = 'Paystack must be confirmed before pickup. If you choose cash, pay the full displayed total when the driver arrives. The driver records a signed cash receipt before collecting your parcel.';
+  message.textContent = driverName + ' accepted booking ' + order.waybill + (savedCashPreference ? '. Your saved cash-at-pickup preference is being applied.' : cashSelected ? '. Cash at pickup is selected.' : '. Choose how you want to pay to continue.');
+  const status = document.createElement('p');
+  status.className = 'driver-accepted-payment-note';
+  status.textContent = cashSelected
+    ? (savedCashPreference ? 'Your saved cash preference is being applied. Pay the full booking total when your driver arrives. The driver must record your signed receipt before collecting the parcel.' : 'Cash is selected. Pay the full booking total when your driver arrives. The driver must record your signed receipt before collecting the parcel.')
+    : 'Your booking is not paid yet. Paystack is confirmed only after SwiftHaul receives and verifies Paystack’s payment notification. Cash is available only for eligible routes under 12 km.';
   const actions = document.createElement('div');
   actions.className = 'driver-accepted-payment-actions';
-  const review = document.createElement('button');
-  review.type = 'button';
-  review.className = 'primary';
-  review.textContent = 'Review payment';
-  review.addEventListener('click', () => {
-    dialog.close();
-    dialog.remove();
-    window.dispatchEvent(new CustomEvent('swifthaul:open-booking',{detail:{waybill:order.waybill}}));
-  });
+  const close = () => { try { if (dialog.open) dialog.close(); } catch {} dialog.remove(); };
   const later = document.createElement('button');
   later.type = 'button';
   later.textContent = 'Not now';
-  later.addEventListener('click', () => { dialog.close(); dialog.remove(); });
-  actions.append(review,later);
-  dialog.append(title,message,note,actions);
+  later.addEventListener('click', close);
+  if (cashSelected) {
+    const understood = document.createElement('button');
+    understood.type = 'button';
+    understood.className = 'primary';
+    understood.textContent = 'View booking';
+    understood.addEventListener('click', () => {
+      close();
+      window.dispatchEvent(new CustomEvent('swifthaul:open-booking',{detail:{waybill:order.waybill}}));
+    });
+    actions.append(understood,later);
+  } else {
+    const paystack = document.createElement('button');
+    paystack.type = 'button';
+    paystack.className = 'primary';
+    paystack.textContent = 'Pay with Paystack';
+    paystack.addEventListener('click', () => { close(); startPaystackPageCheckout(order,paystack); });
+    actions.append(paystack);
+    if (order.payment_method === 'dispatch' && order.load?.paymentPreference !== 'cash' && Number(order.distance_meters) < 12000) {
+      const cash = document.createElement('button');
+      cash.type = 'button';
+      cash.textContent = 'Choose cash at pickup';
+      cash.addEventListener('click', async () => {
+        cash.disabled = true;
+        status.textContent = 'Saving your cash choice…';
+        try {
+          await customerApi('POST',{action:'select_cash',waybill:order.waybill});
+          close();
+          await loadOrders();
+          report('Cash selected. Pay the full booking total at pickup; the driver must record a signed receipt before collecting the parcel.');
+        } catch (error) {
+          status.textContent = error instanceof Error ? error.message : 'Unable to select cash.';
+          cash.disabled = false;
+        }
+      });
+      actions.append(cash);
+    }
+    actions.append(later);
+  }
+  dialog.append(title,message,status,actions);
   document.body.append(dialog);
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open','');
@@ -204,6 +241,7 @@ function observeCustomerOrderUpdates(orders) {
     const accepted=status==='accepted'||['picked_up','in_transit','delivered'].includes(status);
     const approved=['approved','admin_approved','booking_approved','confirmed'].includes(status);
     const offerStatus=String(order.counter_offer_status||'').toLowerCase();
+    if(status==='accepted'&&!order.paid_at&&!order.refunded_at) showDriverAcceptedPaymentPrompt(order);
     if(!firstCustomerOrderLoad&&previous){
       if(!previous.approved&&approved){
         notifyCustomer('Your booking '+order.waybill+' has been approved.');
@@ -215,12 +253,12 @@ function observeCustomerOrderUpdates(orders) {
       if(!previous.accepted&&accepted&&status==='accepted'){
         notifyCustomer('Your driver accepted delivery '+order.waybill+'. Please choose Paystack or cash to continue.');
         window.dispatchEvent(new CustomEvent('swifthaul:dash-notification',{detail:{kind:'driver_accepted',title:'Your driver accepted the delivery',body:'Choose Paystack or cash in your booking to continue.',url:'#ordersContainer',waybill:order.waybill}}));
-        showDriverAcceptedPaymentPrompt(order);
       }
+      if(!previous.paid&&Boolean(order.paid_at)&&['accepted','picked_up','in_transit'].includes(status)) window.dispatchEvent(new CustomEvent('swifthaul:open-tracking',{detail:{waybill:order.waybill}}));
       if(previous.offerStatus!=='accepted'&&offerStatus==='accepted')notifyCustomer('Your counter-offer for delivery '+order.waybill+' has been accepted. SwiftHaul Admin can now continue with driver assignment.');
       if(previous.offerStatus==='pending'&&offerStatus==='rejected')notifyCustomer('Your counter-offer for delivery '+order.waybill+' was not accepted. Your original quoted fare remains in effect.');
     }
-    next.set(order.waybill,{assigned,accepted,approved,offerStatus});
+    next.set(order.waybill,{assigned,accepted,approved,offerStatus,paid:Boolean(order.paid_at)});
   }
   knownCustomerOrderStates=next;
   firstCustomerOrderLoad=false;
@@ -282,7 +320,7 @@ function createCustomerDeliveryProgress(order) {
 function addOrder(order, prepend = false) {
   for (const existing of container.querySelectorAll('.order')) {if (existing.dataset.waybill===order.waybill) existing.remove();}
   const card = document.createElement('article'); card.className = 'order';
-  card.dataset.deliveryStatus = order.status || ''; card.dataset.waybill=order.waybill; card.dataset.trackingCode=order.tracking_code||'';
+  card.dataset.deliveryStatus = order.status || ''; card.dataset.deliveryPaid=order.paid_at?'true':'false'; card.dataset.waybill=order.waybill; card.dataset.trackingCode=order.tracking_code||'';
   card.dataset.pickupLat=order.pickup_latitude ?? ''; card.dataset.pickupLng=order.pickup_longitude ?? ''; card.dataset.dropoffLat=order.dropoff_latitude ?? ''; card.dataset.dropoffLng=order.dropoff_longitude ?? '';
   const head = document.createElement('div'); head.className = 'order-head';
   const waybill = document.createElement('span'); waybill.className = 'waybill'; waybill.textContent = order.waybill;
@@ -525,6 +563,11 @@ async function startPaystackPageCheckout(order, button) {
     }
     report('Opening secure Paystack checkout for ' + order.waybill + ' · ' +
       money(Number(data.amount_cents) / 100) + '. Your booking updates only after Paystack verifies payment.');
+    try {
+      sessionStorage.setItem('swifthaul:paystack:return-booking', JSON.stringify({waybill:order.waybill,createdAt:Date.now()}));
+    } catch (storageError) {
+      console.warn('Paystack return booking reference could not be saved in this browser session.', storageError);
+    }
     window.location.assign(data.authorization_url);
   } catch (error) {
     report(error instanceof Error ? error.message : 'Unable to start Paystack checkout.', true);
@@ -532,27 +575,6 @@ async function startPaystackPageCheckout(order, button) {
   }
 }
 
-async function startPayFastCheckout(order, button) {
-  button.disabled = true; report('Preparing secure PayFast sandbox checkout…');
-  try {
-    const client = window.swiftHaulSupabase;
-    if (!client) throw new Error('Customer sign-in connection is unavailable.');
-    const { data, error } = await client.functions.invoke('payfast-checkout', { body: { action: 'checkout', waybill: order.waybill } });
-    if (error || !data || data.error) throw new Error(data?.error || error?.message || 'Unable to prepare PayFast checkout.');
-    if (data.process_url !== 'https://sandbox.payfast.co.za/eng/process' || data.mode !== 'sandbox' || !data.fields || typeof data.fields !== 'object')
-      throw new Error('PayFast returned an invalid sandbox checkout response.');
-    const checkout = document.createElement('form');
-    checkout.method = 'POST'; checkout.action = data.process_url; checkout.acceptCharset = 'UTF-8'; checkout.hidden = true;
-    for (const [name,value] of Object.entries(data.fields)) {
-      if (typeof value !== 'string' || value.length > 2000) throw new Error('Invalid PayFast checkout field.');
-      const input = document.createElement('input'); input.type = 'hidden'; input.name = name; input.value = value; checkout.append(input);
-    }
-    document.body.append(checkout); checkout.submit();
-  } catch (error) {
-    report(error instanceof Error ? error.message : 'Unable to start PayFast checkout.', true);
-    button.disabled = false;
-  }
-}
 
 async function loadOrders(silent = false) {
   if (document.body.dataset.guestPreview === 'true') return;
@@ -567,6 +589,15 @@ async function loadOrders(silent = false) {
     if (version !== loadVersion) return;
     if (window.SwiftHaulLiveTrackingActive) { liveTrackingRefreshPending = true; return; }
     observeCustomerOrderUpdates(data.orders);
+    if (paymentReturnTrackingPending && paymentReturnWaybill) {
+      const target = (data.orders || []).find(order => order.waybill === paymentReturnWaybill && Boolean(order.paid_at) && !order.refunded_at && ['accepted','picked_up','in_transit'].includes(String(order.status || '').toLowerCase()));
+      if (target) {
+        paymentReturnTrackingPending = false;
+        paymentReturnWaybill = '';
+        try { sessionStorage.removeItem('swifthaul:paystack:return-booking'); } catch {}
+        window.dispatchEvent(new CustomEvent('swifthaul:open-tracking',{detail:{waybill:target.waybill}}));
+      }
+    }
     void observeCustomerChatMessages(data.orders);
     document.getElementById('legacy-import').hidden = !data.canImport;
     container.replaceChildren();
@@ -684,11 +715,21 @@ function downloadPDF(order) {
   } catch { report('The PDF could not be generated. Please try again.', true); }
 }
 document.addEventListener('account-ready', () => {
-  calculateButton.disabled=false;loadOrders();
+  calculateButton.disabled=false;
   const params=new URLSearchParams(location.search), payment=params.get('payment');
+  paymentReturnTrackingPending = payment === 'paystack_return' || payment === 'return';
+  paymentReturnWaybill = '';
+  if (paymentReturnTrackingPending) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('swifthaul:paystack:return-booking') || 'null');
+      if (saved && typeof saved.waybill === 'string' && /^SH-[A-F0-9-]{20,60}$/i.test(saved.waybill) && Number.isFinite(saved.createdAt) && Date.now() - saved.createdAt < 24 * 60 * 60 * 1000) paymentReturnWaybill = saved.waybill;
+      else sessionStorage.removeItem('swifthaul:paystack:return-booking');
+    } catch {}
+  }
+  loadOrders();
   if(payment==='paystack_return') report('You returned from Paystack. Your card payment is awaiting server-side verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
-  else if(payment==='return') report('You returned from PayFast. Payment is awaiting server-side notification and verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
-  else if(payment==='cancel') report('PayFast checkout was cancelled. Your booking remains unpaid.');
+  else if(payment==='return') report('You returned from checkout. Payment is awaiting server-side notification and verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
+  else if(payment==='cancel') report('Checkout was cancelled. Your booking remains unpaid.');
   if(payment){history.replaceState({},'',location.pathname+location.hash);}
 });
 document.addEventListener('account-cleared', () => {accountEpoch++;loadVersion++; ready = false;form.reset();toggleBookingOptions();previewLoad();resetQuote(); container.replaceChildren(); document.getElementById('legacy-import').hidden=true; document.getElementById('submit').disabled = true;});

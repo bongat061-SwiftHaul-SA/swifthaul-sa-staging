@@ -26,7 +26,7 @@
     const makeButton = (label, primary=false) => { const b=document.createElement("button"); b.type="button"; b.textContent=label; b.style.cssText="width:100%;padding:13px 15px;border:1px solid "+(primary?"#d4dbe3":"#667383")+";border-radius:12px;background:"+(primary?"#cbd2da":"#26313e")+";color:"+(primary?"#111820":"#f4f6f8")+";font-weight:800;cursor:pointer"; return b; };
     const notify = makeButton("Enable notifications", true);
     const locate = makeButton("Enable location");
-    const skip = makeButton("Skip for now");
+    const skip = makeButton("Continue to cookie settings");
     status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite"); status.style.cssText="min-height:18px;margin:4px 0 0;color:#c5ced8;font-size:12px;line-height:1.5";
     const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
     notify.addEventListener("click", () => {

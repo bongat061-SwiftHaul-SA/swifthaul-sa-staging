@@ -25,10 +25,25 @@ jobs:
           node --check public/customer-pages.js
           node --check public/order-chat.js
           node --check public/inbox.js
+          node --check public/notification-inbox.js
+          node --input-type=module --check < public/admob-native-entry.js
           node --check apps/driver/public/section-pages.js
       - name: Check inbox access and app wiring
         working-directory: source
-        run: node tests/delivery-inbox-static-check.cjs
+        run: |
+          node tests/delivery-inbox-static-check.cjs
+          node tests/payment-handoff-static-check.cjs
+          node tests/beta-safety-static-check.cjs
+          node tests/first-use-privacy-flow-static-check.cjs
+          node tests/admob-banner-ownership-static-check.cjs
       - name: Type-check delivery chat Edge Function
         working-directory: source
         run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
+      - name: Build browser apps and verify notification bell asset routing
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          test -f dist/public/notification-inbox.js
+          grep -Fq 'src="notification-inbox.js?v=customer-inbox-20261225-v1"' dist/customer/customer.html
+          grep -Fq 'src="../public/notification-inbox.js?v=customer-driver-inbox-20261226-v1"' dist/driver/index.html
+          node --check dist/public/notification-inbox.js

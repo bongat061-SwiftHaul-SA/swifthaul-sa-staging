@@ -5,6 +5,7 @@ const GOOGLE_TEST_REWARDED_UNIT='ca-app-pub-3940256099942544/5224354917';
 const PRODUCTION_REWARDED_INTERSTITIAL_UNIT='ca-app-pub-3147406245010207/6387479095';
 const GOOGLE_TEST_REWARDED_INTERSTITIAL_UNIT='ca-app-pub-3940256099942544/5354046379';
 const PRODUCTION_BANNER_UNIT='ca-app-pub-3147406245010207/4727978728';
+const CUSTOMER_BANNER_UNIT='ca-app-pub-3147406245010207/8704741976';
 const GOOGLE_TEST_BANNER_UNIT='ca-app-pub-3940256099942544/6300978111';
 const TEST_BUILD=__SWIFTHAUL_AD_TEST_MODE__;
 let adsReady=false, initializing=null, active=false, bannerDismissed=false, bannerHeight=0, bannerClose=null, bannerShown=false, bannerListener=null;
@@ -67,25 +68,136 @@ async function watchReward(button,statusNode,counterNode,options={}){
  }catch(error){setStatus(statusNode,error?.message||'Rewarded ads are temporarily unavailable.');button.disabled=false;}
  finally{active=false;}
 }
-async function showDashBanner(){
- if(!nativeAndroid()||bannerDismissed||bannerShown||document.body.dataset.dashGameActive==='true')return;
+let customerBannerShown=false,customerBannerDismissed=false,customerBannerClose=null,bannerSlotOwner=null,bannerSlotRequestId=0,customerBannerRequestId=0;
+function customerBannerEligible(){
+ if(!nativeAndroid()||customerBannerDismissed||document.body.dataset.authState!=="authenticated"||document.body.dataset.customerPage!=="home"||document.body.dataset.guestPreview==="true"||document.body.dataset.dashGameActive==="true"||document.body.dataset.dashGameVisible==="true")return false;
+ if(document.querySelector('dialog[open],[role="dialog"]:not([hidden])'))return false;
+ const active=[...(document.querySelectorAll('#ordersContainer > .order'))].some(card=>card.dataset.deliveryPaid==="true"&&["accepted","picked_up","in_transit"].includes(card.dataset.deliveryStatus));
+ return !active;
+}
+function releaseBannerSlot(owner,requestId){
+ if(bannerSlotOwner!==owner||bannerSlotRequestId!==requestId)return false;
+ bannerSlotOwner=null;bannerSlotRequestId=0;return true;
+}
+async function showCustomerBanner(){
+ if(!customerBannerEligible()||customerBannerShown||bannerSlotOwner)return;
+ bannerSlotOwner='customer';
+ const requestId=++customerBannerRequestId;
+ bannerSlotRequestId=requestId;
+ const requestStillEligible=()=>requestId===customerBannerRequestId&&customerBannerEligible()&&bannerSlotOwner==='customer'&&bannerSlotRequestId===requestId;
+ const releaseStaleRequest=()=>{
+  if(!releaseBannerSlot('customer',requestId))return;
+  if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+  else if(customerBannerEligible())syncCustomerBanner();
+ };
  try{
   await initializeAds();
+  if(!requestStillEligible()){releaseStaleRequest();return;}
+  if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+"px";if(customerBannerClose)customerBannerClose.style.bottom=(bannerHeight+6)+"px";});
+  if(!requestStillEligible()){releaseStaleRequest();return;}
+  await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:CUSTOMER_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
+  if(!requestStillEligible()){
+   if(bannerSlotOwner==='customer'&&bannerSlotRequestId===requestId)await AdMob.hideBanner().catch(()=>{});
+   releaseStaleRequest();return;
+  }
+  customerBannerShown=true;bannerShown=true;
+  if(!customerBannerClose){
+   customerBannerClose=document.createElement("button");customerBannerClose.type="button";customerBannerClose.textContent="×";customerBannerClose.setAttribute("aria-label","Close Customer homepage advertisement");customerBannerClose.title="Close advertisement";customerBannerClose.style.cssText="position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008";
+   customerBannerClose.addEventListener("click",async()=>{
+    customerBannerDismissed=true;customerBannerShown=false;bannerShown=false;
+    await AdMob.removeBanner().catch(()=>{});
+    releaseBannerSlot('customer',requestId);
+    customerBannerClose?.remove();customerBannerClose=null;
+    if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+   });
+   document.body.append(customerBannerClose);
+  }else customerBannerClose.hidden=false;
+ }catch(error){
+  console.warn("Customer homepage banner unavailable:",error);
+  customerBannerShown=false;bannerShown=false;
+  if(releaseBannerSlot('customer',requestId)&&document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+ }
+}
+async function hideCustomerBanner(){
+ customerBannerRequestId++;
+ if(!nativeAndroid()||bannerSlotOwner!=='customer')return;
+ const requestId=bannerSlotRequestId;
+ if(customerBannerShown){
+  await AdMob.hideBanner().catch(()=>{});
+  customerBannerShown=false;bannerShown=false;
+  releaseBannerSlot('customer',requestId);
+ }
+ // A pending show keeps ownership until its own continuation settles. This prevents
+ // a second surface from racing the single native AdMob banner slot.
+ if(customerBannerClose)customerBannerClose.hidden=true;
+ if(bannerSlotOwner===null){
+  if(document.body.dataset.dashGameVisible==='true')void resumeDashBanner();
+  else if(customerBannerEligible())syncCustomerBanner();
+ }
+}
+function syncCustomerBanner(){
+ if(customerBannerEligible())void showCustomerBanner();else void hideCustomerBanner();
+}
+function observeCustomerBanner(){
+ document.addEventListener("swifthaul:page-change",event=>{if(event.detail?.app==="customer")syncCustomerBanner();});
+ document.addEventListener("account-ready",syncCustomerBanner);document.addEventListener("account-cleared",hideCustomerBanner);
+ document.addEventListener("swifthaul:dash-game-state",event=>{if(event.detail?.active===true)void hideCustomerBanner();else syncCustomerBanner();});
+ const orders=document.getElementById("ordersContainer");if(orders)new MutationObserver(syncCustomerBanner).observe(orders,{childList:true,subtree:true,attributes:true,attributeFilter:["data-delivery-status","data-delivery-paid"]});
+ new MutationObserver(syncCustomerBanner).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","hidden"]});
+ document.addEventListener("swifthaul:payment-dialog-open",hideCustomerBanner);
+ document.addEventListener("swifthaul:payment-dialog-close",syncCustomerBanner);
+ syncCustomerBanner();
+}
+let dashBannerRequestId=0;
+async function showDashBanner(){
+ if(!nativeAndroid()||bannerDismissed||bannerShown||customerBannerShown||bannerSlotOwner||document.body.dataset.dashGameActive==='true'||document.body.dataset.dashGameVisible!=='true')return;
+ bannerSlotOwner='dash';
+ const requestId=++dashBannerRequestId;
+ bannerSlotRequestId=requestId;
+ const requestStillEligible=()=>requestId===dashBannerRequestId&&document.body.dataset.dashGameVisible==='true'&&document.body.dataset.dashGameActive!=='true'&&bannerSlotOwner==='dash'&&bannerSlotRequestId===requestId&&!bannerDismissed;
+ const releaseStaleRequest=()=>{
+  if(!releaseBannerSlot('dash',requestId))return;
+  if(customerBannerEligible())syncCustomerBanner();
+ };
+ try{
+  await initializeAds();
+  if(!requestStillEligible()){releaseStaleRequest();return;}
   if(!bannerListener)bannerListener=await AdMob.addListener(BannerAdPluginEvents.SizeChanged,size=>{bannerHeight=Number(size?.height||0);if(bannerClose)bannerClose.style.bottom=(bannerHeight+6)+'px';});
+  if(!requestStillEligible()){releaseStaleRequest();return;}
   await AdMob.showBanner({adId:TEST_BUILD?GOOGLE_TEST_BANNER_UNIT:PRODUCTION_BANNER_UNIT,adSize:BannerAdSize.ADAPTIVE_BANNER,position:BannerAdPosition.BOTTOM_CENTER,margin:0,isTesting:TEST_BUILD});
+  if(!requestStillEligible()){
+   if(bannerSlotOwner==='dash'&&bannerSlotRequestId===requestId)await AdMob.hideBanner().catch(()=>{});
+   releaseStaleRequest();return;
+  }
   bannerShown=true;
   if(!bannerClose){
    bannerClose=document.createElement('button');bannerClose.type='button';bannerClose.textContent='×';bannerClose.setAttribute('aria-label','Close banner ad');bannerClose.title='Close banner ad';
    bannerClose.style.cssText='position:fixed;z-index:10040;right:8px;bottom:70px;width:30px;height:30px;border:1px solid #7b8794;border-radius:50%;background:#202a35;color:#fff;font-size:22px;line-height:1;box-shadow:0 2px 8px #0008';
-   bannerClose.addEventListener('click',async()=>{bannerDismissed=true;bannerShown=false;await AdMob.removeBanner().catch(()=>{});bannerClose?.remove();bannerClose=null;});
+   bannerClose.addEventListener('click',async()=>{
+    bannerDismissed=true;bannerShown=false;
+    await AdMob.removeBanner().catch(()=>{});
+    releaseBannerSlot('dash',requestId);
+    bannerClose?.remove();bannerClose=null;
+    if(customerBannerEligible())syncCustomerBanner();
+   });
    document.body.append(bannerClose);
   }
- }catch(error){setStatus(document.querySelector('[data-ad-reward-counter]'),'Banner ad unavailable. Driver Dash remains playable.');}
+ }catch(error){
+  if(releaseBannerSlot('dash',requestId)&&customerBannerEligible())syncCustomerBanner();
+  setStatus(document.querySelector('[data-ad-reward-counter]'),'Banner ad unavailable. Driver Dash remains playable.');
+ }
 }
 async function hideDashBanner(){
- if(!nativeAndroid())return;
- if(bannerShown)await AdMob.hideBanner().catch(()=>{});
+ dashBannerRequestId++;
+ if(!nativeAndroid()||bannerSlotOwner!=='dash')return;
+ const requestId=bannerSlotRequestId;
+ if(bannerShown){
+  await AdMob.hideBanner().catch(()=>{});
+  bannerShown=false;
+  releaseBannerSlot('dash',requestId);
+ }
  if(bannerClose)bannerClose.hidden=true;
+ if(bannerSlotOwner===null&&customerBannerEligible())syncCustomerBanner();
 }
 async function resumeDashBanner(){
  if(!nativeAndroid()||bannerDismissed||document.body.dataset.dashGameActive==='true')return;
@@ -94,8 +206,8 @@ async function resumeDashBanner(){
 }
 function observeDashBanner(){
  document.addEventListener('swifthaul:dash-game-state',event=>{
-  const playing=event.detail?.active===true,visible=event.detail?.visible===true;document.body.dataset.dashGameActive=String(playing);
-  if(playing||!visible)void hideDashBanner();else void resumeDashBanner();
+  const playing=event.detail?.active===true,visible=event.detail?.visible===true;document.body.dataset.dashGameActive=String(playing);document.body.dataset.dashGameVisible=String(visible);
+  if(playing||!visible){void hideDashBanner();syncCustomerBanner();}else{void hideCustomerBanner();void resumeDashBanner();}
  });
 }
 let placementOpen=false, placementQueue=[];
@@ -138,5 +250,5 @@ function observeDashRewardPlacements(){
  }));
 }
 
-function observeRewards(){observeDashBanner();observeDashRewardPlacements();const refreshCounter=()=>{const panel=document.querySelector('[data-dash-rewards]');const counter=panel?.querySelector('[data-ad-reward-counter]');if(counter&&!counter.dataset.loaded){counter.dataset.loaded='true';refreshDailyCounter(counter);}};const observer=new MutationObserver(refreshCounter);observer.observe(document.body,{childList:true,subtree:true});refreshCounter();}
+function observeRewards(){observeCustomerBanner();observeDashBanner();observeDashRewardPlacements();const refreshCounter=()=>{const panel=document.querySelector('[data-dash-rewards]');const counter=panel?.querySelector('[data-ad-reward-counter]');if(counter&&!counter.dataset.loaded){counter.dataset.loaded='true';refreshDailyCounter(counter);}};const observer=new MutationObserver(refreshCounter);observer.observe(document.body,{childList:true,subtree:true});refreshCounter();}
 if(nativeAndroid()){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeRewards,{once:true});else observeRewards();}

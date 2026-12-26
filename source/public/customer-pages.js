@@ -55,6 +55,7 @@
   trackingIntro.innerHTML = '<h2>Your delivery is on the move</h2><p>Your selected booking is now the focus. Follow its delivery progress, view the route and open live driver location when sharing is enabled. Other bookings remain available under Orders.</p>';
   grid.before(trackingIntro);
 
+  trackingIntro.insertAdjacentHTML('beforeend', '<p class="subtle customer-pin-reminder">Delivery PIN reminder: share your PIN only after the intended recipient has physically received the parcel.</p>');
   const ordersContainer = root.querySelector('#ordersContainer');
   const orderPicker = document.createElement('section');
   orderPicker.className = 'customer-order-picker';
@@ -68,7 +69,7 @@
   activityColumn.insertBefore(orderPicker,activityColumn.firstChild);
   const noTrackable = document.createElement('p');
   noTrackable.className = 'customer-no-trackable';
-  noTrackable.textContent = 'Live tracking becomes available after your driver accepts the delivery.';
+  noTrackable.textContent = 'Live tracking becomes available after your driver accepts and payment is verified.';
   noTrackable.hidden = true;
   activityColumn.append(noTrackable);
   const requestedWaybill = new URLSearchParams(location.search).get('waybill') || '';
@@ -77,7 +78,7 @@
   function syncOrderPicker() {
     if (!ordersContainer) return;
     const all = [...ordersContainer.querySelectorAll(':scope > .order')];
-    const trackingOrders = all.filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+    const trackingOrders = all.filter(card => card.dataset.deliveryPaid === 'true' && ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
     const page = body.dataset.customerPage;
     const choices = page === 'tracking' ? trackingOrders : all;
     const requestedCard = pendingWaybill && choices.find(card => card.dataset.waybill === pendingWaybill);
@@ -116,6 +117,20 @@
     const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
     if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
   });
+  window.addEventListener('swifthaul:open-tracking', event => {
+    const waybill = String(event.detail?.waybill || '');
+    if (!waybill) return;
+    selectedWaybill = waybill;
+    pendingWaybill = waybill;
+    const params = new URLSearchParams(location.search);
+    params.set('page','tracking');
+    params.set('waybill',waybill);
+    history.replaceState({page:'tracking',waybill},'',location.pathname+'?'+params.toString());
+    render('tracking',false);
+    syncOrderPicker();
+    const card = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])].find(item => item.dataset.waybill === waybill);
+    if (card) card.scrollIntoView({behavior:'smooth',block:'start'});
+  });
   let autoFocusedActiveDelivery = false;
   function maybeFocusActiveDelivery() {
     if (autoFocusedActiveDelivery || body.dataset.guestPreview === 'true') return;
@@ -123,7 +138,7 @@
     const requestedPage = params.get('page');
     if (requestedPage && requestedPage !== 'home') return;
     const active = [...(ordersContainer?.querySelectorAll(':scope > .order') || [])]
-      .filter(card => ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
+      .filter(card => card.dataset.deliveryPaid === 'true' && ['accepted','picked_up','in_transit'].includes(card.dataset.deliveryStatus));
     if (!active.length) return;
     const preferred = active.find(card => card.dataset.waybill === requestedWaybill) || active[0];
     autoFocusedActiveDelivery = true;
@@ -180,6 +195,31 @@
     link.innerHTML = '<span aria-hidden="true">'+icon+'</span><span>'+label+'</span>';
     morePanel.append(link);
   });
+  const codeLink = document.createElement('a');
+  codeLink.className = 'customer-more-link';
+  codeLink.href = './customer-code-of-conduct.html';
+  codeLink.target = '_blank';
+  codeLink.rel = 'noopener noreferrer';
+  codeLink.innerHTML = '<span aria-hidden="true">§</span><span>Customer Code of Conduct</span>';
+  morePanel.append(codeLink);
+  if (account && !account.querySelector('[data-customer-code-link]')) {
+    const accountCodeLink = document.createElement('a');
+    accountCodeLink.href = './customer-code-of-conduct.html';
+    accountCodeLink.target = '_blank';
+    accountCodeLink.rel = 'noopener noreferrer';
+    accountCodeLink.dataset.customerCodeLink = 'true';
+    accountCodeLink.className = 'customer-code-account-link';
+    accountCodeLink.textContent = 'Read the Customer Code of Conduct ↗';
+    account.append(accountCodeLink);
+  }
+  const bookingForm = root.querySelector('#booking-form');
+  if (bookingForm && !bookingForm.querySelector('[data-customer-code-reminder]')) {
+    const reminder = document.createElement('p');
+    reminder.dataset.customerCodeReminder = 'true';
+    reminder.className = 'subtle customer-code-reminder';
+    reminder.innerHTML = 'Before confirming, make sure your parcel details are accurate, the goods are permitted and the selected vehicle is suitable. <a href="./customer-code-of-conduct.html" target="_blank" rel="noopener noreferrer">Read the Customer Code of Conduct</a>.';
+    bookingForm.prepend(reminder);
+  }
   const helpLink = document.createElement('a');
   helpLink.className = 'customer-more-link';
   helpLink.href = 'https://wa.me/27615083880';

@@ -5,3 +5,31 @@
 #payment-method{font:inherit;width:100%;padding:.9rem;border:1px solid #b8c8bf;border-radius:8px;background:#fff;color:#173d31}
 
 .customer-wallet{margin-top:2.5rem;scroll-margin-top:2rem}.wallet-balances{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin:1.5rem 0}.wallet-balances>div{padding:1.5rem;background:#edf2eb;border-left:3px solid #173d31}.wallet-balances span,.wallet-balances strong,.wallet-balances small{display:block}.wallet-balances strong{font-size:2rem;margin:.6rem 0}.wallet-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:3rem}.customer-wallet label{display:grid;gap:.5rem;margin:1rem 0}.customer-wallet select{font:inherit;padding:.8rem;border:1px solid #b8c8bf;border-radius:8px;width:100%;background:#fff}.wallet-entries{max-height:400px;overflow:auto;overflow-wrap:anywhere}.wallet-entries p{padding:.8rem 0;border-bottom:1px solid #dbe3dc}.customer-wallet button{margin:.3rem .5rem .3rem 0}.customer-wallet [hidden]{display:none!important}@media(max-width:760px){.wallet-grid{grid-template-columns:1fr;gap:1rem}.wallet-balances{grid-template-columns:1fr}}
+
+/* Compact grouped account controls; existing form IDs and handlers remain unchanged. */
+.customer-settings .customer-setting-group{min-width:0;overflow:hidden;border:1px solid #303946;border-radius:14px;background:#111720;color:#f4f6f8}
+.customer-settings .customer-setting-group>summary{display:grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:62px;padding:12px 14px;cursor:pointer;list-style:none}
+.customer-settings .customer-setting-group>summary::-webkit-details-marker{display:none}
+.customer-settings .customer-setting-group>summary strong,.customer-settings .customer-setting-group>summary small{display:block}
+.customer-settings .customer-setting-group>summary strong{font-size:13px;font-weight:800;color:#f4f6f8}
+.customer-settings .customer-setting-group>summary small{margin-top:4px;font-size:11px;line-height:1.45;color:#aeb8c6}
+.customer-settings .customer-setting-group>summary>b{font-size:18px;font-weight:500;text-align:center;color:#aeb8c6}
+.customer-settings .customer-setting-group[open]>summary{border-bottom:1px solid #303946;background:#171f2a}
+.customer-settings .customer-setting-group[open]>summary>b{transform:rotate(45deg)}
+.customer-settings .customer-setting-group>form,.customer-settings .customer-setting-group>#marketing-email-preferences{margin:0!important;padding:14px!important;border:0!important;border-radius:0!important;background:transparent!important}
+.customer-settings .customer-setting-group form h3{margin:0 0 10px}
+.customer-settings .customer-setting-danger{border-color:#594047}
+.customer-settings .customer-setting-danger>summary strong{color:#f0c3c6}
+.customer-settings .customer-setting-danger>form{border:0!important}
+@media(max-width:760px){
+ .customer-settings #settings-content{grid-template-columns:minmax(0,1fr);gap:10px}
+ .customer-settings .customer-setting-group>summary{min-height:58px;padding:11px 12px}
+ .customer-settings .customer-setting-group>form,.customer-settings .customer-setting-group>#marketing-email-preferences{padding:12px!important}
+ .customer-settings .customer-setting-group form label{margin:.7rem 0}
+}
+
+@media(min-width:761px){
+ .customer-settings .customer-setting-group{display:contents;overflow:visible;border:0;border-radius:0;background:transparent}
+ .customer-settings .customer-setting-group>summary{display:none}
+ .customer-settings .customer-setting-group>form,.customer-settings .customer-setting-group>#marketing-email-preferences{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+}

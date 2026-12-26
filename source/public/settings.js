@@ -1,3 +1,17 @@
+const themeSelect=document.getElementById('customer-theme-select');
+const themeStorageKey='swifthaul.customer.theme';
+function applyCustomerTheme(value, persist=false){
+ const theme=['dark','light','system'].includes(value)?value:'dark';
+ document.body.dataset.customerTheme=theme;
+ if(themeSelect)themeSelect.value=theme;
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=theme==='light'?'#f3f5f8':'#080a0e';
+ if(persist){try{localStorage.setItem(themeStorageKey,theme);}catch{}}
+}
+let savedTheme='dark';
+try{savedTheme=localStorage.getItem(themeStorageKey)||'dark';}catch{}
+applyCustomerTheme(savedTheme);
+themeSelect?.addEventListener('change',()=>applyCustomerTheme(themeSelect.value,true));
 const status=document.getElementById('settings-status'),content=document.getElementById('settings-content'),profile=document.getElementById('profile-form'),picture=document.getElementById('profile-photo');
 let epoch=0,photoURL=null,loaded=false;
 const client=()=>window.swiftHaulSupabase;
@@ -5,9 +19,12 @@ function report(s){status.textContent=s;}
 function authenticated(){return document.body.dataset.guestPreview!=='true'&&!document.getElementById('workspace').hidden&&!!client();}
 function clear(){epoch++;loaded=false;content.hidden=true;document.querySelectorAll('#settings-content form').forEach(f=>f.reset());document.getElementById('bank-fields').disabled=true;picture.hidden=true;picture.removeAttribute('src');if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;report('');}
 async function api(method='GET',body){if(!authenticated())throw Error('Sign in to manage customer settings.');const {data,error}=await client().functions.invoke('customer-settings',{method,...(body!==undefined?{body}:{})});if(error)throw Error(data?.error||error.message||'Unable to connect to customer settings.');if(data?.error)throw Error(data.error);return data||{};}
-async function load(){if(!authenticated()){report('Sign in to manage customer settings.');return;}const version=++epoch;content.hidden=true;loaded=false;report('Loading your settings…');try{const result=await api('GET');if(version!==epoch)return;const data=result.profile||{};profile.reset();document.getElementById('bank-fields').disabled=true;for(const key of ['full_name','phone','details'])profile.elements[key].value=data[key]||'';document.getElementById('bank-summary').textContent=data.bank_last_four?((data.bank_name||'Saved bank account')+' · Account ending '+data.bank_last_four):'No banking details saved.';loaded=true;content.hidden=false;report('');try{const pref=await client().functions.invoke('email-marketing-preferences',{method:'POST',body:{action:'get'}});if(pref.error)throw pref.error;document.getElementById('marketing-email-opt-in').checked=!!pref.data?.preference?.subscribed;document.getElementById('marketing-email-status').textContent=pref.data?.preference?.subscribed?'You are subscribed to optional promotional emails.':'You are not subscribed to optional promotional emails.';}catch(e){document.getElementById('marketing-email-status').textContent='Email preference could not be loaded. '+(e.message||'');}if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;picture.hidden=true;if(result.photo_url){picture.src=result.photo_url;picture.hidden=false;}document.dispatchEvent(new CustomEvent('customer-profile-updated',{detail:{photo_url:result.photo_url||'',name:profile.elements.full_name.value||''}}));}catch(e){if(version===epoch)report(e.message||'Unable to load customer settings.');}}
+async function load(){if(!authenticated()){report('Sign in to manage customer settings.');return;}const version=++epoch;content.hidden=true;loaded=false;report('Loading your settings…');try{const result=await api('GET');if(version!==epoch)return;const data=result.profile||{};profile.reset();document.getElementById('bank-fields').disabled=true;for(const key of ['full_name','phone','details'])profile.elements[key].value=data[key]||'';document.getElementById('bank-summary').textContent=data.bank_last_four?((data.bank_name||'Saved bank account')+' · Account ending '+data.bank_last_four):'No banking details saved.';loaded=true;content.hidden=false;report('');if(marketingOptIn&&marketingStatus){try{const pref=await client().functions.invoke('email-marketing-preferences',{method:'POST',body:{action:'get'}});if(pref.error)throw pref.error;marketingOptIn.checked=!!pref.data?.preference?.subscribed;marketingStatus.textContent=pref.data?.preference?.subscribed?'You are subscribed to optional promotional emails.':'You are not subscribed to optional promotional emails.';}catch(e){marketingStatus.textContent='Email preference could not be loaded. '+(e.message||'');}}if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;picture.hidden=true;if(result.photo_url){picture.src=result.photo_url;picture.hidden=false;}document.dispatchEvent(new CustomEvent('customer-profile-updated',{detail:{photo_url:result.photo_url||'',name:profile.elements.full_name.value||''}}));}catch(e){if(version===epoch)report(e.message||'Unable to load customer settings.');}}
 document.getElementById('load-settings').addEventListener('click',load);
-document.getElementById('marketing-email-save').addEventListener('click',async()=>{const button=document.getElementById('marketing-email-save');button.disabled=true;try{const {data,error}=await client().functions.invoke('email-marketing-preferences',{method:'POST',body:{action:'save',subscribed:document.getElementById('marketing-email-opt-in').checked}});if(error||data?.error)throw Error(data?.error||error?.message||'Unable to save preference.');document.getElementById('marketing-email-status').textContent=data.preference.subscribed?'Subscription saved. You will receive optional promotional emails.':'You are unsubscribed from optional promotional emails. Essential service messages remain active.';}catch(e){document.getElementById('marketing-email-status').textContent=e.message;}finally{button.disabled=false;}});
+const marketingSaveButton=document.getElementById('marketing-email-save');
+const marketingOptIn=document.getElementById('marketing-email-opt-in');
+const marketingStatus=document.getElementById('marketing-email-status');
+if(marketingSaveButton&&marketingOptIn&&marketingStatus)marketingSaveButton.addEventListener('click',async()=>{marketingSaveButton.disabled=true;try{const {data,error}=await client().functions.invoke('email-marketing-preferences',{method:'POST',body:{action:'save',subscribed:marketingOptIn.checked}});if(error||data?.error)throw Error(data?.error||error?.message||'Unable to save preference.');marketingStatus.textContent=data.preference.subscribed?'Subscription saved. You will receive optional promotional emails.':'You are unsubscribed from optional promotional emails. Essential service messages remain active.';}catch(e){marketingStatus.textContent=e.message;}finally{marketingSaveButton.disabled=false;}});
 profile.elements.replace_bank.addEventListener('change',()=>document.getElementById('bank-fields').disabled=!profile.elements.replace_bank.checked);
 function action(form,handler){form.addEventListener('submit',async event=>{event.preventDefault();if(!loaded||!authenticated())return;const version=epoch,button=form.querySelector('[type=submit]');button.disabled=true;report('Saving…');try{await handler(version);}catch(e){if(version===epoch)report(e.message||'Unable to save. Please retry.');}finally{button.disabled=false;}});}
 action(profile,async version=>{const data=Object.fromEntries(new FormData(profile));for(const key of ['bank_name','account_holder','account_number','branch_code'])data[key]=data[key]||'';data.replace_bank=profile.elements.replace_bank.checked;await api('PUT',data);if(version!==epoch)return;await load();report('Profile details saved securely.');});
@@ -18,3 +35,10 @@ action(document.getElementById('delete-profile-form'),async()=>{const value=docu
 document.addEventListener('account-ready',()=>{if(!loaded)load();});
 document.addEventListener('account-cleared',clear);
 document.addEventListener('guest-preview',()=>{clear();report('Guest preview: sign in to manage customer settings.');});
+
+/* Keep the legacy two-column desktop account layout; use disclosure groups on mobile only. */
+const customerSettingGroups=[...document.querySelectorAll('#settings-content .customer-setting-group')];
+const customerSettingsBreakpoint=window.matchMedia('(min-width: 761px)');
+function syncCustomerSettingGroups(){customerSettingGroups.forEach(group=>{group.open=customerSettingsBreakpoint.matches;});}
+syncCustomerSettingGroups();
+customerSettingsBreakpoint.addEventListener?.('change',syncCustomerSettingGroups);
