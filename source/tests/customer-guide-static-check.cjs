@@ -10,6 +10,7 @@ const bookingWizard = fs.readFileSync(path.join(root, 'public', 'booking-wizard.
 const code = fs.readFileSync(path.join(root, 'public', 'customer-code-of-conduct.html'), 'utf8');
 const build = fs.readFileSync(path.join(root, 'scripts', 'build-pages.cjs'), 'utf8');
 const android = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-staging-android-apks.yml'), 'utf8');
+const androidDownloadInstaller = fs.readFileSync(path.join(root, 'scripts', 'install-android-pdf-download-listener.py'), 'utf8');
 const welcomeEmail = fs.readFileSync(path.join(root, 'supabase', 'functions', 'customer-welcome-notify', 'index.ts'), 'utf8');
 
 if (content.version !== '1.0.0' || content.pages.length !== 2) throw new Error('Customer Guide must be a two-page version 1.0.0 brochure.');
@@ -30,9 +31,10 @@ if (!bookingWizard.includes('Read Customer Responsibilities') || !bookingWizard.
 if (!build.includes('generate-customer-guide-pdf.cjs')) throw new Error('Pages build must generate the Customer Guide PDF.');
 if (!android.includes('Enable hosted Customer Guide downloads in Customer Android WebView')) throw new Error('Customer APK must install the PDF download handler.');
 if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/')) throw new Error('Customer APK handler must allow-list the official Customer PDF path.');
-if (!android.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
-if (!android.includes("source = source.replace('super.onCreate(savedInstanceState);'")) throw new Error('Download handler must be installed inside the generated Capacitor onCreate method.');
-if (android.includes("method = '''")) throw new Error('Download handler must not create a duplicate onCreate method.');
+if (!android.includes('install-android-pdf-download-listener.py')) throw new Error('Customer APK must use the Java/Kotlin-compatible download installer.');
+if (!androidDownloadInstaller.includes('Environment.DIRECTORY_DOWNLOADS') || !androidDownloadInstaller.includes('DownloadManager.Request')) throw new Error('Customer APK download installer must save PDF files to Downloads.');
+if (!androidDownloadInstaller.includes('public void onCreate') || !androidDownloadInstaller.includes('override fun onCreate')) throw new Error('Download installer must support Java and Kotlin Capacitor MainActivity files.');
+if (!androidDownloadInstaller.includes('setDownloadListener')) throw new Error('Download installer must attach a WebView download listener.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/')) throw new Error('Customer welcome email must use the official Customer app URL.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide.html')) throw new Error('Customer welcome email must link to the Customer Guide page.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf')) throw new Error('Customer welcome email must link to the hosted Customer Guide PDF.');
