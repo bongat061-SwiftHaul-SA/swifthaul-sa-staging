@@ -100,6 +100,58 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Enable hosted PDF downloads in Driver Android WebView
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          roots = list(Path('android/app/src/main/java').rglob('MainActivity.java'))
+          if len(roots) != 1:
+              raise SystemExit(f'Expected one generated MainActivity.java, found {len(roots)}')
+          path = roots[0]
+          source = path.read_text()
+          if 'setDownloadListener' in source:
+              raise SystemExit('Download listener already exists; refusing to patch twice.')
+
+          imports = '''import android.app.DownloadManager;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Environment;
+          import android.webkit.CookieManager;
+          import android.webkit.URLUtil;
+          '''
+          source = source.replace('import com.getcapacitor.BridgeActivity;', imports + 'import com.getcapacitor.BridgeActivity;')
+          handler = '''
+          if (getBridge() == null || getBridge().getWebView() == null) return;
+          getBridge().getWebView().setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+              if (url == null || !url.startsWith("https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/")) return;
+              DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+              if (manager == null) return;
+              DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
+              String filename = URLUtil.guessFileName(url, contentDisposition, "application/pdf");
+              request.setTitle(filename);
+              request.setDescription("SwiftHaul Driver Learning Centre PDF");
+              request.setMimeType("application/pdf");
+              request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+              request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+              String cookie = CookieManager.getInstance().getCookie(url);
+              if (cookie != null) request.addRequestHeader("Cookie", cookie);
+              if (userAgent != null) request.addRequestHeader("User-Agent", userAgent);
+              manager.enqueue(request);
+          });
+          '''
+          if 'super.onCreate(savedInstanceState);' not in source:
+              raise SystemExit('Generated MainActivity onCreate hook was not found.')
+          source = source.replace('super.onCreate(savedInstanceState);', 'super.onCreate(savedInstanceState);\n' + handler, 1)
+          if 'setDownloadListener' not in source:
+              raise SystemExit('Failed to install the Driver PDF download listener.')
+          path.write_text(source)
+          print('Installed allow-listed SwiftHaul Driver PDF DownloadManager handler.')
+          PY
+          grep -R -q 'setDownloadListener' android/app/src/main/java
+
       - name: Configure AdMob test mode for Customer Android app
         if: matrix.label == 'Customer'
         working-directory: source
