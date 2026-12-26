@@ -1,0 +1,28 @@
+name: Validate Customer Android map and location permissions
+
+on:
+  push:
+    branches:
+      - fix/customer-android-map-location-permissions
+    paths:
+      - "source/public/customer.html"
+      - "source/public/location-picker.js"
+      - "source/public/google-tracking-map.js"
+      - "source/tests/customer-android-map-static-check.cjs"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-customer-android-map.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Customer map entry point and Android permissions
+        working-directory: source
+        run: node tests/customer-android-map-static-check.cjs
