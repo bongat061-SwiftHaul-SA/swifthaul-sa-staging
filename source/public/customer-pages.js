@@ -55,7 +55,7 @@
   trackingIntro.innerHTML = '<h2>Your delivery is on the move</h2><p>Your selected booking is now the focus. Follow its delivery progress, view the route and open live driver location when sharing is enabled. Other bookings remain available under Orders.</p>';
   grid.before(trackingIntro);
 
-  trackingIntro.insertAdjacentHTML('beforeend', '<p class="subtle customer-pin-reminder">Delivery PIN reminder: share your PIN only after the intended recipient has physically received the parcel.</p>');
+  trackingIntro.insertAdjacentHTML('beforeend', '<p class="subtle customer-pin-reminder">Delivery PIN reminder: share your PIN only after the intended recipient has physically received the parcel. <a href="./customer-guide.html" target="_blank" rel="noopener noreferrer">Customer Guide</a>.</p>');
   const ordersContainer = root.querySelector('#ordersContainer');
   const orderPicker = document.createElement('section');
   orderPicker.className = 'customer-order-picker';
@@ -195,6 +195,13 @@
     link.innerHTML = '<span aria-hidden="true">'+icon+'</span><span>'+label+'</span>';
     morePanel.append(link);
   });
+  const guideLink = document.createElement('a');
+  guideLink.className = 'customer-more-link';
+  guideLink.href = './customer-guide.html';
+  guideLink.target = '_blank';
+  guideLink.rel = 'noopener noreferrer';
+  guideLink.innerHTML = '<span aria-hidden="true">▤</span><span>Customer Guide · Help &amp; Safety</span>';
+  morePanel.append(guideLink);
   const codeLink = document.createElement('a');
   codeLink.className = 'customer-more-link';
   codeLink.href = './customer-code-of-conduct.html';
@@ -211,6 +218,13 @@
     accountCodeLink.className = 'customer-code-account-link';
     accountCodeLink.textContent = 'Read the Customer Code of Conduct ↗';
     account.append(accountCodeLink);
+  }
+  if (account && !account.querySelector('[data-customer-help-safety]')) {
+    const helpSafety = document.createElement('section');
+    helpSafety.dataset.customerHelpSafety = 'true';
+    helpSafety.className = 'customer-help-safety-card';
+    helpSafety.innerHTML = '<h3>Help &amp; Safety</h3><p class="subtle">Read the quick Customer Guide before booking, paying or receiving a delivery.</p><p><a href="./customer-guide.html" target="_blank" rel="noopener noreferrer">Open Customer Guide ↗</a></p><p><a href="https://swifthaul-sa.co.za/support/" target="_blank" rel="noopener noreferrer">Support &amp; Community Centre ↗</a></p>';
+    account.append(helpSafety);
   }
   const bookingForm = root.querySelector('#booking-form');
   if (bookingForm && !bookingForm.querySelector('[data-customer-code-reminder]')) {

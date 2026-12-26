@@ -9,6 +9,8 @@ fs.rmSync(output, { recursive: true, force: true });
 execFileSync(process.execPath, [path.join(__dirname, 'prepare-sites.cjs')], { cwd: root, stdio: 'inherit' });
 // Generate versioned handbook and module PDFs before the Driver bundle is copied.
 execFileSync(process.execPath, [path.join(__dirname, 'generate-driver-learning-pdfs.cjs')], { cwd: root, stdio: 'inherit' });
+// Generate the two-page Customer Guide PDF before the Customer bundle is copied.
+execFileSync(process.execPath, [path.join(__dirname, 'generate-customer-guide-pdf.cjs')], { cwd: root, stdio: 'inherit' });
 fs.mkdirSync(output, { recursive: true });
 for (const app of ['customer', 'driver', 'company']) {
   const source = app === 'customer'
