@@ -25,6 +25,8 @@ function inject(file, base, platform) {
 
 inject(path.join(root, 'index.html'), './public/', 'website');
 inject(path.join(root, 'support', 'index.html'), '../public/', 'support');
+inject(path.join(dist, 'index.html'), './public/', 'website');
+inject(path.join(dist, 'support', 'index.html'), '../public/', 'support');
 for (const app of ['customer', 'driver', 'company', 'admin']) {
   const directory = path.join(dist, app);
   const entries = app === 'customer' ? ['index.html', 'customer.html'] : ['index.html'];
