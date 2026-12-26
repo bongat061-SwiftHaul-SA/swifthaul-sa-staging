@@ -37,6 +37,17 @@ assert.ok(learning.includes('emailButton.hidden=!remoteCatalog?.course?.availabl
 assert.ok(learning.includes('window.print()'));
 assert.ok(learning.includes('learning-print-book'));
 assert.ok(css.includes('@media print'));
+assert.ok(html.includes('learning-centre.css?v=hosted-learning-pdfs-20261226-v1'), 'Learning Centre CSS cache version must match hosted PDF assets');
+assert.ok(html.includes('learning-centre.js?v=hosted-learning-pdfs-20261226-v1'), 'Learning Centre JS cache version must match hosted PDF assets');
+assert.ok(learning.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf'), 'Handbook PDF must use the official hosted URL');
+assert.ok(learning.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/module-'), 'Module PDFs must use the official hosted URL');
+assert.ok(learning.includes('trainingCall({action:\'email_handbook\'})'), 'Existing secure email-handbook action must remain available');
+assert.ok(learning.includes("action:'acknowledge_module'"), 'Secure module acknowledgement must remain available');
+const androidWorkflow = fs.readFileSync(__dirname + '/../../.github/workflows/build-staging-android-apks.yml','utf8');
+assert.ok(androidWorkflow.includes('setDownloadListener'), 'Driver Android WebView must handle PDF downloads');
+assert.ok(androidWorkflow.includes('DownloadManager.Request'), 'Android downloads must use DownloadManager');
+assert.ok(androidWorkflow.includes('Environment.DIRECTORY_DOWNLOADS'), 'PDFs must save to Downloads');
+assert.ok(androidWorkflow.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/'), 'Android handler must allow-list the official versioned PDF path');
 for (const key of ['eligibility','cargo','between-deliveries','customer-conduct','payment-pod','emergencies','privacy','operations']) assert.ok(css.includes('data-print-module="'+key+'"'), 'Missing single-module print selector: '+key);
 assert.ok(css.includes('.learning-print-module{display:none!important}'), 'Single-module print must hide other chapters');
 console.log('Driver Learning Centre static checks passed (8 modules, secure acknowledgement integration, mobile styles and preview safeguards).');
