@@ -21,8 +21,8 @@ jobs:
         with:
           node-version: 22
       - name: Check Driver theme JavaScript
-        run: node --check apps/driver/public/driver-theme.js
+        run: node --check source/apps/driver/public/driver-theme.js
       - name: Check Customer theme JavaScript
-        run: node --input-type=module --check < public/settings.js
+        run: node --input-type=module --check < source/public/settings.js
       - name: Validate account theme coverage
-        run: node tests/account-theme-static-check.cjs
+        run: node source/tests/account-theme-static-check.cjs
