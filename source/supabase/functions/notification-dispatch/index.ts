@@ -50,10 +50,13 @@ Deno.serve(async (req: Request) => {
     const targets = audience === "all" ? ["customer","driver"] : [audience === "customers" ? "customer" : "driver"];
     const recipients:any[] = [];
     for (const role of targets) {
+      const {count:recipientCount,error:countError} = await db.from("user_profiles")
+        .select("id",{count:"exact",head:true}).eq("role",role).eq("account_status","active");
+      if (countError) return reply(500,{error:"broadcast_recipient_lookup_failed"});
+      if ((recipientCount||0) > 1000) return reply(413,{error:"broadcast_recipient_limit_exceeded",limit:1000});
       const {data:profiles,error:profileError} = await db.from("user_profiles")
-        .select("id").eq("role",role).eq("account_status","active").limit(1001);
+        .select("id").eq("role",role).eq("account_status","active").limit(1000);
       if (profileError) return reply(500,{error:"broadcast_recipient_lookup_failed"});
-      if ((profiles||[]).length > 1000) return reply(413,{error:"broadcast_recipient_limit_exceeded",limit:1000});
       for (const profile of profiles||[]) recipients.push({
         user_id:profile.id,
         app_id:role === "driver" ? "za.co.swifthaul.driver" : "za.co.swifthaul.customer",
