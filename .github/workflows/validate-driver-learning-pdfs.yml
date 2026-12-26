@@ -9,6 +9,9 @@ on:
       - 'source/apps/driver/public/learning-centre.js'
       - 'source/scripts/generate-driver-learning-pdfs.cjs'
       - 'source/tests/driver-learning-pdf-generation-check.cjs'
+      - 'source/scripts/build-pages.cjs'
+      - 'source/apps/driver/public/index.html'
+      - 'source/apps/driver/public/learning-centre.css'
       - '.github/workflows/validate-driver-learning-pdfs.yml'
   workflow_dispatch:
 
