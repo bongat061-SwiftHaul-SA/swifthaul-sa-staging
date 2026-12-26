@@ -9,6 +9,10 @@ on:
       - "source/apps/driver/**"
       - "source/.github/workflows/android-apks.yml"
       - ".github/workflows/build-staging-android-apks.yml"
+  pull_request:
+    paths:
+      - "source/**"
+      - ".github/workflows/build-staging-android-apks.yml"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +38,10 @@ jobs:
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
+          - label: Company-Admin
+            path: source/apps/company
+            artifact: swifthaul-company-admin-staging-apk
+            apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
 
     steps:
       - name: Check out source
@@ -53,6 +61,12 @@ jobs:
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
+
+      - name: Bundle native location permission bridge
+        working-directory: ${{ matrix.path }}
+        env:
+          NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
+        run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --outfile=public/location-permissions.bundle.js
 
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
@@ -89,6 +103,21 @@ jobs:
         if: matrix.label == 'Driver'
         run: |
           cat > source/apps/driver/public/supabase-config.js <<'EOF'
+          // Staging-only backend configuration for beta preview APKs.
+          export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
+          export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
+          EOF
+
+      - name: Package shared shell assets for Company Admin APK
+        if: matrix.label == 'Company-Admin'
+        run: |
+          mkdir -p source/apps/company/public/public
+          cp -a source/public/. source/apps/company/public/public/
+
+      - name: Configure isolated staging backend for Company Admin APK
+        if: matrix.label == 'Company-Admin'
+        run: |
+          cat > source/apps/company/public/supabase-config.js <<'EOF'
           // Staging-only backend configuration for beta preview APKs.
           export const SUPABASE_URL = 'https://tagkbropgzthsbjlhyvz.supabase.co';
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';

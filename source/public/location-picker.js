@@ -521,15 +521,17 @@
     if (!state.pickup && !state.dropoff) cameraMove([28.195352552065742,-26.32516865200042],14);
     resizeMap();
   });
-  $('loc-current').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('loc-status').textContent = 'This device does not support location sharing. You can still place a pin manually.'; return; }
+  $('loc-current').addEventListener('click', async () => {
+    const location = window.SwiftHaulLocation;
+    if (!location?.getCurrentPosition) { $('loc-status').textContent = 'Location services are still loading. You can still place a pin manually.'; return; }
     $('loc-status').textContent = 'Requesting location permission…';
-    navigator.geolocation.getCurrentPosition(position => {
+    try {
+      const position = await location.getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
       ensureMap();
       saveLocation(activeField || pickup, position.coords.latitude, position.coords.longitude, 'Your device location is selected. Check the pin before continuing.');
-    }, error => {
+    } catch (error) {
       $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : 'Could not get your location. Place a pin manually instead.';
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    }
   });
 
   const workspace = document.getElementById('workspace');
