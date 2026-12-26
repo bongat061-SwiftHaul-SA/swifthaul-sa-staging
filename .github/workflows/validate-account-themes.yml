@@ -4,11 +4,14 @@ on:
   pull_request:
     branches:
       - fix/customer-payment-tracking-mobile-milestones
+      - fix/customer-vehicle-class-selection
+      - feat/driver-homepage-navy-navigation
       - main
       - feat/customer-driver-account-themes
   push:
     branches:
       - feat/customer-driver-account-themes
+      - test/driver-homepage-navigation-validation
 
 permissions:
   contents: read
@@ -30,3 +33,5 @@ jobs:
       - name: Validate Customer vehicle class contract when included
         if: ${{ hashFiles('source/tests/customer-vehicle-class-static-check.cjs') != '' }}
         run: node source/tests/customer-vehicle-class-static-check.cjs
+      - name: Validate Driver homepage navigation and responsive design
+        run: node source/tests/driver-homepage-static-check.cjs
