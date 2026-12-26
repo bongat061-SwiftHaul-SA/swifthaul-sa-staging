@@ -20,7 +20,7 @@ assert.ok(migration.includes('training_audit_events_immutable'), 'Audit history 
 assert.ok(migration.includes('training_module_completions_immutable'), 'Completion history must be immutable');
 assert.ok(migration.includes('training_acknowledgements_immutable'), 'Acknowledgement history must be immutable');
 assert.ok(service.includes('auth.auth.getUser(token)'), 'Validate the Supabase session with Auth');
-assert.ok(service.includes(String.raw`match(/^Bearer\\s+(.+)$/i)`), 'Parse the Authorization Bearer token correctly');
+assert.ok(service.includes('match(/^Bearer\\\\s+(.+)$/i)'), 'Parse the Authorization Bearer token correctly');
 assert.ok(service.includes('profile.account_status !== "active"'), 'Require an active account');
 assert.ok(service.includes('profile.role !== "driver"'), 'Driver actions must require the Driver role');
 assert.ok(service.includes('crypto.subtle.digest("SHA-256"'), 'Hash exact lesson and acknowledgement versions');
