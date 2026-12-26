@@ -4,6 +4,7 @@ on:
     branches:
       - main
       - fix/customer-payment-tracking-mobile-milestones
+      - feat/driver-learning-centre-secure-records
 permissions:
   contents: read
 jobs:
@@ -20,6 +21,8 @@ jobs:
           node --check apps/driver/public/section-pages.js
           node --check apps/driver/public/learning-centre.js
           node tests/driver-learning-centre-static-check.cjs
+          node --check scripts/generate-driver-learning-pdfs.cjs
+          node tests/driver-learning-pdf-generation-check.cjs
       - name: Build browser apps
         working-directory: source
         run: |
@@ -28,3 +31,5 @@ jobs:
           test -f dist/driver/learning-centre.css
           grep -Fq 'src="learning-centre.js?v=learning-centre-foundation-20261226-v1"' dist/driver/index.html
           node --check dist/driver/learning-centre.js
+          test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
+          test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
