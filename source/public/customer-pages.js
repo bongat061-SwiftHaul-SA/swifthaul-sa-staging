@@ -226,14 +226,6 @@
     helpSafety.innerHTML = '<h3>Help &amp; Safety</h3><p class="subtle">Read the quick Customer Guide before booking, paying or receiving a delivery.</p><p><a href="./customer-guide.html" target="_blank" rel="noopener noreferrer">Open Customer Guide ↗</a></p><p><a href="https://swifthaul-sa.co.za/support/" target="_blank" rel="noopener noreferrer">Support &amp; Community Centre ↗</a></p>';
     account.append(helpSafety);
   }
-  const bookingForm = root.querySelector('#booking-form');
-  if (bookingForm && !bookingForm.querySelector('[data-customer-code-reminder]')) {
-    const reminder = document.createElement('p');
-    reminder.dataset.customerCodeReminder = 'true';
-    reminder.className = 'subtle customer-code-reminder';
-    reminder.innerHTML = 'Before confirming, check your parcel details, permitted goods, packaging and vehicle choice. <a href="./customer-guide.html" target="_blank" rel="noopener noreferrer">Read Customer Responsibilities</a> · <a href="./customer-code-of-conduct.html" target="_blank" rel="noopener noreferrer">Full Customer Code of Conduct</a>.';
-    bookingForm.prepend(reminder);
-  }
   const helpLink = document.createElement('a');
   helpLink.className = 'customer-more-link';
   helpLink.href = 'https://wa.me/27615083880';
