@@ -1,6 +1,9 @@
 name: Validate hosted Driver Learning Centre PDFs
 
 on:
+  push:
+    branches:
+      - feat/driver-learning-centre-hosted-pdfs
   pull_request:
     paths:
       - 'source/apps/driver/public/learning-centre.js'
