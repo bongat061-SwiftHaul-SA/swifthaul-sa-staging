@@ -15,7 +15,7 @@ try {
   if (!text.startsWith('%PDF-1.4')) throw new Error('Customer Guide PDF signature is invalid.');
   if (!text.includes('%%EOF')) throw new Error('Customer Guide PDF is missing its EOF marker.');
   if ((text.match(/\/Type \/Page\b/g) || []).length !== 2) throw new Error('Customer Guide must contain exactly two A4 pages.');
-  for (const phrase of ['BEFORE BOOKING','DURING DELIVERY','AT HANDOVER','AFTER DELIVERY','NEED HELP?','Draft for legal review']) {
+  for (const phrase of ['BEFORE BOOKING','DURING DELIVERY','AT HANDOVER','AFTER DELIVERY','NEED HELP?','DRAFT FOR LEGAL REVIEW']) {
     if (!text.includes(phrase)) throw new Error('Customer Guide PDF is missing: ' + phrase);
   }
   console.log('Customer Guide PDF generation checks passed (versioned, two-page PDF).');
