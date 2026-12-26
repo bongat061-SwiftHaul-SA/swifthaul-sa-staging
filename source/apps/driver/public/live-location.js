@@ -101,14 +101,14 @@
 
       const requestFreshFix = entry => {
         if (watches.get(order.waybill) !== entry || entry.publishing) return;
-        navigator.geolocation.getCurrentPosition(
+        window.SwiftHaulLocation.getCurrentPosition(
           position => publish(position, entry),
           fail,
           gpsOptions
         );
       };
 
-      navigator.geolocation.getCurrentPosition(position => {
+      window.SwiftHaulLocation.getCurrentPosition(position => {
         const entry = { timer: null, status, start, stop, publishing: false };
         watches.set(order.waybill, entry);
         stop.disabled = false;
