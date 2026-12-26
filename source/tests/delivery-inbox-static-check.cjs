@@ -40,6 +40,7 @@ assert.match(notificationInbox,/app==="driver"\?\["home","deliveries"/);
 assert.match(notificationInbox,/const base=app==="driver"\?"/);
 assert.ok(notificationInbox.includes('base+"/index.html",base+".html"'));
 assert.match(notificationMigration,/create trigger customer_booking_created_inbox/);
+assert.ok(notificationMigration.includes("if tg_op = 'INSERT' then\n    v_category := 'booking';"),"Booking-created notifications must use the Bookings filter category.");
 assert.match(notificationMigration,/create trigger customer_booking_paid_inbox/);
 assert.ok(notificationMigration.includes("elsif new.payment_source = 'wallet'"));
 assert.ok(notificationMigration.includes("elsif new.payment_source = 'paystack'"));
