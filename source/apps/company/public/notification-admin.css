@@ -16,3 +16,38 @@
 }
 
 #whatsapp-inbound-activity{margin-top:28px}#whatsapp-inbound-activity .notification-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}#whatsapp-inbound-activity .notification-message-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:#101720;color:#edf1f5;line-height:1.6}#whatsapp-inbound-activity .notification-row{padding:14px;border:1px solid var(--line,#30343c);border-radius:13px;background:rgba(255,255,255,.025)}@media(max-width:760px){#whatsapp-inbound-activity .notification-toolbar button{width:100%;min-height:42px}}
+
+/* Alerts-first Company Admin mobile layout */
+.activity-disclosure{margin-top:12px;border:1px solid var(--line,#30343c);border-radius:12px;background:#101720}
+.activity-disclosure>summary{padding:13px 14px;cursor:pointer;font-weight:700;list-style:none}
+.activity-disclosure>summary::-webkit-details-marker{display:none}
+.activity-disclosure>summary:after{content:'＋';float:right;color:var(--muted,#aab0ba)}
+.activity-disclosure[open]>summary:after{content:'−'}
+.activity-disclosure>div{padding:0 12px 12px}
+body[data-app="company"] .company-alerts-page .page-heading{margin-bottom:10px}
+body[data-app="company"] .company-alerts-page .page-heading .subtle{display:none}
+body[data-app="company"] .company-alerts-page #notification-audit,
+body[data-app="company"] .company-alerts-page #whatsapp-inbound-activity,
+body[data-app="company"] .company-alerts-page #signup-notifications,
+body[data-app="company"] .company-alerts-page #notification-broadcast{margin-top:10px}
+@media(max-width:760px){
+ body[data-app="company"] .workspace-navigation{display:none!important}
+ body[data-app="company"] .company-alerts-page .page-heading h1{font-size:clamp(22px,6vw,30px);line-height:1.12}
+ body[data-app="company"] .company-alerts-page #notification-audit{padding:14px}
+ body[data-app="company"] .company-alerts-page #notification-audit>p.subtle{display:none}
+ body[data-app="company"] .company-alerts-page #notification-audit .notification-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+ body[data-app="company"] .company-alerts-page #notification-audit .notification-toolbar label{grid-column:1/-1}
+ body[data-app="company"] .company-alerts-page #notification-audit .notification-toolbar button,
+ body[data-app="company"] .company-alerts-page #notification-audit .notification-toolbar select{width:100%;min-width:0;min-height:42px}
+ body[data-app="company"] .company-alerts-page #notification-audit #notification-process-queued{grid-column:1/-1}
+ body[data-app="company"] .company-alerts-page #notification-audit .notification-row{padding:11px}
+ body[data-app="company"] .company-alerts-page #whatsapp-inbound-activity,
+ body[data-app="company"] .company-alerts-page #signup-notifications,
+ body[data-app="company"] .company-alerts-page #notification-broadcast{padding:14px}
+ body[data-app="company"] .company-alerts-page #whatsapp-inbound-activity>p.subtle,
+ body[data-app="company"] .company-alerts-page #signup-notifications>p.subtle{display:none}
+ body[data-app="company"] .courier-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+ body[data-app="company"] .courier-bottom-link{min-width:0;padding:7px 2px}
+ body[data-app="company"] .courier-bottom-link small{font-size:9px}
+ body[data-app="company"] .courier-more-panel{max-height:42vh;overflow:auto}
+}
