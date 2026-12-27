@@ -35,6 +35,6 @@ jobs:
       - name: Check Driver Dash and AdMob JavaScript syntax
         run: |
           node --check source/public/driver-dash.js
-          node --check source/public/admob-native-entry.js
+          node --input-type=module --check < source/public/admob-native-entry.js
       - name: Validate independent audio controls and persistence
         run: node source/tests/driver-dash-audio-static-check.cjs
