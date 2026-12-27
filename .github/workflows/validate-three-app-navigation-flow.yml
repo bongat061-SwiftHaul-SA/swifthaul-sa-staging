@@ -8,7 +8,10 @@ on:
       - "source/apps/driver/public/**"
       - "source/apps/company/public/**"
       - "source/tests/three-app-navigation-flow-static-check.cjs"
+      - "source/tests/three-app-navigation-browser-smoke.cjs"
+      - "source/tests/three-platform-browser-smoke.cjs"
       - "source/scripts/build-pages.cjs"
+      - "overrides/**"
       - ".github/workflows/validate-three-app-navigation-flow.yml"
 
 permissions:
