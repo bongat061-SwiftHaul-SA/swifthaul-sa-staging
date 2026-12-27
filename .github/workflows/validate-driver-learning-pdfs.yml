@@ -8,6 +8,8 @@ on:
     paths:
       - 'source/apps/driver/public/learning-centre.js'
       - 'source/scripts/generate-driver-learning-pdfs.cjs'
+      - 'source/scripts/install-android-pdf-download-listener.py'
+      - '.github/workflows/build-staging-android-apks.yml'
       - 'source/tests/driver-learning-pdf-generation-check.cjs'
       - 'source/scripts/build-pages.cjs'
       - 'source/apps/driver/public/index.html'
@@ -26,8 +28,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check PDF generator syntax
-        run: node --check source/scripts/generate-driver-learning-pdfs.cjs
+      - name: Check PDF generator and Android installer syntax
+        run: |
+          node --check source/scripts/generate-driver-learning-pdfs.cjs
+          python3 -m py_compile source/scripts/install-android-pdf-download-listener.py
       - name: Generate and verify handbook and module PDFs
         working-directory: source
         run: node tests/driver-learning-pdf-generation-check.cjs
