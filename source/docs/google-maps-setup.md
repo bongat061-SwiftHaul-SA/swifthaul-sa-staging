@@ -9,14 +9,17 @@ Do not use a shared demo key or an unrestricted key in a published app. Create a
 1. In Google Cloud Console, enable **Maps JavaScript API**.
 2. Attach a billing account if Google requires it for the selected project/key. Review the current Maps Platform pricing and usage limits before enabling production traffic.
 3. Under **Application restrictions**, choose **Websites (HTTP referrers)** and add:
-   - `https://bongat061-swifthaul-sa.github.io/*` (isolated GitHub Pages staging)
-   - `https://swifthaul-sa.co.za/*` (official Namhost app domain)
+   - `https://swifthaul-sa.co.za/*` (official SwiftHaul app domain)
+   - `https://localhost/*` (Capacitor Android WebView origin when the app scheme is HTTPS)
 4. Under **API restrictions**, choose **Restrict key** and allow only:
    - **Maps JavaScript API**
 5. Save the restrictions. Wait for them to take effect, then test the key on the GitHub Pages Customer app.
 6. Configure budget alerts and review Maps Platform quotas/usage. Budget alerts notify you; they are not a hard spending cap.
 
 If a separately controlled staging hostname is introduced later, add only that exact hostname as another allowed referrer. Avoid broad wildcards such as `https://*.github.io/*`.
+
+
+For the Android WebView, the app origin is `https://localhost` when the Capacitor Android scheme is `https`. The Driver APK build declares Android `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` permissions in its generated manifest and loads the shared Capacitor Geolocation bridge in both the main workspace and standalone map page. The map reports an actionable origin error if Google rejects the browser key. Keep the key restricted to the official domain, the exact Android WebView origin and Maps JavaScript API; do not remove existing restrictions or use an unrestricted key. A repository change cannot update Google Cloud Console key restrictions for you.
 
 ## Add the restricted browser key
 
