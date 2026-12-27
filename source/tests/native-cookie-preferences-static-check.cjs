@@ -1,0 +1,24 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '..');
+const mobile = fs.readFileSync(path.join(root, 'public/mobile-privacy-centre.js'), 'utf8');
+const customer = fs.readFileSync(path.join(root, 'public/customer.html'), 'utf8');
+const driver = fs.readFileSync(path.join(root, 'apps/driver/public/index.html'), 'utf8');
+const company = fs.readFileSync(path.join(root, 'apps/company/public/index.html'), 'utf8');
+const websiteCookies = fs.readFileSync(path.join(root, 'public/cookie-preferences.js'), 'utf8');
+
+const nativeGuard = mobile.indexOf('if (nativeApp) {');
+const webInit = mobile.indexOf('const app = document.body?.dataset?.app');
+assert.ok(mobile.includes('capacitor?.isNativePlatform?.() === true'), 'Native Capacitor builds must be detected.');
+assert.ok(mobile.includes('capacitor?.getPlatform?.()'), 'Android/iOS platform fallback must remain available.');
+assert.ok(nativeGuard >= 0 && webInit > nativeGuard, 'Native apps must exit before browser cookie UI is initialized.');
+assert.ok(mobile.includes('window.SwiftHaulMobilePrivacy = { open() {}, close() {}, read: () => null };'), 'Native apps must not mount the browser cookie modal.');
+assert.ok(mobile.includes('function mountTrigger()') && mobile.includes('footer.append(trigger)'), 'Browser app users must retain a Cookie preferences footer control.');
+assert.ok(mobile.includes('swifthaul:first-use-setup-complete') && mobile.includes('if (!read()) openDialog()'), 'Browser first-use cookie preferences must remain available.');
+assert.ok(mobile.includes('necessary: true, functional: false, analytics: false, marketing: false'), 'Optional cookie categories must remain off by default.');
+assert.ok(mobile.includes('POPIA Privacy Policy') && mobile.includes('Customer Terms') && mobile.includes('Driver Terms'), 'Browser consent UI must retain legal document links.');
+assert.ok(customer.includes('mobile-privacy-centre.js') && driver.includes('mobile-privacy-centre.js') && company.includes('mobile-privacy-centre.js'), 'All three app entry points must keep the shared privacy script.');
+assert.ok(websiteCookies.includes('cookiePreferences') && websiteCookies.includes('necessary: true'), 'Public website cookie preferences must remain intact.');
+console.log('Native cookie preferences static checks passed (native APK bypass only; browser and public website consent retained).');
