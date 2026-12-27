@@ -21,6 +21,10 @@ on:
     paths:
       - "source/public/notification-inbox.js"
       - "source/apps/company/public/notification-admin.js"
+      - "source/apps/company/public/notification-admin.css"
+      - "source/apps/company/public/section-pages.js"
+      - "source/apps/company/public/index.html"
+      - "source/tests/chat-sos-static-check.cjs"
       - "source/supabase/functions/order-chat/**"
       - "source/supabase/migrations/20261226213000_delivery_event_inbox_producers.sql"
       - "source/tests/delivery-inbox-static-check.cjs"
@@ -46,8 +50,9 @@ jobs:
         working-directory: source
         run: node tests/delivery-inbox-static-check.cjs
       - name: Check Company Admin delivery chat and navigation
+        working-directory: source
         run: |
-          node --check source/apps/company/public/section-pages.js
+          node --check apps/company/public/section-pages.js
           node tests/chat-sos-static-check.cjs
       - name: Type-check delivery chat Edge Function
         run: deno check source/supabase/functions/order-chat/index.ts
