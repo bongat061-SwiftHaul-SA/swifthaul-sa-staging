@@ -1,10 +1,10 @@
 const fs = require('node:fs');
 const read = path => fs.readFileSync(path, 'utf8');
-const customer = read('source/public/customer.html');
-const serviceWorker = read('source/public/sw.js');
-const offline = read('source/public/offline.html');
-const offlineGame = read('source/public/driver-dash-offline.js');
-const onlineGame = read('source/public/driver-dash.js');
+const customer = read('public/customer.html');
+const serviceWorker = read('public/sw.js');
+const offline = read('public/offline.html');
+const offlineGame = read('public/driver-dash-offline.js');
+const onlineGame = read('public/driver-dash.js');
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
 const registration = customer.indexOf('navigator.serviceWorker.register("./sw.js",{scope:"./"})');
