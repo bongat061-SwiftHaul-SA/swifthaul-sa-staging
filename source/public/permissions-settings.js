@@ -116,7 +116,7 @@
           action.disabled = value === "granted";
           action.dataset.state = value;
         }
-        settingsAction.hidden = !nativeBridge();
+        settingsAction.hidden = false;
         settingsAction.textContent = nativeBridge() ? "Open Android app settings" : "Browser permission help";
       } catch {
         status.textContent = "Permission status could not be checked. Try refreshing.";
