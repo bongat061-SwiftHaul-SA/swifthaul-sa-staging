@@ -3,7 +3,7 @@
 -- the repository migration history aligned without reapplying it to the live database.
 create table if not exists public.whatsapp_inbound_messages (
   id uuid primary key default gen_random_uuid(),
-  provider_message_id text not null unique,
+  provider_message_id text not null,
   sender_phone text not null,
   sender_name text,
   message_type text not null default 'unknown',
@@ -13,9 +13,9 @@ create table if not exists public.whatsapp_inbound_messages (
   metadata jsonb not null default '{}'::jsonb
 );
 
-create unique index if not exists whatsapp_inbound_messages_provider_message_id_uidx
+create unique index if not exists whatsapp_inbound_messages_provider_message_id_key
   on public.whatsapp_inbound_messages (provider_message_id);
-create index if not exists whatsapp_inbound_messages_received_at_idx
+create index if not exists whatsapp_inbound_messages_received_idx
   on public.whatsapp_inbound_messages (received_at desc);
 
 alter table public.whatsapp_inbound_messages enable row level security;
