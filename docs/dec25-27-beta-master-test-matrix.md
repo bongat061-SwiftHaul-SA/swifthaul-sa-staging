@@ -61,7 +61,7 @@
 | Account permission controls | [PR #109](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/109) | Open draft, rebased on native FCM foundation; latest static checks passed | Verify permission status, enable/retry, Android App Info shortcut, browser fallback and deliberate reopening of deferred first-use choices in all three apps. PR #106 is superseded by #109. |
 | Native cookie popup | [PR #104](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/104) | Open draft; latest static checks passed | Confirm native-only skip and website retention, including public Support Centre. |
 | Customer Code regression | [PR #107](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/107) | Open draft; latest static checks passed | Verify Code links and explicit booking acknowledgements; viewing/printing the Code must not itself record acceptance. |
-| Driver/Customer PDFs | [PR #33](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/33) and [#34](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/34) | Open draft stack; static checks were corrected to inspect the shared Android DownloadManager installer | Verify official versioned PDF URL allow-list, Android Downloads destination, Java/Kotlin Capacitor build compatibility, no duplicate download listener, readable PDFs, correct content/version and access from each intended app location. |
+| Driver/Customer PDFs | [PR #33](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/33) and [#34](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/34) | Open draft stack; PR #33 currently reports a merge conflict (GitHub mergeable state: dirty); PR #34 has a newer successful Customer Guide check but is stacked on PR #33 | Verify official versioned PDF URL allow-list, Android Downloads destination, Java/Kotlin Capacitor build compatibility, no duplicate download listener, readable PDFs, correct content/version and access from each intended app location. |
 
 ## 3. Additional business and operational checks
 
@@ -100,5 +100,7 @@
 ## 6. Beta sign-off record
 
 Record each test with: date/time, app (Customer/Driver/Company Admin/Web), APK/build commit, Android device/OS or browser, test account role (never store credentials), test case ID, expected result, actual result, evidence reference, pass/fail, defect/PR link and tester initials.
+
+**CI snapshot at creation of this plan (27 Dec 2026):** the documentation PR's Customer Guide, account-theme, inbox and learning-centre checks passed; vehicle-class validation was still running. PR #95 showed all 12 checks passing at its recorded head; PR #104 7/7; PR #105 6/6; PR #107 5/5; PR #109 3/3. PR #33 has a merge conflict, and PR #34 has an earlier failed Customer Guide run as well as a later successful run; resolve the stack and re-run exact-head CI before merge. These results are snapshots, not device tests.
 
 **Current overall state:** implementation is spread across merged January integration commits and open draft PRs. Static CI is not equivalent to physical APK, staging backend, payment-provider, email, push or legal approval. Complete the gates above as one coordinated test cycle before calling the December milestones beta-ready.
