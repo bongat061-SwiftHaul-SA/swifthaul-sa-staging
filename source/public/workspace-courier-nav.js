@@ -15,7 +15,7 @@
       ]
     : [
         {key:'home',label:'Home',icon:'⌂'},
-        {key:'deliveries',label:'Deliveries',icon:'▣'},
+        {key:'deliveries',label:'Jobs',icon:'▣'},
         {key:'availability',label:'Availability',icon:'◉'},
         {key:'earnings',label:'Earnings',icon:'R'}
       ];

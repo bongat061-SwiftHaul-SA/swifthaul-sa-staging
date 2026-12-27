@@ -1,0 +1,23 @@
+name: Validate Driver mobile visual refresh
+on:
+  pull_request:
+    paths:
+      - 'source/apps/driver/public/index.html'
+      - 'source/apps/driver/public/driver-section-pages.css'
+      - 'source/public/workspace-courier-nav.js'
+      - 'source/tests/driver-mobile-visual-refresh-static-check.cjs'
+      - '.github/workflows/validate-driver-mobile-visual-refresh.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  driver-mobile-visual-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate Driver mobile visual refresh
+        working-directory: source
+        run: node tests/driver-mobile-visual-refresh-static-check.cjs
