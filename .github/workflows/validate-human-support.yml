@@ -36,6 +36,7 @@ jobs:
           node --check source/public/ai-support.js
       - name: Confirm the first-party support routes
         run: |
+          grep -Fq 'https://localhost' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq '/support/inbox' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq 'swift-support-inbox' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq '/support/inbox' support-inbox.js
