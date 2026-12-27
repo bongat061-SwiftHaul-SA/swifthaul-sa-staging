@@ -40,8 +40,8 @@
   const signupSummary=document.createElement('summary');
   signupSummary.textContent='View recent registrations';
   const signupBody=document.createElement('div');
-  while(signupPanel.firstChild && signupPanel.firstChild.tagName!=='H2') signupBody.append(signupPanel.firstChild);
   const signupHeading=signupPanel.querySelector('h2');
+  [...signupPanel.children].filter(child=>child!==signupHeading).forEach(child=>signupBody.append(child));
   signupPanel.append(signupDisclosure);
   signupDisclosure.append(signupSummary,signupBody);
   const whatsappPanel=document.createElement('section');
@@ -83,7 +83,8 @@
   const whatsappSummary=document.createElement('summary');
   whatsappSummary.textContent='Open WhatsApp inbox';
   const whatsappBody=document.createElement('div');
-  while(whatsappPanel.firstChild && whatsappPanel.firstChild.tagName!=='H2') whatsappBody.append(whatsappPanel.firstChild);
+  const whatsappHeading=whatsappPanel.querySelector('h2');
+  [...whatsappPanel.children].filter(child=>child!==whatsappHeading).forEach(child=>whatsappBody.append(child));
   whatsappPanel.append(whatsappDisclosure);
   whatsappDisclosure.append(whatsappSummary,whatsappBody);
   const panel=document.createElement('section');
@@ -91,8 +92,8 @@
   panel.innerHTML='<h2>Notification audit</h2><p class="subtle">Review WhatsApp and SMS lifecycle messages, delivery receipts, and automatic fallback attempts.</p><div class="notification-toolbar"><label for="notification-filter">Status</label><select id="notification-filter"><option value="">All messages</option><option value="queued">Queued</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="failed">Failed</option></select><button type="button" id="notification-refresh">Refresh audit</button><button type="button" id="notification-process-queued">Process queued alerts</button></div><p id="notification-status" role="status" aria-live="polite">Sign in as a Company Admin to view notification records.</p><div id="notification-list" class="notification-list"></div>';
   root.append(panel);
   // Keep the most actionable delivery receipt view first on the Alerts page.
-  panel.before(whatsappPanel);
-  panel.before(signupPanel);
+  signupPanel.before(panel);
+  panel.after(whatsappPanel);
   const status=panel.querySelector('#notification-status'),list=panel.querySelector('#notification-list'),filter=panel.querySelector('#notification-filter');
   let active=false,request=0,broadcastActive=false,messagesActive=false,messageRequest=0,currentConversation=null;
   const client=()=>window.swiftHaulSupabase;
