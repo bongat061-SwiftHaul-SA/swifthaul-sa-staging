@@ -22,6 +22,8 @@ assert(companyPage.includes('src="../../../public/permissions-settings.js'), "Co
 
 assert(uiScript.includes("visibilitychange"), "Permission status must refresh when returning from Android Settings.");
 assert(uiScript.includes("openAppSettings"), "Account settings must offer the Android app settings shortcut.");
+assert(uiScript.includes("SwiftHaulFirstUseSetup") && uiScript.includes("reopenDeferred"), "Account settings must let users deliberately reopen deferred first-use choices.");
+assert(uiScript.includes('item?.choice === "deferred"'), "Deferred-choice review action must appear only when a choice was deferred.");
 assert(installer.includes("Settings.ACTION_APPLICATION_DETAILS_SETTINGS"), "Native plugin must open the app-specific Android settings screen.");
 assert(installer.includes("registerPlugin(AndroidAppSettingsPlugin.class)"), "Native plugin must be registered with Capacitor.");
 assert(workflow.includes("install-android-app-settings-plugin.py"), "APK workflow must install the native plugin.");
