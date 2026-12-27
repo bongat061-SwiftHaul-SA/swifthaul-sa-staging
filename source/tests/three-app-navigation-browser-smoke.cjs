@@ -126,6 +126,7 @@ const server = http.createServer((req,res)=>{
         assert.equal(await page.locator('.courier-bottom-nav:visible').count(),0,'Company Admin shared bottom bar must not replace desktop navigation.');
         const desktopNav=page.locator('details.workspace-navigation');
         assert.equal(await desktopNav.isVisible(),true,'Company Admin desktop workspace navigation must remain visible.');
+        if(!(await desktopNav.evaluate(el=>el.open))) await desktopNav.locator('summary').click();
         await desktopNav.locator('a[data-page="drivers"]').click();
         await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='drivers');
         assert.match(await page.locator('.page-heading h1').textContent(),/Driver management/,'Company Admin desktop navigation should open Drivers.');
