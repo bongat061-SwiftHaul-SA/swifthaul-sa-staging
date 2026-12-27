@@ -2,6 +2,8 @@
   const root = document.querySelector('body[data-app="company"] #workspace .page');
   if (!root) return;
   const nav = root.querySelector('.section-links');
+  const navigationDisclosure = root.querySelector('.workspace-navigation');
+  if (navigationDisclosure) navigationDisclosure.open = window.matchMedia('(min-width: 761px)').matches;
   const heading = root.querySelector('.page-heading h1');
   const description = root.querySelector('.page-heading .subtle');
   const stats = root.querySelector('.stats');
