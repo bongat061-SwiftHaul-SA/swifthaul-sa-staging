@@ -120,7 +120,7 @@ Deno.serve(async(req:Request)=>{
   const origin=req.headers.get("Origin");
   if(req.method==="OPTIONS"){
     if(origin&&!ALLOWED_ORIGINS.has(origin))return new Response("Origin not allowed",{status:403});
-    return new Response("ok",{status:204,headers:{"Access-Control-Allow-Origin":origin||"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
+    return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin||"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
   }
   if(req.method!=="POST")return json(405,{success:false,message:"Method not allowed."},origin);
   if(origin&&!ALLOWED_ORIGINS.has(origin))return json(403,{success:false,message:"Origin not allowed."},origin);
