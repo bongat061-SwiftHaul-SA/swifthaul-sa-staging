@@ -134,3 +134,10 @@ Record each test with: date/time, app (Customer/Driver/Company Admin/Web), APK/b
 - **APK build protection:** the reconciled workflow has no push trigger. It runs only through `workflow_dispatch`, requires the boolean input `approve_build`, defaults it to `false`, and gates the matrix build job on `inputs.approve_build == true`. The static gate test is included. No APK build workflow was triggered by PR #120.
 - **Supersession:** PR #120 is the combined candidate; do not merge #95 and #109 separately. PR #105 remains a duplicate reference only. The original PRs should stay draft until PR #120 is reviewed.
 - **Still approval-gated:** do not merge PR #120, build APKs, configure secrets, apply Supabase migrations, deploy Edge Functions, or send real notifications without the user's explicit approval. Physical-device tests remain outstanding.
+
+## 9. Driver Dash audio validation update — 27 December 2026
+
+- **PR #115:** draft PR [#115](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/115), branch `feat/driver-dash-game-ad-audio-controls-20261227`, remains open and unmerged. Its reviewed head is `81948b67fdb0b1d970dae703a541e9a80469055b`.
+- **CI:** all 6 recorded workflow runs on that exact head completed successfully, including the dedicated Driver Dash audio workflow and five inherited regression checks. The PR description now records this result.
+- **Scope:** independent local Game and Ads sound preferences; Game mute suppresses milestone chimes, and Ads mute applies through the installed AdMob 7.2.0 Android API. No reward calculations, daily ad limits, ad units, backend, payment or eligibility logic changed.
+- **Outstanding:** physical Driver APK tests for both controls, persistence after restart, Android media-volume interaction and rewarded-ad availability when muted. CI does not establish device behaviour. No APK was built and no real ad was requested or triggered.
