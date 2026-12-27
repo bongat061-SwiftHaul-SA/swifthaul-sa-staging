@@ -30,14 +30,20 @@ jobs:
       matrix:
         include:
           - label: Customer
+            app_id: customer
+            package_name: za.co.swifthaul.customer
             path: source
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
+            app_id: driver
+            package_name: za.co.swifthaul.driver
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company-Admin
+            app_id: company
+            package_name: za.co.swifthaul.company
             path: source/apps/company
             artifact: swifthaul-company-admin-staging-apk
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
@@ -59,7 +65,7 @@ jobs:
 
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Bundle native location permission bridge
         working-directory: ${{ matrix.path }}
@@ -114,6 +120,30 @@ jobs:
               raise SystemExit('Native location bridge was not added to the Android entry page.')
           PY
 
+      - name: Prepare and bundle native FCM bridge
+        working-directory: ${{ matrix.path }}
+        env:
+          SWIFTHAUL_APP_ID: ${{ matrix.app_id }}
+        run: |
+          if [ "$SWIFTHAUL_APP_ID" != "customer" ]; then
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.js
+          fi
+          npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'$SWIFTHAUL_APP_ID'"' --outfile=public/native-fcm.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="native-fcm.bundle.js"></script>'
+          if tag not in html:
+              if '</body>' not in html:
+                  raise SystemExit('Could not find </body> in app index.html')
+              html = html.replace('</body>', f'{tag}</body>')
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native FCM bundle was not added to the Android app entry page.')
+          PY
+
       - name: Load native location bridge in Driver standalone map page
         if: matrix.label == 'Driver'
         working-directory: source/apps/driver
@@ -163,6 +193,58 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure Firebase Cloud Messaging for this Android app
+        working-directory: ${{ matrix.path }}
+        env:
+          FIREBASE_ANDROID_CONFIG_JSON: ${{ secrets.FIREBASE_ANDROID_CONFIG_JSON }}
+          EXPECTED_ANDROID_PACKAGE: ${{ matrix.package_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_ANDROID_CONFIG_JSON", "")
+          if not raw:
+              print("Native FCM configuration skipped; add FIREBASE_ANDROID_CONFIG_JSON to enable Firebase in this APK.")
+              raise SystemExit(0)
+          config = json.loads(raw)
+          if config.get("project_info", {}).get("project_id") != "swifthaul-sa":
+              raise SystemExit("Firebase project_id does not match swifthaul-sa.")
+          expected = os.environ["EXPECTED_ANDROID_PACKAGE"]
+          clients = config.get("client", [])
+          matches = [
+              item for item in clients
+              if item.get("client_info", {}).get("android_client_info", {}).get("package_name") == expected
+          ]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one Firebase Android client for {expected}; found {len(matches)}.")
+          if not matches[0].get("client_info", {}).get("mobilesdk_app_id"):
+              raise SystemExit(f"Firebase Android client for {expected} has no mobilesdk_app_id.")
+
+          app_dir = Path("android/app")
+          app_dir.mkdir(parents=True, exist_ok=True)
+          (app_dir / "google-services.json").write_text(json.dumps(config, separators=(",", ":")))
+
+          root_gradle = Path("android/build.gradle")
+          root_text = root_gradle.read_text()
+          if "com.google.gms:google-services" not in root_text:
+              match = re.search(r"dependencies\s*\{", root_text)
+              if not match:
+                  raise SystemExit("Could not find project-level Gradle dependencies block.")
+              insert_at = match.end()
+              root_text = root_text[:insert_at] + "\n        classpath 'com.google.gms:google-services:4.6.0'" + root_text[insert_at:]
+              root_gradle.write_text(root_text)
+
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          if "com.google.gms.google-services" not in app_text:
+              app_gradle.write_text(app_text.rstrip() + "\n\napply plugin: 'com.google.gms.google-services'\n")
+
+          print(f"Firebase Android config validated and installed for {expected}.")
+          PY
 
       - name: Declare Customer Android location permissions
         if: matrix.label == 'Customer'

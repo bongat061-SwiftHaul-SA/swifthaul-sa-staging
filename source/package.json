@@ -16,14 +16,15 @@
     "@capacitor/core": "7.6.10",
     "@capacitor/android": "7.6.10",
     "@capacitor-community/admob": "7.2.0",
-    "@capacitor/geolocation": "7.1.8"
+    "@capacitor/geolocation": "7.1.8",
+    "@capacitor/push-notifications": "7.0.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2",
     "@capacitor/cli": "7.6.10",
-    "esbuild": "^0.25.0"
+    "esbuild": "0.25.0"
   },
   "private": true,
   "scripts": {
