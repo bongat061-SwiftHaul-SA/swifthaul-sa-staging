@@ -73,6 +73,7 @@ const server = http.createServer((req,res)=>{
         assert.equal(await page.locator('.customer-more-button').getAttribute('aria-expanded'),'true','Customer More button must expose its open state.');
         await page.locator('.customer-more-panel [data-more-page="inbox"]').click();
         await page.waitForFunction(()=>document.body.dataset.customerPage==='inbox');
+        assert.equal(await page.locator('.customer-more-panel').isHidden(),true,'Customer More menu must close after choosing a page.');
         assert.match(await page.locator('.page-heading h1').textContent(),/delivery inbox/i,'Customer More menu should open Delivery inbox.');
       }else if(app.app==='driver'){
         assert.equal(await page.locator('.courier-bottom-nav:visible').count(),1,'Driver must show exactly one shared mobile navigation bar.');
@@ -82,16 +83,22 @@ const server = http.createServer((req,res)=>{
         assert.match(await page.locator('.page-heading h1').textContent(),/Your deliveries/,'Driver Dispatch navigation should show deliveries.');
         assert.equal(await page.locator('.courier-bottom-nav [data-courier-key="deliveries"]').getAttribute('aria-current'),'page','Driver active navigation state must match the page.');
         await page.locator('.courier-more-button').click();
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('.courier-more-panel').isHidden(),true,'Driver More menu must close with Escape.');
+        await page.locator('.courier-more-button').click();
         await page.locator('.courier-more-panel [data-courier-key="learning"]').click();
         await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='learning');
         assert.match(await page.locator('.page-heading h1').textContent(),/Driver Learning Centre/,'Driver More menu must include the Learning Centre.');
       }else{
         assert.equal(await page.locator('.courier-bottom-nav:visible').count(),1,'Company Admin must show exactly one shared mobile navigation bar.');
+        const companyColumns=await page.locator('.courier-bottom-nav').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+        assert.equal(companyColumns,6,'Company Admin five destinations plus More must fit in one six-column row.');
         await page.locator('.courier-bottom-nav [data-courier-key="dispatch"]').click();
         await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='dispatch');
         assert.match(await page.locator('.page-heading h1').textContent(),/Dispatch desk/,'Company primary navigation should open Dispatch.');
         await page.locator('.courier-more-button').click();
         await page.locator('.courier-more-panel [data-courier-key="customers"]').click();
+        assert.equal(await page.locator('.courier-more-panel').isHidden(),true,'Company Admin More menu must close after choosing a page.');
         await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='customers');
         assert.match(await page.locator('.page-heading h1').textContent(),/Customer Directory/,'Company More menu should open Customer Directory.');
       }
