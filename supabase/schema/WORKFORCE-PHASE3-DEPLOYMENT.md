@@ -24,3 +24,9 @@ This phase adds shift scheduling, employee clock-in/out, calculated weekly times
 - Employees may submit overtime hours for review; these are requests, not automatic approval or wage calculations.
 - Leave working days are entered by the employee and require HR/Company Admin review. Do not treat the displayed leave days as a legal entitlement balance until the company's leave policy and payroll rules are configured.
 - Attendance corrections are flagged for HR review; the original clock records are not overwritten.
+
+## Phase 4 additions
+
+Apply `supabase/schema/employee-workforce-phase4.sql` after Phase 3. It adds an HR-reviewed approved-overtime field, constrained so approved overtime cannot exceed the employee's request.
+
+The Workforce Hub includes a South Africa-local monthly calendar and an HR/Company Admin CSV export of approved weekly timesheet records. The export groups records by the week commencement date falling within the selected month; it does not prorate weeks across month boundaries, calculate wages, apply statutory deductions, or replace payroll review. Salary, banking details and tax identifiers are intentionally excluded.
