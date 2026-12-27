@@ -65,7 +65,7 @@ begin
       'company-booking:' || new.waybill || ':' || p.id::text,
       jsonb_build_object('waybill', new.waybill, 'source', 'booking_lifecycle')
     from public.user_profiles p
-    where p.role in ('admin', 'dispatcher')
+    where p.role in ('admin', 'dispatcher', 'company_admin')
       and p.account_status = 'active'
     on conflict do nothing;
   end if;
