@@ -26,4 +26,8 @@ check(portal.includes('selectedClass === "freight_truck"'),'Backend must reject 
 check(customer.includes('selected_vehicle:form.querySelector(\'[name=vehicle]:checked\')?.value'),'Customer quote requests must submit the selected vehicle class.');
 check(portal.includes('vehicle: load.vehicle') && portal.includes('vehicleClass: load.vehicleClass'),'Quote records and responses must retain the resolved vehicle class.');
 check(offers.includes('v.includes("bakkie")||v.includes("van")||v.includes("panel")'),'Dispatch matching must recognise both Bakkie and Mini-Van drivers.');
-console.log('Customer vehicle class, tariff and dispatch mapping checks passed.');
+
+const bookingCss=read('public/booking-wizard.css');
+check(bookingCss.includes('.vehicle-3d-art img') && bookingCss.includes('object-fit:contain'),'Customer vehicle selector must fit individual artwork images without cropping.');
+check(bookingCss.includes('grid-template-columns:repeat(2,minmax(0,1fr))!important'),'Customer mobile vehicle selector must retain its 2×2 card layout.');
+console.log('Customer vehicle class, tariff, dispatch mapping and artwork-layout checks passed.');
