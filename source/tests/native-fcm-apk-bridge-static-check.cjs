@@ -4,6 +4,7 @@ const root = path.resolve(__dirname, "..");
 const entry = fs.readFileSync(path.join(root, "public/native-fcm-entry.js"), "utf8");
 const workflow = fs.readFileSync(path.join(root, "../.github/workflows/build-staging-android-apks.yml"), "utf8");
 const setup = fs.readFileSync(path.join(root, "public/first-use-setup.js"), "utf8");
+const authFiles = ["public/auth.js", "apps/driver/public/auth.js", "apps/company/public/auth.js"].map(file => fs.readFileSync(path.join(root, file), "utf8"));
 
 for (const required of [
   "Capacitor.isNativePlatform()",
@@ -26,4 +27,10 @@ for (const appId of ["customer", "driver", "company"]) {
 }
 if (!workflow.includes("npx esbuild public/native-fcm-entry.js")) throw new Error("Native FCM bridge bundle step missing.");
 if (!workflow.includes("npx cap sync android")) throw new Error("Android sync step missing.");
+if (!entry.includes("removeCurrentToken")) throw new Error("Native token removal API missing.");
+if (!entry.includes('document.body.dataset.authState === "authenticated"')) throw new Error("Late-loaded bridge must recover an already-authenticated session.");
+if (!setup.includes('makeButton("Continue to app")')) throw new Error("Native notification permission step must preserve the app continuation action.");
+for (const auth of authFiles) {
+  if (!auth.includes("removeCurrentToken") || !auth.includes("tokenRemoved === false")) throw new Error("Every Android app must remove its FCM token before sign-out.");
+}
 console.log("Native FCM APK bridge static checks passed.");
