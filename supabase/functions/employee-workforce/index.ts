@@ -102,7 +102,7 @@ function validIso(value: unknown): string | null {
 function saWeekWindow(week: string) {
   const start = new Date(week + "T00:00:00+02:00");
   const end = new Date(start.getTime() + 7 * 86400000);
-  return { start: start.toISOString(), end: end.toISOString(), endDate: end.toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) };
+  return { start: start.toISOString(), end: end.toISOString(), endDate: new Date(end.getTime() - 86400000).toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) };
 }
 
 async function attachEmployees(rows: any[], selectFields: string) {
@@ -142,14 +142,13 @@ Deno.serve(async (req: Request) => {
     const employeeId = context.employee.id;
 
     if (action === "access") {
-      requireManager(context);
-      const employees = await select("employee_profiles", {
+      const employees = context.hr || context.admin ? await select("employee_profiles", {
         employee_status: "in.(active,on_leave)",
         select: "id,employee_number,full_name,department,job_title",
         order: "full_name.asc",
         limit: "500",
-      });
-      return response(200, { success: true, isManager: true, employees: employees || [] }, origin);
+      }) : [];
+      return response(200, { success: true, isManager: !!(context.hr || context.admin), employees: employees || [] }, origin);
     }
 
     if (action === "schedule_list") {
@@ -313,6 +312,7 @@ Deno.serve(async (req: Request) => {
     if (action === "timesheet_submit") {
       const week = validDate(input.weekStart);
       if (!week) throw new Error("Choose a valid week commencing date.");
+      if (new Date(week + "T12:00:00Z").getUTCDay() !== 1) throw new Error("Choose a Monday as the week commencing date.");
       const window = saWeekWindow(week);
       const attendance = await select("employee_attendance", {
         employee_id: "eq." + employeeId,
