@@ -103,7 +103,7 @@
     'dash-rewards': { title:'Dash Rewards verification.', description:'Verify customer game milestones and approve or reject discount rewards.', show:['dash-rewards'] },
     'legal-register': { title:'Legal & consent register.', description:'Review recorded customer booking and driver onboarding terms acceptance. Records are read-only.', show:['legal-register'] },
     'marketing-consent': { title:'Email marketing consent register.', description:'Review and export proof of optional promotional email consent and unsubscribe events.', show:['marketing-consent'] },
-    'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },
+    'human-support': { title:'Human Support.', description:'Review customer escalations and manage SwiftHaul support cases and authorised agents.', show:['human-support'] },
     'cargo-review': { title:'Vehicle & cargo verification.', description:'Review Driver vehicle payload records, parcel measurements and combined-load evidence.', show:['cargo-review'] },
     account: { title:'Company account.', description:'Company administrator profile and support information.', show:['account'] }
   };
