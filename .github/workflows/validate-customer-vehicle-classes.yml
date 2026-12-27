@@ -52,6 +52,10 @@ jobs:
           node --check public/location-picker.js
           node --check apps/driver/public/live-location.js
           node tests/native-location-permissions-static-check.cjs
+      - name: Validate Customer and Company Admin Android location permissions
+        if: hashFiles('source/tests/customer-company-android-location-static-check.cjs') != ''
+        working-directory: source
+        run: node tests/customer-company-android-location-static-check.cjs
       - name: Validate Driver Android Google Maps origin and permissions
         if: hashFiles('source/tests/driver-android-google-maps-static-check.cjs') != ''
         working-directory: source
