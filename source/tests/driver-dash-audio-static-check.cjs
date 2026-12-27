@@ -1,0 +1,26 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '..');
+const dash = fs.readFileSync(path.join(root, 'public/driver-dash.js'), 'utf8');
+const ads = fs.readFileSync(path.join(root, 'public/admob-native-entry.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'public/driver-dash.css'), 'utf8');
+
+const gameKey = 'swifthaul-driver-dash-game-sound-muted-v1';
+const adKey = 'swifthaul-driver-dash-ad-sound-muted-v1';
+assert.ok(dash.includes('data-dash-game-sound') && dash.includes('data-dash-ad-sound'), 'Driver Dash must expose separate game and ad sound controls.');
+assert.ok(dash.includes(gameKey) && dash.includes(adKey), 'Game and ad sound preferences must use independent persistent keys.');
+assert.ok(dash.includes('localStorage.setItem(GAME_SOUND_KEY,String(gameSoundMuted))'), 'Game sound choice must persist locally.');
+assert.ok(dash.includes('localStorage.setItem(AD_SOUND_KEY,String(adSoundMuted))'), 'Ad sound choice must persist locally.');
+assert.ok(dash.includes('if(gameSoundMuted)return;'), 'Muted game sound must suppress milestone chimes.');
+assert.ok(dash.includes('function playMilestoneChime()'), 'The shared milestone sound helper must remain the single sound gate.');
+assert.ok(dash.includes('swifthaul:ad-audio-preference-change'), 'The ad control must notify the native AdMob bridge when changed.');
+assert.ok(dash.includes('aria-pressed') && dash.includes('aria-label'), 'Both controls must expose accessible toggle state and labels.');
+assert.ok(ads.includes(adKey), 'The native AdMob bridge must read the same persisted ad sound preference.');
+assert.ok(ads.includes('AdMob.setApplicationMuted({muted})'), 'The native AdMob SDK must receive the mute preference.');
+assert.ok(ads.includes('AdMob.setApplicationVolume({volume:muted?0:1})'), 'The native AdMob SDK volume must follow the mute preference.');
+assert.ok(ads.includes('swifthaul:ad-audio-preference-change'), 'The native AdMob bridge must respond to live preference changes.');
+assert.ok(ads.includes('await AdMob.initialize();adsReady=true;') && ads.includes('await applyAdAudioPreference()'), 'The saved ad preference must be applied after SDK initialization.');
+assert.ok(css.includes('.driver-dash-audio-toggle') && css.includes('@media(max-width:520px)'), 'Audio controls must retain compact responsive styling.');
+console.log('Driver Dash game and AdMob audio preference static checks passed.');

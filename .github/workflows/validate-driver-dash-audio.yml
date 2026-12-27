@@ -1,0 +1,40 @@
+name: Validate Driver Dash audio controls
+
+on:
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - 'source/public/driver-dash.js'
+      - 'source/public/driver-dash.css'
+      - 'source/public/admob-native-entry.js'
+      - 'source/tests/driver-dash-audio-static-check.cjs'
+      - '.github/workflows/validate-driver-dash-audio.yml'
+  push:
+    branches:
+      - feat/driver-dash-game-ad-audio-controls-20261227
+    paths:
+      - 'source/public/driver-dash.js'
+      - 'source/public/driver-dash.css'
+      - 'source/public/admob-native-entry.js'
+      - 'source/tests/driver-dash-audio-static-check.cjs'
+      - '.github/workflows/validate-driver-dash-audio.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  driver-dash-audio:
+    name: Check independent game and ad audio preferences
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Driver Dash and AdMob JavaScript syntax
+        run: |
+          node --check source/public/driver-dash.js
+          node --input-type=module --check < source/public/admob-native-entry.js
+      - name: Validate independent audio controls and persistence
+        run: node source/tests/driver-dash-audio-static-check.cjs
