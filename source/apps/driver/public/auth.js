@@ -185,6 +185,7 @@ document.querySelector('[data-session-signin]')?.addEventListener('click', () =>
 
 function showWorkspace(user) {
   currentUser = user;
+  document.body.dataset.authState = 'authenticated';
   document.querySelectorAll('[data-user-name]').forEach(el => { el.textContent = user.name || user.email || 'Your account'; });
   document.body.dataset.guestPreview = 'false';
   const banner = document.getElementById('guest-banner');
@@ -501,6 +502,11 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
   });
 });
 document.getElementById('sign-out').addEventListener('click', async () => {
+  const tokenRemoved = await window.swiftHaulNativePush?.removeCurrentToken?.();
+  if (tokenRemoved === false) {
+    status.textContent = 'Could not safely remove this device from notifications. Check your connection and try signing out again.';
+    return;
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';
@@ -526,6 +532,7 @@ supabase.auth.onAuthStateChange((event, session) => {
       if (restoreScreen) restoreScreen.hidden = true;
       document.body.dataset.authState = 'anonymous';
       authScreen.hidden = false;
+      document.body.dataset.authState = 'anonymous';
       document.dispatchEvent(new Event('account-cleared'));
     }
   }

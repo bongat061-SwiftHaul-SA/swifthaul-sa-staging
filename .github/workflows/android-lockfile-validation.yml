@@ -1,0 +1,127 @@
+name: Android dependency lockfile validation
+
+on:
+  push:
+    branches:
+      - "integration/native-fcm-foundation-20261227"
+    paths:
+      - ".github/workflows/android-lockfile-validation.yml"
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/driver/package-lock.json"
+      - "source/apps/company/package.json"
+      - "source/apps/company/package-lock.json"
+      - "source/public/native-fcm-entry.js"
+      - "source/public/first-use-setup.js"
+      - "source/public/auth.js"
+      - "source/apps/driver/public/auth.js"
+      - "source/apps/company/public/auth.js"
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/*native_fcm*"
+      - "source/tests/native-fcm-*.cjs"
+      - "source/tests/android-build-readiness-static-check.cjs"
+      - "source/docs/native-fcm-setup.md"
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - ".github/workflows/android-lockfile-validation.yml"
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/driver/package-lock.json"
+      - "source/apps/company/package.json"
+      - "source/apps/company/package-lock.json"
+      - "source/public/native-fcm-entry.js"
+      - "source/public/first-use-setup.js"
+      - "source/public/auth.js"
+      - "source/apps/driver/public/auth.js"
+      - "source/apps/company/public/auth.js"
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/*native_fcm*"
+      - "source/tests/native-fcm-*.cjs"
+      - "source/tests/android-build-readiness-static-check.cjs"
+      - "source/docs/native-fcm-setup.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  generate-and-validate:
+    name: Generate and validate app lockfiles
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the pull request branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Generate Customer app lockfile
+        working-directory: source
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Generate Driver app lockfile
+        working-directory: source/apps/driver
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Generate Company Admin app lockfile
+        working-directory: source/apps/company
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Validate Customer app lockfile
+        working-directory: source
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Validate Driver app lockfile
+        working-directory: source/apps/driver
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Validate Company Admin app lockfile
+        working-directory: source/apps/company
+        run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Run native FCM security and app bridge checks
+        run: |
+          node source/tests/native-fcm-token-registration-static-check.cjs
+          node source/tests/native-fcm-dispatch-static-check.cjs
+          node source/tests/native-fcm-event-coverage-static-check.cjs
+          node source/tests/native-fcm-apk-bridge-static-check.cjs
+          node source/tests/android-build-readiness-static-check.cjs
+      - name: Validate Firebase Android package configuration
+        working-directory: source
+        run: node tests/native-fcm-android-config-static-check.cjs
+      - name: Type-check native push token and signed FCM functions
+        run: |
+          deno check --node-modules-dir=auto source/supabase/functions/native-push-tokens/index.ts
+          deno check --node-modules-dir=auto source/supabase/functions/native-fcm-dispatch/index.ts
+
+      - name: Commit generated lockfiles to this PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/package-lock.json source/apps/driver/package-lock.json source/apps/company/package-lock.json
+          if git diff --cached --quiet; then
+            echo "All three lockfiles are already current."
+            exit 0
+          fi
+          git commit -m "build: generate reproducible Android app lockfiles"
+          git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
