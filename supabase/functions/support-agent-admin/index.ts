@@ -61,8 +61,15 @@ Deno.serve(async (req: Request) => {
   }
   if (req.method !== "POST") return response(405, { success: false, message: "Method not allowed." }, origin);
   try {
-    const admin = await requireCompanyAdmin(req);
     const input = await req.json(); const action = String(input?.action || "");
+    if (action === "verify_password_setup") {
+      const user = await requireSignedInUser(req);
+      const email = String(user.email || "").trim().toLowerCase();
+      const agent = email ? await db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,support_role&limit=1`) : [];
+      if (!agent?.length) return response(403, { success: false, message: "This account is not authorised for SwiftHaul Human Support." }, origin);
+      return response(200, { success: true, allowed: true }, origin);
+    }
+    const admin = await requireCompanyAdmin(req);
     if (action === "list") {
       const agents = await db("support_agents?select=email,display_name,support_role,is_active,created_at,updated_at&order=support_role.asc,email.asc");
       return response(200, { success: true, agents: agents || [] }, origin);
