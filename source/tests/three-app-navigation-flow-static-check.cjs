@@ -44,6 +44,7 @@ assert.ok(customerPages.includes("body.dataset.customerPage = selected"), 'Custo
 assert.ok(driverHtml.includes('aria-label="Driver workspace"'), 'Driver must retain its labelled desktop navigation.');
 assert.equal((driverHtml.match(/workspace-courier-nav\.js/g) || []).length, 1, 'Driver must load the shared mobile navigation once.');
 assert.ok(driverPages.includes("bottomNav.className = 'driver-bottom-nav'"), 'Driver page controller still creates its legacy navigation node.');
+assert.ok(driverHtml.includes('data-page="learning"'), 'Driver Learning Centre must remain reachable from the shared mobile More menu.');
 const legacyDriverNavRule = driverCss.lastIndexOf('body[data-app="driver"] #workspace .driver-bottom-nav,');
 assert.ok(legacyDriverNavRule >= 0 && driverCss.slice(legacyDriverNavRule).includes('display:none!important'), 'Driver legacy bottom bar and More panel must stay hidden so they cannot overlap the shared bar.');
 assert.ok(sharedCss.includes('body[data-app="driver"] #workspace .courier-bottom-nav'), 'Driver shared navigation must be visible at mobile widths.');
