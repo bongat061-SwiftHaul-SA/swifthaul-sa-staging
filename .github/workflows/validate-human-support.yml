@@ -1,0 +1,44 @@
+name: Validate SwiftHaul Human Support
+on:
+  pull_request:
+    paths:
+      - "cloudflare/swifthaul-contact-api/**"
+      - "support-inbox.js"
+      - "support-inbox.html"
+      - "support/support-requests.js"
+      - "source/public/ai-support.js"
+      - ".github/workflows/validate-human-support.yml"
+  push:
+    branches:
+      - "feat/swifthaul-human-support-worker-20261227"
+    paths:
+      - "cloudflare/swifthaul-contact-api/**"
+      - "support-inbox.js"
+      - "support-inbox.html"
+      - "support/support-requests.js"
+      - "source/public/ai-support.js"
+      - ".github/workflows/validate-human-support.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check cloudflare/swifthaul-contact-api/worker.js
+          node --check support-inbox.js
+          node --check support/support-requests.js
+          node --check source/public/ai-support.js
+      - name: Confirm the first-party support routes
+        run: |
+          grep -Fq '/support/inbox' cloudflare/swifthaul-contact-api/worker.js
+          grep -Fq 'swift-support-inbox' cloudflare/swifthaul-contact-api/worker.js
+          grep -Fq '/support/inbox' support-inbox.js
+          grep -Fq '/support/inbox' support/support-requests.js
+          grep -Fq '/support/inbox' source/public/ai-support.js
+          ! grep -Eqi 'zendesk\.com|ZENDESK_API_TOKEN|/api/v2/tickets' cloudflare/swifthaul-contact-api/worker.js
