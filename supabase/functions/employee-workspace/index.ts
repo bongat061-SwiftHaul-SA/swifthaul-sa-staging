@@ -47,9 +47,53 @@ Deno.serve(async(req:Request)=>{
  if(origin&&!ORIGINS.has(origin))return json(403,{success:false,message:"Origin not allowed."},origin);
  try{
   const user=await signedUser(req);const input=await req.json();const action=String(input?.action||"");
-  if(action==="hr_staff_list"||action==="hr_staff_set"||action==="admin_summary"){
+  if(action==="hr_staff_list"||action==="hr_staff_set"||action==="admin_summary"||action==="employee_invite"){
    await companyAdmin(user);
    if(action==="hr_staff_list"){const rows=await db("hr_staff?select=id,email,hr_role,is_active,created_at&order=email.asc");return json(200,{success:true,staff:rows||[]},origin);}
+   if(action==="employee_invite"){
+    const email=String(input?.email||"").trim().toLowerCase();
+    const fullName=String(input?.fullName||"").trim().slice(0,120);
+    const employment=input?.employment&&typeof input.employment==="object"?input.employment:{};
+    const employmentType=String(employment.employmentType||"").trim();
+    const workArrangement=String(employment.workArrangement||"").trim();
+    const startDate=String(employment.startDate||"").trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid employee email address.");
+    if(!fullName)throw new Error("Enter the employee's full name.");
+    if(employmentType&&!["permanent","fixed_term","part_time","temporary","intern"].includes(employmentType))throw new Error("Choose a valid employment type.");
+    if(workArrangement&&!["office","hybrid","remote","field"].includes(workArrangement))throw new Error("Choose a valid work arrangement.");
+    if(startDate&&!/^\d{4}-\d{2}-\d{2}$/.test(startDate))throw new Error("Enter a valid employment start date.");
+    const previousRows=await db("employee_profiles?email=eq."+encodeURIComponent(email)+"&select=id,employee_number,email,user_id,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status,created_by&limit=1");
+    const previous=previousRows?.[0]||null;
+    const payload={
+     email,full_name:fullName,
+     department:String(employment.department||"General").trim().slice(0,100)||"General",
+     job_title:String(employment.jobTitle||"Employee").trim().slice(0,100)||"Employee",
+     employment_type:employmentType||null,work_arrangement:workArrangement||null,
+     work_location:String(employment.workLocation||"").trim().slice(0,160)||null,
+     manager_name:String(employment.managerName||"").trim().slice(0,120)||null,
+     start_date:startDate||null,
+     employee_status:previous?.employee_status==="active"?"active":"invited",
+     created_by:previous?.created_by||user.id,updated_at:new Date().toISOString()
+    };
+    await db(previous?"employee_profiles?id=eq."+previous.id:"employee_profiles",previous?"PATCH":"POST",previous?payload:[payload]);
+    const saved=await db("employee_profiles?email=eq."+encodeURIComponent(email)+"&select=id,employee_number,email,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status&limit=1");
+    const profile=saved?.[0];if(!profile)throw new Error("Employee profile could not be created.");
+    try{
+     let invited=false;
+     if(!previous||previous.employee_status==="invited"){
+      const inviteUrl=new URL(URL+"/auth/v1/invite");inviteUrl.searchParams.set("redirect_to","https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html");
+      const inviteResponse=await fetch(inviteUrl,{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,data:{full_name:fullName,employee_number:profile.employee_number,department:profile.department,job_title:profile.job_title,employment_type:profile.employment_type,work_arrangement:profile.work_arrangement,start_date:profile.start_date}})});
+      const raw=await inviteResponse.text();let detail:any={};try{detail=raw?JSON.parse(raw):{};}catch{}
+      if(inviteResponse.ok)invited=true;
+      else{const message=String(detail?.msg||detail?.message||detail?.error_description||detail?.error||detail?.code||"");const duplicate=detail?.code==="email_exists"||/already registered|already exists|email_exists|user already/i.test(message);if(!duplicate)throw new Error(message||"Could not send the employee invitation. Check Supabase Auth email configuration and allowed redirect URLs.");}
+     }
+     return json(200,{success:true,invited,existingAccount:!invited,employee:profile,message:invited?"Employee invitation sent. They create their own password.":"Employee profile created or updated. The employee uses their existing SwiftHaul password."},origin);
+    }catch(error){
+     if(previous)await db("employee_profiles?id=eq."+previous.id,"PATCH",previous);
+     else await db("employee_profiles?email=eq."+encodeURIComponent(email),"DELETE");
+     throw error;
+    }
+   }
    if(action==="hr_staff_set"){
     const email=String(input?.email||"").trim().toLowerCase();const role=String(input?.role||"");const active=input?.active!==false;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid HR staff email.");
