@@ -64,7 +64,7 @@ async function requireAgent(req: Request) {
   if (email === "support@swifthaul-sa.co.za") return user;
   const profiles = await db(`user_profiles?id=eq.${encodeURIComponent(user.id)}&select=id,role,account_status&limit=1`);
   const profile = profiles?.[0];
-  if (!profile || profile.role !== "admin" || profile.account_status !== "active") {
+  if (!profile || !["admin", "dispatcher"].includes(profile.role) || profile.account_status !== "active") {
     throw new Error("An active Company Admin or authorised SwiftHaul support agent account is required.");
   }
   return user;
