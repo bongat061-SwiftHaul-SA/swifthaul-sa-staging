@@ -2,7 +2,7 @@
 "use strict";
 const SUPABASE_URL="https://tagkbropgzthsbjlhyvz.supabase.co";
 const PUBLISHABLE_KEY="sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892";
-const SUPPORT_URL="https://tagkbropgzthsbjlhyvz.supabase.co/functions/v1/swift-support-inbox";
+const SUPPORT_URL="https://swifthaul-contact-api.swifthaul-sa.workers.dev/support/inbox";
 const $=id=>document.getElementById(id);
 let accessToken=sessionStorage.getItem("swiftSupportAgentToken")||"",currentId="",refreshTimer=null;
 async function authLogin(email,password){const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY},body:JSON.stringify({email,password})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Sign-in failed.");if(String(d.user?.email||"").toLowerCase()!=="support@swifthaul-sa.co.za")throw new Error("This account is not authorised for SwiftHaul support.");return d;}

@@ -44,6 +44,12 @@ jobs:
       - name: Verify Gemini Worker source syntax
         run: node --check cloudflare/swifthaul-ai-worker/src/index.js
 
+      - name: Verify SwiftHaul Human Support Worker source
+        run: |
+          node --check cloudflare/swifthaul-contact-api/worker.js
+          ! grep -Eqi 'zendesk\.com|ZENDESK_API_TOKEN|/api/v2/tickets' cloudflare/swifthaul-contact-api/worker.js
+          grep -Fq '/support/inbox' cloudflare/swifthaul-contact-api/worker.js
+
       - name: Build three independent browser apps
         working-directory: source
         run: node scripts/build-pages.cjs
