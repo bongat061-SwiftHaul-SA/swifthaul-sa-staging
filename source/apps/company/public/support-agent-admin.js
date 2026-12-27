@@ -73,6 +73,6 @@ $("hr-staff-remove")?.addEventListener("click",async()=>{const email=$("hr-staff
 
 $("support-ops-refresh")?.addEventListener("click",loadOps);
 $("support-ops-send")?.addEventListener("click",async()=>{const select=$("support-ops-recipient"),id=select.value,email=select.selectedOptions[0]?.dataset.email,body=$("support-ops-message").value.trim(),s=$("support-ops-message-status"),button=$("support-ops-send");if(!id||!email||!body){s.textContent="Select an active agent and enter a message.";return;}button.disabled=true;try{await workspace("admin_message_send",{recipientUserId:id,recipientEmail:email,body});$("support-ops-message").value="";s.textContent="Message sent to "+email+".";await loadOps();}catch(e){s.textContent=e.message;}finally{button.disabled=false;}});
-document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>{if(!loaded)load();else loadOps();});
-if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>{if(!loaded)load();else loadHrAccess();},900);
+document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>{if(!loaded)load().then(loadHrAccess);else{loadOps();loadHrAccess();}});
+if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>{if(!loaded)load().then(loadHrAccess);else loadHrAccess();},900);
 })();
