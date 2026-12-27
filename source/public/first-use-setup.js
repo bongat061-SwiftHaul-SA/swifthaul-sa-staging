@@ -2,11 +2,12 @@
   const app = document.body.dataset.app || "customer";
   const stateKey = "swifthaul-first-use-setup-v2-" + app;
   let dialog = null, status = null;
-  const labels = {
-    customer: "Use location to make pickup and drop-off easier. You can still enter an address manually.",
-    driver: "Allow location so you can use delivery location features. Live sharing with a customer or dispatch team will still require you to start it for an active delivery.",
-    company: "Allow location for map and dispatch views on this device. Company Admin will not continuously track your location."
+  const appGuidance = {
+    customer: { notifications: "Get booking, payment and delivery updates. Location helps with pickup and drop-off maps.", location: "Helps show nearby pickup and drop-off points; you can still enter addresses manually." },
+    driver: { notifications: "Get job and dispatch updates promptly. Location supports navigation and active-delivery tools.", location: "Supports navigation and delivery location features. Live sharing starts only when you choose it for an active delivery." },
+    company: { notifications: "Stay informed about new bookings and dispatch activity. Location supports map and dispatch views.", location: "Supports map and dispatch views on this device; Company Admin does not continuously track you." }
   };
+  const guidance = appGuidance[app] || appGuidance.customer;
   const supportedPush = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
   function readState() {
     try {
@@ -53,10 +54,12 @@
     const panel = document.createElement("div");
     panel.style.cssText = "width:min(460px,100%);max-height:min(88dvh,680px);overflow:auto;padding:24px;border:1px solid #8995a4;border-radius:20px;background:linear-gradient(145deg,#202833,#10151d);color:#f4f6f8;box-shadow:0 24px 80px rgba(0,0,0,.55);font-family:inherit";
     const title = document.createElement("h2"); title.id = "swifthaul-setup-title"; title.textContent = "Set up your SwiftHaul device"; title.style.cssText = "margin:0 0 8px;font-size:21px";
-    const intro = document.createElement("p"); intro.textContent = "Choose whether to enable notifications and location. You can continue without either permission."; intro.style.cssText = "margin:0 0 18px;color:#c3ccd6;font-size:13px;line-height:1.6";
+    const intro = document.createElement("p"); intro.textContent = "Recommended for SwiftHaul to work as intended. Without these permissions, some app features may be limited or less reliable."; intro.style.cssText = "margin:0 0 14px;color:#c3ccd6;font-size:13px;line-height:1.5";
     const actions = document.createElement("div"); actions.style.cssText = "display:grid;gap:10px";
     const makeButton = (label, primary=false) => { const b=document.createElement("button"); b.type="button"; b.textContent=label; b.style.cssText="width:100%;padding:13px 15px;border:1px solid "+(primary?"#d4dbe3":"#667383")+";border-radius:12px;background:"+(primary?"#cbd2da":"#26313e")+";color:"+(primary?"#111820":"#f4f6f8")+";font-weight:800;cursor:pointer"; return b; };
+    const notifyInfo = document.createElement("p"); notifyInfo.textContent = guidance.notifications; notifyInfo.style.cssText = "margin:0;color:#aeb9c6;font-size:12px;line-height:1.4";
     const notify = makeButton("Enable notifications", true);
+    const locationInfo = document.createElement("p"); locationInfo.textContent = guidance.location; locationInfo.style.cssText = "margin:4px 0 0;color:#aeb9c6;font-size:12px;line-height:1.4";
     const locate = makeButton("Enable location");
     const skip = makeButton("Continue to app");
     const stateNow = readState();
@@ -137,7 +140,7 @@
       if (!current.location) completePrompt("location", "deferred");
       finish();
     });
-    actions.append(notify, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
+    actions.append(notifyInfo, notify, locationInfo, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
     dialog.addEventListener("click", e => { if (e.target === dialog) skip.click(); });
     if (supportedPush() && Notification.permission === "granted") {
       const control = document.querySelector(".push-alert-toggle");
