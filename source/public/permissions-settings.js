@@ -77,13 +77,16 @@
     settingsAction.dataset.permissionAction = "settings";
     const refresh = button("Refresh status");
     refresh.dataset.permissionAction = "refresh";
+    const reviewChoices = button("Review first-use choices");
+    reviewChoices.dataset.permissionAction = "review-first-use";
+    reviewChoices.hidden = true;
     const note = make("p", "Your location is not continuously shared just because permission is enabled. You control when an active delivery is shared.");
     note.className = "swift-permissions-note";
     const status = make("p", "", "swift-permissions-status");
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
     const actions = make("div", undefined, "swift-permissions-footer");
-    actions.append(settingsAction, refresh);
+    actions.append(settingsAction, refresh, reviewChoices);
     panel.append(summary, intro, rows, actions, note, status);
     host.append(panel);
 
@@ -103,6 +106,11 @@
       }
       return result;
     }
+    function refreshDeferredChoiceAction() {
+      const setup = window.SwiftHaulFirstUseSetup;
+      const saved = typeof setup?.read === "function" ? setup.read() : {};
+      reviewChoices.hidden = ![saved.notifications, saved.location].some(item => item?.choice === "deferred");
+    }
     async function refreshStatus() {
       try {
         const current = await readStatus();
@@ -118,6 +126,7 @@
         }
         settingsAction.hidden = false;
         settingsAction.textContent = nativeBridge() ? "Open Android app settings" : "Browser permission help";
+        refreshDeferredChoiceAction();
       } catch {
         status.textContent = "Permission status could not be checked. Try refreshing.";
       }
@@ -174,9 +183,15 @@
       const key = target.dataset.permissionAction;
       if (key === "settings") void openSettings();
       else if (key === "refresh") void refreshStatus();
+      else if (key === "review-first-use") {
+        const setup = window.SwiftHaulFirstUseSetup;
+        if (typeof setup?.reopenDeferred === "function") setup.reopenDeferred();
+        else status.textContent = "First-use setup is still loading. Try again shortly.";
+      }
       else if (target.dataset.state === "denied") void openSettings();
       else void enable(key, target);
     });
+    document.addEventListener("swifthaul:first-use-setup-complete", refreshDeferredChoiceAction);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) void refreshStatus();
     });
