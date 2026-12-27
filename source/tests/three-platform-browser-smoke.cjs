@@ -131,8 +131,7 @@ const server = http.createServer((req,res)=>{
         // test does not depend on GPS or third-party map tile availability.
         await page.locator('#continue-as-guest').click();
         await page.locator('#workspace').waitFor({state:'visible'});
-        // Guest preview opens on Home; explicitly enter the dedicated booking page.
-        await page.locator('.customer-book-cta').click();
+        // The delivery-first Customer app opens directly on the booking page.
         await page.locator('#new-delivery').waitFor({state:'visible'});
         assert.equal(await page.locator('[data-wizard-next]').isVisible(),true,'Customer address stage must show a visible Continue action.');
         assert.equal(await page.locator('#delivery-map-stage #global-location-map').count(),1,'Customer address stage must show the map above its address fields.');
