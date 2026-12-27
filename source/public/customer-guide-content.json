@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "title": "SwiftHaul//SA Customer Guide",
+  "subtitle": "A simple guide to safe, respectful and reliable deliveries",
+  "status": "Draft for legal review",
+  "pages": [
+    {
+      "sections": [
+        {
+          "heading": "BEFORE BOOKING",
+          "paragraphs": [
+            "Enter accurate pickup and delivery addresses, contact details, parcel description, quantity, dimensions, weight and handling needs. Choose a vehicle that safely suits the actual parcel and route.",
+            "Send only lawful, permitted goods. Restricted items require express SwiftHaul approval and all required legal, vehicle, permit and insurance conditions. Never conceal dangerous or prohibited contents.",
+            "Package goods for ordinary handling and transport. Secure liquids, sharp edges, fragile items and loose parts. Make the parcel and an authorised contact available at the agreed pickup point."
+          ]
+        },
+        {
+          "heading": "DURING DELIVERY",
+          "paragraphs": [
+            "Treat drivers, recipients, security staff and support teams respectfully. Do not threaten, harass, discriminate, demand speeding, trespass, unsafe access or illegal parking.",
+            "Use only the payment methods and instructions shown in the SwiftHaul app. Do not pay a driver's personal account or arrange off-platform charges. Make changes and cancellations through the app.",
+            "Cash-at-pickup is available only when the app expressly offers it for that booking. Follow the displayed instructions and keep the required receipt. A booking acceptance or payment screenshot is not proof that payment cleared."
+          ]
+        }
+      ]
+    },
+    {
+      "sections": [
+        {
+          "heading": "AT HANDOVER",
+          "paragraphs": [
+            "Make sure the authorised recipient can safely receive the parcel at the agreed destination. Tell SwiftHaul promptly if the address, access, timing or recipient changes. Do not ask a driver to leave goods in an unsafe or unauthorised place.",
+            "Protect your delivery PIN. Share it only after the intended recipient has physically received the parcel. Never send it in advance or provide it just to make the app show a completed delivery.",
+            "If the parcel has not arrived, is damaged, incomplete or delivered to the wrong person, do not confirm receipt. Contact SwiftHaul support promptly."
+          ]
+        },
+        {
+          "heading": "AFTER DELIVERY",
+          "paragraphs": [
+            "Report delays, loss, damage, incorrect delivery, unsafe conduct or payment problems through the app or official support channel. Include the booking reference, a factual description and relevant evidence. Do not alter records or make false claims.",
+            "Use driver and recipient contact details only for the assigned delivery. Do not publish or misuse another person's address, telephone number, photographs or delivery PIN."
+          ]
+        },
+        {
+          "heading": "NEED HELP?",
+          "paragraphs": [
+            "Visit https://swifthaul-sa.co.za/support/ or use in-app support. In immediate danger or a medical emergency, contact the appropriate emergency services first."
+          ]
+        }
+      ]
+    }
+  ],
+  "legalNote": "This short guide summarises customer responsibilities. The current booking terms, full Customer Code of Conduct and privacy notice remain authoritative. Nothing here removes consumer rights or remedies that cannot lawfully be excluded. This version is a draft for legal review. Downloading, printing or reading it does not constitute acceptance."
+}

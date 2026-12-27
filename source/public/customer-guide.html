@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a0e">
+<meta name="description" content="A practical SwiftHaul SA customer guide for booking, payment, delivery handover and support.">
+<title>Customer Guide · SwiftHaul//SA</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0e;--panel:#111722;--line:#283447;--text:#edf2f8;--muted:#aab6c6;--blue:#8fc8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#182438 0,var(--bg) 58%);color:var(--text);font:15px/1.65 system-ui,-apple-system,sans-serif}
+main{width:min(900px,calc(100% - 32px));margin:28px auto 64px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+.brand{font-weight:800;letter-spacing:.08em}.brand span{color:var(--blue)}.tag,.muted,small{color:var(--muted)}
+article{background:linear-gradient(145deg,#151e2b,#0e141e);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,5vw,44px);box-shadow:0 22px 70px #0006}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.25em 0}h2{font-size:1.08rem;letter-spacing:.08em;color:#dceaff;margin:1.7em 0 .5em}p{color:#d2dbe7;margin:.55em 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.actions a,.actions button{border:1px solid #52647c;background:#1a293b;color:var(--text);border-radius:10px;padding:10px 15px;text-decoration:none;font:inherit;font-weight:700;cursor:pointer}
+.notice{padding:14px 16px;border:1px solid #405675;border-radius:12px;background:#172538;color:#dbeafe;margin:20px 0}
+footer{color:var(--muted);font-size:.85rem;margin:22px 4px}
+@media print{body{background:white;color:#111;font:10.5pt/1.45 Arial,sans-serif}main{width:100%;margin:0}.top{border-color:#bbb}.brand,.brand span,h1,h2,p,small,.muted,footer{color:#111!important}article{background:white;border:0;box-shadow:none;padding:0}.notice{background:#f3f6fa;border-color:#aaa;color:#111}.actions{display:none}h2{break-after:avoid}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">SWIFTHAUL<span>//SA</span></div><span class="tag">CUSTOMER GUIDE</span></header>
+<article>
+<small id="guide-version">VERSION 1.0.0 · DRAFT FOR LEGAL REVIEW</small>
+<h1 id="guide-title">SwiftHaul//SA Customer Guide</h1>
+<p id="guide-subtitle" class="muted">A simple guide to safe, respectful and reliable deliveries.</p>
+<div class="actions">
+<a id="download-guide" href="https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf" download="SwiftHaul-Customer-Guide-v1.0.0.pdf">Download Customer Guide PDF</a>
+<button type="button" onclick="window.print()">Print / Save as PDF</button>
+<a href="./?page=account">Return to Customer app</a>
+</div>
+<div id="guide-sections" aria-live="polite"><p>Loading the Customer Guide…</p></div>
+<div class="notice"><strong>Important:</strong> This short guide summarises customer responsibilities. The current booking terms, full Customer Code of Conduct and privacy notice remain authoritative. Downloading, printing or reading this guide does not count as acceptance.</div>
+<p>Read the <a href="./customer-code-of-conduct.html" style="color:var(--blue)">full Customer Code of Conduct</a> for the detailed service standard. For assistance, visit the <a href="https://swifthaul-sa.co.za/support/" style="color:var(--blue)">Support &amp; Community Centre</a>.</p>
+</article>
+<footer>SwiftHaul//SA · Customer Guide · Version 1.0.0 · Draft for legal review</footer>
+</main>
+<script>
+(async()=>{
+ const host=document.getElementById('guide-sections');
+ try{
+  const response=await fetch('./customer-guide-content.json',{cache:'no-store'});
+  if(!response.ok) throw new Error('Guide content unavailable');
+  const guide=await response.json();
+  document.getElementById('guide-title').textContent=guide.title;
+  document.getElementById('guide-subtitle').textContent=guide.subtitle;
+  document.getElementById('guide-version').textContent='VERSION '+guide.version+' · '+guide.status.toUpperCase();
+  const download=document.getElementById('download-guide');
+  download.href='https://swifthaul-sa.co.za/customer/customer-guide/downloads/v'+encodeURIComponent(guide.version)+'/customer-guide.pdf';
+  download.download='SwiftHaul-Customer-Guide-v'+guide.version+'.pdf';
+  host.replaceChildren();
+  guide.pages.forEach(page=>{
+   page.sections.forEach(section=>{
+    const group=document.createElement('section');
+    const heading=document.createElement('h2');heading.textContent=section.heading;group.append(heading);
+    section.paragraphs.forEach(text=>{const p=document.createElement('p');p.textContent=text;group.append(p)});
+    host.append(group);
+   });
+  });
+ }catch(error){host.textContent='The guide could not be loaded. Please use the PDF download or contact SwiftHaul Support.';}
+})();
+</script>
+</body>
+</html>

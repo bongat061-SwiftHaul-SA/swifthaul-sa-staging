@@ -164,7 +164,7 @@
   }
   const review = document.createElement('section');
   review.className = 'booking-review-card';
-  review.innerHTML = `<h3>Delivery summary</h3><dl><div><dt>Pickup</dt><dd data-review-pickup>Not entered</dd></div><div><dt>Drop-off</dt><dd data-review-dropoff>Not entered</dd></div><div><dt>Recipient</dt><dd data-review-recipient>Not entered</dd></div><div><dt>Parcel & vehicle</dt><dd data-review-parcel>Complete parcel details</dd></div><div><dt>Fare</dt><dd data-review-fare>Calculate your route</dd></div><div><dt>Payment</dt><dd data-review-payment>Arrange with dispatch</dd></div></dl><section class="booking-pricing-perks">
+  review.innerHTML = `<h3>Delivery summary</h3><dl><div><dt>Pickup</dt><dd data-review-pickup>Not entered</dd></div><div><dt>Drop-off</dt><dd data-review-dropoff>Not entered</dd></div><div><dt>Recipient</dt><dd data-review-recipient>Not entered</dd></div><div><dt>Parcel & vehicle</dt><dd data-review-parcel>Complete parcel details</dd></div><div><dt>Fare</dt><dd data-review-fare>Calculate your route</dd></div><div><dt>Payment</dt><dd data-review-payment>Arrange with dispatch</dd></div></dl><p class="booking-customer-responsibilities"><a href="./customer-guide.html" target="_blank" rel="noopener noreferrer">Read Customer Responsibilities ↗</a> · <a href="./customer-code-of-conduct.html" target="_blank" rel="noopener noreferrer">Full Customer Code of Conduct</a></p><section class="booking-pricing-perks">
     <h4>Offers & rewards</h4>
     <div class="booking-perk-actions">
       <button type="button" class="booking-perk-button" id="open-voucher-dialog">Dash Rewards voucher</button>

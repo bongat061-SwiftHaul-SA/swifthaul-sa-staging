@@ -24,6 +24,9 @@ jobs:
           node tests/driver-learning-centre-static-check.cjs
           node --check scripts/generate-driver-learning-pdfs.cjs
           node tests/driver-learning-pdf-generation-check.cjs
+          node --check scripts/generate-customer-guide-pdf.cjs
+          node tests/customer-guide-static-check.cjs
+          node tests/customer-guide-pdf-generation-check.cjs
       - name: Build browser apps
         working-directory: source
         run: |
@@ -35,3 +38,6 @@ jobs:
           node --check dist/driver/learning-centre.js
           test -f dist/driver/learning-centre/downloads/v1.0.0/driver-learning-handbook.pdf
           test "$(find dist/driver/learning-centre/downloads/v1.0.0 -maxdepth 1 -name '*.pdf' | wc -l)" -eq 9
+          test -f dist/customer/customer-guide.html
+          test -f dist/customer/customer-guide-content.json
+          test -f dist/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf
