@@ -227,6 +227,8 @@ jobs:
           test -f dist/workforce.js
           node --check dist/workforce.js
           grep -Fq "./workforce.html" dist/employee-workspace.html
+          grep -Fq 'href="../workforce.html"' dist/company/index.html
+          grep -Fq 'href="../workforce.html"' dist/admin/index.html
           node --check dist/support-inbox.js
           node --check dist/customer/ai-support.js
           node --check dist/customer/cookie-preferences.js
