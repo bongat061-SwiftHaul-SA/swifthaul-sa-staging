@@ -43,6 +43,14 @@ jobs:
           node --check public/workspace-courier-nav.js
           node tests/three-app-navigation-flow-static-check.cjs
 
+      - name: Apply Company Admin navigation overrides used by publishing
+        working-directory: .
+        run: |
+          cat overrides/company-admin-bottom-nav.css >> source/dist/public/workspace-courier-nav.css
+          node overrides/apply-company-admin-navigation-and-dispatch.cjs
+          node --check source/dist/company/section-pages.js
+          node --check source/dist/public/workspace-courier-nav.js
+
       - name: Install Playwright
         run: npm install --no-save --no-audit --no-fund playwright
 
