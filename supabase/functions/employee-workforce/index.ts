@@ -62,22 +62,6 @@ async function signedInUser(req: Request): Promise<any> {
 }
 
 async function getContext(user: any) {
-  const profiles = await select("employee_profiles", {
-    email: "eq." + user.email,
-    select: "id,employee_number,email,full_name,employee_status,user_id",
-    limit: "1",
-  });
-  const employee = profiles?.[0];
-  if (!employee || employee.user_id !== user.id || !["active", "on_leave"].includes(employee.employee_status)) {
-    throw new Error("An active employee profile linked to this account is required. Open Employee Workspace first or contact HR.");
-  }
-  const hrRows = await select("hr_staff", {
-    email: "eq." + user.email,
-    user_id: "eq." + user.id,
-    is_active: "eq.true",
-    select: "hr_role",
-    limit: "1",
-  });
   const adminRows = await select("user_profiles", {
     id: "eq." + user.id,
     role: "eq.admin",
@@ -85,11 +69,31 @@ async function getContext(user: any) {
     select: "id",
     limit: "1",
   });
+  const hrRows = await select("hr_staff", {
+    email: "eq." + user.email,
+    user_id: "eq." + user.id,
+    is_active: "eq.true",
+    select: "hr_role",
+    limit: "1",
+  });
+  const profiles = await select("employee_profiles", {
+    email: "eq." + user.email,
+    select: "id,employee_number,email,full_name,employee_status,user_id",
+    limit: "1",
+  });
+  const employee = profiles?.[0] || null;
+  const manager = !!adminRows?.length || !!hrRows?.length;
+  if (employee && employee.user_id !== user.id) throw new Error("Your employee profile is linked to a different account.");
+  if (employee && !["active", "on_leave"].includes(employee.employee_status)) throw new Error("Your employee profile is not active.");
+  if (!employee && !manager) throw new Error("An active employee profile linked to this account is required. Open Employee Workspace first or contact HR.");
   return { employee, hr: hrRows?.[0] || null, admin: !!adminRows?.length };
 }
 
 function requireManager(context: any) {
   if (!context.hr && !context.admin) throw new Error("Only authorised HR staff or Company Admin can manage workforce records.");
+}
+function requireEmployee(context: any) {
+  if (!context.employee) throw new Error("An active employee profile is required for this action.");
 }
 
 function validDate(value: unknown): string | null {
@@ -139,7 +143,7 @@ Deno.serve(async (req: Request) => {
     const context = await getContext(user);
     const input = await req.json();
     const action = String(input?.action || "");
-    const employeeId = context.employee.id;
+    const employeeId = context.employee?.id || "";
 
     if (action === "access") {
       const employees = context.hr || context.admin ? await select("employee_profiles", {
@@ -161,6 +165,7 @@ Deno.serve(async (req: Request) => {
         limit: context.hr || context.admin ? "500" : "100",
       };
       if (!context.hr && !context.admin) {
+        requireEmployee(context);
         filters.employee_id = "eq." + employeeId;
         filters.status = "eq.published";
       }
@@ -214,13 +219,14 @@ Deno.serve(async (req: Request) => {
         order: "clocked_in_at.desc",
         limit: context.hr || context.admin ? "500" : "100",
       };
-      if (!context.hr && !context.admin) filters.employee_id = "eq." + employeeId;
+      if (!context.hr && !context.admin) { requireEmployee(context); filters.employee_id = "eq." + employeeId; }
       const attendance = await select("employee_attendance", filters);
       if (context.hr || context.admin) await attachEmployees(attendance || [], "id,employee_number,full_name");
       return response(200, { success: true, attendance: attendance || [] }, origin);
     }
 
     if (action === "clock_in") {
+      requireEmployee(context);
       const open = await select("employee_attendance", {
         employee_id: "eq." + employeeId,
         clocked_out_at: "is.null",
@@ -244,6 +250,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "clock_out") {
+      requireEmployee(context);
       const open = await select("employee_attendance", {
         employee_id: "eq." + employeeId,
         clocked_out_at: "is.null",
@@ -262,6 +269,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "correction_request") {
+      requireEmployee(context);
       const id = String(input.id || "");
       const reason = String(input.reason || "").trim();
       if (reason.length < 8 || reason.length > 1000) throw new Error("Explain the attendance correction (8–1,000 characters).");
@@ -310,6 +318,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "timesheet_submit") {
+      requireEmployee(context);
       const week = validDate(input.weekStart);
       if (!week) throw new Error("Choose a valid week commencing date.");
       if (new Date(week + "T12:00:00Z").getUTCDay() !== 1) throw new Error("Choose a Monday as the week commencing date.");
@@ -360,7 +369,7 @@ Deno.serve(async (req: Request) => {
         order: "week_start.desc",
         limit: context.hr || context.admin ? "300" : "52",
       };
-      if (!context.hr && !context.admin) filters.employee_id = "eq." + employeeId;
+      if (!context.hr && !context.admin) { requireEmployee(context); filters.employee_id = "eq." + employeeId; }
       const rows = await select("employee_timesheets", filters);
       if (context.hr || context.admin) await attachEmployees(rows || [], "id,employee_number,full_name,department");
       return response(200, { success: true, timesheets: rows || [] }, origin);
@@ -383,6 +392,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "leave_create") {
+      requireEmployee(context);
       const leaveType = String(input.leaveType || "");
       const startsOn = validDate(input.startsOn);
       const endsOn = validDate(input.endsOn);
