@@ -3,12 +3,13 @@
 const API="https://swifthaul-contact-api.swifthaul-sa.workers.dev/support/inbox";
 const form=document.getElementById("native-support-form"),status=document.getElementById("native-support-status"),historyEl=document.getElementById("native-support-history-list");
 if(!form||!status||!historyEl)return;
-const key="swifthaul_support_visitor_v1";
+const key="swifthaul_support_visitor_v1",refreshTimers=new Set();
 const token=()=>{let t=localStorage.getItem(key);if(!t){const b=new Uint8Array(48);crypto.getRandomValues(b);t=Array.from(b,x=>x.toString(16).padStart(2,"0")).join("");localStorage.setItem(key,t);}return t;};
 const call=async p=>{const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...p,visitorToken:token()})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw Error(d.message||"Support service is temporarily unavailable.");return d;};
 const initials=name=>String(name||"SH").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"SH";
 function avatar(label,url){const node=document.createElement("span");node.className="support-chat-avatar";node.textContent=initials(label);node.setAttribute("aria-label",(label||"SwiftHaul user")+" avatar");if(url){const img=document.createElement("img");img.src=url;img.alt=(label||"SwiftHaul user")+" profile photo";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>{node.replaceChildren();node.textContent=initials(label);},{once:true});node.replaceChildren(img);}return node;}
 function renderConversation(thread,data,conversation){
+ const stayAtBottom=thread.scrollHeight-thread.scrollTop-thread.clientHeight<48;
  thread.replaceChildren();
  const profile=data.agent_profile;
  const header=document.createElement("div");header.className="support-agent-card";
@@ -30,7 +31,7 @@ function renderConversation(thread,data,conversation){
   const time=document.createElement("time");time.textContent=m.created_at?new Date(m.created_at).toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"}):"";body.append(time);
   row.append(body);thread.append(row);
  }
- thread.scrollTop=thread.scrollHeight;
+ if(stayAtBottom)thread.scrollTop=thread.scrollHeight;
 }
 const showHistory=async()=>{
  try{
@@ -46,8 +47,8 @@ const showHistory=async()=>{
    const refresh=async()=>{if(loading||thread.hidden)return;loading=true;try{const t=await call({action:"poll",conversationId:c.id});renderConversation(thread,t,c);}catch(e){thread.textContent=e.message;}finally{loading=false;}};
    btn.addEventListener("click",async()=>{
     thread.hidden=!thread.hidden;
-    if(!thread.hidden){btn.textContent="Hide conversation";await refresh();if(!refreshTimer)refreshTimer=window.setInterval(refresh,8000);}
-    else{btn.textContent="View conversation";if(refreshTimer){window.clearInterval(refreshTimer);refreshTimer=null;}}
+    if(!thread.hidden){btn.textContent="Hide conversation";await refresh();if(!refreshTimer){refreshTimer=window.setInterval(refresh,8000);refreshTimers.add(refreshTimer);}}
+    else{btn.textContent="View conversation";if(refreshTimer){window.clearInterval(refreshTimer);refreshTimers.delete(refreshTimer);refreshTimer=null;}}
    });
    card.append(h,p,btn,thread);historyEl.append(card);
   });
@@ -61,6 +62,6 @@ form.addEventListener("submit",async e=>{
  catch(e){status.textContent=e.message+" You can also contact SwiftHaul on WhatsApp: 061 508 3880.";}
  finally{btn.disabled=false;}
 });
-window.addEventListener("pagehide",()=>{historyEl.querySelectorAll(".support-history-thread").forEach(()=>{});});
+window.addEventListener("pagehide",()=>{for(const timer of refreshTimers)window.clearInterval(timer);refreshTimers.clear();});
 showHistory();
 })();
