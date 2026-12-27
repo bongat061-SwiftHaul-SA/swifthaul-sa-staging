@@ -27,7 +27,7 @@ actions.append(filter,refresh,allRead);
 const status=document.createElement("p");status.className="sh-notice-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
 const list=document.createElement("div");list.className="sh-notice-list";
 panel.append(head,actions,status,list);wrap.append(trigger,panel);header.prepend(wrap);
-let rows=[],busy=false,accountActive=false;
+let rows=[],busy=false,unreadTotal=0,accountActive=false;
 const sb=()=>window.swiftHaulSupabase;
 function paintBadge(){badge.hidden=!unreadTotal;badge.textContent=unreadTotal>99?"99+":String(unreadTotal);trigger.setAttribute("aria-label",unreadTotal?unreadTotal+" unread notifications":"Open notifications");}
 async function refreshUnreadCount(){const client=sb();if(!client)throw Error("Notification service is unavailable.");const {count,error}=await client.from("user_notifications").select("id",{count:"exact",head:true}).eq("app_id",appId).eq("is_read",false);if(error)throw error;unreadTotal=count||0;paintBadge();}
@@ -69,7 +69,7 @@ async function load(){
  ]);
  if(notificationResult.error)throw notificationResult.error;if(countResult.error)throw countResult.error;
  rows=notificationResult.data||[];unreadTotal=countResult.count||0;paintBadge();paint();
- }catch(e){status.textContent=e.message||"Notifications could not be loaded.";badge.hidden=true;}
+ }catch(e){status.textContent=e.message||"Notifications could not be loaded.";unreadTotal=0;paintBadge();}
  finally{busy=false;refresh.disabled=false;}
 }
 async function markRead(id){try{const client=sb();const {error}=await client.from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).eq("id",id).eq("app_id",appId).eq("is_read",false);if(error)throw error;rows=rows.map(r=>r.id===id?{...r,is_read:true}:r);await refreshUnreadCount();paint();}catch(e){status.textContent=e.message||"Could not update notification.";}}
@@ -78,7 +78,7 @@ close.addEventListener("click",()=>{panel.hidden=true;trigger.setAttribute("aria
 refresh.addEventListener("click",load);filter.addEventListener("change",paint);
 allRead.addEventListener("click",async()=>{try{const {error}=await sb().from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).eq("app_id",appId).eq("is_read",false);if(error)throw error;rows=rows.map(r=>({...r,is_read:true}));unreadTotal=0;paintBadge();paint();}catch(e){status.textContent=e.message||"Could not mark notifications read.";}}); 
 document.addEventListener("account-ready",()=>{accountActive=true;void load();});
-document.addEventListener("account-cleared",()=>{accountActive=false;rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+document.addEventListener("account-cleared",()=>{accountActive=false;rows=[];unreadTotal=0;paintBadge();list.replaceChildren();status.textContent="Sign in to view your notifications.";});
 const refreshWhenActive=()=>{if(accountActive&&!document.hidden&&sb()&&document.body.dataset.guestPreview!=="true")void load();};
 document.addEventListener("visibilitychange",refreshWhenActive);
 window.addEventListener("focus",refreshWhenActive);
