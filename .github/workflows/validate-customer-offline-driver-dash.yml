@@ -25,9 +25,11 @@ jobs:
         with:
           node-version: 22
       - name: Check Customer offline game JavaScript syntax
+        working-directory: source
         run: |
-          node --check source/public/sw.js
-          node --check source/public/driver-dash-offline.js
-          node --check source/public/driver-dash.js
+          node --check public/sw.js
+          node --check public/driver-dash-offline.js
+          node --check public/driver-dash.js
       - name: Verify offline launch, playable round and reconnect behaviour
-        run: node source/tests/customer-driver-dash-offline-check.cjs
+        working-directory: source
+        run: node tests/customer-driver-dash-offline-check.cjs
