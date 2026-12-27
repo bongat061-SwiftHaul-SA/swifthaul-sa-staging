@@ -145,3 +145,10 @@ body.driver-dash-open{overflow:hidden}
 .driver-dash-menu-launch strong{font-size:11px;font-weight:750}
 .driver-dash-menu-launch small{margin:2px 0 0;color:#aeb9c6;font-size:9px}
 .driver-dash-menu-launch>span:nth-child(2){flex:1;min-width:0}
+
+
+/* Driver Dash independent game and AdMob audio controls */
+.driver-dash-audio-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 9px;border:1px solid #7c8997;border-radius:10px;background:#263341;color:#f5f7fa;font-size:11px;font-weight:800;white-space:nowrap}
+.driver-dash-audio-toggle[aria-pressed="true"]{border-color:#aeb8c3;background:#111923;color:#d7e0e8}
+.driver-dash-top-actions{flex-wrap:wrap}
+@media(max-width:520px){.driver-dash-audio-toggle{min-height:30px;padding:5px 7px;font-size:10px}}
