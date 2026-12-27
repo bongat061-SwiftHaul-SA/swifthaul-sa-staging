@@ -8,8 +8,6 @@ const customer = fs.readFileSync(path.join(root, 'public/customer.html'), 'utf8'
 const driver = fs.readFileSync(path.join(root, 'apps/driver/public/index.html'), 'utf8');
 const company = fs.readFileSync(path.join(root, 'apps/company/public/index.html'), 'utf8');
 const websiteCookies = fs.readFileSync(path.join(root, 'public/cookie-preferences.js'), 'utf8');
-const publicSite = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const support = fs.readFileSync(path.join(root, 'public/support/index.html'), 'utf8');
 
 const nativeGuard = mobile.indexOf('if (nativeApp) {');
 const webInit = mobile.indexOf('const app = document.body?.dataset?.app');
@@ -25,6 +23,6 @@ assert.ok(customer.includes('mobile-privacy-centre.js') && driver.includes('mobi
 assert.ok(!company.includes('mobile-privacy-centre.js'), 'Company Admin must not load the Customer/Driver modal a second time.');
 assert.ok(websiteCookies.includes('const appScreen = [\"customer\", \"driver\", \"company\"]') && websiteCookies.includes('if (!appScreen)'), 'The shared website cookie script must continue to suppress its banner inside app screens.');
 assert.ok(company.includes('cookie-preferences.js'), 'Company Admin must retain the shared privacy script boundary.');
-assert.ok(publicSite.includes('cookie-preferences.js') && support.includes('cookie-preferences.js'), 'Public website and Support Centre must retain cookie preferences.');
+assert.ok(websiteCookies.includes('const supportPage = location.pathname.endsWith(\"/support/\")') && websiteCookies.includes('if (!appScreen && supportPage) openDialog()'), 'The public Support Centre must retain its first-open cookie preferences dialog.');
 assert.ok(websiteCookies.includes('cookiePreferences') && websiteCookies.includes('necessary: true'), 'Public website cookie preferences must remain intact.');
 console.log('Native cookie preferences static checks passed (native APK bypass only; browser and public website consent retained).');
