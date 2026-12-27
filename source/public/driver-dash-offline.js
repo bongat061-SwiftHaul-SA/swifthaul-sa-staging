@@ -5,17 +5,17 @@
   async function reconnectCustomer(){
     if(!navigator.onLine||reconnecting)return;
     reconnecting=true;
-    if(reconnectStatus)reconnectStatus.textContent='● Connection detected · reopening Customer app…';
+    if(reconnectStatus)reconnectStatus.textContent='● Checking internet · reopening Customer app when available…';
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),2500);
     try{
-      const response=await fetch('./customer.html?offline-reconnect='+Date.now(),{method:'GET',cache:'no-store'});
-      if(response.ok){
-        try{await response.body?.cancel()}catch{}
-        window.location.replace('./customer.html');
-        return;
-      }
+      await fetch('https://swifthaul-sa.co.za/customer/icon.svg?connectivity-probe='+Date.now(),{mode:'no-cors',cache:'no-store',signal:controller.signal});
+      window.location.replace('./customer.html');
+      return;
     }catch{}
+    finally{clearTimeout(timeout);}
     reconnecting=false;
-    if(reconnectStatus)reconnectStatus.textContent='● Network detected · waiting for Customer app connection…';
+    if(reconnectStatus)reconnectStatus.textContent='● No internet access yet · waiting to reconnect…';
   }
   window.addEventListener('online',()=>{void reconnectCustomer()});
   window.setInterval(()=>{if(navigator.onLine)void reconnectCustomer()},3000);
