@@ -4,7 +4,7 @@ const KEY="sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892";
 const REDIRECT="https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
 const supabase=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let verifiedPasswordFlow=false;
+let verifiedPasswordFlow=false,verifyingPasswordFlow=false;
 function notice(message,success=false){$("notice").textContent=message;$("notice").classList.toggle("success",success);}
 function showUpdate(){verifiedPasswordFlow=true;$("request-view").hidden=true;$("update-view").hidden=false;}
 const params=new URLSearchParams(location.hash.slice(1));
@@ -13,7 +13,7 @@ const flowType=params.get("type")||query.get("type");
 if(params.get("error_description")||params.get("error"))notice((params.get("error_description")||params.get("error")).replace(/\+/g," "));
 supabase.auth.onAuthStateChange((event,session)=>{
  if(session&&(event==="PASSWORD_RECOVERY"||((event==="SIGNED_IN")&&(flowType==="invite"||flowType==="recovery")))){
-  showUpdate();notice(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");
+  void verifyAndShow(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");
  }
 });
 (async()=>{
@@ -21,11 +21,11 @@ supabase.auth.onAuthStateChange((event,session)=>{
  if(code){
   const {data,error}=await supabase.auth.exchangeCodeForSession(code);
   if(error)notice(error.message);
-  else if(data?.session){showUpdate();notice("Secure invitation or recovery link verified. Create your password.");}
+  else if(data?.session){await verifyAndShow("Secure invitation or recovery link verified. Create your password.");}
  }else if(params.get("access_token")&&params.get("refresh_token")&&["recovery","invite"].includes(flowType)){
   const {data,error}=await supabase.auth.setSession({access_token:params.get("access_token"),refresh_token:params.get("refresh_token")});
   if(error)notice(error.message);
-  else if(data?.session){showUpdate();notice(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");}
+  else if(data?.session){await verifyAndShow(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");}
  }
 })();
 $("request-form").addEventListener("submit",async e=>{
