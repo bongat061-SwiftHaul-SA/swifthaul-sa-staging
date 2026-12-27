@@ -1,63 +1,86 @@
 (() => {
   const panel=document.getElementById('human-support-admin');
   if(!panel)return;
-  const status=panel.querySelector('#zendesk-status');
-  const queue=panel.querySelector('#zendesk-queue');
-  const list=panel.querySelector('#zendesk-ticket-list');
-  const detail=panel.querySelector('#zendesk-ticket-detail');
-  const endpoint='https://swifthaul-contact-api.swifthaul-sa.workers.dev';
-  let selected=null, tickets=[];
-  const snapshot=document.createElement('section');
-  snapshot.className='zendesk-ops-snapshot';
-  snapshot.setAttribute('aria-label','Zendesk support queue snapshot');
-  snapshot.innerHTML='<div class="zendesk-ops-heading"><strong>Support operations snapshot</strong><span>Selected queue · refresh to update</span></div><div class="zendesk-ops-grid" aria-live="polite"></div><p class="zendesk-ops-note">Counts describe the tickets returned for the selected Zendesk queue, not a complete historical report.</p>';
-  panel.querySelector('.support-toolbar').insertAdjacentElement('afterend',snapshot);
-  const snapshotGrid=snapshot.querySelector('.zendesk-ops-grid');
-  function renderSnapshot(){
-    const counts=[['Tickets loaded',tickets.length],['New / open',tickets.filter(t=>['new','open'].includes(String(t.status||'').toLowerCase())).length],['Pending',tickets.filter(t=>String(t.status||'').toLowerCase()==='pending').length],['Unassigned',tickets.filter(t=>!t.assignee_id).length],['AI escalations',tickets.filter(t=>Array.isArray(t.tags)&&t.tags.some(tag=>['customer_escalation','ai_handoff'].includes(String(tag).toLowerCase()))).length]];
-    snapshotGrid.replaceChildren();
-    for(const [label,value] of counts){const tile=document.createElement('article');tile.className='zendesk-ops-tile';const name=document.createElement('span');name.textContent=label;const number=document.createElement('strong');number.textContent=String(value);tile.append(name,number);snapshotGrid.append(tile);}
-  }
-  async function request(path, options={}) {
-    const client=window.swiftHaulSupabase;
-    if(!client)throw new Error('Secure Company Admin session is unavailable. Sign in again.');
-    const {data:{session},error}=await client.auth.getSession();
-    if(error||!session?.access_token)throw new Error('Your secure session has expired. Sign in again.');
-    const response=await fetch(endpoint+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token,...(options.headers||{})}});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'Zendesk request failed ('+response.status+').');
+  const status=panel.querySelector('#swift-support-status');
+  const queue=panel.querySelector('#swift-support-queue');
+  const list=panel.querySelector('#swift-support-list');
+  const detail=panel.querySelector('#swift-support-detail');
+  const count=panel.querySelector('#swift-support-count');
+  const client=()=>window.swiftHaulSupabase;
+  let conversations=[],selectedId=null,selectedConversation=null;
+  const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+  async function invoke(action,extra={}){
+    const supabase=client();
+    if(!supabase?.functions)throw new Error('Secure Company Admin session is unavailable. Sign in again.');
+    const {data,error}=await supabase.functions.invoke('swift-support-inbox',{body:{action,...extra}});
+    if(error)throw new Error(data?.message||error.message||'SwiftHaul support request failed.');
+    if(!data?.success)throw new Error(data?.message||'SwiftHaul support request failed.');
     return data;
+  }
+  function filtered(){
+    return conversations.filter(c=>queue.value==='all'||c.status===queue.value);
   }
   function renderList(){
     list.replaceChildren();
-    if(!tickets.length){const empty=document.createElement('p');empty.className='subtle';empty.textContent='No tickets found in this queue.';list.append(empty);return;}
-    for(const ticket of tickets){
-      const button=document.createElement('button');button.type='button';button.className='zendesk-ticket-card';button.setAttribute('aria-current',String(String(selected)===String(ticket.id)));
-      const title=document.createElement('strong');title.textContent='#'+ticket.id+' · '+(ticket.subject||'Support request');
-      const meta=document.createElement('small');meta.textContent=(ticket.status||'open').toUpperCase()+' · '+(ticket.requester?.name||ticket.requester?.email||'Customer')+' · '+(ticket.updated_at?new Date(ticket.updated_at).toLocaleString('en-ZA'):'');
-      button.append(title,meta);button.addEventListener('click',()=>loadTicket(ticket.id));list.append(button);
-    }
+    const rows=filtered();
+    count.textContent=rows.length+' conversation'+(rows.length===1?'':'s');
+    if(!rows.length){list.append(el('p','subtle','No conversations in this queue.'));return;}
+    rows.forEach(c=>{
+      const b=el('button','swift-support-conversation');
+      b.type='button';b.setAttribute('aria-current',String(c.id===selectedId));
+      const name=el('strong','',c.customer_name||c.customer_email||'Customer / Driver');
+      const meta=el('small','',(c.status==='waiting'?'WAITING FOR AGENT':'IN PROGRESS')+' · '+(c.customer_email||'No email supplied'));
+      const when=el('small','swift-support-time',c.last_message_at?new Date(c.last_message_at).toLocaleString('en-ZA'):'');
+      b.append(name,meta,when);b.addEventListener('click',()=>openConversation(c.id));list.append(b);
+    });
   }
-  async function loadQueue(){
-    status.textContent='Loading Zendesk queue…';list.replaceChildren();detail.replaceChildren();selected=null;
-    try{const data=await request('/zendesk/tickets?queue='+encodeURIComponent(queue.value));tickets=data.tickets||[];renderSnapshot();renderList();status.textContent='Loaded '+tickets.length+' tickets from Zendesk.';}
-    catch(error){tickets=[];renderSnapshot();status.textContent=error.message;const p=document.createElement('p');p.className='subtle';p.textContent='Ticket queue unavailable.';list.append(p);}
+  async function loadInbox(){
+    status.textContent='Loading SwiftHaul support inbox…';
+    try{const data=await invoke('agent_list');conversations=data.conversations||[];renderList();status.textContent='SwiftHaul inbox refreshed.';}
+    catch(error){status.textContent=error.message;list.replaceChildren(el('p','subtle','The SwiftHaul inbox could not be loaded.'));}
   }
-  async function loadTicket(id){
-    selected=id;renderList();detail.replaceChildren();status.textContent='Loading ticket #'+id+'…';
+  async function openConversation(id){
+    selectedId=id;renderList();detail.replaceChildren(el('p','subtle','Loading conversation…'));
     try{
-      const data=await request('/zendesk/tickets/'+encodeURIComponent(id));
-      const ticket=data.ticket||{},comments=data.comments||[];
-      const h=document.createElement('h3');h.textContent='#'+ticket.id+' · '+(ticket.subject||'Support request');detail.append(h);
-      const meta=document.createElement('p');meta.className='subtle';meta.textContent='Status: '+ticket.status+' · Requester: '+(ticket.requester?.name||ticket.requester?.email||ticket.requester_id||'Unknown');detail.append(meta);
-      for(const comment of comments){const article=document.createElement('div');article.className='zendesk-comment';const who=document.createElement('strong');who.textContent=(comment.author?.name||'Support agent')+(comment.public?' · Public reply':' · Internal note');const when=document.createElement('small');when.textContent=comment.created_at?new Date(comment.created_at).toLocaleString('en-ZA'):'';const body=document.createElement('p');body.textContent=comment.body||'';article.append(who,document.createTextNode(' '),when,body);detail.append(article);}
-      const form=document.createElement('form');form.className='zendesk-reply';form.innerHTML='<label>Reply or internal note<textarea name="body" maxlength="10000" required placeholder="Write a response..."></textarea></label><label><input type="checkbox" name="internal"> Add as internal note (not visible to customer)</label><div><label>Update status<select name="status"><option value="open">Open</option><option value="pending">Pending</option><option value="solved">Solved</option></select></label></div><button type="submit" class="primary">Send update</button><p role="status" aria-live="polite"></p>';
-      form.elements.status.value=ticket.status==='new'?'open':ticket.status||'open';
-      form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button');submit.disabled=true;const msg=form.querySelector('[role=status]');msg.textContent='Sending update…';try{await request('/zendesk/tickets/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({comment:form.elements.body.value.trim(),public:!form.elements.internal.checked,status:form.elements.status.value})});msg.textContent='Update sent to Zendesk.';await loadTicket(id);await loadQueue();}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}});
-      detail.append(form);status.textContent='Ticket #'+id+' loaded.';
-    }catch(error){status.textContent=error.message;}
+      const data=await invoke('agent_poll',{conversationId:id});
+      selectedConversation=data.conversation;
+      detail.replaceChildren();
+      const head=el('div','swift-support-detail-head');
+      head.append(el('h3','',selectedConversation.customer_name||selectedConversation.customer_email||'Support conversation'));
+      head.append(el('span','swift-support-status-pill',String(selectedConversation.status||'').replace('_',' ').toUpperCase()));
+      detail.append(head);
+      const messages=el('div','swift-support-messages');
+      (data.messages||[]).forEach(m=>{
+        const item=el('article','swift-support-message swift-support-message-'+m.sender_type);
+        item.append(el('strong','',({customer:'Customer / Driver',agent:'SwiftHaul Human Support',assistant:'SwiftHaul Assistant',system:'System'}[m.sender_type]||'Support')));
+        item.append(el('p','',m.body||''));
+        item.append(el('small','',m.created_at?new Date(m.created_at).toLocaleString('en-ZA'):''));
+        messages.append(item);
+      });
+      detail.append(messages);
+      const actions=el('div','swift-support-actions');
+      if(selectedConversation.status==='waiting'){
+        const claim=el('button','primary','Take conversation');
+        claim.type='button';claim.addEventListener('click',async()=>{claim.disabled=true;try{await invoke('agent_claim',{conversationId:id});await openConversation(id);await loadInbox();}catch(e){status.textContent=e.message;claim.disabled=false;}});
+        actions.append(claim);
+      }
+      if(selectedConversation.status!=='closed'){
+        const form=el('form','swift-support-reply');
+        const label=el('label','','Reply to customer or driver');
+        const area=el('textarea');area.name='message';area.maxLength=2000;area.required=true;area.rows=4;area.placeholder='Write a clear, helpful response…';
+        const send=el('button','primary','Send reply');send.type='submit';
+        label.append(area);form.append(label,send);
+        form.addEventListener('submit',async e=>{e.preventDefault();send.disabled=true;status.textContent='Sending reply…';try{await invoke('agent_send',{conversationId:id,message:area.value.trim()});area.value='';await openConversation(id);await loadInbox();status.textContent='Reply saved in SwiftHaul support.';}catch(err){status.textContent=err.message;send.disabled=false;}});
+        actions.append(form);
+        const close=el('button','quiet','Close conversation');close.type='button';close.addEventListener('click',async()=>{if(!confirm('Close this SwiftHaul support conversation?'))return;close.disabled=true;try{await invoke('agent_close',{conversationId:id});selectedId=null;selectedConversation=null;detail.replaceChildren(el('p','subtle','Conversation closed.'));await loadInbox();}catch(e){status.textContent=e.message;close.disabled=false;}});
+        actions.append(close);
+      }
+      detail.append(actions);
+      status.textContent='Conversation loaded.';
+    }catch(error){detail.replaceChildren(el('p','subtle',error.message));status.textContent=error.message;}
   }
-  panel.querySelector('#zendesk-refresh').addEventListener('click',loadQueue);
-  queue.addEventListener('change',loadQueue);
-  window.swiftHaulZendeskLoad=loadQueue;
+  panel.querySelector('#swift-support-refresh').addEventListener('click',loadInbox);
+  queue.addEventListener('change',renderList);
+  window.swiftHaulSupportLoad=loadInbox;
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.offsetParent!==null)loadInbox();});
 })();
