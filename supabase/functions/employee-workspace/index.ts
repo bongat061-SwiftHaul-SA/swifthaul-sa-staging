@@ -1,0 +1,107 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+const URL=Deno.env.get("SUPABASE_URL")??"";
+const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
+const PUBLIC=Deno.env.get("SUPABASE_ANON_KEY")??"";
+const ORIGINS=new Set(["https://swifthaul-sa.co.za","https://www.swifthaul-sa.co.za","https://bongat061-swiftthaul-sa.github.io","https://localhost"]);
+function json(status:number,body:Record<string,unknown>,origin:string|null){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});}
+async function db(path:string,method="GET",body?:unknown){
+ const r=await fetch(URL+"/rest/v1/"+path,{method,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});
+ const raw=await r.text();let data:any=null;try{data=raw?JSON.parse(raw):null;}catch{}
+ if(!r.ok)throw new Error(data?.message||"Employee workspace database request failed ("+r.status+").");return data;
+}
+async function signedUser(req:Request){
+ const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer ")||!PUBLIC)throw new Error("Sign in to your SwiftHaul employee account.");
+ const r=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLIC,Authorization:auth}});if(!r.ok)throw new Error("Your session has expired. Sign in again.");
+ const u=await r.json();if(!u.email||!u.id)throw new Error("A verified employee account is required.");return {...u,email:String(u.email).toLowerCase()};
+}
+async function companyAdmin(user:any){
+ const rows=await db("user_profiles?id=eq."+user.id+"&select=id,role,account_status&limit=1");
+ if(rows?.[0]?.role!=="admin"||rows[0].account_status!=="active")throw new Error("Only an active Company Admin can manage HR access.");
+ return true;
+}
+async function employee(user:any){
+ const rows=await db("employee_profiles?email=eq."+encodeURIComponent(user.email)+"&select=id,employee_number,email,user_id,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status,onboarding_completed,invited_at,activated_at&limit=1");
+ const p=rows?.[0];if(!p||["suspended","terminated"].includes(p.employee_status))throw new Error("No active SwiftHaul employee profile is linked to this email. Contact Company Admin or HR.");
+ if(p.user_id&&p.user_id!==user.id)throw new Error("This employee profile is already linked to another account. Contact HR.");
+ if(!p.user_id){await db("employee_profiles?id=eq."+p.id,"PATCH",{user_id:user.id,employee_status:"active",activated_at:new Date().toISOString(),updated_at:new Date().toISOString()});p.user_id=user.id;p.employee_status="active";p.activated_at=new Date().toISOString();}
+ return p;
+}
+async function hrAccess(user:any){
+ const rows=await db("hr_staff?email=eq."+encodeURIComponent(user.email)+"&is_active=eq.true&select=id,email,user_id,hr_role&limit=1");
+ const h=rows?.[0];if(h?.user_id&&h.user_id!==user.id)throw new Error("HR access is linked to a different account.");
+ if(h&&!h.user_id)await db("hr_staff?id=eq."+h.id,"PATCH",{user_id:user.id,updated_at:new Date().toISOString()});
+ return h||null;
+}
+const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v);
+const categories=new Set(["salary_review","personal_details","banking_details","employment_contract","working_hours","overtime","payslip","leave","grievance","other"]);
+async function requestForUser(id:string,user:any,p:any,hr:any){
+ const rows=await db("hr_requests?id=eq."+id+"&select=id,request_number,employee_id,category,subject,description,status,assigned_to,created_at,updated_at,closed_at&limit=1");
+ const r=rows?.[0];if(!r)throw new Error("HR request not found.");
+ if(!hr&&r.employee_id!==p.id)throw new Error("You can only access your own HR requests.");
+ return r;
+}
+Deno.serve(async(req:Request)=>{
+ const origin=req.headers.get("Origin");
+ if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});
+ if(req.method!=="POST")return json(405,{success:false,message:"Method not allowed."},origin);
+ if(origin&&!ORIGINS.has(origin))return json(403,{success:false,message:"Origin not allowed."},origin);
+ try{
+  const user=await signedUser(req);const input=await req.json();const action=String(input?.action||"");
+  if(action==="hr_staff_list"||action==="hr_staff_set"||action==="admin_summary"){
+   await companyAdmin(user);
+   if(action==="hr_staff_list"){const rows=await db("hr_staff?select=id,email,hr_role,is_active,created_at&order=email.asc");return json(200,{success:true,staff:rows||[]},origin);}
+   if(action==="hr_staff_set"){
+    const email=String(input?.email||"").trim().toLowerCase();const role=String(input?.role||"");const active=input?.active!==false;
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid HR staff email.");
+    if(active&&!["hr_admin","hr_officer"].includes(role))throw new Error("Choose HR Administrator or HR Officer.");
+    const existing=await db("hr_staff?email=eq."+encodeURIComponent(email)+"&select=id&limit=1");
+    if(existing?.length)await db("hr_staff?email=eq."+encodeURIComponent(email),"PATCH",{hr_role:active?role:"hr_officer",is_active:active,assigned_by:user.id,updated_at:new Date().toISOString()});
+    else if(active)await db("hr_staff","POST",[{email,hr_role:role,is_active:true,assigned_by:user.id}]);
+    return json(200,{success:true,message:active?"HR access saved. The staff member can sign in with their own account.":"HR access disabled."},origin);
+   }
+   const [employees,requests]=await Promise.all([db("employee_profiles?select=id,employee_status&limit=1000"),db("hr_requests?select=id,status&limit=2000")]);
+   return json(200,{success:true,employee_count:employees?.length||0,active_employee_count:(employees||[]).filter((x:any)=>x.employee_status==="active").length,open_hr_requests:(requests||[]).filter((x:any)=>!["resolved","closed"].includes(x.status)).length},origin);
+  }
+  const p=await employee(user);const hr=await hrAccess(user);
+  if(action==="profile")return json(200,{success:true,profile:p,hr_role:hr?.hr_role||null},origin);
+  if(action==="request_create"){
+   const category=String(input?.category||"");const subject=String(input?.subject||"").trim();const description=String(input?.description||"").trim();
+   if(!categories.has(category)||subject.length<3||subject.length>160||description.length<8||description.length>4000)throw new Error("Complete the request category, subject and description.");
+   const rows=await db("hr_requests","POST",[{employee_id:p.id,category,subject,description}]);
+   const r=rows?.[0];if(!r?.id)throw new Error("Could not create your HR request.");
+   await db("hr_request_messages","POST",[{request_id:r.id,sender_user_id:user.id,sender_role:"employee",body:description}]);
+   return json(200,{success:true,request:r},origin);
+  }
+  if(action==="requests_list"){
+   const rows=hr?await db("hr_requests?select=id,request_number,employee_id,category,subject,description,status,assigned_to,created_at,updated_at,closed_at&order=created_at.desc&limit=200")
+    :await db("hr_requests?employee_id=eq."+p.id+"&select=id,request_number,employee_id,category,subject,description,status,assigned_to,created_at,updated_at,closed_at&order=created_at.desc&limit=100");
+   if(hr){
+    const ids=[...new Set((rows||[]).map((r:any)=>r.employee_id))];const profiles=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name,email,department,job_title"):[];const map=new Map((profiles||[]).map((x:any)=>[x.id,x]));
+    for(const r of rows||[])r.employee=map.get(r.employee_id)||null;
+   }
+   return json(200,{success:true,requests:rows||[]},origin);
+  }
+  if(action==="request_messages"){
+   const r=await requestForUser(String(input?.requestId||""),user,p,hr);
+   const messages=await db("hr_request_messages?request_id=eq."+r.id+"&select=id,request_id,sender_user_id,sender_role,body,created_at&order=created_at.asc&limit=300");
+   return json(200,{success:true,request:r,messages:messages||[]},origin);
+  }
+  if(action==="request_message_send"){
+   const r=await requestForUser(String(input?.requestId||""),user,p,hr);const body=String(input?.body||"").trim();
+   if(!body||body.length>4000)throw new Error("Enter a message of up to 4,000 characters.");
+   if(["resolved","closed"].includes(r.status)&&!hr)throw new Error("This request is closed. Submit a new HR request if you need further assistance.");
+   await db("hr_request_messages","POST",[{request_id:r.id,sender_user_id:user.id,sender_role:hr?"hr":"employee",body}]);
+   await db("hr_requests?id=eq."+r.id,"PATCH",{status:hr?"awaiting_employee":"in_review",updated_at:new Date().toISOString(),...(hr?{assigned_to:user.id}:{})});
+   return json(200,{success:true},origin);
+  }
+  if(action==="hr_request_update"){
+   if(!hr)throw new Error("Only authorised HR staff can update HR requests.");
+   const id=String(input?.requestId||"");const status=String(input?.status||"");
+   if(!uuid(id)||!["open","in_review","awaiting_employee","resolved","closed"].includes(status))throw new Error("Choose a valid HR request status.");
+   const r=await requestForUser(id,user,p,hr);
+   await db("hr_requests?id=eq."+r.id,"PATCH",{status,assigned_to:user.id,updated_at:new Date().toISOString(),closed_at:["resolved","closed"].includes(status)?new Date().toISOString():null});
+   return json(200,{success:true},origin);
+  }
+  return json(400,{success:false,message:"Unknown employee workspace action."},origin);
+ }catch(e){const m=e instanceof Error?e.message:"Employee workspace request failed.";return json(m.startsWith("Only an active")?403:400,{success:false,message:m},origin);}
+});
