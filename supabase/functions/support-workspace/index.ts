@@ -41,11 +41,17 @@ async function authUser(req:Request) {
 async function supportUser(req:Request) {
   const user=await authUser(req);const email=String(user.email).trim().toLowerCase();
   const [agents,profiles]=await Promise.all([
-    db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,display_name,support_role&limit=1`),
+    db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,display_name,support_role,user_id&limit=1`),
     db(`user_profiles?id=eq.${user.id}&select=id,full_name,role,account_status&limit=1`)
   ]);
   const profile=profiles?.[0],access=agents?.[0];
   if(!access||!profile||profile.account_status!=="active")throw new Error("This active SwiftHaul account is not authorised for Human Support.");
+  if(!access.user_id){
+    await db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true`,"PATCH",{user_id:user.id,updated_at:new Date().toISOString()});
+    access.user_id=user.id;
+  } else if(access.user_id!==user.id) {
+    throw new Error("This support profile is linked to a different SwiftHaul account. Contact Company Admin.");
+  }
   return {...user,email,profile,access};
 }
 async function adminUser(req:Request) {
