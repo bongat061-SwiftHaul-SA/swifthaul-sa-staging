@@ -185,6 +185,7 @@ document.querySelector('[data-session-signin]')?.addEventListener('click', () =>
 
 function showWorkspace(user) {
   currentUser = user;
+  document.body.dataset.authState = 'authenticated';
   document.querySelectorAll('[data-user-name]').forEach(el => { el.textContent = user.name || user.email || 'Your account'; });
   document.body.dataset.guestPreview = 'false';
   const banner = document.getElementById('guest-banner');
