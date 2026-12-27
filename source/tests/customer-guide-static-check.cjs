@@ -36,8 +36,8 @@ if (!android.includes('Enable hosted Customer Guide downloads in Customer Androi
 if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/')) throw new Error('Customer APK handler must allow-list the official Customer PDF path.');
 if (!downloadInstaller.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
 if (!downloadInstaller.includes('DownloadManager.Request') || !downloadInstaller.includes('setDownloadListener')) throw new Error('Customer APK must use the Android DownloadManager WebView handler.');
-if (!android.includes("source = source.replace('super.onCreate(savedInstanceState);'")) throw new Error('Download handler must be installed inside the generated Capacitor onCreate method.');
-if (android.includes("method = '''")) throw new Error('Download handler must not create a duplicate onCreate method.');
+if (!downloadInstaller.includes('super\\.onCreate\\(savedInstanceState\\)') || !downloadInstaller.includes('source = source[:on_create.end()]')) throw new Error('Download handler must be installed within the generated Capacitor onCreate method when present.');
+if (!downloadInstaller.includes('setDownloadListener') || !downloadInstaller.includes('already exists; refusing to patch twice')) throw new Error('Download handler must be installed once and prevent duplicate listeners.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/')) throw new Error('Customer welcome email must use the official Customer app URL.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide.html')) throw new Error('Customer welcome email must link to the Customer Guide page.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/customer-guide.pdf')) throw new Error('Customer welcome email must link to the hosted Customer Guide PDF.');
