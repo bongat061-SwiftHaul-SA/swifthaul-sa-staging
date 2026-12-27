@@ -28,7 +28,7 @@
         heading.append(title,badge);
         const detail=document.createElement('p');detail.textContent=[row.user_name,row.account_status,'Registered '+new Date(row.created_at).toLocaleString()].join(' · ');
         const delivery=document.createElement('p');delivery.className='notification-fallback';
-        delivery.textContent='Email to user: '+(row.welcome_email_sent?'sent':'not sent')+' · Admin email: '+(row.admin_email_sent?'sent':'not sent')+(row.whatsapp_sent===null?'':' · WhatsApp: '+(row.whatsapp_sent?'sent':'not sent'));
+        delivery.textContent='Email confirmation: '+(row.email_confirmed?'confirmed':'pending')+' · Welcome/admin email delivery: not tracked in this activity feed'+(row.whatsapp_sent===null?'':' · WhatsApp: '+(row.whatsapp_sent?'sent':'not sent'));
         card.append(heading,detail,delivery);signupList.append(card);
       });
       signupStatus.textContent=rows.length+' recent sign-up event(s). Refresh to check for new activity.';
