@@ -1,0 +1,53 @@
+name: Validate SwiftHaul three-app navigation flow
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "source/public/**"
+      - "source/apps/driver/public/**"
+      - "source/apps/company/public/**"
+      - "source/tests/three-app-navigation-flow-static-check.cjs"
+      - "source/scripts/build-pages.cjs"
+      - ".github/workflows/validate-three-app-navigation-flow.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  navigation-flow:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - name: Check out staging source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install pinned dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build all three browser apps
+        run: npm run build:pages
+
+      - name: Check navigation controllers
+        run: |
+          node --check public/customer-pages.js
+          node --check apps/driver/public/section-pages.js
+          node --check apps/company/public/section-pages.js
+          node --check public/workspace-courier-nav.js
+          node tests/three-app-navigation-flow-static-check.cjs
+
+      - name: Install Playwright
+        run: npm install --no-save --no-audit --no-fund playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run three-platform browser smoke tests
+        run: node tests/three-platform-browser-smoke.cjs
