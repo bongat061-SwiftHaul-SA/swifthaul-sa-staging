@@ -20,6 +20,6 @@ assert.match(apkWorkflow, /Declare Driver Android location permissions/);
 assert.match(apkWorkflow, /ACCESS_COARSE_LOCATION/);
 assert.match(apkWorkflow, /ACCESS_FINE_LOCATION/);
 assert.match(apkWorkflow, /Load native location bridge in Driver standalone map page/);
-assert.match(script, /window\\.SwiftHaulLocation/);
+assert.match(script, /window\.SwiftHaulLocation/);
 assert.match(apkWorkflow, /if: matrix\.label == 'Driver'/);
 console.log("Driver Android Google Maps scope, syntax and origin diagnostics passed.");
