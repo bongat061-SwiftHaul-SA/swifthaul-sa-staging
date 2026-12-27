@@ -37,6 +37,7 @@ for (const app of apps) {
   const manifest = json(path.join(app.dir, 'package.json'));
   assert.equal(config.appId, app.packageName, `${app.label}: Capacitor appId mismatch`);
   assert.equal(config.webDir, 'public', `${app.label}: Capacitor webDir must remain public`);
+  assert.ok(fs.existsSync(path.join(root, app.dir, 'package-lock.json')), `${app.label}: reproducible package lockfile missing`);
   assert.equal(manifest.dependencies?.['@capacitor/core'], '7.6.10', `${app.label}: Capacitor core version drift`);
   assert.equal(manifest.dependencies?.['@capacitor/android'], '7.6.10', `${app.label}: Capacitor Android version drift`);
   assert.equal(manifest.dependencies?.['@capacitor/push-notifications'], '7.0.7', `${app.label}: push plugin missing or version drift`);
@@ -54,6 +55,8 @@ for (const app of apps) {
   assert.ok(build.includes(app.packageName), `Android build matrix/Firebase validation missing ${app.packageName}`);
 }
 assert.match(build, /FIREBASE_ANDROID_CONFIG_JSON/, 'Protected Firebase Android config secret is not wired into the build');
+assert.match(build, /npm ci --no-audit --no-fund/, 'Android builds must use reproducible npm ci installs');
+assert.match(build, /Native FCM configuration skipped; add FIREBASE_ANDROID_CONFIG_JSON to enable Firebase in this APK\./, 'Missing Firebase config must not break staging APK generation.');
 assert.match(build, /project_id.*swifthaul-sa/, 'Firebase project identity check is missing');
 assert.match(build, /len\(matches\) != 1/, 'Firebase package matching must require exactly one client');
 assert.match(build, /com\.google\.gms:google-services:4\.6\.0/, 'Google Services Gradle plugin version missing');
