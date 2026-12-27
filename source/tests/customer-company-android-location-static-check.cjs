@@ -9,7 +9,7 @@ const picker = fs.readFileSync('public/location-picker.js', 'utf8');
 
 for (const [label, file] of [
   ['Customer', 'source/android/app/src/main/AndroidManifest.xml'],
-  ['Company-Admin', 'source/apps/company/android/app/src/main/AndroidManifest.xml'],
+  ['Company Admin', 'source/apps/company/android/app/src/main/AndroidManifest.xml'],
   ['Driver', 'source/apps/driver/android/app/src/main/AndroidManifest.xml']
 ]) {
   assert.ok(workflow.includes(`Declare ${label} Android location permissions`), `${label} build must declare location permissions.`);
