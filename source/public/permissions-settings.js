@@ -174,6 +174,7 @@
       const key = target.dataset.permissionAction;
       if (key === "settings") void openSettings();
       else if (key === "refresh") void refreshStatus();
+      else if (target.dataset.state === "denied") void openSettings();
       else void enable(key, target);
     });
     document.addEventListener("visibilitychange", () => {
