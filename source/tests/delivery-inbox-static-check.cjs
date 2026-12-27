@@ -9,6 +9,7 @@ const inbox=read("public/inbox.js");
 const notificationInbox=read("public/notification-inbox.js");
 const notificationMigration=read("supabase/migrations/20261226213000_delivery_event_inbox_producers.sql");
 const chat=read("supabase/functions/order-chat/index.ts");
+const webhook=read("supabase/functions/messaging-webhook/index.ts");
 const adminNotifications=read("apps/company/public/notification-admin.js");
 assert.ok(!adminNotifications.includes("messageList.append(limitNotice)") || adminNotifications.indexOf("messageList.append(limitNotice)")>adminNotifications.indexOf("async function loadMessages()"),"Admin inbox truncation notice must be rendered by the delivery-message loader, not the sign-up loader.");
 assert.match(adminNotifications,/data\.message_scan_truncated\|\|data\.conversation_list_truncated/);
@@ -81,3 +82,10 @@ assert.match(adminNotifications,/Welcome\/admin email delivery: not tracked/);
 assert.match(adminNotifications,/row\.email_confirmed/);
 assert.match(read("apps/company/public/section-pages.js"),/matchMedia\('\(min-width: 761px\)'\)/);
 console.log("Company Admin bell, delivery receipt visibility and compact mobile navigation checks passed.");
+
+assert.match(webhook,/whatsapp_inbound_messages/);
+assert.match(webhook,/from\("user_notifications"\)\.insert/);
+assert.match(webhook,/app_id:"za\.co\.swifthaul\.company"/);
+assert.match(webhook,/dedupe_key:"whatsapp-inbound:"/);
+assert.match(webhook,/deep_link:"\.\/\?page=notifications"/);
+console.log("WhatsApp inbound messages create Company Admin bell notifications.");
