@@ -10,6 +10,7 @@ const bookingWizard = fs.readFileSync(path.join(root, 'public', 'booking-wizard.
 const code = fs.readFileSync(path.join(root, 'public', 'customer-code-of-conduct.html'), 'utf8');
 const build = fs.readFileSync(path.join(root, 'scripts', 'build-pages.cjs'), 'utf8');
 const android = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-staging-android-apks.yml'), 'utf8');
+const downloadInstaller = fs.readFileSync(path.join(root, 'scripts', 'install-android-pdf-download-listener.py'), 'utf8');
 const welcomeEmail = fs.readFileSync(path.join(root, 'supabase', 'functions', 'customer-welcome-notify', 'index.ts'), 'utf8');
 
 if (content.version !== '1.0.0' || content.pages.length !== 2) throw new Error('Customer Guide must be a two-page version 1.0.0 brochure.');
@@ -33,7 +34,8 @@ if (!bookingWizard.includes('Read Customer Responsibilities') || !bookingWizard.
 if (!build.includes('generate-customer-guide-pdf.cjs')) throw new Error('Pages build must generate the Customer Guide PDF.');
 if (!android.includes('Enable hosted Customer Guide downloads in Customer Android WebView')) throw new Error('Customer APK must install the PDF download handler.');
 if (!android.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/')) throw new Error('Customer APK handler must allow-list the official Customer PDF path.');
-if (!android.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
+if (!downloadInstaller.includes('Environment.DIRECTORY_DOWNLOADS')) throw new Error('Customer APK must save PDFs to Downloads.');
+if (!downloadInstaller.includes('DownloadManager.Request') || !downloadInstaller.includes('setDownloadListener')) throw new Error('Customer APK must use the Android DownloadManager WebView handler.');
 if (!android.includes("source = source.replace('super.onCreate(savedInstanceState);'")) throw new Error('Download handler must be installed inside the generated Capacitor onCreate method.');
 if (android.includes("method = '''")) throw new Error('Download handler must not create a duplicate onCreate method.');
 if (!welcomeEmail.includes('https://swifthaul-sa.co.za/customer/')) throw new Error('Customer welcome email must use the official Customer app URL.');
