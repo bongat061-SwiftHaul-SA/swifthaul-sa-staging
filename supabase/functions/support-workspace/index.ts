@@ -236,7 +236,7 @@ Deno.serve(async(req:Request)=>{
         db(`user_profiles?id=in.(${list})&select=id,full_name,role,account_status`),
         db(`support_agents?user_id=in.(${list})&is_active=eq.true&select=user_id,display_name,support_role`)
       ]);
-      const staffById=new Map((staff||[]).map((x:any)=>[x.user_id,x]));
+      const staffById=new Map<string,any>((staff||[]).map((x:any)=>[String(x.user_id),x] as [string,any]));
       const avatars:Record<string,unknown>={};
       for(const p of profiles||[]){
         if(p.account_status!=="active")continue;
