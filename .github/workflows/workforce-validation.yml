@@ -9,6 +9,7 @@ on:
       - "supabase/functions/employee-workforce/**"
       - "supabase/schema/employee-workforce-phase3.sql"
       - "supabase/schema/employee-workforce-phase4.sql"
+      - "supabase/schema/employee-workforce-phase5.sql"
       - ".github/workflows/workforce-validation.yml"
   workflow_dispatch:
 permissions:
@@ -30,10 +31,12 @@ jobs:
         run: deno check supabase/functions/employee-workforce/index.ts
       - name: Verify Phase 4 approved overtime schema
         run: grep -Fq "approved_overtime_hours" supabase/schema/employee-workforce-phase4.sql
+      - name: Verify Phase 5 leave policy schema
+        run: grep -Fq "employee_leave_policies" supabase/schema/employee-workforce-phase5.sql
       - name: Verify private workforce tables
         run: |
           set -euo pipefail
-          for table in employee_shifts employee_attendance employee_timesheets employee_leave_requests; do
+          for table in employee_shifts employee_attendance employee_timesheets employee_leave_requests employee_leave_policies employee_leave_balances; do
             grep -Fq "alter table public.${table} enable row level security" supabase/schema/employee-workforce-phase3.sql
           done
           grep -Fq "from anon,authenticated" supabase/schema/employee-workforce-phase3.sql
