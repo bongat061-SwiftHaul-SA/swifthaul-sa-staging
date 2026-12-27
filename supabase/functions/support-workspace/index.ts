@@ -70,7 +70,7 @@ const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v);
 function safeFileName(v:string){return v.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||"attachment";}
 async function storageUpload(path:string,mime:string,bytes:Uint8Array,bucket=BUCKET) {
   const r=await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,{
-    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":mime,"x-upsert":"true"},body:bytes
+    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":mime,"x-upsert":"true"},body:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer
   });
   if(!r.ok)throw new Error(`File upload failed (${r.status}).`);
 }
