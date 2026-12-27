@@ -24,6 +24,12 @@ assert.ok(bridge.includes('enableHighAccuracy: false') && bridge.includes('enabl
 assert.ok(customerEntry.includes('./location-permissions.js'), 'Customer entry must load the shared location bridge');
 assert.ok(driverEntry.includes('../../../public/location-permissions.js'), 'Driver entry must load the shared location bridge');
 assert.ok(firstUse.includes('window.SwiftHaulLocation') && firstUse.includes('navigator.geolocation'), 'First-use setup must support native and browser location');
+assert.ok(firstUse.includes('swifthaul-first-use-setup-v2-') && firstUse.includes('localStorage.setItem(stateKey'), 'First-use choices must persist independently for each app on this device.');
+assert.ok(firstUse.includes('state[name] = { choice, completedAt'), 'Notification and location choices must be saved independently with timestamps.');
+assert.ok(firstUse.includes('completePrompt("notifications", "denied")'), 'A denied native notification request must be saved rather than prompting on every launch.');
+assert.ok(firstUse.includes('completePrompt("location", "denied")'), 'A denied location request must be saved rather than prompting on every launch.');
+assert.ok(firstUse.includes('error.code === 1') && firstUse.includes('error.code === 3'), 'Permanent location denial must be distinguished from retryable location failures.');
+assert.ok(firstUse.includes('reopenDeferred: () => build(true)'), 'Deferred first-use choices must be reopenable deliberately from Account settings.');
 assert.ok(firstUse.includes('makeButton("Continue to app")'), 'First-use setup must not imply a native cookie settings popup remains');
 assert.ok(picker.includes('window.SwiftHaulLocation') && picker.includes('navigator.geolocation'), 'Booking map must support native and browser location');
 assert.ok(!picker.includes('.swift-sheet-tools,.swift-geocoder-credit,#loc-status,#loc-continue-booking,#loc-current,#loc-open{display:none!important}'), 'Current-location controls and status must remain visible');
