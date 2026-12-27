@@ -495,52 +495,6 @@ Deno.serve(async (req: Request) => {
       return response(200, { success: true }, origin);
     }
 
-    if (action === "leave_balance_list") {
-      const filters: Record<string, string> = {
-        select: "*", order: "period_start.desc", limit: context.hr || context.admin ? "500" : "100",
-      };
-      if (!context.hr && !context.admin) { requireEmployee(context); filters.employee_id = "eq." + employeeId; }
-      const rows = await select("employee_leave_balances", filters);
-      if (context.hr || context.admin) await attachEmployees(rows || [], "id,employee_number,full_name,department");
-      return response(200, { success: true, balances: rows || [] }, origin);
-    }
-
-    if (action === "leave_balance_save") {
-      requireManager(context);
-      const targetEmployee = String(input.employeeId || "");
-      const leaveType = String(input.leaveType || "");
-      const periodStart = validDate(input.periodStart);
-      const periodEnd = validDate(input.periodEnd);
-      const allocated = Number(input.allocatedDays);
-      const adjustment = Number(input.adjustmentDays || 0);
-      if (!targetEmployee || !["annual", "sick", "family_responsibility", "unpaid", "other"].includes(leaveType) ||
-          !periodStart || !periodEnd || periodEnd < periodStart ||
-          !Number.isFinite(allocated) || allocated < 0 || allocated > 366 ||
-          !Number.isFinite(adjustment) || adjustment < -366 || adjustment > 366) {
-        throw new Error("Enter a valid employee, leave type, period, allocation and adjustment.");
-      }
-      const people = await select("employee_profiles", {
-        id: "eq." + targetEmployee, employee_status: "in.(active,on_leave)",
-        select: "id", limit: "1",
-      });
-      if (!people?.length) throw new Error("Choose an active employee.");
-      const existing = await select("employee_leave_balances", {
-        employee_id: "eq." + targetEmployee,
-        leave_type: "eq." + leaveType,
-        period_start: "eq." + periodStart,
-        select: "id", limit: "1",
-      });
-      const payload = {
-        employee_id: targetEmployee, leave_type: leaveType, period_start: periodStart, period_end: periodEnd,
-        allocated_days: allocated, adjustment_days: adjustment,
-        notes: String(input.notes || "").slice(0, 1000) || null,
-        updated_by: user.id, updated_at: new Date().toISOString(),
-      };
-      if (existing?.length) await db("employee_leave_balances?id=eq." + existing[0].id, "PATCH", payload);
-      else { payload.created_by = user.id; await db("employee_leave_balances", "POST", [payload]); }
-      return response(200, { success: true }, origin);
-    }
-
     if (action === "leave_review") {
       requireManager(context);
       const id = String(input.id || "");
