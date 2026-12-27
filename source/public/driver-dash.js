@@ -27,6 +27,8 @@
       <header class="driver-dash-header">
         <div class="driver-dash-heading"><p class="driver-dash-kicker">SWIFTHAUL MINI GAME</p><h2 id="driver-dash-title">Driver Dash</h2><p>Collect parcels. Avoid traffic, cars and trees. Beat your best score.</p></div>
         <div class="driver-dash-top-actions">
+          <button type="button" class="driver-dash-audio-toggle" data-dash-game-sound aria-pressed="false" title="Toggle Driver Dash game sounds">🔊 Game</button>
+          <button type="button" class="driver-dash-audio-toggle" data-dash-ad-sound aria-pressed="false" title="Toggle AdMob video sound">🔊 Ads</button>
           <button type="button" class="driver-dash-menu-toggle" aria-expanded="false" aria-controls="driver-dash-info">Points &amp; rules <span aria-hidden="true">⌄</span></button>
           <button type="button" class="driver-dash-minimize" aria-label="Minimise game" title="Minimise">−</button>
           <button type="button" class="driver-dash-close" aria-label="Close game" title="Close">×</button>
@@ -56,6 +58,32 @@
   const canvas=overlay.querySelector('canvas'), ctx=canvas.getContext('2d');
   const scoreEl=overlay.querySelector('[data-dash-score]'), timeEl=overlay.querySelector('[data-dash-time]'), bestEl=overlay.querySelector('[data-dash-best]');
   const startBtn=overlay.querySelector('[data-dash-start]'), message=overlay.querySelector('.driver-dash-message');
+  const gameSoundButton=overlay.querySelector('[data-dash-game-sound]'), adSoundButton=overlay.querySelector('[data-dash-ad-sound]');
+  const GAME_SOUND_KEY='swifthaul-driver-dash-game-sound-muted-v1', AD_SOUND_KEY='swifthaul-driver-dash-ad-sound-muted-v1';
+  const readMuted=key=>{try{return localStorage.getItem(key)==='true'}catch{return false}};
+  let gameSoundMuted=readMuted(GAME_SOUND_KEY), adSoundMuted=readMuted(AD_SOUND_KEY);
+  function syncAudioControls(){
+    gameSoundButton.textContent=gameSoundMuted?'🔇 Game':'🔊 Game';
+    gameSoundButton.setAttribute('aria-pressed',String(gameSoundMuted));
+    gameSoundButton.setAttribute('aria-label',gameSoundMuted?'Turn Driver Dash game sounds on':'Mute Driver Dash game sounds');
+    gameSoundButton.title=gameSoundMuted?'Game milestone sounds are muted':'Game milestone sounds are on';
+    adSoundButton.textContent=adSoundMuted?'🔇 Ads':'🔊 Ads';
+    adSoundButton.setAttribute('aria-pressed',String(adSoundMuted));
+    adSoundButton.setAttribute('aria-label',adSoundMuted?'Turn AdMob video sound on':'Mute AdMob video sound');
+    adSoundButton.title=adSoundMuted?'AdMob video audio is muted':'AdMob video audio is on';
+  }
+  gameSoundButton.addEventListener('click',()=>{
+    gameSoundMuted=!gameSoundMuted;
+    try{localStorage.setItem(GAME_SOUND_KEY,String(gameSoundMuted))}catch{}
+    syncAudioControls();
+  });
+  adSoundButton.addEventListener('click',()=>{
+    adSoundMuted=!adSoundMuted;
+    try{localStorage.setItem(AD_SOUND_KEY,String(adSoundMuted))}catch{}
+    syncAudioControls();
+    document.dispatchEvent(new CustomEvent('swifthaul:ad-audio-preference-change',{detail:{muted:adSoundMuted}}));
+  });
+  syncAudioControls();
   const rewardsPanel=overlay.querySelector('[data-dash-rewards]'), rewardProgress=overlay.querySelector('[data-reward-progress]'), rewardFill=overlay.querySelector('[data-reward-fill]'), rewardBest=overlay.querySelector('[data-reward-best]'), rewardHistory=overlay.querySelector('[data-reward-history]'), rewardWallet=overlay.querySelector('[data-reward-wallet]'), gameBoostShop=overlay.querySelector('[data-game-boost-shop]'), gameBoostLocked=overlay.querySelector('[data-game-boost-locked]'), gameBoostBalance=overlay.querySelector('[data-game-boost-balance]'), gameBoostStatus=overlay.querySelector('[data-game-boost-status]'), gameBoostActions=overlay.querySelector('[data-game-boost-actions]');
   let rewardRoundId=null, rewardEligible=false, rewardSubmitting=false, rewardSummary=null, lifetimeRewardPoints=0, currentStage=1, eligibleScore=0;
   let gameBoostPoints=0, extraLifeUsed=false, pendingCollisionRestore=null, continueUsed=false, stageSkipUsed=false, runHasEnded=false;
@@ -86,6 +114,7 @@
     });
   }
   function playMilestoneChime(){
+    if(gameSoundMuted)return;
     try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;const audio=new AudioCtx();const now=audio.currentTime;[659.25,783.99,987.77].forEach((hz,i)=>{const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,now+i*.13);gain.gain.exponentialRampToValueAtTime(.12,now+i*.13+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.22);osc.connect(gain);gain.connect(audio.destination);osc.start(now+i*.13);osc.stop(now+i*.13+.24);});setTimeout(()=>audio.close().catch(()=>{}),900);}catch{}
   }
   function showStageCongratulations(stage){
