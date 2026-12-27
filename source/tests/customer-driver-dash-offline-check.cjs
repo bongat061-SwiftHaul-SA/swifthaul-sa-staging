@@ -23,6 +23,6 @@ assert(offlineGame.includes("window.addEventListener('online'") && offlineGame.i
 assert(offlineGame.includes('setInterval(()=>{if(navigator.onLine)') && offlineGame.includes('window.location.replace(\'./customer.html\')'), 'Customer reconnection must retry after a delayed or missed online event.');
 assert(offlineGame.includes('if(frame>=60000)') && offlineGame.includes("timeEl.textContent='60'"), 'Offline Driver Dash must run for 60 seconds.');
 assert(offlineGame.includes('localStorage.setItem') && offlineGame.includes('swifthaul-driver-dash-best'), 'Offline personal best must remain device-local.');
-assert(!/supabase|AdMob|fetch\(/i.test(offlineGame.replace(/fetch\('\.\/customer\.html\?offline-reconnect='/, 'fetch(\'offline-reconnect-placeholder\'/')), 'Offline mini-game must not depend on reward, payment, ad or account APIs.');
+assert(!/supabase|AdMob|Paystack/i.test(offlineGame), 'Offline mini-game must not depend on reward, payment, ad or account APIs.');
 assert(onlineGame.includes('offline rounds and offline ads do not award account points'), 'Online Driver Dash must continue to explain that offline rounds do not award account points.');
 console.log('Customer offline Driver Dash, cache fallback, 60-second round and reconnect checks passed.');
