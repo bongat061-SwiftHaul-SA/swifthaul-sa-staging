@@ -105,6 +105,31 @@ const server = http.createServer((req,res)=>{
       }
       await page.goBack();
       await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')=== (app.app==='customer'?'activity':app.app==='driver'?'deliveries':'dispatch'));
+
+      // Confirm the desktop workspace remains available and uses its intended navigation.
+      await page.setViewportSize({width:1280,height:900});
+      if(app.app==='customer'){
+        assert.equal(await page.locator('.customer-bottom-nav:visible').count(),1,'Customer desktop navigation must remain available.');
+        await page.locator('.customer-more-button').click();
+        await page.locator('.customer-more-panel [data-more-page="wallet"]').click();
+        await page.waitForFunction(()=>document.body.dataset.customerPage==='wallet');
+        assert.match(await page.locator('.page-heading h1').textContent(),/wallet/i,'Customer desktop More menu should open Wallet.');
+      }else if(app.app==='driver'){
+        assert.equal(await page.locator('.courier-bottom-nav:visible').count(),0,'Driver shared bottom bar must not replace desktop navigation.');
+        const desktopNav=page.locator('details.workspace-navigation');
+        assert.equal(await desktopNav.isVisible(),true,'Driver desktop workspace navigation must remain visible.');
+        if(!(await desktopNav.evaluate(el=>el.open))) await desktopNav.locator('summary').click();
+        await desktopNav.locator('a[data-page="availability"]').click();
+        await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='availability');
+        assert.match(await page.locator('.page-heading h1').textContent(),/Choose when to drive/,'Driver desktop navigation should open Availability.');
+      }else{
+        assert.equal(await page.locator('.courier-bottom-nav:visible').count(),0,'Company Admin shared bottom bar must not replace desktop navigation.');
+        const desktopNav=page.locator('details.workspace-navigation');
+        assert.equal(await desktopNav.isVisible(),true,'Company Admin desktop workspace navigation must remain visible.');
+        await desktopNav.locator('a[data-page="drivers"]').click();
+        await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')==='drivers');
+        assert.match(await page.locator('.page-heading h1').textContent(),/Driver management/,'Company Admin desktop navigation should open Drivers.');
+      }
       await page.close();
       console.log('PASS '+app.name+' mobile navigation and history flow');
     }
