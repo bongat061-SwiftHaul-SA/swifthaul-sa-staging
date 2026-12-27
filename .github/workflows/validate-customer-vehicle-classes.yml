@@ -67,6 +67,11 @@ jobs:
           node --check apps/company/public/notification-admin.js
           node --check apps/company/public/section-pages.js
           node tests/notification-service-static-check.cjs
+      - name: Validate Company Admin delivery chat and replies
+        if: hashFiles('source/tests/chat-sos-static-check.cjs') != ''
+        working-directory: source
+        run: |
+          node tests/chat-sos-static-check.cjs
       - name: Validate Driver Android Google Maps origin and permissions
         if: hashFiles('source/tests/driver-android-google-maps-static-check.cjs') != ''
         working-directory: source
