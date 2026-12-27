@@ -66,10 +66,13 @@
     const title=document.createElement('strong');title.textContent=row.event_type.replaceAll('_',' ');
     const badge=document.createElement('span');badge.className='notification-status status-'+row.status;badge.textContent=row.status;
     heading.append(title,badge);
-    const detail=document.createElement('p');detail.textContent=[row.recipient_type,row.recipient_phone,row.channel.toUpperCase(),row.provider||'provider pending',new Date(row.created_at).toLocaleString()].join(' · ');
+    const detail=document.createElement('p');detail.textContent=[row.recipient_type,row.recipient_phone,row.channel.toUpperCase(),row.provider||'provider pending',new Date(row.created_at).toLocaleString('en-ZA')].join(' · ');
+    const receipt=document.createElement('p');receipt.className='notification-receipt';
+    const stamp=value=>value?new Date(value).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Pending';
+    receipt.textContent='Provider ID: '+(row.provider_message_id||'Not assigned')+' · Sent: '+stamp(row.sent_at)+' · Delivered: '+stamp(row.delivered_at)+' · Read: '+stamp(row.read_at)+' · Failed: '+stamp(row.failed_at);
     const fallback=document.createElement('p');fallback.className='notification-fallback';fallback.textContent=row.fallback_triggered?'SMS fallback triggered':'WhatsApp primary channel';
     const error=document.createElement('p');error.className='subtle';error.textContent=row.last_error||'';
-    card.append(heading,detail,fallback,error);
+    card.append(heading,detail,receipt,fallback,error);
     if(row.status==='failed'){
       const retry=document.createElement('button');retry.type='button';retry.textContent='Resend message';retry.addEventListener('click',async()=>{
         retry.disabled=true;retry.textContent='Resending…';
