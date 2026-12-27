@@ -153,7 +153,7 @@
     currentConversation=row;thread.hidden=false;messageList.hidden=true;messageStatus.hidden=true;
     threadTitle.textContent=row.waybill+' · '+(row.pickup||'Pickup')+' → '+(row.dropoff||'Drop-off');
     history.replaceChildren();replyInput.value='';replyStatus.textContent='Loading message history…';
-    try{await refreshAdminThread();}catch(error){replyStatus.textContent=error.message;}
+    try{await refreshAdminThread();await loadMessages();}catch(error){replyStatus.textContent=error.message;}
   }
   async function refreshAdminThread(){
     if(!currentConversation)return;
