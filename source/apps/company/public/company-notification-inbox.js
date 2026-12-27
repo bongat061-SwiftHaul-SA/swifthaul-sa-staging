@@ -35,7 +35,7 @@
   bell.className = 'sh-company-notification-bell';
   bell.setAttribute('aria-label', 'Open notifications');
   bell.setAttribute('aria-expanded', 'false');
-  bell.innerHTML = '<span aria-hidden="true">♧</span>';
+  bell.innerHTML = '<span aria-hidden="true">🔔</span>';
   const badge = document.createElement('span');
   badge.className = 'sh-company-notification-badge';
   badge.hidden = true;
