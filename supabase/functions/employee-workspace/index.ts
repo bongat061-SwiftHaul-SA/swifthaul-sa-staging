@@ -54,6 +54,7 @@ Deno.serve(async(req:Request)=>{
     const email=String(input?.email||"").trim().toLowerCase();const role=String(input?.role||"");const active=input?.active!==false;
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid HR staff email.");
     if(active&&!["hr_admin","hr_officer"].includes(role))throw new Error("Choose HR Administrator or HR Officer.");
+    if(active){const employeeRows=await db("employee_profiles?email=eq."+encodeURIComponent(email)+"&employee_status=eq.active&select=id&limit=1");if(!employeeRows?.length)throw new Error("HR access can only be assigned to an active employee profile. Invite or activate the employee first.");}
     const existing=await db("hr_staff?email=eq."+encodeURIComponent(email)+"&select=id&limit=1");
     if(existing?.length)await db("hr_staff?email=eq."+encodeURIComponent(email),"PATCH",{hr_role:active?role:"hr_officer",is_active:active,assigned_by:user.id,updated_at:new Date().toISOString()});
     else if(active)await db("hr_staff","POST",[{email,hr_role:role,is_active:true,assigned_by:user.id}]);
