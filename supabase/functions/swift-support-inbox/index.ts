@@ -154,8 +154,15 @@ Deno.serve(async (req: Request) => {
       if (!validToken(visitorToken)) return json({ success: false, message: "This chat session is invalid. Refresh the page and try again." }, 400, origin);
       const tokenHash = await digest(visitorToken);
       if (action === "history") {
-        const conversations = await db(`support_conversations?visitor_token_hash=eq.${tokenHash}&select=id,status,customer_name,customer_email,last_message_at,created_at,updated_at&order=created_at.desc&limit=50`);
-        return json({ success: true, conversations: conversations || [] }, 200, origin);
+        const conversations = await db(`support_conversations?visitor_token_hash=eq.${tokenHash}&select=id,status,customer_user_id,customer_name,customer_email,last_message_at,created_at,updated_at&order=created_at.desc&limit=50`);
+        const visible = [];
+        for (const item of conversations || []) {
+          if (customer?.id && item.customer_user_id && item.customer_user_id !== customer.id) continue;
+          if (customer?.id && !item.customer_user_id) await db(`support_conversations?id=eq.${item.id}`, "PATCH", { customer_user_id: customer.id });
+          const { customer_user_id, ...safeItem } = item;
+          visible.push(safeItem);
+        }
+        return json({ success: true, conversations: visible }, 200, origin);
       }
       let conversationId = String(input?.conversationId || "");
 
@@ -189,9 +196,16 @@ Deno.serve(async (req: Request) => {
       }
 
       if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return json({ success: false, message: "Chat conversation not found." }, 400, origin);
-      const conversations = await db(`support_conversations?id=eq.${conversationId}&visitor_token_hash=eq.${tokenHash}&select=id,status&limit=1`);
+      const conversations = await db(`support_conversations?id=eq.${conversationId}&visitor_token_hash=eq.${tokenHash}&select=id,status,customer_user_id,assigned_agent&limit=1`);
       if (!conversations?.length) return json({ success: false, message: "Chat conversation not found. Please start a new chat." }, 404, origin);
       const conversation = conversations[0];
+      if (customer?.id && conversation.customer_user_id && conversation.customer_user_id !== customer.id) {
+        return json({ success: false, message: "This support conversation belongs to another account." }, 403, origin);
+      }
+      if (customer?.id && !conversation.customer_user_id) {
+        await db(`support_conversations?id=eq.${conversationId}`, "PATCH", { customer_user_id: customer.id });
+        conversation.customer_user_id = customer.id;
+      }
 
       if (action === "request_human") {
         if (conversation.status === "closed") return json({ success: false, message: "This conversation is closed. Please start a new chat." }, 409, origin);
