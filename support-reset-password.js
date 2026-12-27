@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.89.0";
 const URL="https://tagkbropgzthsbjlhyvz.supabase.co";
 const KEY="sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892";
-const REDIRECT="https://bongat061-swift-haul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
+const REDIRECT="https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
 const supabase=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let verifiedPasswordFlow=false;
