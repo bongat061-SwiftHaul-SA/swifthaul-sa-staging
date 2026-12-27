@@ -78,8 +78,8 @@
             completePrompt("notifications", "granted");
             notify.textContent = "Notification choice saved";
           } else {
-            notify.disabled = false;
-            notify.textContent = "Try notifications again";
+            completePrompt("notifications", "denied");
+            notify.textContent = "Notification choice saved";
           }
         }).catch(() => {
           notify.disabled = false;
