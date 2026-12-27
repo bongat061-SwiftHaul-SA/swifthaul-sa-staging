@@ -111,7 +111,8 @@ const server = http.createServer((req,res)=>{
         assert.match(await page.locator('.page-heading h1').textContent(),/Customer Directory/,'Company More menu should open Customer Directory.');
       }
       await page.goBack();
-      await page.waitForFunction(()=>new URLSearchParams(location.search).get('page')=== (app.app==='customer'?'activity':app.app==='driver'?'deliveries':'dispatch'));
+      const backPage=app.app==='customer'?'activity':app.app==='driver'?'deliveries':'dispatch';
+      await page.waitForFunction(expected=>new URLSearchParams(location.search).get('page')===expected,backPage);
 
       // Confirm the desktop workspace remains available and uses its intended navigation.
       await page.setViewportSize({width:1280,height:900});
