@@ -12,6 +12,17 @@ on:
       - "source/apps/driver/package-lock.json"
       - "source/apps/company/package.json"
       - "source/apps/company/package-lock.json"
+      - "source/public/native-fcm-entry.js"
+      - "source/public/first-use-setup.js"
+      - "source/public/auth.js"
+      - "source/apps/driver/public/auth.js"
+      - "source/apps/company/public/auth.js"
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/*native_fcm*"
+      - "source/tests/native-fcm-*.cjs"
+      - "source/tests/android-build-readiness-static-check.cjs"
+      - "source/docs/native-fcm-setup.md"
   pull_request:
     branches:
       - integration/january-2027-beta-20261226
@@ -23,6 +34,17 @@ on:
       - "source/apps/driver/package-lock.json"
       - "source/apps/company/package.json"
       - "source/apps/company/package-lock.json"
+      - "source/public/native-fcm-entry.js"
+      - "source/public/first-use-setup.js"
+      - "source/public/auth.js"
+      - "source/apps/driver/public/auth.js"
+      - "source/apps/company/public/auth.js"
+      - "source/supabase/functions/native-push-tokens/**"
+      - "source/supabase/functions/native-fcm-dispatch/**"
+      - "source/supabase/migrations/*native_fcm*"
+      - "source/tests/native-fcm-*.cjs"
+      - "source/tests/android-build-readiness-static-check.cjs"
+      - "source/docs/native-fcm-setup.md"
 
 permissions:
   contents: write
