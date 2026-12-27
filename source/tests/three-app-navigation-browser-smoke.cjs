@@ -36,7 +36,7 @@ const server = http.createServer((req,res)=>{
       page.on('pageerror',error=>failures.push(app.name+': '+error.message));
       await page.route('**/*',async route=>{
         const url=route.request().url();
-        if(url.includes('supabase-js@2.49.1')) return route.fulfill({
+        if(url.includes('supabase-js@')) return route.fulfill({
           status:200,contentType:'application/javascript',headers:{'access-control-allow-origin':'*'},
           body:`export function createClient(){
             const auth={
