@@ -52,7 +52,7 @@ $("update-form").addEventListener("submit",async e=>{
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();if(sessionError)throw sessionError;
   if(!sessionData.session?.user?.email)throw new Error("Your secure link has expired. Ask the Company Admin to send a new invitation.");
   const {error}=await supabase.auth.updateUser({password});if(error)throw error;
-  notice("Password created successfully. You can now sign in to the SwiftHaul Support Inbox with your email and new password.",true);
+  notice("Password created successfully. You can now sign in to your SwiftHaul Employee Workspace. If you have support-agent access, the Support Workspace is available from your employee dashboard.",true);
   $("update-form").hidden=true;await supabase.auth.signOut();
  }catch(err){notice(err.message);}finally{button.disabled=false;}
 });

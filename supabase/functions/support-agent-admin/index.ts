@@ -38,13 +38,13 @@ async function requireCompanyAdmin(req: Request) {
   if (!profile || profile.role !== "admin" || profile.account_status !== "active") throw new Error("Only an active Company Admin can manage support agents.");
   return { ...user, profile };
 }
-async function inviteAuthUser(email: string, displayName: string) {
+async function inviteAuthUser(email: string, displayName: string, employee: Record<string, unknown>) {
   const url = new URL(`${supabaseUrl}/auth/v1/invite`);
   url.searchParams.set("redirect_to", inviteRedirect);
   const r = await fetch(url, {
     method: "POST",
     headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, data: displayName ? { full_name: displayName } : {} }),
+    body: JSON.stringify({ email, data: { full_name: displayName || email, employee_number: employee.employee_number, department: employee.department, job_title: employee.job_title, employment_type: employee.employment_type, work_arrangement: employee.work_arrangement, start_date: employee.start_date } }),
   });
   const raw = await r.text(); let data: any = null; try { data = raw ? JSON.parse(raw) : null; } catch {}
   if (r.ok) return { invited: true };
@@ -71,8 +71,13 @@ Deno.serve(async (req: Request) => {
     }
     const admin = await requireCompanyAdmin(req);
     if (action === "list") {
-      const agents = await db("support_agents?select=email,display_name,support_role,is_active,created_at,updated_at&order=support_role.asc,email.asc");
-      return response(200, { success: true, agents: agents || [] }, origin);
+      const [agents, employees] = await Promise.all([
+        db("support_agents?select=email,display_name,support_role,is_active,created_at,updated_at&order=support_role.asc,email.asc"),
+        db("employee_profiles?select=email,employee_number,department,job_title,employee_status")
+      ]);
+      const employeeByEmail = new Map((employees || []).map((item: any) => [item.email, item]));
+      const enriched = (agents || []).map((agent: any) => ({ ...agent, employee: employeeByEmail.get(agent.email) || null }));
+      return response(200, { success: true, agents: enriched }, origin);
     }
     if (action === "add") {
       const email = String(input?.email || "").trim().toLowerCase();
@@ -82,14 +87,38 @@ Deno.serve(async (req: Request) => {
       const existing = await db(`support_agents?email=eq.${encodeURIComponent(email)}&select=email,display_name,support_role,is_active,added_by&limit=1`);
       if (existing?.[0]?.support_role === "support_admin") return response(409, { success: false, message: "The support administrator account cannot be changed." }, origin);
       const previous = existing?.[0] || null;
+      const employment = input?.employment && typeof input.employment === "object" ? input.employment : {};
+      const employmentType = String(employment.employmentType || "").trim();
+      const workArrangement = String(employment.workArrangement || "").trim();
+      const startDate = String(employment.startDate || "").trim();
+      if (employmentType && !["permanent","fixed_term","part_time","temporary","intern"].includes(employmentType)) return response(400,{success:false,message:"Choose a valid employment type."},origin);
+      if (workArrangement && !["office","hybrid","remote","field"].includes(workArrangement)) return response(400,{success:false,message:"Choose a valid work arrangement."},origin);
+      if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return response(400,{success:false,message:"Enter a valid employment start date."},origin);
+      const employeeRows = await db(`employee_profiles?email=eq.${encodeURIComponent(email)}&select=id,employee_number,email,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status,onboarding_completed,created_by&limit=1`);
+      const previousEmployee = employeeRows?.[0] || null;
+      const employeePayload = {
+        email, full_name: displayName || email,
+        department: String(employment.department || "Customer Support").trim().slice(0,100) || "Customer Support",
+        job_title: String(employment.jobTitle || "Support Agent").trim().slice(0,100) || "Support Agent",
+        employment_type: employmentType || null, work_arrangement: workArrangement || null,
+        work_location: String(employment.workLocation || "").trim().slice(0,160) || null,
+        manager_name: String(employment.managerName || "").trim().slice(0,120) || null,
+        start_date: startDate || null, employee_status: previousEmployee?.employee_status === "active" ? "active" : "invited",
+        created_by: previousEmployee?.created_by || admin.id, updated_at: new Date().toISOString()
+      };
+      await db(previousEmployee ? `employee_profiles?id=eq.${previousEmployee.id}` : "employee_profiles", previousEmployee ? "PATCH" : "POST",
+        previousEmployee ? employeePayload : [employeePayload]);
+      const savedEmployeeRows = await db(`employee_profiles?email=eq.${encodeURIComponent(email)}&select=id,employee_number,email,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status&limit=1`);
+      const employeeRecord = savedEmployeeRows?.[0];
       await db(previous ? `support_agents?email=eq.${encodeURIComponent(email)}` : "support_agents", previous ? "PATCH" : "POST",
         previous ? { display_name: displayName || null, support_role: "agent", is_active: true, added_by: admin.id, updated_at: new Date().toISOString() }
           : [{ email, display_name: displayName || null, support_role: "agent", is_active: true, added_by: admin.id }]);
       try {
-        const invitation = await inviteAuthUser(email, displayName);
+        const invitation = await inviteAuthUser(email, displayName, employeeRecord);
         return response(200, {
           success: true, invited: invitation.invited, existingAccount: !invitation.invited,
-          message: invitation.invited ? "Invitation sent. The staff member must create their own password." : "Existing SwiftHaul account found. Support access is active; they use their existing password.",
+          message: invitation.invited ? "Invitation sent with employee onboarding details. The staff member must create their own password." : "Existing SwiftHaul account found. Employee profile and support access are active; the employee keeps their existing password.",
+          employee: employeeRecord,
           agent: { email, display_name: displayName || null, support_role: "agent", is_active: true }
         }, origin);
       } catch (error) {
@@ -98,6 +127,8 @@ Deno.serve(async (req: Request) => {
         } else {
           await db(`support_agents?email=eq.${encodeURIComponent(email)}`, "DELETE");
         }
+        if (previousEmployee) await db(`employee_profiles?id=eq.${previousEmployee.id}`, "PATCH", previousEmployee);
+        else await db(`employee_profiles?email=eq.${encodeURIComponent(email)}`, "DELETE");
         throw error;
       }
     }
