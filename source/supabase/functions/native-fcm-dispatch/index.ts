@@ -39,7 +39,11 @@ function pemBytes(pem: string): Uint8Array {
     .replace(/-----END PRIVATE KEY-----/g, "")
     .replace(/\s/g, "");
   const binary = atob(body);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  // Copy into a standalone ArrayBuffer for strict TypeScript BufferSource compatibility.
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
 }
 
 async function googleAccessToken(account: ServiceAccount): Promise<string> {
