@@ -23,7 +23,7 @@ for (const required of [
   "new.new_status = 'cancelled'",
   "new.status <> 'success'",
   "company-booking:",
-  "p.role in ('admin', 'dispatcher')",
+  "p.role in ('admin', 'dispatcher', 'company_admin')",
   "p.account_status = 'active'",
 ]) {
   if (!migration.includes(required)) throw new Error("Missing native FCM event producer coverage: " + required);
