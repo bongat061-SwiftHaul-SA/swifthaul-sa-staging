@@ -35,7 +35,10 @@ async function loadOps(){
   const select=$("support-ops-recipient"),current=select.value;select.replaceChildren();const opt=el("option","","Select an active support agent");opt.value="";select.append(opt);
   for(const a of d.agents||[]){if(a.support_role!=="agent"||!a.is_active)continue;const id=agentMap.get(a.email);if(!id)continue;const o=el("option","",a.display_name||a.email);o.value=id;o.dataset.email=a.email;select.append(o);}
   if(current)select.value=current;
-  const [messages,requests]=await Promise.all([workspace("admin_messages_list"),workspace("admin_access_requests")]);
+  const [messages,requests,notices]=await Promise.all([workspace("admin_messages_list"),workspace("admin_access_requests"),workspace("admin_notifications")]);
+  const noticeList=$("support-ops-notifications");noticeList.replaceChildren();
+  for(const n of notices.notifications||[]){const card=el("div");card.style.cssText="padding:10px 0;border-top:1px solid var(--line)";card.append(el("strong","",n.title+(n.read_at?"":" · NEW")),el("div","subtle",time(n.created_at)),el("p","",n.body));if(!n.read_at){const b=el("button","quiet","Mark as read");b.type="button";b.addEventListener("click",async()=>{await workspace("admin_mark_notification",{notificationId:n.id});await loadOps();});card.append(b);}noticeList.append(card);}
+  if(!notices.notifications?.length)noticeList.append(el("p","subtle","No workspace notifications."));
   const msgList=$("support-ops-messages");msgList.replaceChildren();
   for(const m of messages.messages||[]){const card=el("div");card.style.cssText="padding:10px 0;border-top:1px solid var(--line)";card.append(el("strong","",m.sender_email+" · "+m.sender_role),el("div","subtle",time(m.created_at)),el("p","",m.body));msgList.append(card);}
   if(!messages.messages?.length)msgList.append(el("p","subtle","No internal messages."));
