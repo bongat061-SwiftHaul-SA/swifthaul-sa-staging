@@ -275,7 +275,7 @@ Deno.serve(async (req: Request) => {
       let approachDistanceMeters = 0;
       let approachFee = 0;
       let nearbyDrivers: Array<{ latitude: number; longitude: number; vehicle: string; distanceMeters: number }> = [];
-      const approachRate = load.vehicleClass === "motorbike" ? 5 : load.vehicleClass === "light_commercial" ? 8 : 0;
+      const approachRate = load.vehicleClass === "motorbike" ? 5 : (load.vehicleClass === "light_commercial" || load.vehicleClass === "one_ton_bakkie") ? 8 : 0;
       {
         // A route/fare quote must not depend on a driver being online at this exact moment.
         // When a suitable live driver is available, retain the existing pickup-approach calculation.
@@ -415,7 +415,7 @@ Deno.serve(async (req: Request) => {
   const approachFee = Number(quote.pickup_approach_fee || 0);
   if (approachFee > 0 && body.pickup_approach_approved !== true)
     return reply(409, { error: "pickup_approach_charge_requires_customer_approval" });
-  if (["motorbike","light_commercial"].includes(String(quote.load?.vehicleClass)) && quote.pickup_approach_driver_user_id &&
+  if (["motorbike","light_commercial","one_ton_bakkie"].includes(String(quote.load?.vehicleClass)) && quote.pickup_approach_driver_user_id &&
       (!quote.pickup_approach_quoted_at || Date.now() - Date.parse(quote.pickup_approach_quoted_at) > 300000))
     return reply(409, { error: "pickup_driver_match_expired_recalculate_quote" });
 
