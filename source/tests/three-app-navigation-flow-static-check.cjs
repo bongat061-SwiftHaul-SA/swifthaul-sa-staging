@@ -23,14 +23,17 @@ checkController('Customer', customerPages);
 checkController('Driver', driverPages);
 checkController('Company Admin', companyPages);
 
+function hasPageKey(source, key) {
+  return source.includes(key + ':') || source.includes("'" + key + "':");
+}
 for (const key of ['home','book','activity','tracking','wallet','account','inbox']) {
-  assert.ok(customerPages.includes(key + ':'), 'Customer page controller must define ' + key + '.');
+  assert.ok(hasPageKey(customerPages,key), 'Customer page controller must define ' + key + '.');
 }
 for (const key of ['home','deliveries','history','availability','earnings','payouts','cash','membership','insurance-claims','account','inbox','learning']) {
-  assert.ok(driverPages.includes(key + ':'), 'Driver page controller must define ' + key + '.');
+  assert.ok(hasPageKey(driverPages,key), 'Driver page controller must define ' + key + '.');
 }
 for (const key of ['overview','dispatch','drivers','customers','refunds','payouts','cash-reconciliation','offers','finance','paystack','reports','insurance','insurance-claims','deletions','notifications','delivery-messages','dash-rewards','legal-register','marketing-consent','marketing-centre','human-support','account']) {
-  assert.ok(companyPages.includes(key + ':'), 'Company Admin page controller must define ' + key + '.');
+  assert.ok(hasPageKey(companyPages,key), 'Company Admin page controller must define ' + key + '.');
 }
 
 assert.ok(customerHtml.includes('aria-label="Customer workspace"'), 'Customer must expose a labelled desktop navigation.');
