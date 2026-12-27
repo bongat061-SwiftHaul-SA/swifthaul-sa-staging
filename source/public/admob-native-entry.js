@@ -11,6 +11,21 @@ const TEST_BUILD=__SWIFTHAUL_AD_TEST_MODE__;
 let adsReady=false, initializing=null, active=false, bannerDismissed=false, bannerHeight=0, bannerClose=null, bannerShown=false, bannerListener=null;
 const nativeAndroid=()=>Capacitor.isNativePlatform()&&Capacitor.getPlatform()==='android';
 const setStatus=(node,message)=>{if(node)node.textContent=message;};
+const AD_AUDIO_MUTED_KEY='swifthaul-driver-dash-ad-sound-muted-v1';
+function readAdAudioMuted(){
+ try{return localStorage.getItem(AD_AUDIO_MUTED_KEY)==='true'}catch{return false;}
+}
+async function applyAdAudioPreference(){
+ if(!adsReady)return;
+ const muted=readAdAudioMuted();
+ await AdMob.setApplicationMuted({muted});
+ await AdMob.setApplicationVolume({volume:muted?0:1});
+}
+document.addEventListener('swifthaul:ad-audio-preference-change',event=>{
+ const muted=Boolean(event.detail?.muted);
+ try{localStorage.setItem(AD_AUDIO_MUTED_KEY,String(muted))}catch{}
+ void applyAdAudioPreference().catch(error=>console.warn('Ad audio preference could not be applied:',error));
+});
 async function initializeAds(){
  if(!nativeAndroid())throw new Error('Rewarded ads are available in the Android app only.');
  if(adsReady)return true;
@@ -19,7 +34,9 @@ async function initializeAds(){
   let consent=await AdMob.requestConsentInfo();
   if(consent.isConsentFormAvailable&&consent.status===AdmobConsentStatus.REQUIRED)consent=await AdMob.showConsentForm();
   if(!consent.canRequestAds)throw new Error('Ad consent is required before ads can be loaded.');
-  await AdMob.initialize();adsReady=true;return true;
+  await AdMob.initialize();adsReady=true;
+  await applyAdAudioPreference();
+  return true;
  })();
  try{return await initializing;}finally{initializing=null;}
 }
