@@ -1,30 +1,437 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const URL=Deno.env.get("SUPABASE_URL")??"",SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"",PUBLIC=Deno.env.get("SUPABASE_ANON_KEY")??"";
-const ORIGINS=new Set(["https://swifthaul-sa.co.za","https://www.swifthaul-sa.co.za","https://bongat061-swiftthaul-sa.github.io","http://localhost:4173","http://127.0.0.1:4173"]);
-const iso=(v:unknown)=>typeof v==="string"&&!Number.isNaN(Date.parse(v))?new Date(v).toISOString():null;
-const date=(v:unknown)=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
-function out(status:number,data:Record<string,unknown>,origin:string|null){return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});}
-async function db(path:string,method="GET",body?:unknown){const r=await fetch(URL+"/rest/v1/"+path,{method,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});const raw=await r.text();let d:any=null;try{d=raw?JSON.parse(raw):null;}catch{}if(!r.ok)throw new Error(d?.message||"Workforce database request failed ("+r.status+").");return d;}
-async function user(req:Request){const h=req.headers.get("Authorization")||"";if(!h.startsWith("Bearer "))throw new Error("Sign in to continue.");const r=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLIC,Authorization:h}});if(!r.ok)throw new Error("Your session has expired. Sign in again.");const u=await r.json();if(!u.id||!u.email)throw new Error("A verified employee account is required.");return {...u,email:String(u.email).toLowerCase()};}
-async function context(u:any){const rows=await db("employee_profiles?email=eq."+encodeURIComponent(u.email)+"&select=id,employee_number,email,full_name,employee_status,user_id&limit=1");const p=rows?.[0];if(!p||p.user_id!==u.id||!["active","on_leave"].includes(p.employee_status))throw new Error("An active employee profile is required.");const h=await db("hr_staff?email=eq."+encodeURIComponent(u.email)+"&user_id=eq."+u.id+"&is_active=eq.true&select=hr_role&limit=1");const admin=await db("user_profiles?id=eq."+u.id+"&role=eq.admin&account_status=eq.active&select=id&limit=1");return {p,hr:h?.[0]||null,admin:!!admin?.length};}
-function requireManager(c:any){if(!c.hr&&!c.admin)throw new Error("Only authorised HR staff or Company Admin can manage workforce records.");}
-Deno.serve(async(req:Request)=>{const origin=req.headers.get("Origin");if(req.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});if(req.method!=="POST")return out(405,{success:false,message:"Method not allowed."},origin);if(origin&&!ORIGINS.has(origin))return out(403,{success:false,message:"Origin not allowed."},origin);
-try{const u=await user(req),c=await context(u),i=await req.json(),a=String(i.action||""),eid=c.p.id;
-if(a==="access"){requireManager(c);const people=await db("employee_profiles?employee_status=in.(active,on_leave)&select=id,employee_number,full_name,department,job_title&order=full_name.asc&limit=500");return out(200,{success:true,isManager:true,employees:people||[]},origin);}
-if(a==="schedule_list"){const from=iso(i.from)||new Date(Date.now()-7*86400000).toISOString(),to=iso(i.to)||new Date(Date.now()+45*86400000).toISOString();const q=c.hr||c.admin?"employee_shifts?starts_at=gte."+encodeURIComponent(from)+"&starts_at=lte."+encodeURIComponent(to)+"&select=*&order=starts_at.asc&limit=500":"employee_shifts?employee_id=eq."+eid+"&status=eq.published&and=(starts_at.gte."+encodeURIComponent(from)+",starts_at.lte."+encodeURIComponent(to)+")+"&select=*&order=starts_at.asc&limit=100";const rows=await db(q);if(c.hr||c.admin){const ids=[...new Set((rows||[]).map((x:any)=>x.employee_id))];const people=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name,department,job_title"):[];const m=new Map((people||[]).map((x:any)=>[x.id,x]));for(const x of rows||[])x.employee=m.get(x.employee_id)||null;}return out(200,{success:true,shifts:rows||[]},origin);}
-if(a==="shift_save"){requireManager(c);const employeeId=String(i.employeeId||"");const start=iso(i.startsAt),end=iso(i.endsAt);if(!start||!end||Date.parse(end)<=Date.parse(start))throw new Error("Enter a valid shift start and end.");const people=await db("employee_profiles?id=eq."+employeeId+"&employee_status=in.(active,on_leave)&select=id&limit=1");if(!people?.length)throw new Error("Choose an active employee.");const payload:any={employee_id:employeeId,starts_at:start,ends_at:end,break_minutes:Math.max(0,Math.min(240,Number(i.breakMinutes)||0)),work_location:String(i.location||"").slice(0,160)||null,notes:String(i.notes||"").slice(0,1000)||null,status:i.status==="draft"?"draft":"published",updated_by:u.id,updated_at:new Date().toISOString()};if(i.id){await db("employee_shifts?id=eq."+i.id,"PATCH",payload);}else{payload.created_by=u.id;await db("employee_shifts","POST",[payload]);}return out(200,{success:true},origin);}
-if(a==="attendance_list"){const from=date(i.from)||new Date(Date.now()-30*86400000).toISOString().slice(0,10),to=date(i.to)||new Date().toISOString().slice(0,10);const q=c.hr||c.admin?"employee_attendance?clocked_in_at=gte."+encodeURIComponent(from+"T00:00:00+02:00")+"&clocked_in_at=lte."+encodeURIComponent(to+"T23:59:59+02:00")&select=*&order=clocked_in_at.desc&limit=500":"employee_attendance?employee_id=eq."+eid+"&clocked_in_at=gte."+from+"T00:00:00Z&clocked_in_at=lte."+to+"T23:59:59Z&select=*&order=clocked_in_at.desc&limit=100";const rows=await db(q);if(c.hr||c.admin){const ids=[...new Set((rows||[]).map((x:any)=>x.employee_id))];const people=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name"):[];const m=new Map((people||[]).map((x:any)=>[x.id,x]));for(const x of rows||[])x.employee=m.get(x.employee_id)||null;}return out(200,{success:true,attendance:rows||[]},origin);}
-if(a==="clock_in"){const open=await db("employee_attendance?employee_id=eq."+eid+"&clocked_out_at=is.null&select=id&limit=1");if(open?.length)throw new Error("You are already clocked in. Clock out before starting another attendance record.");const shiftId=String(i.shiftId||"");if(shiftId){const s=await db("employee_shifts?id=eq."+shiftId+"&employee_id=eq."+eid+"&status=eq.published&select=id&limit=1");if(!s?.length)throw new Error("That shift is not assigned to your employee account.");}await db("employee_attendance","POST",[{employee_id:eid,shift_id:shiftId||null}]);return out(200,{success:true,message:"Clock-in recorded."},origin);}
-if(a==="clock_out"){const open=await db("employee_attendance?employee_id=eq."+eid+"&clocked_out_at=is.null&select=id,clocked_in_at&limit=1");if(!open?.length)throw new Error("There is no open clock-in record.");const breakMinutes=Number(i.breakMinutes);if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>360)throw new Error("Enter break minutes between 0 and 360.");if(Date.now()-Date.parse(open[0].clocked_in_at)<60000)throw new Error("Clock-out must be at least one minute after clock-in.");await db("employee_attendance?id=eq."+open[0].id,"PATCH",{clocked_out_at:new Date().toISOString(),break_minutes:breakMinutes});return out(200,{success:true,message:"Clock-out recorded. Review your hours in your timesheet."},origin);}
-if(a==="correction_request"){const id=String(i.id||""),reason=String(i.reason||"").trim();if(reason.length<8||reason.length>1000)throw new Error("Explain the attendance correction (8–1,000 characters).");const rows=await db("employee_attendance?id=eq."+id+"&employee_id=eq."+eid+"&select=id&limit=1");if(!rows?.length)throw new Error("Attendance record not found.");await db("employee_attendance?id=eq."+id,"PATCH",{correction_requested:true,correction_reason:reason});return out(200,{success:true},origin);}
-if(a==="attendance_corrections"){requireManager(c);const rows=await db("employee_attendance?correction_requested=eq.true&select=*&order=clocked_in_at.desc&limit=200");const ids=[...new Set((rows||[]).map((x:any)=>x.employee_id))];const people=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name"):[];const m=new Map((people||[]).map((x:any)=>[x.id,x]));for(const x of rows||[])x.employee=m.get(x.employee_id)||null;return out(200,{success:true,attendance:rows||[]},origin);}
-if(a==="attendance_review"){requireManager(c);const id=String(i.id||""),note=String(i.note||"").trim();if(note.length>1000)throw new Error("Review note must be 1,000 characters or fewer.");const rows=await db("employee_attendance?id=eq."+id+"&correction_requested=eq.true&select=id&limit=1");if(!rows?.length)throw new Error("Pending attendance correction not found.");await db("employee_attendance?id=eq."+id,"PATCH",{correction_requested:false,reviewed_by:u.id,reviewed_at:new Date().toISOString(),review_note:note||"Reviewed by HR."});return out(200,{success:true},origin);}
-if(a==="timesheet_submit"){const week=date(i.weekStart);if(!week)throw new Error("Choose a valid week start date.");const start=new Date(week+"T00:00:00Z"),end=new Date(start.getTime()+7*86400000),endDate=end.toISOString().slice(0,10);const rows=await db("employee_attendance?employee_id=eq."+eid+"&clocked_in_at=gte."+encodeURIComponent(week+"T00:00:00+02:00")+"&clocked_in_at=lt."+encodeURIComponent(endDate+"T00:00:00+02:00")&clocked_out_at=not.is.null&select=clocked_in_at,clocked_out_at,break_minutes");if(!rows?.length)throw new Error("No completed attendance records exist for this week.");let minutes=0;for(const r of rows){minutes+=Math.max(0,(Date.parse(r.clocked_out_at)-Date.parse(r.clocked_in_at))/60000-(Number(r.break_minutes)||0));}const total=Math.round(minutes/60*100)/100,overtime=Math.max(0,Number(i.overtimeHours)||0);if(overtime>total)throw new Error("Requested overtime cannot exceed total recorded hours.");const existing=await db("employee_timesheets?employee_id=eq."+eid+"&week_start=eq."+week+"&select=id,status&limit=1");if(existing?.[0]?.status==="approved")throw new Error("This week's timesheet has already been approved.");const payload={employee_id:eid,week_start:week,week_end:endDate,total_hours:total,overtime_requested_hours:overtime,status:"submitted",employee_note:String(i.note||"").slice(0,1000)||null,submitted_at:new Date().toISOString(),updated_at:new Date().toISOString()};if(existing?.length)await db("employee_timesheets?id=eq."+existing[0].id,"PATCH",payload);else await db("employee_timesheets","POST",[payload]);return out(200,{success:true,totalHours:total,overtimeHours:overtime},origin);}
-if(a==="timesheet_list"){const q=c.hr||c.admin?"employee_timesheets?select=*&order=week_start.desc&limit=300":"employee_timesheets?employee_id=eq."+eid+"&select=*&order=week_start.desc&limit=52";const rows=await db(q);if(c.hr||c.admin){const ids=[...new Set((rows||[]).map((x:any)=>x.employee_id))];const people=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name,department"):[];const m=new Map((people||[]).map((x:any)=>[x.id,x]));for(const x of rows||[])x.employee=m.get(x.employee_id)||null;}return out(200,{success:true,timesheets:rows||[]},origin);}
-if(a==="timesheet_review"){requireManager(c);const id=String(i.id||""),status=String(i.status||"");if(!["approved","returned"].includes(status))throw new Error("Choose approve or return.");const note=String(i.note||"").slice(0,1000)||null;await db("employee_timesheets?id=eq."+id,"PATCH",{status,reviewer_id:u.id,reviewed_at:new Date().toISOString(),reviewer_note:note,updated_at:new Date().toISOString()});return out(200,{success:true},origin);}
-if(a==="leave_create"){const type=String(i.leaveType||""),from=date(i.startsOn),to=date(i.endsOn),days=Number(i.days);if(!["annual","sick","family_responsibility","unpaid","other"].includes(type)||!from||!to||to<from||!Number.isFinite(days)||days<=0||days>366)throw new Error("Enter valid leave type, dates and requested working days.");await db("employee_leave_requests","POST",[{employee_id:eid,leave_type:type,starts_on:from,ends_on:to,requested_days:days,reason:String(i.reason||"").slice(0,1000)||null}]);return out(200,{success:true},origin);}
-if(a==="leave_list"){const q=c.hr||c.admin?"employee_leave_requests?select=*&order=starts_on.desc&limit=300":"employee_leave_requests?employee_id=eq."+eid+"&select=*&order=starts_on.desc&limit=100";const rows=await db(q);if(c.hr||c.admin){const ids=[...new Set((rows||[]).map((x:any)=>x.employee_id))];const people=ids.length?await db("employee_profiles?id=in.("+ids.join(",")+")&select=id,employee_number,full_name"):[];const m=new Map((people||[]).map((x:any)=>[x.id,x]));for(const x of rows||[])x.employee=m.get(x.employee_id)||null;}return out(200,{success:true,leave:rows||[]},origin);}
-if(a==="leave_review"){requireManager(c);const id=String(i.id||""),status=String(i.status||"");if(!["approved","declined"].includes(status))throw new Error("Choose approve or decline.");await db("employee_leave_requests?id=eq."+id,"PATCH",{status,reviewed_by:u.id,reviewed_at:new Date().toISOString(),reviewer_note:String(i.note||"").slice(0,1000)||null,updated_at:new Date().toISOString()});return out(200,{success:true},origin);}
-return out(400,{success:false,message:"Unknown workforce action."},origin);
-}catch(e){const m=e instanceof Error?e.message:"Workforce request failed.";return out(/Only authorised/.test(m)?403:400,{success:false,message:m},origin);}
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const ALLOWED_ORIGINS = new Set([
+  "https://swifthaul-sa.co.za",
+  "https://www.swifthaul-sa.co.za",
+  "https://bongat061-swiftthaul-sa.github.io",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173",
+]);
+
+function response(status: number, body: Record<string, unknown>, origin: string | null) {
+  const allowed = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://swifthaul-sa.co.za";
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": allowed,
+      "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Vary": "Origin",
+    },
+  });
+}
+
+async function db(path: string, method = "GET", body?: unknown): Promise<any> {
+  const result = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    method,
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const raw = await result.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch {}
+  if (!result.ok) throw new Error(data?.message || "Workforce database request failed (" + result.status + ").");
+  return data;
+}
+
+function select(table: string, filters: Record<string, string>) {
+  const params = new URLSearchParams(filters);
+  return db(table + "?" + params.toString());
+}
+
+async function signedInUser(req: Request): Promise<any> {
+  const authorization = req.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ") || !PUBLIC_KEY) throw new Error("Sign in to your SwiftHaul employee account.");
+  const result = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: PUBLIC_KEY, Authorization: authorization },
+  });
+  if (!result.ok) throw new Error("Your session has expired. Sign in again.");
+  const user = await result.json();
+  if (!user.id || !user.email) throw new Error("A verified employee account is required.");
+  return { ...user, email: String(user.email).trim().toLowerCase() };
+}
+
+async function getContext(user: any) {
+  const profiles = await select("employee_profiles", {
+    email: "eq." + user.email,
+    select: "id,employee_number,email,full_name,employee_status,user_id",
+    limit: "1",
+  });
+  const employee = profiles?.[0];
+  if (!employee || employee.user_id !== user.id || !["active", "on_leave"].includes(employee.employee_status)) {
+    throw new Error("An active employee profile linked to this account is required. Open Employee Workspace first or contact HR.");
+  }
+  const hrRows = await select("hr_staff", {
+    email: "eq." + user.email,
+    user_id: "eq." + user.id,
+    is_active: "eq.true",
+    select: "hr_role",
+    limit: "1",
+  });
+  const adminRows = await select("user_profiles", {
+    id: "eq." + user.id,
+    role: "eq.admin",
+    account_status: "eq.active",
+    select: "id",
+    limit: "1",
+  });
+  return { employee, hr: hrRows?.[0] || null, admin: !!adminRows?.length };
+}
+
+function requireManager(context: any) {
+  if (!context.hr && !context.admin) throw new Error("Only authorised HR staff or Company Admin can manage workforce records.");
+}
+
+function validDate(value: unknown): string | null {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+function validIso(value: unknown): string | null {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) return null;
+  return new Date(value).toISOString();
+}
+function saWeekWindow(week: string) {
+  const start = new Date(week + "T00:00:00+02:00");
+  const end = new Date(start.getTime() + 7 * 86400000);
+  return { start: start.toISOString(), end: end.toISOString(), endDate: end.toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) };
+}
+
+async function attachEmployees(rows: any[], selectFields: string) {
+  const ids = [...new Set((rows || []).map((row: any) => row.employee_id))];
+  if (!ids.length) return rows;
+  const people = await select("employee_profiles", {
+    id: "in.(" + ids.join(",") + ")",
+    select: selectFields,
+  });
+  const byId = new Map((people || []).map((person: any) => [person.id, person]));
+  for (const row of rows || []) row.employee = byId.get(row.employee_id) || null;
+  return rows;
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") {
+    const allowed = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://swifthaul-sa.co.za";
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": allowed,
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+        "Access-Control-Allow-Methods": "POST, OPTIONS",
+        "Vary": "Origin",
+      },
+    });
+  }
+  if (req.method !== "POST") return response(405, { success: false, message: "Method not allowed." }, origin);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return response(403, { success: false, message: "Origin not allowed." }, origin);
+
+  try {
+    const user = await signedInUser(req);
+    const context = await getContext(user);
+    const input = await req.json();
+    const action = String(input?.action || "");
+    const employeeId = context.employee.id;
+
+    if (action === "access") {
+      requireManager(context);
+      const employees = await select("employee_profiles", {
+        employee_status: "in.(active,on_leave)",
+        select: "id,employee_number,full_name,department,job_title",
+        order: "full_name.asc",
+        limit: "500",
+      });
+      return response(200, { success: true, isManager: true, employees: employees || [] }, origin);
+    }
+
+    if (action === "schedule_list") {
+      const from = validIso(input.from) || new Date(Date.now() - 7 * 86400000).toISOString();
+      const to = validIso(input.to) || new Date(Date.now() + 45 * 86400000).toISOString();
+      const filters: Record<string, string> = {
+        and: "(starts_at.gte." + from + ",starts_at.lte." + to + ")",
+        select: "*",
+        order: "starts_at.asc",
+        limit: context.hr || context.admin ? "500" : "100",
+      };
+      if (!context.hr && !context.admin) {
+        filters.employee_id = "eq." + employeeId;
+        filters.status = "eq.published";
+      }
+      const shifts = await select("employee_shifts", filters);
+      if (context.hr || context.admin) await attachEmployees(shifts || [], "id,employee_number,full_name,department,job_title");
+      return response(200, { success: true, shifts: shifts || [] }, origin);
+    }
+
+    if (action === "shift_save") {
+      requireManager(context);
+      const targetEmployee = String(input.employeeId || "");
+      const startsAt = validIso(input.startsAt);
+      const endsAt = validIso(input.endsAt);
+      if (!targetEmployee || !startsAt || !endsAt || Date.parse(endsAt) <= Date.parse(startsAt)) {
+        throw new Error("Choose an employee and enter a valid shift start and end.");
+      }
+      const people = await select("employee_profiles", {
+        id: "eq." + targetEmployee,
+        employee_status: "in.(active,on_leave)",
+        select: "id",
+        limit: "1",
+      });
+      if (!people?.length) throw new Error("Choose an active employee.");
+      const payload: Record<string, unknown> = {
+        employee_id: targetEmployee,
+        starts_at: startsAt,
+        ends_at: endsAt,
+        break_minutes: Math.max(0, Math.min(240, Number(input.breakMinutes) || 0)),
+        work_location: String(input.location || "").slice(0, 160) || null,
+        notes: String(input.notes || "").slice(0, 1000) || null,
+        status: input.status === "draft" ? "draft" : "published",
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      };
+      if (input.id) await db("employee_shifts?id=eq." + encodeURIComponent(String(input.id)), "PATCH", payload);
+      else {
+        payload.created_by = user.id;
+        await db("employee_shifts", "POST", [payload]);
+      }
+      return response(200, { success: true }, origin);
+    }
+
+    if (action === "attendance_list") {
+      const from = validDate(input.from) || new Date(Date.now() - 30 * 86400000).toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+      const to = validDate(input.to) || new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+      const fromInstant = new Date(from + "T00:00:00+02:00").toISOString();
+      const toInstant = new Date(new Date(to + "T00:00:00+02:00").getTime() + 86400000).toISOString();
+      const filters: Record<string, string> = {
+        and: "(clocked_in_at.gte." + fromInstant + ",clocked_in_at.lt." + toInstant + ")",
+        select: "*",
+        order: "clocked_in_at.desc",
+        limit: context.hr || context.admin ? "500" : "100",
+      };
+      if (!context.hr && !context.admin) filters.employee_id = "eq." + employeeId;
+      const attendance = await select("employee_attendance", filters);
+      if (context.hr || context.admin) await attachEmployees(attendance || [], "id,employee_number,full_name");
+      return response(200, { success: true, attendance: attendance || [] }, origin);
+    }
+
+    if (action === "clock_in") {
+      const open = await select("employee_attendance", {
+        employee_id: "eq." + employeeId,
+        clocked_out_at: "is.null",
+        select: "id",
+        limit: "1",
+      });
+      if (open?.length) throw new Error("You are already clocked in. Clock out before starting another attendance record.");
+      const shiftId = String(input.shiftId || "");
+      if (shiftId) {
+        const assigned = await select("employee_shifts", {
+          id: "eq." + shiftId,
+          employee_id: "eq." + employeeId,
+          status: "eq.published",
+          select: "id",
+          limit: "1",
+        });
+        if (!assigned?.length) throw new Error("That shift is not assigned to your employee account.");
+      }
+      await db("employee_attendance", "POST", [{ employee_id: employeeId, shift_id: shiftId || null }]);
+      return response(200, { success: true, message: "Clock-in recorded." }, origin);
+    }
+
+    if (action === "clock_out") {
+      const open = await select("employee_attendance", {
+        employee_id: "eq." + employeeId,
+        clocked_out_at: "is.null",
+        select: "id,clocked_in_at",
+        limit: "1",
+      });
+      if (!open?.length) throw new Error("There is no open clock-in record.");
+      const breakMinutes = Number(input.breakMinutes);
+      if (!Number.isInteger(breakMinutes) || breakMinutes < 0 || breakMinutes > 360) throw new Error("Enter break minutes between 0 and 360.");
+      if (Date.now() - Date.parse(open[0].clocked_in_at) < 60000) throw new Error("Clock-out must be at least one minute after clock-in.");
+      await db("employee_attendance?id=eq." + open[0].id, "PATCH", {
+        clocked_out_at: new Date().toISOString(),
+        break_minutes: breakMinutes,
+      });
+      return response(200, { success: true, message: "Clock-out recorded." }, origin);
+    }
+
+    if (action === "correction_request") {
+      const id = String(input.id || "");
+      const reason = String(input.reason || "").trim();
+      if (reason.length < 8 || reason.length > 1000) throw new Error("Explain the attendance correction (8–1,000 characters).");
+      const rows = await select("employee_attendance", {
+        id: "eq." + id,
+        employee_id: "eq." + employeeId,
+        select: "id",
+        limit: "1",
+      });
+      if (!rows?.length) throw new Error("Attendance record not found.");
+      await db("employee_attendance?id=eq." + id, "PATCH", { correction_requested: true, correction_reason: reason });
+      return response(200, { success: true }, origin);
+    }
+
+    if (action === "attendance_corrections") {
+      requireManager(context);
+      const rows = await select("employee_attendance", {
+        correction_requested: "eq.true",
+        select: "*",
+        order: "clocked_in_at.desc",
+        limit: "200",
+      });
+      await attachEmployees(rows || [], "id,employee_number,full_name");
+      return response(200, { success: true, attendance: rows || [] }, origin);
+    }
+
+    if (action === "attendance_review") {
+      requireManager(context);
+      const id = String(input.id || "");
+      const note = String(input.note || "").trim();
+      if (note.length > 1000) throw new Error("Review note must be 1,000 characters or fewer.");
+      const rows = await select("employee_attendance", {
+        id: "eq." + id,
+        correction_requested: "eq.true",
+        select: "id",
+        limit: "1",
+      });
+      if (!rows?.length) throw new Error("Pending attendance correction not found.");
+      await db("employee_attendance?id=eq." + id, "PATCH", {
+        correction_requested: false,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString(),
+        review_note: note || "Reviewed by HR.",
+      });
+      return response(200, { success: true }, origin);
+    }
+
+    if (action === "timesheet_submit") {
+      const week = validDate(input.weekStart);
+      if (!week) throw new Error("Choose a valid week commencing date.");
+      const window = saWeekWindow(week);
+      const attendance = await select("employee_attendance", {
+        employee_id: "eq." + employeeId,
+        and: "(clocked_in_at.gte." + window.start + ",clocked_in_at.lt." + window.end + ")",
+        clocked_out_at: "not.is.null",
+        select: "clocked_in_at,clocked_out_at,break_minutes",
+        limit: "500",
+      });
+      if (!attendance?.length) throw new Error("No completed attendance records exist for this week.");
+      let minutes = 0;
+      for (const row of attendance) {
+        const from = Math.max(Date.parse(window.start), Date.parse(row.clocked_in_at));
+        const to = Math.min(Date.parse(window.end), Date.parse(row.clocked_out_at));
+        minutes += Math.max(0, (to - from) / 60000 - (Number(row.break_minutes) || 0));
+      }
+      const totalHours = Math.round(minutes / 60 * 100) / 100;
+      const overtimeHours = Math.max(0, Number(input.overtimeHours) || 0);
+      if (overtimeHours > totalHours) throw new Error("Requested overtime cannot exceed total recorded hours.");
+      const existing = await select("employee_timesheets", {
+        employee_id: "eq." + employeeId,
+        week_start: "eq." + week,
+        select: "id,status",
+        limit: "1",
+      });
+      if (existing?.[0]?.status === "approved") throw new Error("This week's timesheet has already been approved.");
+      const payload = {
+        employee_id: employeeId,
+        week_start: week,
+        week_end: window.endDate,
+        total_hours: totalHours,
+        overtime_requested_hours: overtimeHours,
+        status: "submitted",
+        employee_note: String(input.note || "").slice(0, 1000) || null,
+        submitted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      if (existing?.length) await db("employee_timesheets?id=eq." + existing[0].id, "PATCH", payload);
+      else await db("employee_timesheets", "POST", [payload]);
+      return response(200, { success: true, totalHours, overtimeHours }, origin);
+    }
+
+    if (action === "timesheet_list") {
+      const filters: Record<string, string> = {
+        select: "*",
+        order: "week_start.desc",
+        limit: context.hr || context.admin ? "300" : "52",
+      };
+      if (!context.hr && !context.admin) filters.employee_id = "eq." + employeeId;
+      const rows = await select("employee_timesheets", filters);
+      if (context.hr || context.admin) await attachEmployees(rows || [], "id,employee_number,full_name,department");
+      return response(200, { success: true, timesheets: rows || [] }, origin);
+    }
+
+    if (action === "timesheet_review") {
+      requireManager(context);
+      const id = String(input.id || "");
+      const status = String(input.status || "");
+      if (!["approved", "returned"].includes(status)) throw new Error("Choose approve or return.");
+      const note = String(input.note || "").slice(0, 1000) || null;
+      await db("employee_timesheets?id=eq." + id, "PATCH", {
+        status,
+        reviewer_id: user.id,
+        reviewed_at: new Date().toISOString(),
+        reviewer_note: note,
+        updated_at: new Date().toISOString(),
+      });
+      return response(200, { success: true }, origin);
+    }
+
+    if (action === "leave_create") {
+      const leaveType = String(input.leaveType || "");
+      const startsOn = validDate(input.startsOn);
+      const endsOn = validDate(input.endsOn);
+      const days = Number(input.days);
+      if (!["annual", "sick", "family_responsibility", "unpaid", "other"].includes(leaveType) ||
+          !startsOn || !endsOn || endsOn < startsOn || !Number.isFinite(days) || days <= 0 || days > 366) {
+        throw new Error("Enter valid leave type, dates and requested working days.");
+      }
+      await db("employee_leave_requests", "POST", [{
+        employee_id: employeeId,
+        leave_type: leaveType,
+        starts_on: startsOn,
+        ends_on: endsOn,
+        requested_days: days,
+        reason: String(input.reason || "").slice(0, 1000) || null,
+      }]);
+      return response(200, { success: true }, origin);
+    }
+
+    if (action === "leave_list") {
+      const filters: Record<string, string> = {
+        select: "*",
+        order: "starts_on.desc",
+        limit: context.hr || context.admin ? "300" : "100",
+      };
+      if (!context.hr && !context.admin) filters.employee_id = "eq." + employeeId;
+      const rows = await select("employee_leave_requests", filters);
+      if (context.hr || context.admin) await attachEmployees(rows || [], "id,employee_number,full_name");
+      return response(200, { success: true, leave: rows || [] }, origin);
+    }
+
+    if (action === "leave_review") {
+      requireManager(context);
+      const id = String(input.id || "");
+      const status = String(input.status || "");
+      if (!["approved", "declined"].includes(status)) throw new Error("Choose approve or decline.");
+      await db("employee_leave_requests?id=eq." + id, "PATCH", {
+        status,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString(),
+        reviewer_note: String(input.note || "").slice(0, 1000) || null,
+        updated_at: new Date().toISOString(),
+      });
+      return response(200, { success: true }, origin);
+    }
+
+    return response(400, { success: false, message: "Unknown workforce action." }, origin);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Workforce request failed.";
+    return response(message.startsWith("Only authorised") ? 403 : 400, { success: false, message }, origin);
+  }
 });
