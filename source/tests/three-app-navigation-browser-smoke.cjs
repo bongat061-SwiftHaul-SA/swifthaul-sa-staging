@@ -57,6 +57,7 @@ const server = http.createServer((req,res)=>{
       });
       await page.goto(base+app.path,{waitUntil:'domcontentloaded'});
       await page.waitForFunction(()=>document.body.dataset.authState!=='checking',null,{timeout:20000});
+      if(await page.locator('.swift-tour-welcome [data-tour-skip]').isVisible().catch(()=>false)) await page.locator('.swift-tour-welcome [data-tour-skip]').click();
       await page.evaluate(()=>{
         const auth=document.querySelector('#auth-screen');
         const workspace=document.querySelector('#workspace');
