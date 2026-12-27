@@ -41,8 +41,8 @@ async function inviteAuthUser(email: string, displayName: string) {
   });
   const raw = await r.text(); let data: any = null; try { data = raw ? JSON.parse(raw) : null; } catch {}
   if (r.ok) return { invited: true };
-  const detail = String(data?.msg || data?.message || data?.error_description || data?.error || "");
-  const duplicate = r.status === 422 || /already registered|already exists|email_exists|user already/i.test(detail);
+  const detail = String(data?.msg || data?.message || data?.error_description || data?.error || data?.code || "");
+  const duplicate = data?.code === "email_exists" || /already registered|already exists|email_exists|user already/i.test(detail);
   if (duplicate) return { invited: false };
   throw new Error(detail || `Could not send invitation email (${r.status}). Check Supabase Auth email configuration and allowed redirect URLs.`);
 }
