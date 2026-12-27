@@ -22,7 +22,7 @@ const flowType=params.get("type")||query.get("type");
 if(params.get("error_description")||params.get("error"))notice((params.get("error_description")||params.get("error")).replace(/\+/g," "));
 supabase.auth.onAuthStateChange((event,session)=>{
  if(session&&(event==="PASSWORD_RECOVERY"||((event==="SIGNED_IN")&&(flowType==="invite"||flowType==="recovery")))){
-  void verifyAndShow(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");
+  window.setTimeout(()=>{void verifyAndShow(flowType==="invite"?"Invitation verified. Create your personal SwiftHaul Support password.":"Recovery link verified. Choose your new password.");},0);
  }
 });
 (async()=>{
