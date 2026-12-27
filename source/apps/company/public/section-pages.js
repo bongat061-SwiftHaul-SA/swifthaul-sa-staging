@@ -107,7 +107,7 @@
     'legal-register': { title:'Legal & consent register.', description:'Review recorded customer booking and driver onboarding terms acceptance. Records are read-only.', show:['legal-register'] },
     'marketing-consent': { title:'Email marketing consent register.', description:'Review and export proof of optional promotional email consent and unsubscribe events.', show:['marketing-consent'] },
     'marketing-centre': { title:'Marketing Centre.', description:'Prepare and preview promotional campaigns against verified marketing consent.', show:['marketing-centre'] },
-    'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },
+    'human-support': { title:'Human Support.', description:'Review and respond to customer and Driver escalations in SwiftHaul Human Support.', show:['human-support'] },
     'cargo-review': { title:'Vehicle & cargo verification.', description:'Review Driver vehicle payload records, parcel measurements and combined-load evidence.', show:['cargo-review'] },
     training: { title:'Driver Learning Centre approval.', description:'Review the mandatory driver training modules and approve a controlled pilot version.', show:['training'] },
     account: { title:'Company account.', description:'Company administrator profile and support information.', show:['account'] }
@@ -142,7 +142,7 @@
     // Keep the navigation available and preserve the operator's scroll position.
     if(key==='legal-register') window.swiftHaulLegalRegisterLoad?.();
     if(key==='marketing-consent') window.swiftHaulMarketingConsentLoad?.();
-    if(key==='human-support') window.swiftHaulZendeskLoad?.();
+    if(key==='human-support') window.swiftHaulSupportLoad?.();
     if(key==='delivery-messages') window.swiftHaulAdminMessagesLoad?.();
     if(key==='training') window.swiftHaulTrainingAdminLoad?.();
   }
