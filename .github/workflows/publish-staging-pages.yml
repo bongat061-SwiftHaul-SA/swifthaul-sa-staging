@@ -128,6 +128,10 @@ jobs:
           test -f employee-workspace.js
           cp employee-workspace.html source/dist/employee-workspace.html
           cp employee-workspace.js source/dist/employee-workspace.js
+          test -f workforce.html
+          test -f workforce.js
+          cp workforce.html source/dist/workforce.html
+          cp workforce.js source/dist/workforce.js
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
           test -f source/dist/privacy/index.html
@@ -218,6 +222,11 @@ jobs:
           grep -Fq 'swift-haul-ai-launcher' dist/support/index.html
           test -f dist/support-inbox.html
           test -f dist/support-inbox.js
+          test -f dist/employee-workspace.html
+          test -f dist/workforce.html
+          test -f dist/workforce.js
+          node --check dist/workforce.js
+          grep -Fq "./workforce.html" dist/employee-workspace.html
           node --check dist/support-inbox.js
           node --check dist/customer/ai-support.js
           node --check dist/customer/cookie-preferences.js
