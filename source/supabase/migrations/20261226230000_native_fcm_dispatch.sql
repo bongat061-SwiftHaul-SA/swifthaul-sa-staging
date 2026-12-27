@@ -50,7 +50,6 @@ set search_path = ''
 as $function$
 declare
   v_secret text;
-  v_apikey text;
   v_signature text;
 begin
   select s.decrypted_secret into v_secret
@@ -58,12 +57,7 @@ begin
   where s.name='swifthaul_user_notification_hmac'
   limit 1;
 
-  select s.decrypted_secret into v_apikey
-  from vault.decrypted_secrets s
-  where s.name='swifthaul_ops_publishable_key'
-  limit 1;
-
-  if v_secret is null or v_apikey is null then
+  if v_secret is null then
     raise warning 'Native FCM dispatch skipped: internal signing configuration is unavailable.';
     return new;
   end if;
@@ -82,7 +76,6 @@ begin
     body := jsonb_build_object('notification_id',new.id),
     headers := jsonb_build_object(
       'Content-Type','application/json',
-      'apikey',v_apikey,
       'x-swifthaul-signature',v_signature
     ),
     timeout_milliseconds := 5000
