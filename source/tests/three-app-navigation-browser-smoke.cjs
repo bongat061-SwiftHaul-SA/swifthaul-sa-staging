@@ -65,6 +65,13 @@ const server = http.createServer((req,res)=>{
         if(workspace)workspace.hidden=false;
       });
       assert.equal(await page.locator('body').getAttribute('data-app'),app.app,app.name+' identity');
+      const mobileNav=page.locator(app.app==='customer'?'.customer-bottom-nav':'.courier-bottom-nav');
+      const aiLauncher=page.locator('#swift-haul-ai-launcher');
+      if(await aiLauncher.isVisible()){
+        const launcherBox=await aiLauncher.boundingBox();
+        const navBox=await mobileNav.boundingBox();
+        assert.ok(launcherBox.y+launcherBox.height<=navBox.y,app.name+' AI launcher must not overlap or intercept mobile navigation.');
+      }
       if(app.app==='customer'){
         assert.equal(await page.locator('.customer-bottom-nav:visible').count(),1,'Customer must show exactly one mobile navigation bar.');
         await page.locator('.customer-bottom-nav [data-nav-page="activity"]').click();
