@@ -26,6 +26,9 @@ for (const phrase of ['Customer Guide · Help &amp; Safety','data-customer-help-
   if (!customerPages.includes(phrase)) throw new Error('Customer app is missing Customer Guide integration: ' + phrase);
 }
 if (!customerPages.includes('customer-code-of-conduct.html')) throw new Error('Existing full Customer Code link must remain available.');
+if (!customerPages.includes('data-customer-code-link') || !customerPages.includes('Customer Code of Conduct')) throw new Error('Customer account must expose the full Customer Code link.');
+if (!bookingWizard.includes('Full Customer Code of Conduct') || !bookingWizard.includes('customer-code-of-conduct.html')) throw new Error('Booking review must link to the full Customer Code of Conduct.');
+if (!bookingWizard.includes('booking-terms-accepted') || !bookingWizard.includes('terms_conditions_accepted')) throw new Error('Customer Code integration must preserve required booking protection and general Terms acknowledgements.');
 if (!bookingWizard.includes('Read Customer Responsibilities') || !bookingWizard.includes('customer-guide.html')) throw new Error('Booking review must link to Customer Responsibilities.');
 if (!build.includes('generate-customer-guide-pdf.cjs')) throw new Error('Pages build must generate the Customer Guide PDF.');
 if (!android.includes('Enable hosted Customer Guide downloads in Customer Android WebView')) throw new Error('Customer APK must install the PDF download handler.');
