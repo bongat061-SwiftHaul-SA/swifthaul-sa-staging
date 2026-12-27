@@ -28,7 +28,7 @@ const server = http.createServer((req,res)=>{
     const landing=await browser.newPage();
     const landingResponse=await landing.goto(base+'/',{waitUntil:'domcontentloaded'});
     assert.equal(landingResponse.status(),200,'Platform landing page should load');
-    for (const href of ['./customer/customer.html','./driver/','./company/']) assert.equal(await landing.locator('a[href="'+href+'"]').count(),1,'Landing page link '+href);
+    for (const href of ['./customer/','./driver/','./company/']) assert.equal(await landing.locator('a[href="'+href+'"]').count(),1,'Landing page link '+href);
     await landing.close();
     for (const app of [
       {name:'Customer',path:'/customer/',id:'customer',signup:true},
