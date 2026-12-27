@@ -20,6 +20,13 @@ async function db(path: string, method = "GET", body?: unknown) {
   if (!r.ok) throw new Error(data?.message || `Database request failed (${r.status})`);
   return data;
 }
+async function requireSignedInUser(req: Request) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Bearer ") || !publicKey) throw new Error("A valid invitation or password-recovery session is required.");
+  const r = await fetch(`${supabaseUrl}/auth/v1/user`, { headers: { apikey: publicKey, Authorization: auth } });
+  if (!r.ok) throw new Error("Your secure link has expired. Request a new invitation or recovery email.");
+  return await r.json();
+}
 async function requireCompanyAdmin(req: Request) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ") || !publicKey) throw new Error("Company Admin sign-in is required.");
