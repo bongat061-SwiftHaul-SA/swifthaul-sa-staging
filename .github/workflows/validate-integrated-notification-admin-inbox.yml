@@ -9,6 +9,9 @@ on:
       - "source/apps/company/public/notification-admin.css"
       - "source/apps/company/public/section-pages.js"
       - "source/apps/company/public/index.html"
+      - "source/apps/company/public/support-admin.js"
+      - "source/apps/company/public/support-admin.css"
+      - "source/supabase/functions/swift-support-inbox/**"
       - "source/tests/chat-sos-static-check.cjs"
       - "source/supabase/functions/order-chat/**"
       - "source/supabase/functions/messaging-webhook/**"
@@ -26,6 +29,9 @@ on:
       - "source/apps/company/public/notification-admin.css"
       - "source/apps/company/public/section-pages.js"
       - "source/apps/company/public/index.html"
+      - "source/apps/company/public/support-admin.js"
+      - "source/apps/company/public/support-admin.css"
+      - "source/supabase/functions/swift-support-inbox/**"
       - "source/tests/chat-sos-static-check.cjs"
       - "source/supabase/functions/order-chat/**"
       - "source/supabase/functions/messaging-webhook/**"
@@ -50,6 +56,8 @@ jobs:
         run: node --check source/public/notification-inbox.js
       - name: Check Admin notification JavaScript
         run: node --check source/apps/company/public/notification-admin.js
+      - name: Check SwiftHaul Human Support JavaScript
+        run: node --check source/apps/company/public/support-admin.js
       - name: Run Customer, Driver and Admin inbox regressions
         working-directory: source
         run: node tests/delivery-inbox-static-check.cjs
@@ -63,3 +71,4 @@ jobs:
           deno check source/supabase/functions/order-chat/index.ts
           deno check source/supabase/functions/messaging-webhook/index.ts
           deno check source/supabase/functions/whatsapp-inbox-admin/index.ts
+          deno check source/supabase/functions/swift-support-inbox/index.ts
