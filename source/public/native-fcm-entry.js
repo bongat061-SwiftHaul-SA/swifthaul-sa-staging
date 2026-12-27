@@ -10,6 +10,8 @@ function declareNativePush() {
   let accountReady = false;
   let pendingToken = "";
   let lastToken = "";
+  const tokenStorageKey = `swifthaul.native-fcm-token.${appId}.v1`;
+  try { lastToken = localStorage.getItem(tokenStorageKey) || ""; } catch {}
   let registering = false;
   let listenersReady = false;
 
@@ -17,6 +19,7 @@ function declareNativePush() {
 
   async function saveToken(token) {
     lastToken = token;
+    try { localStorage.setItem(tokenStorageKey, token); } catch { /* Keep the in-memory token for this session. */ }
     const client = api();
     if (!client || !accountReady) {
       pendingToken = token;
@@ -114,7 +117,10 @@ function declareNativePush() {
   }
 
   async function removeCurrentToken() {
-    const token = lastToken;
+    let token = lastToken;
+    if (!token) {
+      try { token = localStorage.getItem(tokenStorageKey) || ""; } catch {}
+    }
     const client = api();
     if (!token) return true;
     if (!client) return false;
@@ -129,6 +135,7 @@ function declareNativePush() {
       if (error) return false;
       lastToken = "";
       pendingToken = "";
+      try { localStorage.removeItem(tokenStorageKey); } catch {}
       return true;
     } catch {
       console.warn("SwiftHaul could not remove this device notification registration before sign-out.");
