@@ -391,15 +391,23 @@ Deno.serve(async (req: Request) => {
       const id = String(input.id || "");
       const status = String(input.status || "");
       if (!["approved", "returned"].includes(status)) throw new Error("Choose approve or return.");
+      const records = await select("employee_timesheets", { id: "eq." + id, select: "id,overtime_requested_hours", limit: "1" });
+      if (!records?.length) throw new Error("Timesheet not found.");
+      const requested = Number(records[0].overtime_requested_hours) || 0;
+      const approvedOvertime = status === "approved" ? Number(input.approvedOvertimeHours ?? 0) : 0;
+      if (!Number.isFinite(approvedOvertime) || approvedOvertime < 0 || approvedOvertime > requested) {
+        throw new Error("Approved overtime must be between zero and the employee's requested overtime hours.");
+      }
       const note = String(input.note || "").slice(0, 1000) || null;
       await db("employee_timesheets?id=eq." + id, "PATCH", {
         status,
+        approved_overtime_hours: approvedOvertime,
         reviewer_id: user.id,
         reviewed_at: new Date().toISOString(),
         reviewer_note: note,
         updated_at: new Date().toISOString(),
       });
-      return response(200, { success: true }, origin);
+      return response(200, { success: true, approvedOvertimeHours: approvedOvertime }, origin);
     }
 
     if (action === "leave_create") {
