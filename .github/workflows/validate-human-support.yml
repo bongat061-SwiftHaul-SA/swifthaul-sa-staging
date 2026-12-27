@@ -6,6 +6,9 @@ on:
       - "support-inbox.js"
       - "support-inbox.html"
       - "support/support-requests.js"
+      - "supabase/functions/support-workspace/**"
+      - "supabase/functions/support-agent-admin/**"
+      - "supabase/schema/support-workspace-avatars-phase2.sql"
       - "source/public/ai-support.js"
       - ".github/workflows/validate-human-support.yml"
   push:
@@ -34,12 +37,21 @@ jobs:
           node --check support-inbox.js
           node --check support/support-requests.js
           node --check source/public/ai-support.js
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check support workspace Edge Function TypeScript
+        run: |
+          deno check supabase/functions/support-workspace/index.ts
+          deno check supabase/functions/support-agent-admin/index.ts
       - name: Confirm the first-party support routes
         run: |
           grep -Fq 'https://localhost' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq '/support/inbox' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq 'swift-support-inbox' cloudflare/swifthaul-contact-api/worker.js
           grep -Fq '/support/inbox' support-inbox.js
+          grep -Fq 'agent_case_avatars' supabase/functions/support-workspace/index.ts
+          grep -Fq 'support-agent-photos' supabase/schema/support-workspace-avatars-phase2.sql
           grep -Fq '/support/inbox' support/support-requests.js
           grep -Fq '/support/inbox' source/public/ai-support.js
           ! grep -Eqi 'zendesk\.com|ZENDESK_API_TOKEN|/api/v2/tickets' cloudflare/swifthaul-contact-api/worker.js

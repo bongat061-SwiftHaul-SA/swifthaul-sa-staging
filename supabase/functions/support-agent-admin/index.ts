@@ -70,6 +70,9 @@ Deno.serve(async (req: Request) => {
         db(`employee_profiles?email=eq.${encodeURIComponent(email)}&employee_status=in.(invited,active,on_leave)&select=email,employee_status&limit=1`)
       ]) : [[],[]];
       if (!agent?.length && !employee?.length) return response(403, { success: false, message: "This account is not authorised for a SwiftHaul employee or support workspace." }, origin);
+      if (agent?.length) {
+        await db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true`, "PATCH", { user_id: user.id, updated_at: new Date().toISOString() });
+      }
       return response(200, { success: true, allowed: true, employee: !!employee?.length, supportAgent: !!agent?.length }, origin);
     }
     const admin = await requireCompanyAdmin(req);

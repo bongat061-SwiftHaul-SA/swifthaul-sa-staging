@@ -68,20 +68,38 @@ async function notify(userId:string,type:string,title:string,body:string,related
 }
 const uuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v);
 function safeFileName(v:string){return v.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120)||"attachment";}
-async function storageUpload(path:string,mime:string,bytes:Uint8Array) {
-  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path.split("/").map(encodeURIComponent).join("/")}`,{
-    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":mime,"x-upsert":"false"},body:bytes
+async function storageUpload(path:string,mime:string,bytes:Uint8Array,bucket=BUCKET) {
+  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,{
+    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":mime,"x-upsert":"true"},body:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer
   });
-  if(!r.ok)throw new Error(`Attachment upload failed (${r.status}).`);
+  if(!r.ok)throw new Error(`File upload failed (${r.status}).`);
 }
-async function signedUrl(path:string) {
-  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${BUCKET}/${path.split("/").map(encodeURIComponent).join("/")}`,{
-    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:900})
+async function signedUrl(path:string,bucket=BUCKET,expiresIn=900) {
+  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,{
+    method:"POST",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({expiresIn})
   });
   const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error("Could not create a secure attachment link.");
+  if(!r.ok)throw new Error("Could not create a secure file link.");
   const u=d.signedURL||d.signedUrl||"";
   return u.startsWith("http")?u:`${SUPABASE_URL}${u.startsWith("/")?u:"/"+u}`;
+}
+async function storageDelete(path:string,bucket:string) {
+  const r=await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`,{
+    method:"DELETE",headers:{apikey:SERVICE_KEY,Authorization:`Bearer ${SERVICE_KEY}`,"Content-Type":"application/json"}
+  });
+  if(!r.ok&&r.status!==404)throw new Error("Could not remove the profile photo.");
+}
+async function agentAvatarUrl(userId:string) {
+  try{return await signedUrl(`agents/${userId}.jpg`,"support-agent-photos",1800);}catch{return null;}
+}
+async function addAgentAvatars(items:any[]) {
+  if(!items?.length)return items||[];
+  const staff=await db("support_agents?is_active=eq.true&user_id=not.is.null&select=user_id");
+  const byId=new Set((staff||[]).map((x:any)=>x.user_id));
+  return await Promise.all(items.map(async(item:any)=>({...item,avatar_url:item.agent_user_id&&byId.has(item.agent_user_id)?await agentAvatarUrl(item.agent_user_id):null})));
+}
+function validJpeg(bytes:Uint8Array) {
+  return bytes.length>3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
 }
 async function accessData(row:any) {
   const ref=String(row.reference_value||"").trim();
@@ -142,7 +160,7 @@ Deno.serve(async(req:Request)=>{
           db("support_agents?select=email,display_name,support_role,is_active&order=email.asc"),
           db("support_agent_activity?select=id,session_id,agent_user_id,agent_email,section_key,event_type,metadata,created_at&order=created_at.desc&limit=250")
         ]);
-        return json(200,{success:true,online:online||[],recent:recent||[],agents:agents||[],activity:activity||[]},origin);
+        return json(200,{success:true,online:await addAgentAvatars(online||[]),recent:recent||[],agents:agents||[],activity:activity||[]},origin);
       }
       if(action==="admin_messages_list"){
         const messages=await db("support_internal_messages?select=id,sender_user_id,sender_email,sender_role,recipient_user_id,case_id,body,read_at,created_at&order=created_at.desc&limit=150");
@@ -188,6 +206,51 @@ Deno.serve(async(req:Request)=>{
     }
 
     const agent=await supportUser(req);
+    if(action==="profile_get"){
+      const rows=await db(`support_agents?user_id=eq.${agent.id}&is_active=eq.true&select=display_name,support_role&limit=1`);
+      if(!rows?.length)throw new Error("Your support profile is not active.");
+      return json(200,{success:true,profile:{display_name:rows[0].display_name||agent.profile.full_name||agent.email,role:rows[0].support_role,avatar_url:await agentAvatarUrl(agent.id)}},origin);
+    }
+    if(action==="profile_upload"){
+      const mime=String(input?.mimeType||""),base64=String(input?.base64||"");
+      if(mime!=="image/jpeg"||!base64||base64.length>Math.ceil(2*1024*1024*4/3)+8)throw new Error("Upload a resized JPEG profile photo smaller than 2 MB.");
+      const binary=atob(base64.replace(/^data:[^,]+,/,""));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+      if(!validJpeg(bytes)||bytes.length>2*1024*1024)throw new Error("The profile photo must be a valid JPEG smaller than 2 MB.");
+      const objectPath=`agents/${agent.id}.jpg`;
+      await storageUpload(objectPath,"image/jpeg",bytes,"support-agent-photos");
+      return json(200,{success:true,avatar_url:await agentAvatarUrl(agent.id)},origin);
+    }
+    if(action==="profile_remove"){
+      await storageDelete(`agents/${agent.id}.jpg`,"support-agent-photos");
+      return json(200,{success:true,avatar_url:null},origin);
+    }
+    if(action==="agent_case_avatars"){
+      const caseId=String(input?.conversationId||"");if(!uuid(caseId))throw new Error("Choose a valid support conversation.");
+      const ownedCase=await db(`support_conversations?id=eq.${caseId}&assigned_agent=eq.${agent.id}&select=id&limit=1`);
+      if(!ownedCase?.length)throw new Error("You must be assigned to this support conversation before viewing participant photos.");
+      const messages=await db(`support_messages?conversation_id=eq.${caseId}&sender_user_id=not.is.null&select=sender_user_id,sender_type`);
+      const ids=[...new Set((messages||[]).map((m:any)=>m.sender_user_id).filter((id:string)=>uuid(id)))];
+      if(!ids.length)return json(200,{success:true,avatars:{}},origin);
+      const list=ids.join(",");
+      const [profiles,staff]=await Promise.all([
+        db(`user_profiles?id=in.(${list})&select=id,full_name,role,account_status`),
+        db(`support_agents?user_id=in.(${list})&is_active=eq.true&select=user_id,display_name,support_role`)
+      ]);
+      const staffById=new Map<string,any>((staff||[]).map((x:any)=>[String(x.user_id),x] as [string,any]));
+      const avatars:Record<string,unknown>={};
+      for(const p of profiles||[]){
+        if(p.account_status!=="active")continue;
+        const staffProfile=staffById.get(p.id);
+        let bucket="",path="";
+        if(staffProfile){bucket="support-agent-photos";path=`agents/${p.id}.jpg`;}
+        else if(p.role==="customer"){bucket="customer-photos";path=p.id+".jpg";}
+        else if(p.role==="driver"){bucket="driver-profile-photos";path=p.id+".jpg";}
+        if(!bucket)continue;
+        let url=null;try{url=await signedUrl(path,bucket,900);}catch{}
+        avatars[p.id]={url,name:staffProfile?.display_name||p.full_name||"SwiftHaul user",role:staffProfile?(staffProfile.support_role==="support_admin"?"Support Administrator":"Support Agent"):(p.role==="customer"?"Customer":"Driver")};
+      }
+      return json(200,{success:true,avatars},origin);
+    }
     if(action==="session_start"){
       const rows=await db("support_agent_sessions","POST",[{
         agent_user_id:agent.id,agent_email:agent.email,display_name:agent.access.display_name||agent.profile.full_name||null,
@@ -224,7 +287,7 @@ Deno.serve(async(req:Request)=>{
         db(`support_access_requests?requested_by=eq.${agent.id}&select=id,request_type,reference_value,reason,status,admin_note,approved_data,created_at,reviewed_at&order=created_at.desc&limit=30`),
         db(`support_workspace_notifications?recipient_user_id=eq.${agent.id}&select=*&order=created_at.desc&limit=30`)
       ]);
-      return json(200,{success:true,online:online||[],messages:messages||[],requests:requests||[],notifications:notifications||[]},origin);
+      return json(200,{success:true,online:await addAgentAvatars(online||[]),messages:messages||[],requests:requests||[],notifications:notifications||[]},origin);
     }
     if(action==="agent_message_send"){
       const body=String(input?.body||"").trim();if(!body||body.length>4000)throw new Error("Enter a message of up to 4,000 characters.");
