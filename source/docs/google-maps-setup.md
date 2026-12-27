@@ -13,7 +13,7 @@ Do not use a shared demo key or an unrestricted key in a published app. Create a
    - `https://localhost/*` (Capacitor Android WebView origin when the app scheme is HTTPS)
 4. Under **API restrictions**, choose **Restrict key** and allow only:
    - **Maps JavaScript API**
-5. Save the restrictions. Wait for them to take effect, then test the key on the GitHub Pages Customer app.
+5. Save the restrictions. Wait for them to take effect, then test the key on the official SwiftHaul domain and in the staging Android apps.
 6. Configure budget alerts and review Maps Platform quotas/usage. Budget alerts notify you; they are not a hard spending cap.
 
 If a separately controlled staging hostname is introduced later, add only that exact hostname as another allowed referrer. Avoid broad wildcards such as `https://*.github.io/*`.
@@ -31,4 +31,4 @@ window.SWIFTHAUL_GOOGLE_MAPS_API_KEY = 'YOUR_RESTRICTED_BROWSER_KEY';
 
 A browser Maps key is visible to visitors in page source and network requests. That is expected for Maps JavaScript API; HTTP-referrer and API restrictions are the security controls. Never place a service-account credential or server-side secret in this file.
 
-The Customer staging configuration now includes the browser key supplied by the project owner and the configured Map ID. Keep the key restricted to the exact SwiftHaul staging and official-domain HTTP referrers and Maps JavaScript API. Do not add broad wildcard domains. Google Maps loading failures fall back to the free map provider.
+The Customer and Driver app configurations use the project-owned restricted browser key and configured Map ID. Keep the key restricted to the official-domain and Android WebView HTTP referrers and Maps JavaScript API. Do not add broad wildcard domains. Customer booking maps retain their configured fallback provider.
