@@ -109,6 +109,10 @@
     closeMore();
   },true);
   addEventListener('popstate',() => updateActive());
+  // Keep the shared bar in sync when a page controller changes sections programmatically.
+  document.addEventListener('swifthaul:page-change',event => {
+    if(event.detail?.app===app && event.detail?.page) updateActive(event.detail.page);
+  });
   document.addEventListener('click',event => {
     if (!nav.contains(event.target) && !morePanel.contains(event.target)) closeMore();
   });
