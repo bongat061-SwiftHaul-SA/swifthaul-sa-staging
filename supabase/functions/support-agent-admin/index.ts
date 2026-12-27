@@ -3,8 +3,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const inviteRedirect = "https://bongat061-swift-haul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
-const allowedOrigins = new Set(["https://swifthaul-sa.co.za", "https://www.swifthaul-sa.co.za", "https://localhost", "https://bongat061-swift-haul-sa.github.io"]);
+const inviteRedirect = "https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
+const allowedOrigins = new Set(["https://swifthaul-sa.co.za", "https://www.swifthaul-sa.co.za", "https://localhost", "https://bongat061-swiftthaul-sa.github.io"]);
 
 function response(status: number, body: Record<string, unknown>, origin: string | null = null) {
   const allowOrigin = origin && allowedOrigins.has(origin) ? origin : "https://swifthaul-sa.co.za";
@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     if (action === "add") {
       const email = String(input?.email || "").trim().toLowerCase();
       const displayName = String(input?.displayName || "").trim().slice(0, 100);
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) return response(400, { success: false, message: "Enter a valid staff email address." }, origin);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return response(400, { success: false, message: "Enter a valid staff email address." }, origin);
       if (email === "support@swifthaul-sa.co.za") return response(409, { success: false, message: "The support administrator account is managed separately." }, origin);
       const existing = await db(`support_agents?email=eq.${encodeURIComponent(email)}&select=email,display_name,support_role,is_active,added_by&limit=1`);
       if (existing?.[0]?.support_role === "support_admin") return response(409, { success: false, message: "The support administrator account cannot be changed." }, origin);
