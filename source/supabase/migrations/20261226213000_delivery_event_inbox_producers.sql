@@ -21,7 +21,7 @@ begin
   v_customer_id := new.owner_hash::uuid;
 
   if tg_op = 'INSERT' then
-    v_category := 'delivery';
+    v_category := 'booking';
     v_title := 'Booking received';
     v_message := 'Your delivery booking has been received. We will update you when a driver accepts the delivery.';
     v_dedupe := 'booking:' || new.waybill || ':created';
