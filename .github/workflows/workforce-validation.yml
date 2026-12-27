@@ -31,6 +31,7 @@ jobs:
         run: deno check supabase/functions/employee-workforce/index.ts
       - name: Verify Phase 4 approved overtime schema
         run: grep -Fq "approved_overtime_hours" supabase/schema/employee-workforce-phase4.sql
+      # Phase 5 verifies that leave policy settings remain private and explicitly managed by HR.
       - name: Verify Phase 5 leave policy schema
         run: grep -Fq "employee_leave_policies" supabase/schema/employee-workforce-phase5.sql
       - name: Verify private workforce tables
