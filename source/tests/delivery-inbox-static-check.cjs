@@ -89,3 +89,9 @@ assert.match(webhook,/app_id:"za\.co\.swifthaul\.company"/);
 assert.match(webhook,/dedupe_key:"whatsapp-inbound:"/);
 assert.match(webhook,/deep_link:"\.\/\?page=notifications"/);
 console.log("WhatsApp inbound messages create Company Admin bell notifications.");
+
+assert.match(adminNotifications,/whatsapp-inbox-admin/);
+assert.match(adminNotifications,/row\.message_text/);
+assert.match(adminNotifications,/whatsapp-inbound-activity/);
+assert.match(read("apps/company/public/section-pages.js"),/whatsapp-inbound-activity/);
+console.log("Company Admin inbound WhatsApp inbox is wired to the notifications workspace.");
