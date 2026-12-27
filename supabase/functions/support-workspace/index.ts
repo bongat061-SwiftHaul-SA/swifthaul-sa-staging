@@ -226,6 +226,8 @@ Deno.serve(async(req:Request)=>{
     }
     if(action==="agent_case_avatars"){
       const caseId=String(input?.conversationId||"");if(!uuid(caseId))throw new Error("Choose a valid support conversation.");
+      const ownedCase=await db(`support_conversations?id=eq.${caseId}&assigned_agent=eq.${agent.id}&select=id&limit=1`);
+      if(!ownedCase?.length)throw new Error("You must be assigned to this support conversation before viewing participant photos.");
       const messages=await db(`support_messages?conversation_id=eq.${caseId}&sender_user_id=not.is.null&select=sender_user_id,sender_type`);
       const ids=[...new Set((messages||[]).map((m:any)=>m.sender_user_id).filter((id:string)=>uuid(id)))];
       if(!ids.length)return json(200,{success:true,avatars:{}},origin);
