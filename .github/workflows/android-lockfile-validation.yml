@@ -48,6 +48,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Generate Customer app lockfile
         working-directory: source
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -71,6 +76,21 @@ jobs:
       - name: Validate Company Admin app lockfile
         working-directory: source/apps/company
         run: npm ci --ignore-scripts --no-audit --no-fund --dry-run
+
+      - name: Run native FCM security and app bridge checks
+        run: |
+          node source/tests/native-fcm-token-registration-static-check.cjs
+          node source/tests/native-fcm-dispatch-static-check.cjs
+          node source/tests/native-fcm-event-coverage-static-check.cjs
+          node source/tests/native-fcm-apk-bridge-static-check.cjs
+          node source/tests/android-build-readiness-static-check.cjs
+      - name: Validate Firebase Android package configuration
+        working-directory: source
+        run: node tests/native-fcm-android-config-static-check.cjs
+      - name: Type-check native push token and signed FCM functions
+        run: |
+          deno check --node-modules-dir=auto source/supabase/functions/native-push-tokens/index.ts
+          deno check --node-modules-dir=auto source/supabase/functions/native-fcm-dispatch/index.ts
 
       - name: Commit generated lockfiles to this PR branch
         run: |
