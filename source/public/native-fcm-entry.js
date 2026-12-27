@@ -9,12 +9,14 @@ function declareNativePush() {
   const appId = __SWIFTHAUL_APP_ID__;
   let accountReady = false;
   let pendingToken = "";
+  let lastToken = "";
   let registering = false;
   let listenersReady = false;
 
   const api = () => window.swiftHaulSupabase;
 
   async function saveToken(token) {
+    lastToken = token;
     const client = api();
     if (!client || !accountReady) {
       pendingToken = token;
@@ -90,6 +92,7 @@ function declareNativePush() {
   }
 
   async function enableFromUserGesture() {
+    if (document.body.dataset.authState === "authenticated") accountReady = true;
     await installListeners();
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== "granted") {
@@ -99,12 +102,37 @@ function declareNativePush() {
       return { granted: false, message: "Notification permission was not granted. You can enable it later in Android settings." };
     }
     await PushNotifications.register();
+    if (pendingToken) await saveToken(pendingToken);
     return { granted: true, message: "Native notifications are enabled on this device." };
+  }
+
+  async function removeCurrentToken() {
+    const token = lastToken;
+    const client = api();
+    if (!token) return true;
+    if (!client) return false;
+    try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      const session = sessionData?.session;
+      if (sessionError || !session?.access_token) return false;
+      const { error } = await client.functions.invoke("native-push-tokens", {
+        body: { action: "remove", app_id: appId, token },
+        headers: { Authorization: "Bearer " + session.access_token },
+      });
+      if (error) return false;
+      lastToken = "";
+      pendingToken = "";
+      return true;
+    } catch {
+      console.warn("SwiftHaul could not remove this device notification registration before sign-out.");
+      return false;
+    }
   }
 
   window.swiftHaulNativePush = {
     isNative: true,
     enableFromUserGesture,
+    removeCurrentToken,
   };
 
   document.addEventListener("account-ready", () => {
@@ -113,5 +141,10 @@ function declareNativePush() {
   });
   document.addEventListener("account-cleared", () => {
     accountReady = false;
+    pendingToken = "";
   });
+  if (document.body.dataset.authState === "authenticated") {
+    accountReady = true;
+    void registerIfAllowed();
+  }
 }
