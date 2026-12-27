@@ -121,3 +121,5 @@
 .landing-ai-form button{align-self:stretch;border:0;border-radius:7px;padding:0 15px;background:#172536;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
 .landing-ai-form button:disabled{opacity:.55;cursor:wait}
 .landing-ai-note{margin:0;padding:0 12px 10px;background:#fff;color:#697789;font-size:9px;line-height:1.5}
+
+.landing-ai-human{display:block;padding:10px 12px;text-align:center;border-top:1px solid rgba(205,216,229,.18);background:#172333;color:#e8edf3;font-size:11px;font-weight:700;text-decoration:none}.landing-ai-human:hover{background:#202d3d}.landing-ai-human:focus-visible{outline:2px solid #c4ceda;outline-offset:-2px}

@@ -20,7 +20,7 @@
   document.body.append(toast);
   let toastTimer = 0;
 
-  frame.innerHTML = '<div class="landing-ai-messages" id="landing-ai-messages" role="log" aria-live="polite"><div class="landing-ai-message assistant">Hello! I’m SwiftHaul AI. I can help with general booking, delivery, driver and app questions. What can I help you with?</div></div><form class="landing-ai-form" id="landing-ai-form"><textarea id="landing-ai-input" rows="2" maxlength="1200" placeholder="Type your message…" aria-label="Your message" required></textarea><button type="submit">Send ↗</button></form><p class="landing-ai-note">Automated assistance. Please do not share passwords, one-time codes or payment details.</p>';
+  frame.innerHTML = '<div class="landing-ai-messages" id="landing-ai-messages" role="log" aria-live="polite"><div class="landing-ai-message assistant">Hello! I’m SwiftHaul AI. I can help with general booking, delivery, driver and app questions. What can I help you with?</div></div><form class="landing-ai-form" id="landing-ai-form"><textarea id="landing-ai-input" rows="2" maxlength="1200" placeholder="Type your message…" aria-label="Your message" required></textarea><button type="submit">Send ↗</button></form><a class="landing-ai-human" href="https://wa.me/27615083880?text=Hello%20SwiftHaul%2C%20I%20need%20human%20support." target="_blank" rel="noopener noreferrer">Need a person? Chat with SwiftHaul on WhatsApp ↗</a><p class="landing-ai-note">Automated assistance. Please do not share passwords, one-time codes or payment details.</p>';
   const messages = frame.querySelector("#landing-ai-messages");
   const form = frame.querySelector("#landing-ai-form");
   const input = frame.querySelector("#landing-ai-input");

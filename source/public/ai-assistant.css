@@ -1,6 +1,10 @@
-#swift-haul-ai-launcher{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:1204;display:inline-flex;align-items:center;gap:8px;border:1px solid #cbd5e1;border-radius:999px;background:#dce3eb;color:#111827;padding:11px 15px;font:700 12px/1.2 "Plus Jakarta Sans",sans-serif;box-shadow:0 6px 20px #0005;cursor:pointer}
-#swift-haul-ai-panel{position:fixed;z-index:1205;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 32px));height:min(430px,calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));display:flex;flex-direction:column;overflow:hidden;border:1px solid #465363;border-radius:16px;background:#111821;color:#f3f5f7;box-shadow:0 18px 45px #0009}
-#swift-haul-ai-panel[hidden],#swift-haul-ai-launcher[hidden]{display:none!important}
+#swift-haul-ai-launcher-wrap{position:fixed;right:14px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:1204;display:flex;align-items:flex-start;gap:5px}
+#swift-haul-ai-launcher-wrap[hidden]{display:none!important}
+#swift-haul-ai-launcher{width:44px;height:44px;display:grid;place-items:center;padding:0;border:1px solid #aebdce;border-radius:50%;background:#dce3eb;color:#111827;font:700 20px/1 "Plus Jakarta Sans",sans-serif;box-shadow:0 5px 16px #0006;cursor:pointer;touch-action:manipulation}
+#swift-haul-ai-launcher:focus-visible,#swift-haul-ai-launcher-dismiss:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#swift-haul-ai-launcher-dismiss{width:22px;height:22px;display:grid;place-items:center;margin-top:-5px;margin-right:-5px;padding:0;border:1px solid #cbd5e1;border-radius:50%;background:#263545;color:#fff;font:18px/1 Arial,sans-serif;box-shadow:0 3px 10px #0008;cursor:pointer}
+#swift-haul-ai-panel{position:fixed;z-index:1205;right:14px;bottom:calc(136px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 28px));height:min(430px,calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));display:flex;flex-direction:column;overflow:hidden;border:1px solid #465363;border-radius:16px;background:#111821;color:#f3f5f7;box-shadow:0 18px 45px #0009}
+#swift-haul-ai-panel[hidden]{display:none!important}
 .swift-haul-ai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:#171f29;border-bottom:1px solid #303b48}
 .swift-haul-ai-head strong{display:block;font-size:13px}.swift-haul-ai-head small{display:block;margin-top:3px;color:#aab5c2;font-size:10px}
 #swift-haul-ai-close{width:34px;height:34px;border:1px solid #d5dee8;border-radius:50%;background:#263545;color:#fff;font-size:23px;cursor:pointer}
@@ -10,6 +14,8 @@
 #swift-haul-ai-form{display:flex;gap:7px;padding:8px;border-top:1px solid #303b48;background:#171f29}
 #swift-haul-ai-input{flex:1;min-width:0;max-height:76px;resize:vertical;border:1px solid #566273;border-radius:10px;padding:9px;background:#0d141c;color:#fff;font:inherit;font-size:12px}
 #swift-haul-ai-send{border:0;border-radius:10px;padding:0 12px;background:#cbd5e1;color:#111827;font-weight:700;font-size:12px}
-#swift-haul-ai-human{display:block;padding:8px 10px;text-align:center;color:#e5edf5;text-decoration:none;background:#202b38;font-size:11px;border-top:1px solid #303b48}
+#swift-haul-ai-human{display:block;padding:10px;text-align:center;color:#e5edf5;text-decoration:none;background:#202b38;font-size:11px;border-top:1px solid #303b48}
 .swift-haul-ai-account-link{display:inline-flex;margin:10px 0;padding:10px 14px;border:1px solid #9aa9bb;border-radius:10px;color:inherit;background:#202b38;text-decoration:none;font-weight:700}
-@media(max-width:600px){#swift-haul-ai-launcher{right:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 13px}#swift-haul-ai-panel{left:12px;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));width:auto;height:min(390px,calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:15px}}
+.swift-haul-ai-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:600px){#swift-haul-ai-launcher-wrap{right:12px;bottom:calc(86px + env(safe-area-inset-bottom))}#swift-haul-ai-launcher{width:42px;height:42px;font-size:19px}#swift-haul-ai-panel{left:10px;right:10px;bottom:calc(140px + env(safe-area-inset-bottom));width:auto;height:min(390px,calc(100dvh - 166px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:15px}}
+@media(prefers-reduced-motion:reduce){#swift-haul-ai-launcher-wrap *,#swift-haul-ai-panel *{transition:none!important}}
