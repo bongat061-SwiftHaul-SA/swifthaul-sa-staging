@@ -14,3 +14,5 @@
  #notification-audit .notification-row-heading{align-items:flex-start;gap:8px}
  #notification-audit .notification-receipt{padding:9px;background:#101720;border-radius:8px;line-height:1.6}
 }
+
+#whatsapp-inbound-activity{margin-top:28px}#whatsapp-inbound-activity .notification-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}#whatsapp-inbound-activity .notification-message-body{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:#101720;color:#edf1f5;line-height:1.6}#whatsapp-inbound-activity .notification-row{padding:14px;border:1px solid var(--line,#30343c);border-radius:13px;background:rgba(255,255,255,.025)}@media(max-width:760px){#whatsapp-inbound-activity .notification-toolbar button{width:100%;min-height:42px}}
