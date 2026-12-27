@@ -8,6 +8,7 @@ on:
       - "employee-workspace.html"
       - "supabase/functions/employee-workforce/**"
       - "supabase/schema/employee-workforce-phase3.sql"
+      - "supabase/schema/employee-workforce-phase4.sql"
       - ".github/workflows/workforce-validation.yml"
   workflow_dispatch:
 permissions:
@@ -27,7 +28,9 @@ jobs:
         run: node --check workforce.js
       - name: Check Edge Function TypeScript
         run: deno check supabase/functions/employee-workforce/index.ts
-      - name: Verify Phase 4 approved overtime schema\n        run: grep -Fq "approved_overtime_hours" supabase/schema/employee-workforce-phase4.sql\n      - name: Verify private workforce tables
+      - name: Verify Phase 4 approved overtime schema
+        run: grep -Fq "approved_overtime_hours" supabase/schema/employee-workforce-phase4.sql
+      - name: Verify private workforce tables
         run: |
           set -euo pipefail
           for table in employee_shifts employee_attendance employee_timesheets employee_leave_requests; do
