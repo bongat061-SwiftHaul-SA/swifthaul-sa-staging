@@ -114,6 +114,23 @@ jobs:
               raise SystemExit('Native location bridge was not added to the Android entry page.')
           PY
 
+      - name: Load native location bridge in Driver standalone map page
+        if: matrix.label == 'Driver'
+        working-directory: source/apps/driver
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('public/map.html')
+          html = page.read_text()
+          tag = '<script defer src="location-permissions.bundle.js"></script>'
+          if tag not in html:
+              html = html.replace('</head>', tag + '\n</head>', 1)
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native location bridge was not added to the Driver map page.')
+          PY
+
       - name: Configure isolated staging backend for Customer APK
         if: matrix.label == 'Customer'
         run: |
@@ -146,6 +163,33 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Declare Driver Android location permissions
+        if: matrix.label == 'Driver'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path('source/apps/driver/android/app/src/main/AndroidManifest.xml')
+          source = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+          ]
+          missing = [permission for permission in permissions if permission not in source]
+          if missing:
+              marker = '<application'
+              if marker not in source:
+                  raise SystemExit('Android manifest has no application element')
+              source = source.replace(marker, '\n'.join(missing) + '\n    ' + marker, 1)
+              manifest.write_text(source)
+          for permission in permissions:
+              if permission not in source:
+                  raise SystemExit(f'Missing required location permission: {permission}')
+          print('Declared coarse and fine location permissions for Driver WebView geolocation.')
+          PY
+          grep -Fq 'android.permission.ACCESS_COARSE_LOCATION' source/apps/driver/android/app/src/main/AndroidManifest.xml
+          grep -Fq 'android.permission.ACCESS_FINE_LOCATION' source/apps/driver/android/app/src/main/AndroidManifest.xml
 
       - name: Enable hosted Customer Guide downloads in Customer Android WebView
         if: matrix.label == 'Customer'
