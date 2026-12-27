@@ -4,6 +4,10 @@ on:
   pull_request:
     branches:
       - main
+      - integration/january-2027-beta-20261226
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
 
 permissions:
   contents: read

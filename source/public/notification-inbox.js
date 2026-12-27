@@ -27,7 +27,7 @@ actions.append(filter,refresh,allRead);
 const status=document.createElement("p");status.className="sh-notice-status";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
 const list=document.createElement("div");list.className="sh-notice-list";
 panel.append(head,actions,status,list);wrap.append(trigger,panel);header.prepend(wrap);
-let rows=[],busy=false;
+let rows=[],busy=false,accountActive=false;
 const sb=()=>window.swiftHaulSupabase;
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
@@ -71,6 +71,11 @@ trigger.addEventListener("click",()=>{const open=panel.hidden;panel.hidden=!open
 close.addEventListener("click",()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");});
 refresh.addEventListener("click",load);filter.addEventListener("change",paint);
 allRead.addEventListener("click",async()=>{const ids=rows.filter(r=>!r.is_read).map(r=>r.id);if(!ids.length)return;try{const {error}=await sb().from("user_notifications").update({is_read:true,read_at:new Date().toISOString()}).in("id",ids);if(error)throw error;rows=rows.map(r=>({...r,is_read:true}));badge.hidden=true;paint();}catch(e){status.textContent=e.message||"Could not mark notifications read.";}}); 
-document.addEventListener("account-ready",load);document.addEventListener("account-cleared",()=>{rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+document.addEventListener("account-ready",()=>{accountActive=true;void load();});
+document.addEventListener("account-cleared",()=>{accountActive=false;rows=[];badge.hidden=true;list.replaceChildren();status.textContent="Sign in to view your notifications.";});
+const refreshWhenActive=()=>{if(accountActive&&!document.hidden&&sb()&&document.body.dataset.guestPreview!=="true")void load();};
+document.addEventListener("visibilitychange",refreshWhenActive);
+window.addEventListener("focus",refreshWhenActive);
+window.setInterval(refreshWhenActive,60000);
 if(window.swiftHaulSupabase)void load();
 })();
