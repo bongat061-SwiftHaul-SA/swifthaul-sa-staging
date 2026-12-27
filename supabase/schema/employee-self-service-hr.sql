@@ -49,7 +49,6 @@ create table if not exists public.hr_staff (
   updated_at timestamptz not null default now()
 );
 
-create sequence if not exists public.hr_request_number_seq start 1;
 create table if not exists public.hr_requests (
   id uuid primary key default gen_random_uuid(),
   request_number text not null unique default ('SH-HR-' || lpad(nextval('public.hr_request_number_seq')::text, 6, '0')),
