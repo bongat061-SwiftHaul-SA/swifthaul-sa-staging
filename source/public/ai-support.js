@@ -6,6 +6,21 @@
   if (!workspace) return;
 
   const AI_URL = "https://swifthaul-ai-api.swifthaul-sa.workers.dev";
+  const SUPPORT_API = "https://swifthaul-contact-api.swifthaul-sa.workers.dev/support/inbox";
+  const SUPPORT_VISITOR_KEY = "swifthaul_support_visitor_v1";
+  function getSupportVisitorToken() {
+    let value = localStorage.getItem(SUPPORT_VISITOR_KEY);
+    if (!value) { const bytes = new Uint8Array(48); crypto.getRandomValues(bytes); value = Array.from(bytes, x => x.toString(16).padStart(2, "0")).join(""); localStorage.setItem(SUPPORT_VISITOR_KEY, value); }
+    return value;
+  }
+  async function supportRequest(payload, accessToken) {
+    const headers = { "Content-Type": "application/json" };
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+    const response = await fetch(SUPPORT_API, { method: "POST", headers, body: JSON.stringify(payload) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) throw new Error(data.message || data.error || "SwiftHaul Human Support is temporarily unavailable.");
+    return data;
+  }
   const popupId = "swift-haul-ai-support-popup";
   let popup = document.getElementById(popupId);
   let launcher = document.getElementById("swift-haul-ai-support-launcher");
@@ -96,15 +111,14 @@
     try {
       const { data: { session }, error } = await client.auth.getSession();
       if (error || !session?.access_token) throw new Error("Your session has expired. Sign in again.");
+      const visitorToken = getSupportVisitorToken();
+      const user = session.user || {};
+      const profile = user.user_metadata || {};
+      const startCase = await supportRequest({ action: "start", visitorToken, name: profile.full_name || profile.name || user.email || "SwiftHaul customer", email: user.email || "" }, session.access_token);
       const transcript = history.map(item => (item.role === "user" ? "Customer" : "SwiftHaul AI") + ": " + item.content).join("\n\n");
-      const response = await fetch("https://swifthaul-contact-api.swifthaul-sa.workers.dev/zendesk/escalate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.access_token },
-        body: JSON.stringify({ subject: "SwiftHaul AI handoff: " + (history.filter(item => item.role === "user").at(-1)?.content || "Customer support").slice(0, 120), description: "Customer requested human support from the SwiftHaul AI chat.\n\nConversation transcript:\n\n" + transcript })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.success) throw new Error(data.error || "We could not create your support ticket. Please try again.");
-      escalationStatus.textContent = "Support ticket #" + data.ticket_id + " created. A human support agent will follow up by email.";
+      await supportRequest({ action: "send", visitorToken, conversationId: startCase.conversationId, message: "Customer requested human support from the SwiftHaul AI chat.\n\nConversation transcript:\n\n" + transcript }, session.access_token);
+      await supportRequest({ action: "request_human", visitorToken, conversationId: startCase.conversationId }, session.access_token);
+      escalationStatus.textContent = "Your SwiftHaul human support case " + startCase.conversationId.slice(0, 8).toUpperCase() + " is now in the agent queue. You can continue the conversation in Support Centre.";
     } catch (error) { escalationStatus.textContent = error.message || "Support ticket creation failed."; }
     finally { escalationButton.disabled = false; }
   });
