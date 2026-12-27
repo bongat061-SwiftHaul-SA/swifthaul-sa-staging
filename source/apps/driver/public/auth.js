@@ -531,6 +531,7 @@ supabase.auth.onAuthStateChange((event, session) => {
       if (restoreScreen) restoreScreen.hidden = true;
       document.body.dataset.authState = 'anonymous';
       authScreen.hidden = false;
+      document.body.dataset.authState = 'anonymous';
       document.dispatchEvent(new Event('account-cleared'));
     }
   }
