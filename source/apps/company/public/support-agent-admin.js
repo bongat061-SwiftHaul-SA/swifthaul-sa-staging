@@ -1,33 +1,61 @@
 (() => {
-  "use strict";
-  const $ = id => document.getElementById(id);
-  const panel = $("human-support-admin");
-  if (!panel) return;
-  let loaded = false;
-  const status = message => { const node=$("support-agent-status"); if(node) node.textContent=message; };
-  async function invoke(action, extra={}) {
-    const client=window.swiftHaulSupabase;
-    if(!client) throw new Error("Company Admin connection is not ready. Sign in again.");
-    const {data,error}=await client.functions.invoke("support-agent-admin",{body:{action,...extra}});
-    if(error||!data?.success) throw new Error(data?.message||error?.message||"Support-agent request failed.");
-    return data;
+"use strict";
+const $=id=>document.getElementById(id);
+const panel=$("human-support-admin");if(!panel)return;
+let loaded=false,opsLoaded=false,opsTimer=null,agentMap=new Map();
+const status=message=>{const n=$("support-agent-status");if(n)n.textContent=message;};
+function client(){if(!window.swiftHaulSupabase)throw new Error("Company Admin connection is not ready. Sign in again.");return window.swiftHaulSupabase;}
+async function invoke(action,extra={}){const {data,error}=await client().functions.invoke("support-agent-admin",{body:{action,...extra}});if(error||!data?.success)throw new Error(data?.message||error?.message||"Support-agent request failed.");return data;}
+async function workspace(action,extra={}){const {data,error}=await client().functions.invoke("support-workspace",{body:{action,...extra}});if(error||!data?.success)throw new Error(data?.message||error?.message||"Support workspace request failed.");return data;}
+const time=v=>{try{return v?new Date(v).toLocaleString("en-ZA",{timeZone:"Africa/Johannesburg",dateStyle:"short",timeStyle:"short"}):"—";}catch{return "—";}};
+function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
+function render(agents){
+ const list=$("support-agent-list");list.replaceChildren();
+ for(const agent of agents||[]){
+  const row=el("div","", "");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap";
+  const info=el("div");const name=el("strong","",agent.display_name||agent.email);const meta=el("div","subtle",agent.email+" · "+(agent.support_role==="support_admin"?"Support administrator":"Support agent")+" · "+(agent.is_active?"Active":"Inactive"));info.append(name,meta);row.append(info);
+  if(agent.support_role==="agent"){const button=el("button","quiet",agent.is_active?"Remove access":"Restore access");button.type="button";button.addEventListener("click",async()=>{if(agent.is_active&&!confirm("Remove SwiftHaul Human Support access for "+agent.email+"?"))return;button.disabled=true;try{await invoke(agent.is_active?"remove":"add",{email:agent.email,displayName:agent.display_name||""});status(agent.is_active?"Access removed for "+agent.email+".":"Access restored for "+agent.email+".");await load();}catch(e){status(e.message);button.disabled=false;}});row.append(button);}
+  list.append(row);
+ }
+ if(!agents?.length)list.append(el("p","subtle","No support agents have been added."));
+}
+function tableRow(tbody,values){const tr=document.createElement("tr");for(const value of values){const td=document.createElement("td");td.textContent=value??"—";tr.append(td);}tbody.append(tr);}
+async function loadOps(){
+ const s=$("support-ops-status");s.textContent="Refreshing agent presence and audit history…";
+ try{
+  const d=await workspace("admin_presence");agentMap.clear();
+  for(const row of d.recent||[])if(!agentMap.has(row.agent_email))agentMap.set(row.agent_email,row.agent_user_id);
+  const online=$("support-ops-online");online.replaceChildren();
+  if(!d.online?.length)online.append(el("p","subtle","No agents currently online."));
+  for(const a of d.online||[]){const row=el("div");row.style.cssText="padding:10px 0;border-top:1px solid var(--line)";const strong=el("strong","", "● "+(a.display_name||a.agent_email)+" · Online");strong.style.color="#8bd3a8";row.append(strong,el("div","subtle",a.agent_email+" · Section: "+(a.active_section||"Workspace")+" · Last active "+time(a.last_seen_at)));online.append(row);}
+  const sessions=$("support-ops-sessions");sessions.replaceChildren();
+  for(const a of d.recent||[])tableRow(sessions,[a.display_name||a.agent_email,a.agent_email+" · "+time(a.login_at),a.logout_at?time(a.logout_at):"Last seen "+time(a.last_seen_at),a.session_status,a.active_section||"—"]);
+  const activity=$("support-ops-activity");activity.replaceChildren();
+  for(const a of d.activity||[])tableRow(activity,[a.agent_email,a.event_type,a.section_key,time(a.created_at)]);
+  const select=$("support-ops-recipient"),current=select.value;select.replaceChildren();const opt=el("option","","Select an active support agent");opt.value="";select.append(opt);
+  for(const a of d.agents||[]){if(a.support_role!=="agent"||!a.is_active)continue;const id=agentMap.get(a.email);if(!id)continue;const o=el("option","",a.display_name||a.email);o.value=id;o.dataset.email=a.email;select.append(o);}
+  if(current)select.value=current;
+  const [messages,requests]=await Promise.all([workspace("admin_messages_list"),workspace("admin_access_requests")]);
+  const msgList=$("support-ops-messages");msgList.replaceChildren();
+  for(const m of messages.messages||[]){const card=el("div");card.style.cssText="padding:10px 0;border-top:1px solid var(--line)";card.append(el("strong","",m.sender_email+" · "+m.sender_role),el("div","subtle",time(m.created_at)),el("p","",m.body));msgList.append(card);}
+  if(!messages.messages?.length)msgList.append(el("p","subtle","No internal messages."));
+  const reqList=$("support-ops-requests");reqList.replaceChildren();
+  for(const r of requests.requests||[]){
+   const card=el("div");card.style.cssText="padding:13px 0;border-top:1px solid var(--line)";
+   card.append(el("strong","",r.requester_email+" · "+r.request_type.replaceAll("_"," ")+" · "+r.status.toUpperCase()),el("div","subtle",r.reference_value+" · "+time(r.created_at)),el("p","",r.reason));
+   if(r.admin_note)card.append(el("p","subtle","Admin note: "+r.admin_note));
+   if(r.approved_data){const pre=el("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#101923;padding:10px;border-radius:8px;font-size:11px";pre.textContent=JSON.stringify(r.approved_data,null,2);card.append(pre);}
+   if(r.status==="pending"){const actions=el("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";for(const decision of ["approve","decline"]){const b=el("button","quiet",decision==="approve"?"Approve and return requested details":"Decline");b.type="button";b.addEventListener("click",async()=>{b.disabled=true;const note=prompt("Optional note for the support agent:")||"";try{await workspace("admin_review_access",{requestId:r.id,decision,adminNote:note});s.textContent="Request "+decision+"d. The agent has been notified.";await loadOps();}catch(e){s.textContent=e.message;b.disabled=false;}});actions.append(b);}card.append(actions);}
+   reqList.append(card);
   }
-  function render(agents) {
-    const list=$("support-agent-list"); list.replaceChildren();
-    for(const agent of agents||[]) {
-      const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap";
-      const info=document.createElement("div"); const name=document.createElement("strong"); name.textContent=agent.display_name||agent.email;
-      const meta=document.createElement("div"); meta.className="subtle"; meta.textContent=agent.email+" · "+(agent.support_role==="support_admin"?"Support administrator":"Support agent")+" · "+(agent.is_active?"Active":"Inactive"); info.append(name,meta); row.append(info);
-      if(agent.support_role==="agent") { const button=document.createElement("button"); button.type="button"; button.className="quiet"; button.textContent=agent.is_active?"Remove access":"Restore access";
-        button.addEventListener("click",async()=>{if(agent.is_active&&!confirm("Remove SwiftHaul Human Support access for "+agent.email+"?"))return;button.disabled=true;try{await invoke(agent.is_active?"remove":"add",{email:agent.email,displayName:agent.display_name||""});status(agent.is_active?"Access removed for "+agent.email+".":"Access restored for "+agent.email+".");await load();}catch(e){status(e.message);button.disabled=false;}});
-        row.append(button);
-      }
-      list.append(row);
-    }
-    if(!agents?.length){const empty=document.createElement("p");empty.className="subtle";empty.textContent="No support agents have been added.";list.append(empty);}
-  }
-  async function load(){try{const d=await invoke("list");render(d.agents);loaded=true;status("Only active Company Admin accounts can change this list.");}catch(e){status(e.message);}}
-  $("support-agent-add-form")?.addEventListener("submit",async event=>{event.preventDefault();const email=$("support-agent-email").value.trim();const displayName=$("support-agent-name").value.trim();const button=$("support-agent-add");button.disabled=true;status("Adding support agent…");try{await invoke("add",{email,displayName});$("support-agent-add-form").reset();status("Support access added for "+email+". The staff member can sign in using their existing SwiftHaul account.");await load();}catch(e){status(e.message);}finally{button.disabled=false;}});
-  document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>{if(!loaded)load();});
-  if(new URLSearchParams(location.search).get("page")==="human-support") window.setTimeout(()=>{if(!loaded)load();},900);
+  if(!requests.requests?.length)reqList.append(el("p","subtle","No administrator assistance requests."));
+  s.textContent="Updated "+time(new Date().toISOString())+". Online status expires after 90 seconds without a workspace heartbeat.";
+ }catch(e){s.textContent=e.message;}
+}
+async function load(){try{const d=await invoke("list");render(d.agents);loaded=true;status("Only active Company Admin accounts can change this list.");await loadOps();if(!opsTimer)opsTimer=window.setInterval(()=>{if(new URLSearchParams(location.search).get("page")==="human-support")loadOps();},20000);}catch(e){status(e.message);}}
+$("support-agent-add-form")?.addEventListener("submit",async event=>{event.preventDefault();const email=$("support-agent-email").value.trim();const displayName=$("support-agent-name").value.trim();const button=$("support-agent-add");button.disabled=true;status("Adding support agent…");try{await invoke("add",{email,displayName});$("support-agent-add-form").reset();status("Support access added for "+email+". The staff member can sign in using their existing SwiftHaul account.");await load();}catch(e){status(e.message);}finally{button.disabled=false;}});
+$("support-ops-refresh")?.addEventListener("click",loadOps);
+$("support-ops-send")?.addEventListener("click",async()=>{const select=$("support-ops-recipient"),id=select.value,email=select.selectedOptions[0]?.dataset.email,body=$("support-ops-message").value.trim(),s=$("support-ops-message-status"),button=$("support-ops-send");if(!id||!email||!body){s.textContent="Select an active agent and enter a message.";return;}button.disabled=true;try{await workspace("admin_message_send",{recipientUserId:id,recipientEmail:email,body});$("support-ops-message").value="";s.textContent="Message sent to "+email+".";await loadOps();}catch(e){s.textContent=e.message;}finally{button.disabled=false;}});
+document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>{if(!loaded)load();else loadOps();});
+if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>{if(!loaded)load();},900);
 })();
