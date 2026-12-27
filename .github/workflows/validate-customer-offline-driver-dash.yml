@@ -1,0 +1,33 @@
+name: Validate Customer offline Driver Dash
+
+on:
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - 'source/public/customer.html'
+      - 'source/public/sw.js'
+      - 'source/public/offline.html'
+      - 'source/public/driver-dash-offline.js'
+      - 'source/public/driver-dash.js'
+      - 'source/tests/customer-driver-dash-offline-check.cjs'
+      - '.github/workflows/validate-customer-offline-driver-dash.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  customer-offline-dash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Customer offline game JavaScript syntax
+        run: |
+          node --check source/public/sw.js
+          node --check source/public/driver-dash-offline.js
+          node --check source/public/driver-dash.js
+      - name: Verify offline launch, playable round and reconnect behaviour
+        run: node source/tests/customer-driver-dash-offline-check.cjs
