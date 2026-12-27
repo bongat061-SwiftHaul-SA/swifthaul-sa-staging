@@ -87,6 +87,7 @@ const server = http.createServer((req,res)=>{
         }));
         throw new Error(app.name+' auth initialization did not finish: '+JSON.stringify(details)+'; '+error.message);
       });
+      if(await page.locator('.swift-tour-welcome [data-tour-skip]').isVisible().catch(()=>false)) await page.locator('.swift-tour-welcome [data-tour-skip]').click();
       assert.equal(await page.locator('body').getAttribute('data-app'),app.id,app.name+' app identity');
       if(app.name==='Customer'){
         const wizard=page.locator('#booking-form .booking-wizard');
