@@ -7,7 +7,7 @@ const fn = fs.readFileSync(path.join(root, "supabase/functions/native-push-token
 for (const packageName of ["za.co.swifthaul.customer", "za.co.swifthaul.driver", "za.co.swifthaul.company"]) {
   if (!migration.includes(packageName) || !fn.includes(packageName)) throw new Error(`Missing Android package mapping: ${packageName}`);
 }
-for (const role of ['customer', 'driver', 'admin', 'company_admin']) {
+for (const role of ['customer', 'driver', 'admin', 'dispatcher', 'company_admin']) {
   if (!fn.includes(role)) throw new Error(`Missing role mapping: ${role}`);
 }
 for (const required of [
