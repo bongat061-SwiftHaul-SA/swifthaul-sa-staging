@@ -1,0 +1,36 @@
+name: Validate Android permission settings bridge
+
+on:
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - ".github/workflows/android-permission-settings-validation.yml"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - "source/public/permissions-settings-entry.js"
+      - "source/public/permissions-settings.js"
+      - "source/scripts/install-android-app-settings-plugin.py"
+      - "source/tests/android-app-settings-bridge-static-check.cjs"
+      - "source/public/customer.html"
+      - "source/apps/driver/public/index.html"
+      - "source/apps/company/public/index.html"
+
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    name: Check all three app permission settings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate native bridge and account UI
+        run: node source/tests/android-app-settings-bridge-static-check.cjs
+      - name: Validate Android plugin installer syntax
+        run: python3 -m py_compile source/scripts/install-android-app-settings-plugin.py
+      - name: Enforce explicit approval for staging APK builds
+        run: node source/tests/staging-apk-approval-gate-static-check.cjs

@@ -1,0 +1,4 @@
+project_id = "tagkbropgzthsbjlhyvz"
+
+[functions.native-fcm-dispatch]
+verify_jwt = false
