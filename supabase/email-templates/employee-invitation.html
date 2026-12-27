@@ -1,0 +1,24 @@
+<!-- Supabase Auth > Email Templates > Invite user
+Subject: Welcome to SwiftHaul SA — your employee workspace invitation
+Use this HTML as the Invite user template. It uses the metadata written by support-agent-admin.
+-->
+<div style="margin:0;padding:32px 16px;background:#0d141d;color:#f2f5f8;font-family:Arial,sans-serif">
+  <div style="max-width:600px;margin:auto;padding:28px;background:#151f2b;border:1px solid #344252;border-radius:14px">
+    <div style="font-weight:700;letter-spacing:.04em;color:#e1e8ef">SwiftHaul//SA</div>
+    <h1 style="font-size:26px;margin:26px 0 10px">Welcome to SwiftHaul SA, {{ .Data.full_name }}!</h1>
+    <p style="color:#c4cfda;line-height:1.6">We are pleased to welcome you to the SwiftHaul team. Your employee profile has been prepared. Use the secure invitation below to create your own password and activate your account.</p>
+    <div style="margin:22px 0;padding:18px;background:#0d141d;border:1px solid #344252;border-radius:10px">
+      <h2 style="font-size:16px;margin:0 0 12px">Your employee details</h2>
+      <p style="margin:7px 0"><strong>Employee number:</strong> {{ .Data.employee_number }}</p>
+      <p style="margin:7px 0"><strong>Department:</strong> {{ .Data.department }}</p>
+      <p style="margin:7px 0"><strong>Position:</strong> {{ .Data.job_title }}</p>
+      <p style="margin:7px 0"><strong>Employment type:</strong> {{ .Data.employment_type }}</p>
+      <p style="margin:7px 0"><strong>Work arrangement:</strong> {{ .Data.work_arrangement }}</p>
+      <p style="margin:7px 0"><strong>Start date:</strong> {{ .Data.start_date }}</p>
+    </div>
+    <p style="color:#c4cfda;line-height:1.6">Your Employee Workspace will let you review your employment profile and contact Human Resources privately. If you have also been authorised as a support agent, you can access the separate Support Workspace from your employee dashboard.</p>
+    <p style="margin:28px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 20px;border-radius:8px;background:#e1e8ef;color:#101923;text-decoration:none;font-weight:700">Accept invitation &amp; create password</a></p>
+    <p style="color:#a3afbd;font-size:12px;line-height:1.5">This secure invitation is intended only for the invited employee. Do not forward it. SwiftHaul will never ask you to share your password or one-time sign-in link. If you were not expecting this invitation, contact Company Admin.</p>
+    <p style="color:#a3afbd;font-size:12px;margin-top:24px">SwiftHaul SA · Human Resources</p>
+  </div>
+</div>
