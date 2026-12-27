@@ -1,9 +1,6 @@
-name: Validate WhatsApp support staging rollout
+name: Validate SwiftHaul AI human-support entry points
 
 on:
-  push:
-    branches:
-      - feature/whatsapp-support-popups-20261226
   pull_request:
     branches:
       - main
@@ -31,30 +28,30 @@ jobs:
         run: |
           set -euo pipefail
           cp index.html source/dist/index.html
+          mkdir -p source/dist/landing
+          cp landing/assistant.js source/dist/landing/assistant.js
           mkdir -p source/dist/support
-          cp support/index.html support/support.css support/support.js source/dist/support/
+          cp support/index.html support/support.css support/support.js support/ai-chat.css support/swift-haul-ai.js source/dist/support/
           rm -rf source/dist/admin
           cp -R source/dist/company source/dist/admin
 
-      - name: Inject and verify WhatsApp support UI
+      - name: Verify no WhatsApp popup is loaded and AI chat offers human contact
         run: |
           set -euxo pipefail
-          node --check source/public/whatsapp-support.js
-          grep -Fq 'data-platform="customer"' source/public/customer.html
-          grep -Fq 'data-platform="driver"' source/apps/driver/public/index.html
-          grep -Fq 'data-platform="company"' source/apps/company/public/index.html
-          test -f source/apps/driver/public/whatsapp-support.js
-          test -f source/apps/driver/public/whatsapp-support.css
-          test -f source/apps/company/public/whatsapp-support.js
-          test -f source/apps/company/public/whatsapp-support.css
-          node --check overrides/inject-whatsapp-support.cjs
-          node overrides/inject-whatsapp-support.cjs
           for page in source/dist/index.html source/dist/support/index.html source/dist/customer/index.html source/dist/customer/customer.html source/dist/driver/index.html source/dist/company/index.html source/dist/admin/index.html; do
             test -f "$page"
-            grep -Fq 'whatsapp-support.css?v=whatsapp-support-20261226-v1' "$page"
-            grep -Fq 'whatsapp-support.js?v=whatsapp-support-20261226-v1' "$page"
+            ! grep -Fq 'whatsapp-support.js' "$page"
+            ! grep -Fq 'whatsapp-support.css' "$page"
           done
-          grep -Fq '27615083880' source/public/whatsapp-support.js
-          grep -Fq 'data-platform="customer"' source/dist/customer/index.html
-          grep -Fq 'data-platform="driver"' source/dist/driver/index.html
-          grep -Fq 'data-platform="company"' source/dist/company/index.html
+          node --check landing/assistant.js
+          node --check source/dist/customer/ai-assistant.js
+          node --check source/dist/public/ai-assistant.js
+          node --check support/swift-haul-ai.js
+          grep -Fq 'wa.me/27615083880' landing/assistant.js
+          grep -Fq 'wa.me/27615083880' source/dist/customer/ai-assistant.js
+          grep -Fq 'wa.me/27615083880' source/dist/public/ai-assistant.js
+          grep -Fq 'wa.me/27615083880' support/index.html
+          grep -Fq 'swift-ai-whatsapp' support/index.html
+          grep -Fq 'swift-haul-ai-launcher-wrap' source/dist/customer/ai-assistant.js
+          grep -Fq 'swift-haul-ai-launcher-dismiss' source/dist/public/ai-assistant.js
+          grep -Fq 'guestBanner.hidden' source/dist/public/ai-assistant.js
