@@ -63,6 +63,10 @@
 | Customer Code regression | [PR #107](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/107) | Open draft; latest static checks passed | Verify Code links and explicit booking acknowledgements; viewing/printing the Code must not itself record acceptance. |
 | Driver/Customer PDFs | [PR #33](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/33) and [#34](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/34) | Open draft stack; PR #33 currently reports a merge conflict (GitHub mergeable state: dirty); PR #34 has a newer successful Customer Guide check but is stacked on PR #33 | Verify official versioned PDF URL allow-list, Android Downloads destination, Java/Kotlin Capacitor build compatibility, no duplicate download listener, readable PDFs, correct content/version and access from each intended app location. |
 
+### Repository/workflow item kept outside app acceptance
+
+- [PR #37](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/37) — remove an unintended vehicle-validation workflow from `main` — remains an open draft targeting `main`. It is repository workflow hygiene, not an app feature; do not merge it as part of the January beta integration without a separate review of the main-branch workflow impact.
+
 ## 3. Additional business and operational checks
 
 - **Driver Dash / voucher ledger:** test offline 60-second game, 10-second score animation, optional rewarded ad, daily ad limit, non-cash points, referral code and voucher verification. Confirm reward points cannot be mistaken for cash; verify the 5,000/10,000/15,000/25,000 thresholds and R150/R500 cash-out rules against current source. No real voucher redemption or payout.
