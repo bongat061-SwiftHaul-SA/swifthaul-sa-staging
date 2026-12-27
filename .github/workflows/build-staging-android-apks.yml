@@ -167,7 +167,7 @@ jobs:
               anchor = next((item for item in anchors if item in html), None)
               if not anchor:
                   raise SystemExit('Account Permissions & Notifications script anchor not found.')
-              html = html.replace(anchor, tag + '\\n' + anchor, 1)
+              html = html.replace(anchor, tag + '\n' + anchor, 1)
               page.write_text(html)
           if tag not in page.read_text():
               raise SystemExit('Native permission status bridge was not added to the Android entry page.')
