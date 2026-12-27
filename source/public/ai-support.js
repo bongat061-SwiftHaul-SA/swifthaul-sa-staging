@@ -52,11 +52,11 @@
   const history = [];
   let escalationButton = null;
   let escalationStatus = null;
-  if (appRole === "customer") {
+  if (["customer", "driver"].includes(appRole)) {
     escalationButton = document.createElement("button");
     escalationButton.type = "button";
     escalationButton.className = "swift-ai-human";
-    escalationButton.textContent = "Create a human support ticket ↗";
+    escalationButton.textContent = "Create a human support case ↗";
     escalationButton.dataset.swiftEscalate = "true";
     escalationButton.setAttribute("data-swift-escalate", "true");
     escalationStatus = document.createElement("p");
