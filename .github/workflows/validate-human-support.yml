@@ -35,12 +35,12 @@ jobs:
           node --check cloudflare/swifthaul-contact-api/worker.js
           node --check support-inbox.js
           node --check support/support-requests.js
+          node --check source/public/ai-support.js
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - name: Check support workspace Edge Function TypeScript
         run: deno check supabase/functions/support-workspace/index.ts
-          node --check source/public/ai-support.js
       - name: Confirm the first-party support routes
         run: |
           grep -Fq 'https://localhost' cloudflare/swifthaul-contact-api/worker.js
