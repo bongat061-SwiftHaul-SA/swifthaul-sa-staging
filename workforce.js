@@ -15,7 +15,7 @@ async function refreshLeave(){const d=await call("leave_list"),box=$("leave-list
 let leavePolicies=[];
 function policyLabel(type){return ({annual:"Annual leave",sick:"Sick leave",family_responsibility:"Family responsibility leave",unpaid:"Unpaid leave",other:"Other"})[type]||type;}
 function renderPolicies(){
- const employeeBox=$("employee-leave-policy"),active=leavePolicies.filter(p=>p.enabled);
+ const employeeBox=$("employee-leave-policy"),today=new Date().toISOString().slice(0,10),active=leavePolicies.filter(p=>p.enabled&&p.effective_from<=today);
  employeeBox.replaceChildren();
  if(!active.length)node(employeeBox,"p","No leave types are currently enabled. Please contact HR.");
  for(const p of active){const line=node(employeeBox,"p",policyLabel(p.leave_type)+": "+Number(p.annual_entitlement_days||0)+" days per policy year · Carry-over up to "+Number(p.carryover_limit_days||0)+" days"+(p.requires_evidence?" · Evidence required":"")+". Effective "+p.effective_from+".");line.style.margin="5px 0";}
