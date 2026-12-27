@@ -22,6 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check Customer booking JavaScript
         run: node --input-type=module --check < source/public/customer.js
       - name: Validate vehicle, tariff and dispatch contract
@@ -72,6 +75,9 @@ jobs:
         working-directory: source
         run: |
           node tests/chat-sos-static-check.cjs
+      - name: Type-check delivery chat Edge Function
+        working-directory: source
+        run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
       - name: Validate Driver Android Google Maps origin and permissions
         if: hashFiles('source/tests/driver-android-google-maps-static-check.cjs') != ''
         working-directory: source
