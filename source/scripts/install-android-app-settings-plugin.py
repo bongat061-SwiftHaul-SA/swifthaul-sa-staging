@@ -22,7 +22,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
 
-import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -37,7 +36,7 @@ public class AndroidAppSettingsPlugin extends Plugin {{
             intent.setData(Uri.parse("package:" + getContext().getPackageName()));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
-            call.resolve(new JSObject().put("opened", true));
+            call.resolve();
         }} catch (Exception error) {{
             call.reject("Unable to open Android app settings.", error);
         }}
