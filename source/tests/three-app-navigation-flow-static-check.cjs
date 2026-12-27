@@ -62,5 +62,6 @@ assert.ok(sharedNav.includes("addEventListener('popstate'"), 'Shared mobile navi
 assert.ok(sharedNav.includes("event.key === 'Escape'"), 'Shared More menu must close with Escape.');
 assert.ok(sharedCss.includes('.courier-more-panel[hidden]{display:none!important}'), 'Shared More menu must respect its hidden state.');
 assert.ok(sharedCss.includes('@media(max-width:760px)'), 'Shared mobile navigation must be limited to the mobile breakpoint.');
+assert.ok(a.readFileSync('public/ai-assistant.css','utf8').includes('bottom:calc(84px + env(safe-area-inset-bottom));z-index:998'), 'AI launcher must sit above and behind each app mobile navigation, not intercept its buttons.');
 
 console.log('Three-app navigation routes, history, active states, More menus, mobile single-nav ownership and map return links passed.');
