@@ -44,6 +44,8 @@ jobs:
           node --check apps/driver/public/section-pages.js
           node --check apps/company/public/section-pages.js
           node --check public/workspace-courier-nav.js
+          node --check tests/three-platform-browser-smoke.cjs
+          node --check tests/three-app-navigation-browser-smoke.cjs
           node tests/three-app-navigation-flow-static-check.cjs
 
       - name: Apply Company Admin navigation overrides used by publishing
