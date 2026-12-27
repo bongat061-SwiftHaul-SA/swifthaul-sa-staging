@@ -80,8 +80,6 @@ jobs:
         run: |
           mkdir -p source/apps/driver/public/public
           cp -a source/public/. source/apps/driver/public/public/
-          cp source/public/whatsapp-support.js source/apps/driver/public/whatsapp-support.js
-          cp source/public/whatsapp-support.css source/apps/driver/public/whatsapp-support.css
 
       - name: Package shared shell assets for Company Admin APK
         if: matrix.label == 'Company Admin'
