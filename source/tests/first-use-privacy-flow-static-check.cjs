@@ -27,7 +27,7 @@ for (const [name, html] of apps) {
   assert.ok(html.includes('first-use-setup.js'), name + ' app must load the first-use permissions step.');
   assert.ok(html.includes('push-notifications.js'), name + ' app must load its push notification controls.');
   assert.ok(html.includes('terms-modal.js'), name + ' app must retain separate legal acceptance.');
-  if (name === 'Customer' || name === 'Driver') assert.ok(html.includes('mobile-privacy-centre.js'), name + ' browser app must retain its dedicated privacy centre, whose native branch exits early.');
+  if (name === 'Customer' || name === 'Driver') assert.ok(html.includes('data-app="' + (name === 'Customer' ? 'customer' : 'driver') + '"'), name + ' app must keep its correct privacy routing identity.');
   if (name === 'Company Admin') assert.ok(html.includes('cookie-preferences.js'), 'Company Admin web must retain shared cookie preferences while native builds bypass them.');
 }
 console.log('First-use permissions and website-only cookie privacy flow checks passed for Customer, Driver and Company Admin.');
