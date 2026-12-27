@@ -28,7 +28,7 @@ const server = http.createServer((req,res)=>{
     const landing=await browser.newPage();
     const landingResponse=await landing.goto(base+'/',{waitUntil:'domcontentloaded'});
     assert.equal(landingResponse.status(),200,'Platform landing page should load');
-    for (const href of ['./customer/customer.html','./driver/','./company/']) assert.equal(await landing.locator('a[href="'+href+'"]').count(),1,'Landing page link '+href);
+    for (const href of ['./customer/','./driver/','./company/']) assert.equal(await landing.locator('a[href="'+href+'"]').count(),1,'Landing page link '+href);
     await landing.close();
     for (const app of [
       {name:'Customer',path:'/customer/',id:'customer',signup:true},
@@ -49,7 +49,7 @@ const server = http.createServer((req,res)=>{
       // initialize and exposes the actual sign-in controls without credentials.
       await page.route('**/*',async route=>{
         const url=route.request().url();
-        if(url.includes('supabase-js@2.49.1')) return route.fulfill({
+        if(url.includes('supabase-js@')) return route.fulfill({
           status:200,contentType:'application/javascript',
           headers:{'access-control-allow-origin':'*'},
           body:`export function createClient(){
@@ -87,6 +87,7 @@ const server = http.createServer((req,res)=>{
         }));
         throw new Error(app.name+' auth initialization did not finish: '+JSON.stringify(details)+'; '+error.message);
       });
+      if(await page.locator('.swift-tour-welcome [data-tour-skip]').isVisible().catch(()=>false)) await page.locator('.swift-tour-welcome [data-tour-skip]').click();
       assert.equal(await page.locator('body').getAttribute('data-app'),app.id,app.name+' app identity');
       if(app.name==='Customer'){
         const wizard=page.locator('#booking-form .booking-wizard');
@@ -130,8 +131,7 @@ const server = http.createServer((req,res)=>{
         // test does not depend on GPS or third-party map tile availability.
         await page.locator('#continue-as-guest').click();
         await page.locator('#workspace').waitFor({state:'visible'});
-        // Guest preview opens on Home; explicitly enter the dedicated booking page.
-        await page.locator('.customer-book-cta').click();
+        // The delivery-first Customer app opens directly on the booking page.
         await page.locator('#new-delivery').waitFor({state:'visible'});
         assert.equal(await page.locator('[data-wizard-next]').isVisible(),true,'Customer address stage must show a visible Continue action.');
         assert.equal(await page.locator('#delivery-map-stage #global-location-map').count(),1,'Customer address stage must show the map above its address fields.');
@@ -164,7 +164,8 @@ const server = http.createServer((req,res)=>{
         await page.locator('[data-wizard-next]').click();
         await page.waitForFunction(()=>document.querySelector('[data-wizard-count]')?.textContent==='STEP 2 OF 4');
         assert.equal(await page.locator('#cargo-estimator').count(),1,'Customer booking must retain the parcel and vehicle estimator');
-        assert.equal(await page.locator('#cargo-vehicle-tag').count(),1,'Customer booking must show its recommended vehicle selector');
+        assert.equal(await page.locator('#booking-form .vehicles > .vehicle').count(),4,'Customer booking must show the four current vehicle categories');
+        for(const label of ['Motorbike','Bakkie — Single Cab / Super Cab / Extended Cab','H1 / Closed Truck','8-Ton Freight Truck']) assert.ok((await page.locator('#booking-form .vehicles').textContent()).includes(label),'Customer vehicle selector must include '+label);
         assert.equal(await page.locator('#quote-breakdown .fare-row').count(),5,'Customer quote must show the call-out fee, distance rate, distance charge, free loading window and VAT status');
         const breakdownText=await page.locator('#quote-breakdown').textContent();
         for(const lineItem of ['Base call-out fee','Distance rate','Mapped distance charge','Free loading / offloading window','VAT']) assert.ok(breakdownText.includes(lineItem),'Customer quote breakdown must include '+lineItem);
