@@ -65,9 +65,12 @@ Deno.serve(async (req: Request) => {
     if (action === "verify_password_setup") {
       const user = await requireSignedInUser(req);
       const email = String(user.email || "").trim().toLowerCase();
-      const agent = email ? await db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,support_role&limit=1`) : [];
-      if (!agent?.length) return response(403, { success: false, message: "This account is not authorised for SwiftHaul Human Support." }, origin);
-      return response(200, { success: true, allowed: true }, origin);
+      const [agent, employee] = email ? await Promise.all([
+        db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,support_role&limit=1`),
+        db(`employee_profiles?email=eq.${encodeURIComponent(email)}&employee_status=in.(invited,active,on_leave)&select=email,employee_status&limit=1`)
+      ]) : [[],[]];
+      if (!agent?.length && !employee?.length) return response(403, { success: false, message: "This account is not authorised for a SwiftHaul employee or support workspace." }, origin);
+      return response(200, { success: true, allowed: true, employee: !!employee?.length, supportAgent: !!agent?.length }, origin);
     }
     const admin = await requireCompanyAdmin(req);
     if (action === "list") {
