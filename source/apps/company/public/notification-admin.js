@@ -40,7 +40,7 @@
   panel.innerHTML='<h2>Notification audit</h2><p class="subtle">Review WhatsApp and SMS lifecycle messages, delivery receipts, and automatic fallback attempts.</p><div class="notification-toolbar"><label for="notification-filter">Status</label><select id="notification-filter"><option value="">All messages</option><option value="queued">Queued</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="failed">Failed</option></select><button type="button" id="notification-refresh">Refresh audit</button><button type="button" id="notification-process-queued">Process queued alerts</button></div><p id="notification-status" role="status" aria-live="polite">Sign in as a Company Admin to view notification records.</p><div id="notification-list" class="notification-list"></div>';
   root.append(panel);
   const status=panel.querySelector('#notification-status'),list=panel.querySelector('#notification-list'),filter=panel.querySelector('#notification-filter');
-  let active=false,request=0,broadcastActive=false;
+  let active=false,request=0,broadcastActive=false,messagesActive=false,messageRequest=0,currentConversation=null;
   const client=()=>window.swiftHaulSupabase;
   async function invoke(body){
     const supabase=client();if(!supabase)throw new Error('Secure administrator connection is unavailable.');
@@ -114,7 +114,6 @@
   const thread=messagesPanel.querySelector('#admin-message-thread'),history=messagesPanel.querySelector('#admin-message-history');
   const threadTitle=messagesPanel.querySelector('#admin-message-thread-title'),replyForm=messagesPanel.querySelector('#admin-message-compose');
   const replyInput=messagesPanel.querySelector('#admin-message-text'),replyStatus=messagesPanel.querySelector('#admin-message-reply-status');
-  let messagesActive=false,messageRequest=0,currentConversation=null;
   async function messageApi(body){
     const sb=client();if(!sb)throw new Error('Secure administrator connection is unavailable.');
     const {data,error}=await sb.functions.invoke('order-chat',{body});
