@@ -101,9 +101,16 @@ function declareNativePush() {
     if (permission.receive !== "granted") {
       return { granted: false, message: "Notification permission was not granted. You can enable it later in Android settings." };
     }
-    await PushNotifications.register();
-    if (pendingToken) await saveToken(pendingToken);
-    return { granted: true, message: "Native notifications are enabled on this device." };
+    try {
+      await PushNotifications.register();
+      if (pendingToken) await saveToken(pendingToken);
+      return { granted: true, message: "Native notifications are enabled on this device." };
+    } catch {
+      // Permission is already granted. Keep the user's first-use choice saved;
+      // registration can retry after Firebase app configuration is completed.
+      console.warn("Native notification permission is granted; FCM registration is pending.");
+      return { granted: true, message: "Notification permission is enabled. Device registration is still being configured, so some updates may not arrive yet." };
+    }
   }
 
   async function removeCurrentToken() {
