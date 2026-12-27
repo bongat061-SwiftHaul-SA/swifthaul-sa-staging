@@ -6,12 +6,20 @@ const pluginScript = read("public/permissions-settings-entry.js");
 const uiScript = read("public/permissions-settings.js");
 const installer = read("scripts/install-android-app-settings-plugin.py");
 const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/build-staging-android-apks.yml"), "utf8");
+const customerPage = read("public/customer.html");
+const driverPage = read("apps/driver/public/index.html");
+const companyPage = read("apps/company/public/index.html");
+
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
 assert(pluginScript.includes('registerPlugin("AndroidAppSettings")'), "Native bridge must register AndroidAppSettings.");
 assert(pluginScript.includes("PushNotifications.checkPermissions()"), "Native bridge must read notification permission status.");
 assert(pluginScript.includes("Geolocation.checkPermissions()"), "Native bridge must read location permission status.");
 assert(uiScript.includes("Permissions & Notifications"), "Account settings must expose the permissions section.");
+assert(customerPage.includes('src="permissions-settings.js'), "Customer account page must load the permissions UI.");
+assert(driverPage.includes('src="../../../public/permissions-settings.js'), "Driver account page must load the permissions UI.");
+assert(companyPage.includes('src="../../../public/permissions-settings.js'), "Company Admin account page must load the permissions UI.");
+
 assert(uiScript.includes("visibilitychange"), "Permission status must refresh when returning from Android Settings.");
 assert(uiScript.includes("openAppSettings"), "Account settings must offer the Android app settings shortcut.");
 assert(installer.includes("Settings.ACTION_APPLICATION_DETAILS_SETTINGS"), "Native plugin must open the app-specific Android settings screen.");
