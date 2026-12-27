@@ -1,0 +1,32 @@
+name: Validate native-only cookie preferences
+
+on:
+  pull_request:
+    paths:
+      - 'source/public/mobile-privacy-centre.js'
+      - 'source/public/cookie-preferences.js'
+      - 'source/public/customer.html'
+      - 'source/apps/driver/public/index.html'
+      - 'source/apps/company/public/index.html'
+      - 'source/tests/native-cookie-preferences-static-check.cjs'
+      - '.github/workflows/validate-native-cookie-preferences.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-cookie-preferences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check privacy scripts
+        run: |
+          node --check source/public/mobile-privacy-centre.js
+          node --check source/public/cookie-preferences.js
+      - name: Verify native and browser consent boundaries
+        working-directory: source
+        run: node tests/native-cookie-preferences-static-check.cjs
