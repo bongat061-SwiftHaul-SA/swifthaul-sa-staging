@@ -51,3 +51,5 @@ jobs:
 
       - name: Run three-platform browser smoke tests
         run: node tests/three-platform-browser-smoke.cjs
+      - name: Exercise Customer, Driver and Company Admin navigation flows
+        run: node tests/three-app-navigation-browser-smoke.cjs
