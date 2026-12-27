@@ -111,10 +111,9 @@ assert.match(supportJs,/agent_send/);
 assert.match(supportJs,/agent_close/);
 assert.match(supportSection,/swiftHaulSupportLoad/);
 assert.doesNotMatch(supportSection,/Zendesk|swiftHaulZendeskLoad/);
-assert.match(supportFn,/profile\.role !== "admin"/);
+assert.match(supportFn,/!\["admin", "dispatcher"\]\.includes\(profile\.role\)/);
 assert.match(supportFn,/profile\.account_status !== "active"/);
 console.log("SwiftHaul Human Support Company Admin integration checks passed.");
 
-assert.match(supportFn,/!\["admin", "dispatcher"\]\.includes\(profile\.role\)/);
 assert.match(supportFn,/profile\.account_status !== "active"/);
 console.log("SwiftHaul Human Support Admin and Dispatcher access checks passed.");
