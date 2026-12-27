@@ -420,6 +420,22 @@ Deno.serve(async (req: Request) => {
           !startsOn || !endsOn || endsOn < startsOn || !Number.isFinite(days) || days <= 0 || days > 366) {
         throw new Error("Enter valid leave type, dates and requested working days.");
       }
+      const policies = await select("employee_leave_policies", {
+        leave_type: "eq." + leaveType, enabled: "eq.true", select: "leave_type,effective_from", limit: "1",
+      });
+      if (!policies?.length) throw new Error("This leave type is not currently enabled. Contact HR.");
+      const todaySA = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+      if (startsOn < policies[0].effective_from || policies[0].effective_from > todaySA) {
+        throw new Error("The selected leave policy is not effective for the requested dates. Contact HR.");
+      }
+      const overlaps = await select("employee_leave_requests", {
+        employee_id: "eq." + employeeId,
+        status: "in.(pending,approved)",
+        and: "(starts_on.lte." + endsOn + ",ends_on.gte." + startsOn + ")",
+        select: "id",
+        limit: "1",
+      });
+      if (overlaps?.length) throw new Error("These dates overlap an existing pending or approved leave request.");
       await db("employee_leave_requests", "POST", [{
         employee_id: employeeId,
         leave_type: leaveType,
@@ -443,11 +459,62 @@ Deno.serve(async (req: Request) => {
       return response(200, { success: true, leave: rows || [] }, origin);
     }
 
+    if (action === "leave_policy_list") {
+      const rows = await select("employee_leave_policies", {
+        select: "*", order: "leave_type.asc", limit: "20",
+      });
+      return response(200, { success: true, policies: rows || [] }, origin);
+    }
+
+    if (action === "leave_policy_save") {
+      requireManager(context);
+      const leaveType = String(input.leaveType || "");
+      const entitlement = Number(input.annualEntitlementDays);
+      const carryover = Number(input.carryoverLimitDays);
+      const effectiveFrom = validDate(input.effectiveFrom);
+      if (!["annual", "sick", "family_responsibility", "unpaid", "other"].includes(leaveType) ||
+          !Number.isFinite(entitlement) || entitlement < 0 || entitlement > 366 ||
+          !Number.isFinite(carryover) || carryover < 0 || carryover > 366 || !effectiveFrom) {
+        throw new Error("Enter a valid leave type, annual entitlement, carry-over limit and effective date.");
+      }
+      const payload = {
+        annual_entitlement_days: entitlement,
+        carryover_limit_days: carryover,
+        requires_evidence: input.requiresEvidence === true,
+        enabled: input.enabled !== false,
+        policy_notes: String(input.notes || "").slice(0, 1000) || null,
+        effective_from: effectiveFrom,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      };
+      const existing = await select("employee_leave_policies", {
+        leave_type: "eq." + leaveType, select: "leave_type", limit: "1",
+      });
+      if (existing?.length) await db("employee_leave_policies?leave_type=eq." + leaveType, "PATCH", payload);
+      else await db("employee_leave_policies", "POST", [{ leave_type: leaveType, ...payload }]);
+      return response(200, { success: true }, origin);
+    }
+
     if (action === "leave_review") {
       requireManager(context);
       const id = String(input.id || "");
       const status = String(input.status || "");
       if (!["approved", "declined"].includes(status)) throw new Error("Choose approve or decline.");
+      const pending = await select("employee_leave_requests", {
+        id: "eq." + id, status: "eq.pending", select: "id,employee_id,starts_on,ends_on", limit: "1",
+      });
+      if (!pending?.length) throw new Error("This leave request is no longer pending.");
+      if (status === "approved") {
+        const overlaps = await select("employee_leave_requests", {
+          employee_id: "eq." + pending[0].employee_id,
+          id: "neq." + id,
+          status: "eq.approved",
+          and: "(starts_on.lte." + pending[0].ends_on + ",ends_on.gte." + pending[0].starts_on + ")",
+          select: "id",
+          limit: "1",
+        });
+        if (overlaps?.length) throw new Error("This request overlaps another approved leave period.");
+      }
       await db("employee_leave_requests?id=eq." + id, "PATCH", {
         status,
         reviewed_by: user.id,

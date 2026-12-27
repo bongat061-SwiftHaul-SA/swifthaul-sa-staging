@@ -30,3 +30,15 @@ This phase adds shift scheduling, employee clock-in/out, calculated weekly times
 Apply `supabase/schema/employee-workforce-phase4.sql` after Phase 3. It adds an HR-reviewed approved-overtime field, constrained so approved overtime cannot exceed the employee's request.
 
 The Workforce Hub includes a South Africa-local monthly calendar and an HR/Company Admin CSV export of approved weekly timesheet records. The export groups records by the week commencement date falling within the selected month; it does not prorate weeks across month boundaries, calculate wages, apply statutory deductions, or replace payroll review. Salary, banking details and tax identifiers are intentionally excluded.
+
+
+## Phase 5 additions
+
+Apply `supabase/schema/employee-workforce-phase5.sql` after Phase 4, then deploy the updated `employee-workforce` Edge Function and publish the updated Workforce Hub assets.
+
+- HR Officers, HR Administrators and Company Admin can configure leave type enablement, annual policy entitlement, carry-over cap, evidence requirement, effective date and policy notes.
+- Initial policy rows are deliberately seeded with zero entitlement days. HR must enter the approved SwiftHaul company policy; no statutory or contractual entitlement is assumed by the software.
+- Employees can view enabled leave policy settings before submitting a request.
+- Employees cannot submit a request for a disabled leave type or dates that overlap an existing pending or approved request.
+- HR cannot approve a request that overlaps another approved leave period.
+- Policy values are configuration records only. Automatic accrual, prorated balances, payroll deductions and legal entitlement calculations are not performed.
