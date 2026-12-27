@@ -31,6 +31,8 @@ jobs:
           node --check public/inbox.js
           node --check public/notification-inbox.js
           node --input-type=module --check < public/admob-native-entry.js
+          node --check public/sw.js
+          node --check public/driver-dash-offline.js
           node --check apps/driver/public/section-pages.js
       - name: Check inbox access and app wiring
         working-directory: source
@@ -40,6 +42,7 @@ jobs:
           node tests/beta-safety-static-check.cjs
           node tests/first-use-privacy-flow-static-check.cjs
           node tests/admob-banner-ownership-static-check.cjs
+          node tests/customer-driver-dash-offline-check.cjs
       - name: Type-check delivery chat Edge Function
         working-directory: source
         run: deno check --node-modules-dir=auto supabase/functions/order-chat/index.ts
@@ -48,6 +51,10 @@ jobs:
         run: |
           node scripts/build-pages.cjs
           test -f dist/public/notification-inbox.js
+          test -f dist/customer/offline.html
+          test -f dist/customer/driver-dash-offline.js
+          grep -Fq 'navigator.serviceWorker.register' dist/customer/customer.html
+          grep -Fq 'data-time>60</strong>' dist/customer/offline.html
           grep -Fq 'src="notification-inbox.js?v=customer-inbox-20261225-v1"' dist/customer/customer.html
           grep -Fq 'src="../public/notification-inbox.js?v=customer-driver-inbox-20261226-v1"' dist/driver/index.html
           node --check dist/public/notification-inbox.js
