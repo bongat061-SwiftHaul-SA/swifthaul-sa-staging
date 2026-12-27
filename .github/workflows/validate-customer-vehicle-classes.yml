@@ -60,6 +60,13 @@ jobs:
         if: hashFiles('source/tests/delivery-inbox-static-check.cjs') != ''
         working-directory: source
         run: node tests/delivery-inbox-static-check.cjs
+      - name: Validate Company Admin in-app broadcast service
+        if: hashFiles('source/tests/notification-service-static-check.cjs') != ''
+        working-directory: source
+        run: |
+          node --check apps/company/public/notification-admin.js
+          node --check apps/company/public/section-pages.js
+          node tests/notification-service-static-check.cjs
       - name: Validate Driver Android Google Maps origin and permissions
         if: hashFiles('source/tests/driver-android-google-maps-static-check.cjs') != ''
         working-directory: source
