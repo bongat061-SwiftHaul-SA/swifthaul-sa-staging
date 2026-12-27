@@ -47,11 +47,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            source/package-lock.json
-            source/apps/driver/package-lock.json
-            source/apps/company/package-lock.json
 
       - name: Generate Customer app lockfile
         working-directory: source
