@@ -1,0 +1,36 @@
+name: Validate Driver Android Google Maps origin handling
+
+on:
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - "source/apps/driver/public/map.html"
+      - "source/docs/google-maps-setup.md"
+      - "source/tests/driver-android-google-maps-static-check.cjs"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-driver-android-google-maps.yml"
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - "source/apps/driver/public/map.html"
+      - "source/docs/google-maps-setup.md"
+      - "source/tests/driver-android-google-maps-static-check.cjs"
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-driver-android-google-maps.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Driver map script and Android origin guidance
+        working-directory: source
+        run: node tests/driver-android-google-maps-static-check.cjs
