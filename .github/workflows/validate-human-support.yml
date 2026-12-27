@@ -8,6 +8,8 @@ on:
       - "support/support-requests.js"
       - "supabase/functions/support-workspace/**"
       - "supabase/functions/support-agent-admin/**"
+      - "supabase/functions/swift-support-inbox/**"
+      - "supabase/schema/support-workspace-avatars-phase3.sql"
       - "supabase/schema/support-workspace-avatars-phase2.sql"
       - "source/public/ai-support.js"
       - ".github/workflows/validate-human-support.yml"
@@ -44,6 +46,7 @@ jobs:
         run: |
           deno check supabase/functions/support-workspace/index.ts
           deno check supabase/functions/support-agent-admin/index.ts
+          deno check supabase/functions/swift-support-inbox/index.ts
       - name: Confirm the first-party support routes
         run: |
           grep -Fq 'https://localhost' cloudflare/swifthaul-contact-api/worker.js
@@ -52,6 +55,8 @@ jobs:
           grep -Fq '/support/inbox' support-inbox.js
           grep -Fq 'agent_case_avatars' supabase/functions/support-workspace/index.ts
           grep -Fq 'support-agent-photos' supabase/schema/support-workspace-avatars-phase2.sql
+          grep -Fq 'customer_user_id' supabase/schema/support-workspace-avatars-phase3.sql
+          grep -Fq 'agent_profile' supabase/functions/swift-support-inbox/index.ts
           grep -Fq '/support/inbox' support/support-requests.js
           grep -Fq '/support/inbox' source/public/ai-support.js
           ! grep -Eqi 'zendesk\.com|ZENDESK_API_TOKEN|/api/v2/tickets' cloudflare/swifthaul-contact-api/worker.js
