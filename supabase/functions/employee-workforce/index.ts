@@ -106,7 +106,7 @@ function validIso(value: unknown): string | null {
 function saWeekWindow(week: string) {
   const start = new Date(week + "T00:00:00+02:00");
   const end = new Date(start.getTime() + 7 * 86400000);
-  return { start: start.toISOString(), end: end.toISOString(), endDate: new Date(end.getTime() - 86400000).toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" }) };
+  return { start: start.toISOString(), end: end.toISOString(), endDate: new Date(end.getTime() - 86400000).toISOString().slice(0, 10) };
 }
 
 async function attachEmployees(rows: any[], selectFields: string) {
@@ -189,6 +189,17 @@ Deno.serve(async (req: Request) => {
         limit: "1",
       });
       if (!people?.length) throw new Error("Choose an active employee.");
+      const overlapFilters: Record<string, string> = {
+        employee_id: "eq." + targetEmployee,
+        and: "(starts_at.lt." + endsAt + ",ends_at.gt." + startsAt + ")",
+        status: "in.(draft,published)",
+        select: "id",
+        limit: "5",
+      };
+      const overlaps = await select("employee_shifts", overlapFilters);
+      if ((overlaps || []).some((shift: any) => shift.id !== input.id)) {
+        throw new Error("This employee already has a shift that overlaps the selected time.");
+      }
       const payload: Record<string, unknown> = {
         employee_id: targetEmployee,
         starts_at: startsAt,
