@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const app=document.body?.dataset.app;
-if(!["customer","driver"].includes(app))return;
-const appId=app==="driver"?"za.co.swifthaul.driver":"za.co.swifthaul.customer";
+if(!["customer","driver","company"].includes(app))return;
+const appId=app==="driver"?"za.co.swifthaul.driver":app==="company"?"za.co.swifthaul.company":"za.co.swifthaul.customer";
 const header=document.querySelector(`body[data-app="${app}"] #workspace .topbar .account`);
 if(!header)return;
 const style=document.createElement("style");
@@ -17,7 +17,7 @@ document.head.append(style);
 const wrap=document.createElement("div");wrap.className="sh-notice";
 const trigger=document.createElement("button");trigger.type="button";trigger.className="sh-notice-trigger";trigger.setAttribute("aria-label","Open notifications");trigger.setAttribute("aria-expanded","false");trigger.innerHTML='<span aria-hidden="true">♢</span>';
 const badge=document.createElement("span");badge.className="sh-notice-badge";badge.hidden=true;trigger.append(badge);
-const panel=document.createElement("section");panel.className="sh-notice-panel";panel.hidden=true;panel.setAttribute("aria-label","Customer notifications");
+const panel=document.createElement("section");panel.className="sh-notice-panel";panel.hidden=true;panel.setAttribute("aria-label",app==="company"?"Company Admin notifications":"Customer notifications");
 const head=document.createElement("div");head.className="sh-notice-head";const title=document.createElement("h2");title.textContent="Notifications";const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Close notifications");close.className="sh-notice-actions";head.append(title,close);
 const actions=document.createElement("div");actions.className="sh-notice-actions";
 const refresh=document.createElement("button");refresh.type="button";refresh.textContent="Refresh";
@@ -34,11 +34,11 @@ async function refreshUnreadCount(){const client=sb();if(!client)throw Error("No
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
  const p=u.pathname.replace(/\/$/,"");
- const base=app==="driver"?"/driver":"/customer";
+ const base=app==="driver"?"/driver":app==="company"?"/company":"/customer";
  const allowed=[location.pathname.replace(/\/$/,""),base,base+"/index.html",base+".html"];
  if(!allowed.includes(p))return null;
  const page=u.searchParams.get("page");
- const pages=app==="driver"?["home","deliveries","history","earnings","payouts","cash","account","inbox"]:["book","home","activity","wallet","account","inbox"];
+ const pages=app==="driver"?["home","deliveries","history","earnings","payouts","cash","account","inbox"]:app==="company"?["overview","dispatch","drivers","customers","refunds","payouts","cash-reconciliation","offers","finance","paystack","insurance","insurance-claims","deletions","notifications","delivery-messages","dash-rewards","legal-register","marketing-consent","marketing-centre","human-support","reports","account"]:["book","home","activity","wallet","account","inbox"];
  if(page&&!pages.includes(page))return null;
  return u.pathname+u.search+u.hash;
  }catch{return null;}

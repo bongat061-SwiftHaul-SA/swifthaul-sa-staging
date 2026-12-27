@@ -62,3 +62,17 @@ assert.match(pages,/notification-broadcast/);
 assert.match(company,/data-page="notifications"/);
 assert.match(pages,/notifications: root\.querySelector\("#notification-audit"\)/);
 console.log('Notification service static checks passed.');
+
+const companyInbox=fs.readFileSync('public/notification-inbox.js','utf8');
+assert.match(companyInbox,/\["customer","driver","company"\]/);
+assert.match(companyInbox,/za\.co\.swifthaul\.company/);
+assert.match(companyInbox,/Company Admin notifications/);
+assert.match(company,/notification-inbox\.js/);
+assert.doesNotMatch(company,/meta-ai-admin\.js|meta-ai-admin-test/);
+assert.match(admin,/row\.provider_message_id/);
+assert.match(admin,/row\.delivered_at/);
+assert.match(admin,/row\.read_at/);
+assert.match(admin,/row\.failed_at/);
+assert.match(admin,/Welcome\/admin email delivery: not tracked/);
+assert.match(pages,/matchMedia\('\(min-width: 761px\)'\)/);
+console.log('Company Admin notification bell, receipt visibility and mobile navigation checks passed.');

@@ -28,13 +28,47 @@
         heading.append(title,badge);
         const detail=document.createElement('p');detail.textContent=[row.user_name,row.account_status,'Registered '+new Date(row.created_at).toLocaleString()].join(' · ');
         const delivery=document.createElement('p');delivery.className='notification-fallback';
-        delivery.textContent='Email to user: '+(row.welcome_email_sent?'sent':'not sent')+' · Admin email: '+(row.admin_email_sent?'sent':'not sent')+(row.whatsapp_sent===null?'':' · WhatsApp: '+(row.whatsapp_sent?'sent':'not sent'));
+        delivery.textContent='Email confirmation: '+(row.email_confirmed?'confirmed':'pending')+' · Welcome/admin email delivery: not tracked in this activity feed'+(row.whatsapp_sent===null?'':' · WhatsApp: '+(row.whatsapp_sent?'sent':'not sent'));
         card.append(heading,detail,delivery);signupList.append(card);
       });
       signupStatus.textContent=rows.length+' recent sign-up event(s). Refresh to check for new activity.';
     }catch(error){if(seq===signupRequest)signupStatus.textContent=error.message;}
   }
   signupPanel.querySelector('#signup-notification-refresh').addEventListener('click',loadSignups);
+  const whatsappPanel=document.createElement('section');
+  whatsappPanel.id='whatsapp-inbound-activity';whatsappPanel.className='panel';whatsappPanel.hidden=true;
+  whatsappPanel.innerHTML='<h2>WhatsApp inbox</h2><p class="subtle">Incoming WhatsApp messages received by SwiftHaul. This is separate from outbound WhatsApp/SMS delivery receipts in Notification audit.</p><div class="notification-toolbar"><button type="button" id="whatsapp-inbound-refresh">Refresh WhatsApp messages</button></div><p id="whatsapp-inbound-status" role="status" aria-live="polite">Sign in as a Company Admin to view inbound WhatsApp messages.</p><div id="whatsapp-inbound-list" class="notification-list"></div>';
+  root.append(whatsappPanel);
+  const whatsappStatus=whatsappPanel.querySelector('#whatsapp-inbound-status');
+  const whatsappList=whatsappPanel.querySelector('#whatsapp-inbound-list');
+  let whatsappActive=false,whatsappRequest=0;
+  async function loadWhatsAppInbound(){
+    if(!whatsappActive)return;
+    const seq=++whatsappRequest;whatsappStatus.textContent='Loading recent WhatsApp messages…';
+    try{
+      const supabase=client();if(!supabase)throw new Error('Secure administrator connection is unavailable.');
+      const {data,error}=await supabase.functions.invoke('whatsapp-inbox-admin',{body:{}});
+      if(error)throw new Error(data?.error||error.message||'WhatsApp inbox could not be loaded.');
+      if(data?.error)throw new Error(data.error);
+      if(seq!==whatsappRequest)return;
+      whatsappList.replaceChildren();
+      const rows=data?.messages||[];
+      if(!rows.length){whatsappStatus.textContent='No inbound WhatsApp messages have been recorded yet.';return;}
+      rows.forEach(row=>{
+        const card=document.createElement('article');card.className='notification-row';
+        const heading=document.createElement('div');heading.className='notification-row-heading';
+        const title=document.createElement('strong');title.textContent=row.sender_name||'WhatsApp sender';
+        const badge=document.createElement('span');badge.className='notification-status';badge.textContent=String(row.message_type||'message').toUpperCase();
+        heading.append(title,badge);
+        const sender=document.createElement('p');sender.textContent=row.sender_phone||'Sender number unavailable';
+        const message=document.createElement('p');message.className='notification-message-body';message.textContent=row.message_text||'No text preview available.';
+        const when=document.createElement('p');when.className='subtle';when.textContent='Received '+new Date(row.provider_timestamp||row.received_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'});
+        card.append(heading,sender,message,when);whatsappList.append(card);
+      });
+      whatsappStatus.textContent=rows.length+' recent inbound WhatsApp message(s).';
+    }catch(error){if(seq===whatsappRequest)whatsappStatus.textContent=error.message;}
+  }
+  whatsappPanel.querySelector('#whatsapp-inbound-refresh').addEventListener('click',loadWhatsAppInbound);
   const panel=document.createElement('section');
   panel.id='notification-audit';panel.className='panel';panel.hidden=true;
   panel.innerHTML='<h2>Notification audit</h2><p class="subtle">Review WhatsApp and SMS lifecycle messages, delivery receipts, and automatic fallback attempts.</p><div class="notification-toolbar"><label for="notification-filter">Status</label><select id="notification-filter"><option value="">All messages</option><option value="queued">Queued</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="failed">Failed</option></select><button type="button" id="notification-refresh">Refresh audit</button><button type="button" id="notification-process-queued">Process queued alerts</button></div><p id="notification-status" role="status" aria-live="polite">Sign in as a Company Admin to view notification records.</p><div id="notification-list" class="notification-list"></div>';
@@ -66,10 +100,13 @@
     const title=document.createElement('strong');title.textContent=row.event_type.replaceAll('_',' ');
     const badge=document.createElement('span');badge.className='notification-status status-'+row.status;badge.textContent=row.status;
     heading.append(title,badge);
-    const detail=document.createElement('p');detail.textContent=[row.recipient_type,row.recipient_phone,row.channel.toUpperCase(),row.provider||'provider pending',new Date(row.created_at).toLocaleString()].join(' · ');
+    const detail=document.createElement('p');detail.textContent=[row.recipient_type,row.recipient_phone,row.channel.toUpperCase(),row.provider||'provider pending',new Date(row.created_at).toLocaleString('en-ZA')].join(' · ');
+    const receipt=document.createElement('p');receipt.className='notification-receipt';
+    const stamp=value=>value?new Date(value).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'}):'Pending';
+    receipt.textContent='Provider ID: '+(row.provider_message_id||'Not assigned')+' · Sent: '+stamp(row.sent_at)+' · Delivered: '+stamp(row.delivered_at)+' · Read: '+stamp(row.read_at)+' · Failed: '+stamp(row.failed_at);
     const fallback=document.createElement('p');fallback.className='notification-fallback';fallback.textContent=row.fallback_triggered?'SMS fallback triggered':'WhatsApp primary channel';
     const error=document.createElement('p');error.className='subtle';error.textContent=row.last_error||'';
-    card.append(heading,detail,fallback,error);
+    card.append(heading,detail,receipt,fallback,error);
     if(row.status==='failed'){
       const retry=document.createElement('button');retry.type='button';retry.textContent='Resend message';retry.addEventListener('click',async()=>{
         retry.disabled=true;retry.textContent='Resending…';
@@ -82,8 +119,8 @@
   panel.querySelector('#notification-refresh').addEventListener('click',load);
   panel.querySelector('#notification-process-queued').addEventListener('click',async event=>{const button=event.currentTarget;button.disabled=true;button.textContent='Processing…';try{const result=await invoke({action:'process_queue'});status.textContent=(result.processed||0)+' queued alert(s) processed.';await load();}catch(error){status.textContent=error.message;}finally{button.disabled=false;button.textContent='Process queued alerts';}});
   filter.addEventListener('change',load);
-  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;broadcastActive=active;messagesActive=active;if(active){load();loadSignups();loadMessages();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';messageStatus.textContent='Only Company Admin accounts can view delivery messages.';}});
-  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;broadcastActive=false;messagesActive=false;messageRequest++;currentConversation=null;thread.hidden=true;messageList.replaceChildren();request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();status.textContent='';signupStatus.textContent='';messageStatus.textContent='';});
+  document.addEventListener('account-ready',event=>{active=event.detail?.role==='admin'||event.detail?.role==='company_admin';signupActive=active;broadcastActive=active;messagesActive=active;whatsappActive=active;if(active){load();loadSignups();loadMessages();loadWhatsAppInbound();}else{status.textContent='Only Company Admin accounts can view notification audit records.';signupStatus.textContent='Only Company Admin accounts can view sign-up activity.';messageStatus.textContent='Only Company Admin accounts can view delivery messages.';}});
+  document.addEventListener('account-cleared',()=>{active=false;signupActive=false;broadcastActive=false;messagesActive=false;whatsappActive=false;whatsappRequest++;messageRequest++;currentConversation=null;thread.hidden=true;messageList.replaceChildren();request++;signupRequest++;list.replaceChildren();signupList.replaceChildren();whatsappList.replaceChildren();status.textContent='';signupStatus.textContent='';whatsappStatus.textContent='';messageStatus.textContent='';});
   const broadcastPanel=document.createElement('section');
   broadcastPanel.id='notification-broadcast';broadcastPanel.className='panel';broadcastPanel.hidden=true;
   broadcastPanel.innerHTML='<h2>In-app announcement</h2><p class="subtle">Send an operational announcement to active Customer accounts, Driver accounts or both. This creates inbox notifications only; it does not send email, WhatsApp or SMS.</p><div class="notification-toolbar"><label for="broadcast-audience">Audience<select id="broadcast-audience"><option value="customers">Active customers</option><option value="drivers">Active drivers</option><option value="all">All active customers and drivers</option></select></label><label for="broadcast-title">Title<input id="broadcast-title" type="text" maxlength="80" autocomplete="off" placeholder="Announcement title"></label></div><label for="broadcast-message">Message<textarea id="broadcast-message" maxlength="1000" rows="4" placeholder="Write a clear operational update for app users."></textarea></label><div class="notification-toolbar"><button type="button" id="broadcast-send">Send in-app announcement</button></div><p id="broadcast-status" role="status" aria-live="polite">Sign in as a Company Admin to send an announcement.</p>';
