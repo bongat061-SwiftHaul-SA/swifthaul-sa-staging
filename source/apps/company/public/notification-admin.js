@@ -35,6 +35,15 @@
     }catch(error){if(seq===signupRequest)signupStatus.textContent=error.message;}
   }
   signupPanel.querySelector('#signup-notification-refresh').addEventListener('click',loadSignups);
+  const signupDisclosure=document.createElement('details');
+  signupDisclosure.className='activity-disclosure';
+  const signupSummary=document.createElement('summary');
+  signupSummary.textContent='View recent registrations';
+  const signupBody=document.createElement('div');
+  const signupHeading=signupPanel.querySelector('h2');
+  [...signupPanel.children].filter(child=>child!==signupHeading).forEach(child=>signupBody.append(child));
+  signupPanel.append(signupDisclosure);
+  signupDisclosure.append(signupSummary,signupBody);
   const whatsappPanel=document.createElement('section');
   whatsappPanel.id='whatsapp-inbound-activity';whatsappPanel.className='panel';whatsappPanel.hidden=true;
   whatsappPanel.innerHTML='<h2>WhatsApp inbox</h2><p class="subtle">Incoming WhatsApp messages received by SwiftHaul. This is separate from outbound WhatsApp/SMS delivery receipts in Notification audit.</p><div class="notification-toolbar"><button type="button" id="whatsapp-inbound-refresh">Refresh WhatsApp messages</button></div><p id="whatsapp-inbound-status" role="status" aria-live="polite">Sign in as a Company Admin to view inbound WhatsApp messages.</p><div id="whatsapp-inbound-list" class="notification-list"></div>';
@@ -69,10 +78,22 @@
     }catch(error){if(seq===whatsappRequest)whatsappStatus.textContent=error.message;}
   }
   whatsappPanel.querySelector('#whatsapp-inbound-refresh').addEventListener('click',loadWhatsAppInbound);
+  const whatsappDisclosure=document.createElement('details');
+  whatsappDisclosure.className='activity-disclosure';
+  const whatsappSummary=document.createElement('summary');
+  whatsappSummary.textContent='Open WhatsApp inbox';
+  const whatsappBody=document.createElement('div');
+  const whatsappHeading=whatsappPanel.querySelector('h2');
+  [...whatsappPanel.children].filter(child=>child!==whatsappHeading).forEach(child=>whatsappBody.append(child));
+  whatsappPanel.append(whatsappDisclosure);
+  whatsappDisclosure.append(whatsappSummary,whatsappBody);
   const panel=document.createElement('section');
   panel.id='notification-audit';panel.className='panel';panel.hidden=true;
   panel.innerHTML='<h2>Notification audit</h2><p class="subtle">Review WhatsApp and SMS lifecycle messages, delivery receipts, and automatic fallback attempts.</p><div class="notification-toolbar"><label for="notification-filter">Status</label><select id="notification-filter"><option value="">All messages</option><option value="queued">Queued</option><option value="sent">Sent</option><option value="delivered">Delivered</option><option value="read">Read</option><option value="failed">Failed</option></select><button type="button" id="notification-refresh">Refresh audit</button><button type="button" id="notification-process-queued">Process queued alerts</button></div><p id="notification-status" role="status" aria-live="polite">Sign in as a Company Admin to view notification records.</p><div id="notification-list" class="notification-list"></div>';
   root.append(panel);
+  // Keep the most actionable delivery receipt view first on the Alerts page.
+  signupPanel.before(panel);
+  panel.after(whatsappPanel);
   const status=panel.querySelector('#notification-status'),list=panel.querySelector('#notification-list'),filter=panel.querySelector('#notification-filter');
   let active=false,request=0,broadcastActive=false,messagesActive=false,messageRequest=0,currentConversation=null;
   const client=()=>window.swiftHaulSupabase;

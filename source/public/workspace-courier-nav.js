@@ -7,11 +7,11 @@
 
   const primary = app === 'company'
     ? [
-        {key:'overview',label:'Overview',icon:'⌂'},
+        {key:'overview',label:'Home',icon:'⌂'},
         {key:'dispatch',label:'Dispatch',icon:'▣'},
         {key:'map',label:'Map',href:'map.html',icon:'⌖'},
         {key:'drivers',label:'Drivers',icon:'◎'},
-        {key:'account',label:'Account',icon:'◉'}
+        {key:'notifications',label:'Alerts',icon:'♧'}
       ]
     : [
         {key:'home',label:'Home',icon:'⌂'},

@@ -115,7 +115,15 @@
   const nodes = { stats, dispatches, drivers, customers: root.querySelector('#customer-directory'), account, refunds, payouts, offers, finance, paystack: root.querySelector('#paystack-balance'), reports, insurance, "insurance-claims": root.querySelector("#insurance-claims-admin"), deletions: root.querySelector("#account-deletions"), notifications: root.querySelector("#notification-audit"), "signup-notifications": root.querySelector("#signup-notifications"), "whatsapp-inbound-activity": root.querySelector("#whatsapp-inbound-activity"), "notification-broadcast": root.querySelector("#notification-broadcast"), "delivery-messages": root.querySelector("#admin-delivery-messages"), "cash-reconciliation": root.querySelector("#cash-reconciliation"), "dash-rewards": root.querySelector("#dash-rewards-admin"), "legal-register": root.querySelector("#legal-acceptance-register"), "marketing-consent": root.querySelector("#marketing-consent-admin"), "marketing-centre": root.querySelector("#marketing-centre"), "human-support": root.querySelector("#human-support-admin"), "cargo-review": root.querySelector("#cargo-review"), training: root.querySelector("#driver-training-admin") };
   function render(key, updateUrl) {
     const page = pages[key] || pages.overview;
+    root.classList.toggle('company-alerts-page', key === 'notifications');
     Object.entries(nodes).forEach(([name,node]) => { if(node) node.hidden = !page.show.includes(name); });
+    // The live driver map is an overview tool, not part of the Alerts workspace.
+    root.querySelectorAll('h2,h3').forEach(label => {
+      if ((label.textContent || '').trim().toLowerCase() === 'nearby online drivers') {
+        const card = label.closest('.panel, section, article');
+        if (card) card.hidden = key !== 'overview' && key !== 'drivers';
+      }
+    });
     if (grid) grid.hidden = ![dispatches,drivers,account].some(node => node && !node.hidden);
     const aside = grid?.querySelector('aside');
     if (aside) aside.hidden = ![drivers,account].some(node => node && !node.hidden);
@@ -138,9 +146,13 @@
     if(key==='delivery-messages') window.swiftHaulAdminMessagesLoad?.();
     if(key==='training') window.swiftHaulTrainingAdminLoad?.();
   }
-  // Keep the full navigation expanded so every Company Admin workspace is immediately discoverable.
+  // The bottom navigation is the mobile primary navigation; keep the full directory closed there.
   const navigationDetails = nav?.closest('details.workspace-navigation');
-  if (navigationDetails) navigationDetails.open = true;
+  const syncNavigation = () => {
+    if (navigationDetails) navigationDetails.open = window.matchMedia('(min-width: 761px)').matches;
+  };
+  syncNavigation();
+  window.addEventListener('resize', syncNavigation, {passive:true});
   // Delegate from the document rather than the navigation element. This
   // remains reliable when responsive workspace wrappers or other capture
   // handlers are introduced around the navigation.
