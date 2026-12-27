@@ -421,9 +421,13 @@ Deno.serve(async (req: Request) => {
         throw new Error("Enter valid leave type, dates and requested working days.");
       }
       const policies = await select("employee_leave_policies", {
-        leave_type: "eq." + leaveType, enabled: "eq.true", select: "leave_type", limit: "1",
+        leave_type: "eq." + leaveType, enabled: "eq.true", select: "leave_type,effective_from", limit: "1",
       });
       if (!policies?.length) throw new Error("This leave type is not currently enabled. Contact HR.");
+      const todaySA = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Johannesburg" });
+      if (startsOn < policies[0].effective_from || policies[0].effective_from > todaySA) {
+        throw new Error("The selected leave policy is not effective for the requested dates. Contact HR.");
+      }
       const overlaps = await select("employee_leave_requests", {
         employee_id: "eq." + employeeId,
         status: "in.(pending,approved)",
