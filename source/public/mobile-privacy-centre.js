@@ -1,4 +1,13 @@
 (() => {
+  // Native Android/iOS builds use platform privacy disclosures and SDK consent,
+  // not the browser cookie-preferences modal. Keep the modal for web app users.
+  const capacitor = window.Capacitor;
+  const nativeApp = capacitor?.isNativePlatform?.() === true
+    || ["android", "ios"].includes(capacitor?.getPlatform?.());
+  if (nativeApp) {
+    window.SwiftHaulMobilePrivacy = { open() {}, close() {}, read: () => null };
+    return;
+  }
   if (window.SwiftHaulMobilePrivacy) return;
   const app = document.body?.dataset?.app || "customer";
   const key = "swifthaul-mobile-cookie-preferences-v1-" + app;

@@ -77,10 +77,13 @@
   footer.append(acceptAll, save);
   dialogCard.append(footer, el("p", { className: "sh-cookie-version" }, "Preference record · Policy " + POLICY_VERSION));
   dialog.append(dialogCard);
-  // Customer, Driver and Company apps use the shared in-app privacy centre.
-  // Keep the shared consent state available, but do not render cookie controls
-  // or the cookie banner/dialog inside either signed-in app experience.
-  const appScreen = ["customer", "driver", "company"].includes(document.body?.dataset?.app);
+  // Customer and Driver browser apps use the dedicated mobile privacy centre.
+  // Company Admin uses this shared centre on web, but native APKs skip browser cookie UI.
+  const app = document.body?.dataset?.app || "";
+  const capacitor = window.Capacitor;
+  const nativeApp = capacitor?.isNativePlatform?.() === true
+    || ["android", "ios"].includes(capacitor?.getPlatform?.());
+  const appScreen = ["customer", "driver"].includes(app) || (nativeApp && app === "company");
   if (!appScreen) {
     const siteFooter = document.querySelector("footer.footer");
     if (siteFooter) siteFooter.append(manage);
