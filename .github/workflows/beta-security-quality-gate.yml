@@ -1,0 +1,86 @@
+name: SwiftHaul beta security and dependency gate
+
+on:
+  pull_request:
+    branches:
+      - main
+      - integration/january-2027-beta-20261226
+    paths:
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/public/**"
+      - "source/apps/**"
+      - "source/supabase/**"
+      - ".github/workflows/**"
+      - "docs/release/**"
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - "source/package.json"
+      - "source/package-lock.json"
+      - "source/public/**"
+      - "source/apps/**"
+      - "source/supabase/**"
+      - ".github/workflows/**"
+      - "docs/release/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-security-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    name: Locked dependency install and vulnerability audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Install exact locked dependencies
+        working-directory: source
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit production and development dependency tree
+        working-directory: source
+        run: npm audit --audit-level=high
+
+  secret-scan:
+    name: Scan repository history for exposed secrets
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Review newly introduced vulnerable dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
