@@ -17,7 +17,8 @@ assert.ok(firstUse.includes('makeButton("Continue to app"'), 'First-use setup mu
 assert.ok(!firstUse.includes('Continue to cookie settings'), 'The removed native cookie popup must not be reintroduced as a first-use step.');
 assert.ok(firstUse.includes('swifthaul:first-use-setup-complete'), 'Completing or skipping optional permissions must close the setup step.');
 assert.ok(firstUse.includes('Location is not being continuously shared.'), 'Location prompt must distinguish one-time permission from continuous tracking.');
-assert.ok(cookies.includes('const appScreen = ["customer", "driver", "company"].includes(document.body?.dataset?.app)'), 'The shared cookie module must identify the three native app screens.');
+assert.ok(cookies.includes('capacitor?.isNativePlatform?.() === true') && cookies.includes('capacitor?.getPlatform?.()'), 'The shared cookie module must detect native Capacitor apps.');
+assert.ok(cookies.includes('const appScreen = ["customer", "driver"].includes(app) || (nativeApp && app === "company")'), 'Customer/Driver web apps keep their dedicated privacy centre; native Company Admin skips browser cookie UI.');
 assert.ok(cookies.includes('if (!appScreen) {'), 'Cookie banner and dialog controls must remain website-only.');
 assert.ok(cookies.includes('if (!appScreen && supportPage) openDialog()'), 'The Support Centre must still open cookie settings on entry.');
 assert.ok(cookies.includes('necessary: true') && cookies.includes('functional: false') && cookies.includes('analytics: false') && cookies.includes('marketing: false'), 'Only necessary cookies may be enabled by default.');
@@ -26,6 +27,7 @@ for (const [name, html] of apps) {
   assert.ok(html.includes('first-use-setup.js'), name + ' app must load the first-use permissions step.');
   assert.ok(html.includes('push-notifications.js'), name + ' app must load its push notification controls.');
   assert.ok(html.includes('terms-modal.js'), name + ' app must retain separate legal acceptance.');
-  assert.ok(!html.includes('mobile-privacy-centre.js'), name + ' app must not load the removed native cookie popup.');
+  if (name === 'Customer' || name === 'Driver') assert.ok(html.includes('mobile-privacy-centre.js'), name + ' browser app must retain its dedicated privacy centre, whose native branch exits early.');
+  if (name === 'Company Admin') assert.ok(html.includes('cookie-preferences.js'), 'Company Admin web must retain shared cookie preferences while native builds bypass them.');
 }
 console.log('First-use permissions and website-only cookie privacy flow checks passed for Customer, Driver and Company Admin.');
