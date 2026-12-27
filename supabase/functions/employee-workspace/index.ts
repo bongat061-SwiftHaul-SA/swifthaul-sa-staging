@@ -1,17 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const URL=Deno.env.get("SUPABASE_URL")??"";
+const SUPABASE_URL=Deno.env.get("SUPABASE_URL")??"";
 const SERVICE=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")??"";
 const PUBLIC=Deno.env.get("SUPABASE_ANON_KEY")??"";
 const ORIGINS=new Set(["https://swifthaul-sa.co.za","https://www.swifthaul-sa.co.za","https://bongat061-swiftthaul-sa.github.io","https://localhost"]);
 function json(status:number,body:Record<string,unknown>,origin:string|null){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":origin&&ORIGINS.has(origin)?origin:"https://swifthaul-sa.co.za","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"}});}
 async function db(path:string,method="GET",body?:unknown){
- const r=await fetch(URL+"/rest/v1/"+path,{method,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});
+ const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{method,headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json",Prefer:"return=representation"},body:body===undefined?undefined:JSON.stringify(body)});
  const raw=await r.text();let data:any=null;try{data=raw?JSON.parse(raw):null;}catch{}
  if(!r.ok)throw new Error(data?.message||"Employee workspace database request failed ("+r.status+").");return data;
 }
 async function signedUser(req:Request){
  const auth=req.headers.get("Authorization")||"";if(!auth.startsWith("Bearer ")||!PUBLIC)throw new Error("Sign in to your SwiftHaul employee account.");
- const r=await fetch(URL+"/auth/v1/user",{headers:{apikey:PUBLIC,Authorization:auth}});if(!r.ok)throw new Error("Your session has expired. Sign in again.");
+ const r=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:PUBLIC,Authorization:auth}});if(!r.ok)throw new Error("Your session has expired. Sign in again.");
  const u=await r.json();if(!u.email||!u.id)throw new Error("A verified employee account is required.");return {...u,email:String(u.email).toLowerCase()};
 }
 async function companyAdmin(user:any){
@@ -81,7 +81,7 @@ Deno.serve(async(req:Request)=>{
     try{
      let invited=false;
      if(!previous||previous.employee_status==="invited"){
-      const inviteUrl=new URL(URL+"/auth/v1/invite");inviteUrl.searchParams.set("redirect_to","https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html");
+      const inviteUrl=new URL(SUPABASE_URL+"/auth/v1/invite");inviteUrl.searchParams.set("redirect_to","https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html");
       const inviteResponse=await fetch(inviteUrl,{method:"POST",headers:{apikey:SERVICE,Authorization:"Bearer "+SERVICE,"Content-Type":"application/json"},body:JSON.stringify({email,data:{full_name:fullName,employee_number:profile.employee_number,department:profile.department,job_title:profile.job_title,employment_type:profile.employment_type,work_arrangement:profile.work_arrangement,start_date:profile.start_date}})});
       const raw=await inviteResponse.text();let detail:any={};try{detail=raw?JSON.parse(raw):{};}catch{}
       if(inviteResponse.ok)invited=true;
