@@ -52,7 +52,7 @@ Deno.serve(async(req:Request)=>{
    if(action==="hr_staff_list"){const rows=await db("hr_staff?select=id,email,hr_role,is_active,created_at&order=email.asc");return json(200,{success:true,staff:rows||[]},origin);}
    if(action==="hr_staff_set"){
     const email=String(input?.email||"").trim().toLowerCase();const role=String(input?.role||"");const active=input?.active!==false;
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid HR staff email.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw new Error("Enter a valid HR staff email.");
     if(active&&!["hr_admin","hr_officer"].includes(role))throw new Error("Choose HR Administrator or HR Officer.");
     const existing=await db("hr_staff?email=eq."+encodeURIComponent(email)+"&select=id&limit=1");
     if(existing?.length)await db("hr_staff?email=eq."+encodeURIComponent(email),"PATCH",{hr_role:active?role:"hr_officer",is_active:active,assigned_by:user.id,updated_at:new Date().toISOString()});
