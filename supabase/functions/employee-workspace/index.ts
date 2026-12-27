@@ -63,7 +63,7 @@ Deno.serve(async(req:Request)=>{
    return json(200,{success:true,employee_count:employees?.length||0,active_employee_count:(employees||[]).filter((x:any)=>x.employee_status==="active").length,open_hr_requests:(requests||[]).filter((x:any)=>!["resolved","closed"].includes(x.status)).length},origin);
   }
   const p=await employee(user);const hr=await hrAccess(user);
-  if(action==="profile")return json(200,{success:true,profile:p,hr_role:hr?.hr_role||null},origin);
+  if(action==="profile"){const support=await db("support_agents?email=eq."+encodeURIComponent(user.email)+"&is_active=eq.true&select=email&limit=1");return json(200,{success:true,profile:p,hr_role:hr?.hr_role||null,support_enabled:!!support?.length},origin);}
   if(action==="request_create"){
    const category=String(input?.category||"");const subject=String(input?.subject||"").trim();const description=String(input?.description||"").trim();
    if(!categories.has(category)||subject.length<3||subject.length>160||description.length<8||description.length>4000)throw new Error("Complete the request category, subject and description.");
