@@ -13,3 +13,11 @@
 #swift-haul-ai-human{display:block;padding:8px 10px;text-align:center;color:#e5edf5;text-decoration:none;background:#202b38;font-size:11px;border-top:1px solid #303b48}
 .swift-haul-ai-account-link{display:inline-flex;margin:10px 0;padding:10px 14px;border:1px solid #9aa9bb;border-radius:10px;color:inherit;background:#202b38;text-decoration:none;font-weight:700}
 @media(max-width:600px){#swift-haul-ai-launcher{right:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:10px 13px}#swift-haul-ai-panel{left:12px;right:12px;bottom:calc(62px + env(safe-area-inset-bottom));width:auto;height:min(390px,calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border-radius:15px}}
+
+
+/* Keep the floating AI launcher clear of each app's fixed mobile navigation. */
+@media(max-width:760px){
+ body[data-app="customer"] #swift-haul-ai-launcher,
+ body[data-app="driver"] #swift-haul-ai-launcher,
+ body[data-app="company"] #swift-haul-ai-launcher{right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:998}
+}
