@@ -20,6 +20,8 @@ check(fourTon.includes('<strong>H1 / Closed Truck</strong>') && fourTon.includes
 check(eightTon.includes('disabled') && eightTon.includes('8-Ton Freight Truck'),'Eight-ton selection must remain disabled while unavailable.');
 check(portal.includes('light_commercial: { label: "Mini-Van / Light Commercial", capacity: 600'),'Mini-Van must map to the backend light-commercial tariff.');
 check(portal.includes('one_ton_bakkie: { label: "1-Ton Bakkie / Panel Van", capacity: 1000'),'Bakkie must map to the distinct one-ton tariff class.');
+check(portal.includes('const approachRate = load.vehicleClass === "motorbike" ? 5 : (load.vehicleClass === "light_commercial" || load.vehicleClass === "one_ton_bakkie") ? 8 : 0;'),'One-ton Bakkies must retain the existing van/light-commercial pickup-approach rate.');
+check(portal.includes('["motorbike","light_commercial","one_ton_bakkie"].includes(String(quote.load?.vehicleClass))'),'One-ton Bakkie pickup-driver matches must retain the quote freshness check.');
 check(portal.includes('selectedClass === "freight_truck"'),'Backend must reject the currently unavailable eight-ton class.');
 check(customer.includes('selected_vehicle:form.querySelector(\'[name=vehicle]:checked\')?.value'),'Customer quote requests must submit the selected vehicle class.');
 check(portal.includes('vehicle: load.vehicle') && portal.includes('vehicleClass: load.vehicleClass'),'Quote records and responses must retain the resolved vehicle class.');
