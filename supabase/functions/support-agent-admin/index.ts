@@ -71,8 +71,13 @@ Deno.serve(async (req: Request) => {
     }
     const admin = await requireCompanyAdmin(req);
     if (action === "list") {
-      const agents = await db("support_agents?select=email,display_name,support_role,is_active,created_at,updated_at&order=support_role.asc,email.asc");
-      return response(200, { success: true, agents: agents || [] }, origin);
+      const [agents, employees] = await Promise.all([
+        db("support_agents?select=email,display_name,support_role,is_active,created_at,updated_at&order=support_role.asc,email.asc"),
+        db("employee_profiles?select=email,employee_number,department,job_title,employee_status")
+      ]);
+      const employeeByEmail = new Map((employees || []).map((item: any) => [item.email, item]));
+      const enriched = (agents || []).map((agent: any) => ({ ...agent, employee: employeeByEmail.get(agent.email) || null }));
+      return response(200, { success: true, agents: enriched }, origin);
     }
     if (action === "add") {
       const email = String(input?.email || "").trim().toLowerCase();
