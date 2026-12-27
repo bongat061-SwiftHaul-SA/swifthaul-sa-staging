@@ -13,7 +13,8 @@ function check(condition, message) {
 }
 check(workflow.includes('label: Company-Admin') && workflow.includes('path: source/apps/company'), 'Staging APK matrix must include Company Admin.');
 check(workflow.includes('swifthaul-company-admin-staging-apk'), 'Company Admin APK must be published as its own staging artifact.');
-check(workflow.includes('source/apps/company/**'), 'Company Admin source changes must trigger the staging APK workflow.');
+check(workflow.includes('workflow_dispatch') && workflow.includes('approve_build') && workflow.includes('inputs.approve_build == true'), 'All three staging APKs must require explicit manual approval.');
+check(!/^  push:/m.test(workflow), 'Staging APK builds must not run automatically on pushes.');
 check(workflow.includes("matrix.label == 'Company-Admin'") && workflow.includes('cp -a source/public/. source/apps/company/public/public/'), 'Company Admin APK must package its shared public shell assets.');
 check(workflow.includes('source/apps/company/public/supabase-config.js') && workflow.includes('sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892'), 'Company Admin preview APK must use the isolated staging Supabase project.');
 check(workflow.includes('npx esbuild public/location-permissions-entry.js') && workflow.includes('location-permissions.bundle.js'), 'Native location bridge must be bundled for Company Admin.');

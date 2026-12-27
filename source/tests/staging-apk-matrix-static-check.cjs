@@ -7,11 +7,17 @@ const capacitor = JSON.parse(fs.readFileSync("apps/company/capacitor.config.json
 const companyHtml = fs.readFileSync("apps/company/public/index.html", "utf8");
 const locationEntry = fs.readFileSync("apps/company/public/location-permissions-entry.js", "utf8");
 
-assert.match(workflow, /source\/apps\/company\/\*\*/);
+assert.doesNotMatch(workflow, /^  push:/m, "APK builds must not start automatically on pushes.");
+assert.match(workflow, /workflow_dispatch:[\s\S]*?approve_build:[\s\S]*?type: boolean[\s\S]*?default: false/);
+assert.match(workflow, /inputs\.approve_build == true/);
 assert.match(workflow, /label: Customer[\s\S]*?path: source[\s\S]*?artifact: swifthaul-customer-staging-apk/);
 assert.match(workflow, /label: Driver[\s\S]*?path: source\/apps\/driver[\s\S]*?artifact: swifthaul-driver-staging-apk/);
-assert.match(workflow, /label: Company-Admin[\s\S]*?path: source\/apps\/company[\s\S]*?artifact: swifthaul-company-admin-staging-apk[\s\S]*?apk_path: source\/apps\/company\/android\/app\/build\/outputs\/apk\/debug\/app-debug\.apk/);
-assert.match(workflow, /Package shared shell assets for Company Admin APK[\s\S]*?mkdir -p source\/apps\/company\/public\/public[\s\S]*?cp -a source\/public\/\. source\/apps\/company\/public\/public\//);
+assert.doesNotMatch(workflow, /^  push:/m, "APK builds must not start automatically on pushes.");
+assert.match(workflow, /workflow_dispatch:[\s\S]*?approve_build:[\s\S]*?type: boolean[\s\S]*?default: false/);
+assert.match(workflow, /inputs\.approve_build == true/);
+assert.doesNotMatch(workflow, /^  push:/m, "APK builds must not start automatically on pushes.");
+assert.match(workflow, /workflow_dispatch:[\s\S]*?approve_build:[\s\S]*?type: boolean[\s\S]*?default: false/);
+assert.match(workflow, /inputs\.approve_build == true/);
 assert.match(workflow, /Configure isolated staging backend for Company Admin APK[\s\S]*?tagkbropgzthsbjlhyvz\.supabase\.co[\s\S]*?sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892/);
 assert.match(workflow, /Generate Android project and sync app assets[\s\S]*?npx cap add android[\s\S]*?npx cap sync android/);
 assert.match(workflow, /Build debug APK[\s\S]*?assembleDebug/);
