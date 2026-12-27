@@ -31,8 +31,14 @@
     document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete"));
   }
   function close() { if (dialog) dialog.remove(); dialog = null; }
-  function build() {
+  function build(force = false) {
     if (dialog || document.body.dataset.guestPreview === "true") return;
+    if (force) {
+      const saved = readState();
+      if (saved.notifications?.choice === "deferred") delete saved.notifications;
+      if (saved.location?.choice === "deferred") delete saved.location;
+      saveState(saved);
+    }
     const state = readState();
     if (supportedPush() && Notification.permission !== "default" && !state.notifications) {
       completePrompt("notifications", Notification.permission === "granted" ? "already-granted" : "denied");
@@ -125,5 +131,5 @@
   document.addEventListener("account-ready", () => { window.setTimeout(build, 0); });
   document.addEventListener("account-cleared", close);
   document.addEventListener("guest-preview", close);
-  window.SwiftHaulFirstUseSetup = { open: build, isComplete, read: readState };
+  window.SwiftHaulFirstUseSetup = { reopenDeferred: () => build(true), isComplete, read: readState };
 })();
