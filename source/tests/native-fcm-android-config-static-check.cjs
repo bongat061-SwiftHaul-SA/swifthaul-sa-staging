@@ -17,6 +17,7 @@ for (let i = 0; i < apps.length; i++) {
   const pkg = JSON.parse(fs.readFileSync(apps[i].path, "utf8"));
   const capacitor = JSON.parse(fs.readFileSync(configs[i], "utf8"));
   assert.equal(pkg.dependencies["@capacitor/push-notifications"], "7.0.7");
+  assert.equal(pkg.dependencies["@capacitor/geolocation"], "7.1.8");
   assert.equal(capacitor.appId, apps[i].id);
   assert.ok(workflow.includes("package_name: " + apps[i].id));
 }
