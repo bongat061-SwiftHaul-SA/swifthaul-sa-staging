@@ -501,6 +501,11 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
   });
 });
 document.getElementById('sign-out').addEventListener('click', async () => {
+  const tokenRemoved = await window.swiftHaulNativePush?.removeCurrentToken?.();
+  if (tokenRemoved === false) {
+    status.textContent = 'Could not safely remove this device from notifications. Check your connection and try signing out again.';
+    return;
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';
