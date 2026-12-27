@@ -5,6 +5,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
+const androidBuild = fs.readFileSync(path.join(root, '..', '.github', 'workflows', 'build-staging-android-apks.yml'), 'utf8');
+const downloadInstaller = fs.readFileSync(path.join(root, 'scripts', 'install-android-pdf-download-listener.py'), 'utf8');
+for (const phrase of ['https://swifthaul-sa.co.za/', 'setDownloadListener', 'DownloadManager', 'Environment.DIRECTORY_DOWNLOADS']) {
+  assert.ok(downloadInstaller.includes(phrase), 'Android PDF installer must include ' + phrase);
+}
+assert.ok(downloadInstaller.includes('allowed_prefix') && downloadInstaller.includes('startswith'), 'Android PDF installer must restrict downloads to an explicit URL prefix.');
+assert.ok(androidBuild.includes('https://swifthaul-sa.co.za/customer/customer-guide/downloads/v1.0.0/'), 'Three-app APK workflow must retain the Customer Guide download allow-list.');
+assert.ok(androidBuild.includes('https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/'), 'Three-app APK workflow must include the Driver Learning Centre download allow-list.');
 const output = fs.mkdtempSync(path.join(os.tmpdir(), 'swifthaul-learning-pdfs-'));
 try {
   const run = spawnSync(process.execPath, [path.join(root, 'scripts', 'generate-driver-learning-pdfs.cjs'), output], { cwd: root, encoding: 'utf8' });
