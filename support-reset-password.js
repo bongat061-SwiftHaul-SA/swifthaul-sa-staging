@@ -6,7 +6,16 @@ const supabase=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:
 const $=id=>document.getElementById(id);
 let verifiedPasswordFlow=false,verifyingPasswordFlow=false;
 function notice(message,success=false){$("notice").textContent=message;$("notice").classList.toggle("success",success);}
-function showUpdate(){verifiedPasswordFlow=true;$("request-view").hidden=true;$("update-view").hidden=false;}
+async function verifyAndShow(message){
+ if(verifiedPasswordFlow||verifyingPasswordFlow)return;
+ verifyingPasswordFlow=true;
+ try{
+  const {data,error}=await supabase.functions.invoke("support-agent-admin",{body:{action:"verify_password_setup"}});
+  if(error||!data?.success)throw new Error(data?.message||error?.message||"This account is not authorised for SwiftHaul Human Support.");
+  verifiedPasswordFlow=true;$("request-view").hidden=true;$("update-view").hidden=false;notice(message,true);
+ }catch(err){notice(err.message);await supabase.auth.signOut();}
+ finally{verifyingPasswordFlow=false;}
+}
 const params=new URLSearchParams(location.hash.slice(1));
 const query=new URLSearchParams(location.search);
 const flowType=params.get("type")||query.get("type");
