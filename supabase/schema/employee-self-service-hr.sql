@@ -27,6 +27,17 @@ create table if not exists public.employee_profiles (
 create index if not exists employee_profiles_status_idx on public.employee_profiles(employee_status, department);
 create index if not exists employee_profiles_user_idx on public.employee_profiles(user_id);
 
+-- Existing authorised support agents receive employee profiles without changing
+-- their existing Auth credentials or Customer/Driver account roles.
+insert into public.employee_profiles (email,user_id,full_name,department,job_title,employee_status,activated_at)
+select lower(sa.email),au.id,coalesce(nullif(trim(sa.display_name),''),lower(sa.email)),
+       'Customer Support','Support Agent',case when sa.is_active then 'active' else 'suspended' end,
+       case when sa.is_active then coalesce(sa.created_at,now()) else null end
+from public.support_agents sa
+left join auth.users au on lower(au.email)=lower(sa.email)
+where sa.support_role='agent'
+on conflict (email) do nothing;
+
 create table if not exists public.hr_staff (
   id uuid primary key default gen_random_uuid(),
   email text not null unique check (email = lower(trim(email)) and email <> ''),
