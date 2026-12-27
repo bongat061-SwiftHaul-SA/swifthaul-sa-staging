@@ -12,13 +12,8 @@ for (const app of ['customer', 'driver', 'company']) {
     // customised auth, theme, Supabase config, service worker or terms page.
     if (!fs.existsSync(target)) fs.copyFileSync(path.join(root, 'shared', name), target);
   }
-  // WhatsApp support is shared by the website and all app shells. Copy it
-  // into each independent app bundle so native Capacitor builds also include it.
-  for (const name of ['whatsapp-support.js', 'whatsapp-support.css']) {
-    const source = path.join(root, 'public', name);
-    const target = path.join(publicDir, name);
-    if (fs.existsSync(source) && !fs.existsSync(target)) fs.copyFileSync(source, target);
-  }
+  // WhatsApp is now offered as a human-support option inside SwiftHaul AI,
+  // not as a separate floating popup.
   // Delivery chat is shared with Customer, but Driver's page loads it from
   // its own app root. Supply it as a fallback without overwriting local work.
   if (app === 'driver') {
