@@ -34,7 +34,7 @@ async function refreshUnreadCount(){const client=sb();if(!client)throw Error("No
 function safeLink(raw){
  try{const u=new URL(String(raw||""),location.origin);if(u.origin!==location.origin)return null;
  const p=u.pathname.replace(/\/$/,"");
- const base=app==="driver"?"/driver":"/customer";
+ const base=app==="driver"?"/driver":app==="company"?"/company":"/customer";
  const allowed=[location.pathname.replace(/\/$/,""),base,base+"/index.html",base+".html"];
  if(!allowed.includes(p))return null;
  const page=u.searchParams.get("page");
