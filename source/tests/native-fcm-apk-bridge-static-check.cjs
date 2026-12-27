@@ -28,6 +28,7 @@ for (const appId of ["customer", "driver", "company"]) {
 if (!workflow.includes("npx esbuild public/native-fcm-entry.js")) throw new Error("Native FCM bridge bundle step missing.");
 if (!workflow.includes("npx cap sync android")) throw new Error("Android sync step missing.");
 if (!entry.includes("removeCurrentToken")) throw new Error("Native token removal API missing.");
+if (!entry.includes("swifthaul.native-fcm-token.") || !entry.includes("localStorage.setItem(tokenStorageKey, token)") || !entry.includes("localStorage.removeItem(tokenStorageKey)")) throw new Error("FCM token must survive app restarts and be cleared after server-side removal.");
 if (!entry.includes("Native notification permission is granted; FCM registration is pending.") || !entry.includes("registration is still being configured")) throw new Error("A granted permission must remain saved when Firebase registration is temporarily unavailable.");
 if (!entry.includes('document.body.dataset.authState === "authenticated"')) throw new Error("Late-loaded bridge must recover an already-authenticated session.");
 if (!setup.includes('makeButton("Continue to app")')) throw new Error("Native notification permission step must preserve the app continuation action.");
