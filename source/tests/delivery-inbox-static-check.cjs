@@ -28,6 +28,9 @@ assert.match(driverHtml,/src="\.\.\/\.\.\/\.\.\/public\/notification-inbox\.js\?
 assert.match(notificationInbox,/app==="driver"\?"za\.co\.swifthaul\.driver":"za\.co\.swifthaul\.customer"/);
 assert.match(notificationInbox,/window\.setInterval\(refreshWhenActive,60000\)/);
 assert.match(notificationInbox,/if\(accountActive&&!document\.hidden&&sb\(\)/);
+assert.match(notificationInbox,/document\.addEventListener\("account-ready",\(\)=>\{accountActive=true;void load\(\);\}\)/);
+assert.match(notificationInbox,/let rows=\[\],busy=false,unreadTotal=0,accountActive=false/);
+assert.match(notificationInbox,/accountActive=false;rows=\[\];unreadTotal=0;paintBadge/);
 assert.match(notificationInbox,/select\("id",\{count:"exact",head:true\}\)/);
 assert.match(notificationInbox,/\.eq\("app_id",appId\)\.eq\("is_read",false\)/);
 assert.match(notificationInbox,/unreadTotal=countResult\.count\|\|0/);
