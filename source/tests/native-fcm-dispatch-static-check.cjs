@@ -27,6 +27,7 @@ for (const required of [
 ]) {
   if (!migration.includes(required)) throw new Error(`Missing trusted dispatch guard: ${required}`);
 }
+if (migration.includes("swifthaul_ops_publishable_key") || migration.includes("v_apikey")) throw new Error("Signed FCM webhook must not depend on an unrelated publishable-key Vault secret.");
 if (!/\[functions\.native-fcm-dispatch\]\s*\nverify_jwt = false/.test(config)) {
   throw new Error("The webhook endpoint must disable gateway JWT verification and enforce its HMAC itself.");
 }
