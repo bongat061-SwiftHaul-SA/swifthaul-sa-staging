@@ -1,0 +1,40 @@
+name: Validate Customer and Company Admin Android location permissions
+
+on:
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-customer-android-map.yml"
+      - ".github/workflows/validate-customer-company-android-location.yml"
+      - "source/public/customer.html"
+      - "source/public/location-picker.js"
+      - "source/apps/company/**"
+      - "source/tests/customer-company-android-location-static-check.cjs"
+  pull_request:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - ".github/workflows/build-staging-android-apks.yml"
+      - ".github/workflows/validate-customer-android-map.yml"
+      - ".github/workflows/validate-customer-company-android-location.yml"
+      - "source/public/customer.html"
+      - "source/public/location-picker.js"
+      - "source/apps/company/**"
+      - "source/tests/customer-company-android-location-static-check.cjs"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Customer and Company Admin Android location permissions
+        working-directory: source
+        run: node tests/customer-company-android-location-static-check.cjs
