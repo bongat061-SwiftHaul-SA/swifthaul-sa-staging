@@ -49,7 +49,7 @@ const server = http.createServer((req,res)=>{
       // initialize and exposes the actual sign-in controls without credentials.
       await page.route('**/*',async route=>{
         const url=route.request().url();
-        if(url.includes('supabase-js@2.49.1')) return route.fulfill({
+        if(url.includes('supabase-js@')) return route.fulfill({
           status:200,contentType:'application/javascript',
           headers:{'access-control-allow-origin':'*'},
           body:`export function createClient(){
