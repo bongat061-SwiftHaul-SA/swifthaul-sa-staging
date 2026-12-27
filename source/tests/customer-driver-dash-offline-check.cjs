@@ -10,6 +10,7 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
 const registration = customer.indexOf('navigator.serviceWorker.register("./sw.js",{scope:"./"})');
 const firstRemoteScript = customer.indexOf('<script defer src="https://');
 assert(registration >= 0 && registration < firstRemoteScript, 'Customer must register its offline shell before remote scripts and auth modules load.');
+assert(customer.includes('if(navigator.onLine===false){window.location.replace("./offline.html");}'), 'Customer native/browser entry must open the cached offline Driver Dash screen immediately when the device reports no network.');
 assert(customer.includes('driver-dash.js?v='), 'Customer page must continue loading the full online Driver Dash game.');
 assert(serviceWorker.includes('swifthaul-shell-brand-v1-3'), 'Customer service-worker cache version must change when offline assets are updated.');
 for (const asset of ["'offline.html'", "'driver-dash.css'", "'driver-dash-offline.js'"]) {
@@ -19,6 +20,7 @@ assert(serviceWorker.includes("event.request.mode === 'navigate'") && serviceWor
 assert(offline.includes('data-offline-game') && offline.includes('data-start'), 'Offline fallback must expose a playable Driver Dash canvas and Start control.');
 assert(offline.includes('data-time>60</strong>') && offline.includes('60-second round'), 'Offline Driver Dash must match the online 60-second round length.');
 assert(offline.includes('data-offline-status') && offline.includes('./customer.html'), 'Offline page must show connection state and link back to the Customer app.');
+assert(offline.includes('Offline rounds and ads do not award account points'), 'Offline rounds must not award account rewards or ad points.');
 assert(offlineGame.includes("window.addEventListener('online'") && offlineGame.includes("fetch('./customer.html?offline-reconnect='"), 'Offline fallback must retry and reopen Customer when connectivity returns.');
 assert(offlineGame.includes('setInterval(()=>{if(navigator.onLine)') && offlineGame.includes('window.location.replace(\'./customer.html\')'), 'Customer reconnection must retry after a delayed or missed online event.');
 assert(offlineGame.includes('if(frame>=60000)') && offlineGame.includes("timeEl.textContent='60'"), 'Offline Driver Dash must run for 60 seconds.');
