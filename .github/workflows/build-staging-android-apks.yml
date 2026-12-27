@@ -144,6 +144,35 @@ jobs:
               raise SystemExit('Native FCM bundle was not added to the Android app entry page.')
           PY
 
+      - name: Bundle native Android permission status and Settings bridge
+        working-directory: ${{ matrix.path }}
+        env:
+          SWIFTHAUL_APP_ID: ${{ matrix.app_id }}
+        run: |
+          if [ "$SWIFTHAUL_APP_ID" != "customer" ]; then
+            cp ../../public/permissions-settings-entry.js public/permissions-settings-entry.js
+          fi
+          npx esbuild public/permissions-settings-entry.js --bundle --platform=browser --format=iife --outfile=public/permissions-settings.bundle.js
+          python3 - <<'PY'
+          from pathlib import Path
+
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="permissions-settings.bundle.js"></script>'
+          if tag not in html:
+              anchors = [
+                  '<script defer src="permissions-settings.js',
+                  '<script defer src="../../../public/permissions-settings.js',
+              ]
+              anchor = next((item for item in anchors if item in html), None)
+              if not anchor:
+                  raise SystemExit('Account Permissions & Notifications script anchor not found.')
+              html = html.replace(anchor, tag + '\\n' + anchor, 1)
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native permission status bridge was not added to the Android entry page.')
+          PY
+
       - name: Load native location bridge in Driver standalone map page
         if: matrix.label == 'Driver'
         working-directory: source/apps/driver
@@ -340,6 +369,13 @@ jobs:
         run: |
           python3 ../../scripts/install-android-pdf-download-listener.py "https://swifthaul-sa.co.za/driver/learning-centre/downloads/v1.0.0/" "SwiftHaul Driver Learning Centre PDF"
           grep -R -q 'setDownloadListener' android/app/src/main/java
+
+      - name: Install Android app-specific Settings bridge
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 "$GITHUB_WORKSPACE/source/scripts/install-android-app-settings-plugin.py"
+          test -f "$(find android/app/src/main/java -name AndroidAppSettingsPlugin.java -print -quit)"
+          grep -R -q 'registerPlugin(AndroidAppSettingsPlugin.class)' android/app/src/main/java
 
       - name: Configure AdMob test mode for Customer Android app
         if: matrix.label == 'Customer'
