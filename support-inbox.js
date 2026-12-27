@@ -20,7 +20,7 @@ async function workspace(action,extra={},keepalive=false){
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.message||"Workspace request failed.");return d;
 }
 function showLogin(message=""){$("login-view").hidden=false;$("inbox-view").hidden=true;$("login-notice").textContent=message;}
-function initials(name){return String(name||"SH").trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"SH";}
+function initials(name){return String(name||"SH").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase()||"SH";}
 function setAvatar(node,url,name){node.replaceChildren();node.setAttribute("aria-label",(name||"SwiftHaul user")+" avatar");if(url){const img=document.createElement("img");img.src=url;img.alt=(name||"SwiftHaul user")+" profile photo";img.referrerPolicy="no-referrer";img.addEventListener("error",()=>{node.replaceChildren();node.textContent=initials(name);},{once:true});node.append(img);}else node.textContent=initials(name);}
 function showInbox(email){$("login-view").hidden=true;$("inbox-view").hidden=false;$("agent-name").textContent=agentInfo.name||email||"Support agent";$("agent-role").textContent=agentInfo.role==="support_admin"?"· Support Administrator":"· Support Agent";setAvatar($("agent-avatar"),agentInfo.avatarUrl,agentInfo.name||email);setAvatar($("profile-avatar-preview"),agentInfo.avatarUrl,agentInfo.name||email);}
 function safeTime(value){try{return value?new Date(value).toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"}):"—";}catch{return "—";}}
