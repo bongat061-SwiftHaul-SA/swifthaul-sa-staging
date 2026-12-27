@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
       const startDate = String(employment.startDate || "").trim();
       if (employmentType && !["permanent","fixed_term","part_time","temporary","intern"].includes(employmentType)) return response(400,{success:false,message:"Choose a valid employment type."},origin);
       if (workArrangement && !["office","hybrid","remote","field"].includes(workArrangement)) return response(400,{success:false,message:"Choose a valid work arrangement."},origin);
-      if (startDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(startDate)) return response(400,{success:false,message:"Enter a valid employment start date."},origin);
+      if (startDate && !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return response(400,{success:false,message:"Enter a valid employment start date."},origin);
       const employeeRows = await db(`employee_profiles?email=eq.${encodeURIComponent(email)}&select=id,employee_number,email,full_name,department,job_title,employment_type,work_arrangement,work_location,manager_name,start_date,employee_status,onboarding_completed,created_by&limit=1`);
       const previousEmployee = employeeRows?.[0] || null;
       const employeePayload = {
