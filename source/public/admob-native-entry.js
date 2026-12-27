@@ -35,7 +35,7 @@ async function initializeAds(){
   if(consent.isConsentFormAvailable&&consent.status===AdmobConsentStatus.REQUIRED)consent=await AdMob.showConsentForm();
   if(!consent.canRequestAds)throw new Error('Ad consent is required before ads can be loaded.');
   await AdMob.initialize();adsReady=true;
-  await applyAdAudioPreference();
+  await applyAdAudioPreference().catch(error=>console.warn('Ad audio preference could not be applied:',error));
   return true;
  })();
  try{return await initializing;}finally{initializing=null;}
