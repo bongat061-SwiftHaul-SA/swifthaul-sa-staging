@@ -177,14 +177,14 @@ function declareNativePush() {
         if (currentAttempt(epoch, userId, installationId)) {
           pendingToken = token;
         } else {
-          queuePendingUnregister(token, currentSession?.user?.id || session?.user?.id);
+          queuePendingUnregister(token, session?.user?.id);
           await retryPendingUnregister();
         }
         console.warn("SwiftHaul native notification registration is pending.");
         return;
       }
       if (!currentAttempt(epoch, userId, installationId)) {
-        queuePendingUnregister(token, currentSession?.user?.id || session?.user?.id);
+        queuePendingUnregister(token, session?.user?.id);
         await retryPendingUnregister();
         return;
       }
@@ -194,7 +194,7 @@ function declareNativePush() {
       if (currentAttempt(epoch, userId, installationId)) {
         pendingToken = token;
       } else {
-        queuePendingUnregister(token, currentSession?.user?.id || session?.user?.id);
+        queuePendingUnregister(token, session?.user?.id);
         await retryPendingUnregister();
       }
       console.warn("SwiftHaul native notification registration is pending.");
@@ -319,7 +319,7 @@ function declareNativePush() {
     const session = currentSession || await getSession();
     const token = readToken();
     if (token) {
-      queuePendingUnregister(token, currentSession?.user?.id || session?.user?.id);
+      queuePendingUnregister(token, session?.user?.id);
       await retryPendingUnregister();
     }
     return {
