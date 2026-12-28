@@ -146,3 +146,29 @@ No executable migration or RPC change should be prepared for application until a
 ## 6. Safety boundary
 
 This document is a design and test plan only. It does not create tables, indexes, triggers, RPCs, scheduled jobs, policies, storage changes, or runtime behavior. No live cash records, bank details, proof files, credentials, or payment data were read or changed for this design. No deposit, payout, transfer, notification, or payment was initiated.
+
+
+## 7. Migration-lineage evidence update (read-only, 2026-12-28)
+
+A fresh read-only comparison of the live Supabase migration ledger and the main repository tree confirmed:
+
+- The staging ledger contains 200 applied migration records.
+- The current repository contains 121 files under `source/supabase/migrations/`.
+- 100 live ledger names match a repository migration filename either exactly or after removing the repository timestamp prefix.
+- 100 live ledger names have no corresponding name in the current Supabase migration directory.
+- 21 repository migration files have no corresponding live ledger name.
+- Only 17 repository migration timestamps exactly match a live ledger version.
+- The live ledger has three repeated names: `encrypt_complete_driver_bank_details`, `driver_offer_capacity_confirmation_and_defer`, and `atomic_admin_dispatch_assignment`.
+- The repository has two duplicate migration timestamps: `20261128210000` and `20261129120000`.
+
+The Git history provides an important provenance limitation: the main repository's source-consolidation commit `d07604ae1ba7ddde6365013849657e4bb762a27f` introduced the `source/supabase/migrations/` snapshot as part of a bulk source import. Its parent commit `c7707526d4cf30001920ad071b126e697a553d70` has no SQL migration files in its recursive tree. The path history for `source/supabase/migrations` therefore begins at that consolidation/import, rather than preserving the original per-migration commit lineage in this repository.
+
+This does **not** prove that the live database is wrong or that any migration is unapplied. It means the main repository alone cannot currently establish the provenance of all 200 applied records. The next required evidence is the original source repository/export or historical migration bundle used for the consolidation, plus any deployment logs/checksums available from the original migration process.
+
+Until that evidence is obtained:
+
+- Do not replay or rename migrations to force a filename match.
+- Do not generate a baseline migration by guessing from the live schema.
+- Do not delete or rewrite migration ledger rows.
+- Do not create a new migration timestamp that collides with an existing file.
+- Keep future schema work isolated and compare actual live object definitions and effective grants before proposing any SQL.
