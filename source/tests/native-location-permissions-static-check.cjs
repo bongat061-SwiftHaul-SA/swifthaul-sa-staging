@@ -6,6 +6,8 @@ const root = path.resolve(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const customerPackage = JSON.parse(read('package.json'));
 const driverPackage = JSON.parse(read('apps/driver/package.json'));
+const companyPackage = JSON.parse(read('apps/company/package.json'));
+const fcmBridge = read('public/native-fcm-entry.js');
 const bridge = read('public/location-permissions.js');
 const customerEntry = read('public/location-permissions-entry.js');
 const driverEntry = read('apps/driver/public/location-permissions-entry.js');
@@ -14,8 +16,12 @@ const picker = read('public/location-picker.js');
 const driverLive = read('apps/driver/public/live-location.js');
 const workflow = fs.readFileSync(path.join(root, '..', '.github/workflows/build-staging-android-apks.yml'), 'utf8');
 
-assert.equal(customerPackage.dependencies['@capacitor/geolocation'], '7.1.8', 'Customer must pin Capacitor Geolocation 7');
-assert.equal(driverPackage.dependencies['@capacitor/geolocation'], '7.1.8', 'Driver must pin Capacitor Geolocation 7');
+assert.equal(customerPackage.dependencies['@capacitor/geolocation'], '8.2.7', 'Customer must pin Capacitor Geolocation 8');
+assert.equal(driverPackage.dependencies['@capacitor/geolocation'], '8.2.7', 'Driver must pin Capacitor Geolocation 8');
+assert.equal(companyPackage.dependencies['@capacitor/geolocation'], '8.2.7', 'Company must pin Capacitor Geolocation 8');
+for (const [name, pkg] of [['Customer', customerPackage], ['Driver', driverPackage], ['Company', companyPackage]]) {
+  assert.equal(pkg.dependencies['@capacitor/push-notifications'], '8.1.4', name + ' must pin the Capacitor 8 Push Notifications plugin');
+}
 assert.ok(driverPackage.devDependencies.esbuild, 'Driver must include esbuild for the native bridge bundle');
 assert.ok(customerPackage.devDependencies.esbuild, 'Customer must include esbuild for the native bridge bundle');
 assert.ok(bridge.includes('Capacitor.isNativePlatform()'), 'Bridge must distinguish native apps from browsers');
@@ -29,6 +35,14 @@ assert.ok(firstUse.includes('localStorage.getItem(storageKey)'), 'Device setup c
 assert.ok(firstUse.includes('saveChoice("notifications", "deferred")') && firstUse.includes('saveChoice("location", "deferred")'), 'Notification and location deferrals must be stored independently');
 assert.ok(firstUse.includes('window.swiftHaulOpenDeviceSetup') && firstUse.includes('swifthaul:open-device-setup'), 'Users must be able to reopen device setup deliberately');
 assert.ok(firstUse.includes('window.Capacitor?.isNativePlatform?.()') && firstUse.includes('Native notifications are not connected'), 'Native apps must not silently fall back to browser push when the FCM bridge is absent');
+assert.ok(firstUse.includes('disableFromUserGesture') && firstUse.includes('saveChoice("notifications", "disabled")'), 'Native users must be able to withdraw notification consent');
+assert.ok(fcmBridge.includes('functions.invoke("push-notifications"'), 'Native FCM must use the deployed authenticated token endpoint');
+assert.ok(!fcmBridge.includes('native-push-tokens'), 'Native FCM must not call the absent native-push-tokens function');
+assert.ok(fcmBridge.includes('hasConsent()') && fcmBridge.includes('writeConsent("granted")'), 'Native FCM must persist and check explicit app consent');
+assert.ok(fcmBridge.includes('writeConsent("disabled")') && fcmBridge.includes('action, app_id: appId, token'), 'Native FCM must withdraw consent and unregister tokens');
+assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared') && fcmBridge.includes('window.addEventListener("online"'), 'Native FCM must retry token cleanup across account lifecycle changes');
+assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
+assert.ok(fcmBridge.includes('route_key') && fcmBridge.includes('allowedDestination'), 'Native FCM notification navigation must use an app route allowlist');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
 
@@ -39,4 +53,4 @@ assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Dr
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
-console.log('Native location permission static checks passed for Customer and Driver.');
+console.log('Native location and FCM consent static checks passed for all three app packages.');

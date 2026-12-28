@@ -6,12 +6,13 @@
   "dependencies": {
     "@netlify/identity": "^2.0.0",
     "@netlify/functions": "^6.0.3",
-    "@capacitor/core": "7.6.10",
-    "@capacitor/android": "7.6.10",
-    "@capacitor/geolocation": "7.1.8"
+    "@capacitor/core": "8.7.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/geolocation": "8.2.7",
+    "@capacitor/push-notifications": "8.1.4"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.6.10",
+    "@capacitor/cli": "8.7.1",
     "esbuild": "^0.25.0"
   },
   "scripts": {
