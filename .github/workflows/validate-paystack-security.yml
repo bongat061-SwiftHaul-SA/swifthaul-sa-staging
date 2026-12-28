@@ -7,15 +7,6 @@ on:
       - "source/supabase/functions/driver-delivery-payout-worker/**"
       - "source/tests/paystack-security-static-check.cjs"
       - ".github/workflows/validate-paystack-security.yml"
-  push:
-    branches:
-      - integration/january-2027-beta-20261226
-    paths:
-      - "source/supabase/functions/paystack-webhook/**"
-      - "source/supabase/functions/paystack-driver-payout/**"
-      - "source/supabase/functions/driver-delivery-payout-worker/**"
-      - "source/tests/paystack-security-static-check.cjs"
-      - ".github/workflows/validate-paystack-security.yml"
 
 permissions:
   contents: read
