@@ -40,7 +40,8 @@ assert.ok(fcmBridge.includes('functions.invoke("push-notifications"'), 'Native F
 assert.ok(!fcmBridge.includes('native-push-tokens'), 'Native FCM must not call the absent native-push-tokens function');
 assert.ok(fcmBridge.includes('hasConsent()') && fcmBridge.includes('writeConsent("granted")'), 'Native FCM must persist and check explicit app consent');
 assert.ok(fcmBridge.includes('writeConsent("disabled")') && fcmBridge.includes('action, app_id: appId, token'), 'Native FCM must withdraw consent and unregister tokens');
-assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared'), 'Native FCM must retry token cleanup across account lifecycle changes');
+assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared') && fcmBridge.includes('window.addEventListener("online"'), 'Native FCM must retry token cleanup across account lifecycle changes');
+assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
 assert.ok(fcmBridge.includes('route_key') && fcmBridge.includes('allowedDestination'), 'Native FCM notification navigation must use an app route allowlist');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
@@ -52,4 +53,4 @@ assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Dr
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
-console.log('Native location and FCM consent static checks passed for the app packages.');
+console.log('Native location and FCM consent static checks passed for all three app packages.');
