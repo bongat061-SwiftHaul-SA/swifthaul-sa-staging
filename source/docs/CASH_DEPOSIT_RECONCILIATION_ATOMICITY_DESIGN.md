@@ -193,3 +193,28 @@ The original source repository retains a migration-directory history of 74 commi
 These are concrete reasons not to treat a missing current filename as proof that its database change is absent. However, the 74-commit path history and imported snapshot still do not explain all 200 live records. Some ledger entries may represent direct dashboard SQL, historical files no longer retained, follow-on invoker migrations, or other source changes; those possibilities remain hypotheses until each is tied to a commit, migration body, checksum, or live object definition.
 
 **Next forensic step:** map each unmatched ledger record to the original source commit(s) and SQL content where recoverable, then compare the resulting effects with live schema/functions. Keep unresolved entries explicitly unresolved. Do not synthesize a migration from a name or assume a function/table exists because a similarly named migration appears in Git.
+
+
+### 7.2 Historical commit-to-ledger mapping (read-only)
+
+A targeted review of the original source repository's commit API and the live Supabase migration ledger now establishes the following migration lineage for cash and adjacent payment controls. The commit hashes below are source-history evidence; the applied status is independently checked against the current staging migration ledger.
+
+| Migration purpose | Original source commit evidence | Live ledger name | Ledger status |
+|---|---|---|---|
+| Driver cash collection and deposit reconciliation | Introduced by `342328b4b0aae28510bd53d58f3c1458dcc0e166`; then modified by `3237c460f358874afa9e5eb62b9e12c7cfbdf04a`, `64cae99f0aa97274cfa3cd5d6412bfe1b5468853`, `8f14c30f6b9507bfead239584e4f69dbea3cc60b`, `cbd280adc87b32f6d23eca21d7a7de9afee913c7`, and `8052b7a6a11eacaf3814e37c6c2d49a911d389c8` | `driver_cash_collection_reconciliation` | Present |
+| Paystack provider/payment-source support | `62f5e598aa4e99e131435b63e0efd3d80dd7e9ff` | `paystack_provider_support` | Present |
+| Customer EFT proof and admin verification | `5b35db281fae0f97b480a9b48c329414bf9acd2a` | `customer_eft_proof_and_admin_verification` | Present |
+| Harden EFT review RPCs and indexes | `5060d12e304402a118a987cdea57adcee9fd12ea` | `harden_customer_eft_review_and_indexes` | Present |
+| Use booking reference for EFT | `502987c1e0342318dbb272d3abe29809db860f31` | `use_booking_reference_for_customer_eft` | Present |
+| Prevent EFT confirmation after another payment method | `86d211708e785108ecfe19854afdbfbbdc7b0c48` | `prevent_eft_confirmation_after_other_payment` | Present |
+| Driver delivery offers | `1e016c3a364aad60ac6b7cb41a39a6f7e0183577` | `driver_delivery_offers` | Present |
+| Secure live driver locations | `d54fdc6a1ea4d2457d95d5c0b7d367bd7252e5c9` | `add_secure_driver_live_locations` | Present |
+| Driver premium rewards/microloan foundation | `f00448ad4cdb67e055035974aec3adf6cb73e049` | `driver_premium_rewards_and_microloan_foundation` | Present |
+| Driver 75% delivery share | `94177a777b3050e13a8230a2a156d3df736ddb4d` | `credit_driver_75_percent_on_delivery` | Present |
+| Harden driver payout request concurrency | `635f1b1f7fd1220d5362259fcc0641d49c910879` | `harden_driver_payout_request_concurrency` | Present |
+
+The cash migration history is particularly useful: it shows that the original migration was not a one-time static file. The source history records successive changes for private receipt evidence, administrator evidence review, cash-liability serialization, payout guards, authenticated-only RPC execution, and reconciliation serialization. Therefore, a forensic comparison must use the final historical file state at the relevant point in time, not just the initial migration commit.
+
+A counterexample is `20261107210000_customer_settings_private_photos.sql`: its original-source commit `1e1a00b48ab9c4f6fc0505f1e120e97ce77ed1cb` added the file, but the live ledger lookup did **not** find the normalized migration name. The file itself was only a three-line addition in that commit. This is a concrete example of why a source file or commit is not, by itself, proof of application. Its actual effect and any differently named equivalent remain unresolved.
+
+This mapping improves provenance for the listed historical changes, but it does not account for all 200 ledger records. It also does not prove that the current deployed function bodies are byte-identical to the historical migration results. Continue to treat every unmapped ledger entry and every source-only file separately; use live definitions and deployment records to resolve equivalence. No live database writes or schema changes were performed for this mapping.
