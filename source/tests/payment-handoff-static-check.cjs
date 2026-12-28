@@ -8,6 +8,7 @@ const portal = read('supabase/functions/customer-portal/index.ts');
 const checkout = read('supabase/functions/paystack-payment-initialize/index.ts');
 const webhook = read('supabase/functions/paystack-webhook/index.ts');
 const dispatch = read('supabase/functions/dispatch-operations/index.ts');
+const cashOperations = read('supabase/functions/driver-cash-operations/index.ts');
 const cashReceipt = read('supabase/migrations/20261224100000_require_cash_receipt_before_pickup.sql');
 const cashUi = read('apps/driver/public/cash-management.js');
 const wallet = read('public/wallet.js');
@@ -31,6 +32,10 @@ assert.ok(cashReceipt.includes('so.owner_id=v_driver::text') && cashReceipt.incl
 assert.ok(cashReceipt.includes("set paid_at=now(),payment_source='cash'"), 'Cash is marked paid only after the signed receipt is saved.');
 assert.ok(cashUi.includes('if(!signed)') && cashUi.includes('action:"record_receipt"'), 'Driver UI must require a captured customer signature before submitting the receipt.');
 assert.ok(dispatch.includes('body.action==="pickup"&&!order.arrived_pickup_at') && dispatch.includes('body.action==="pickup"&&!order.paid_at'), 'Dispatch must block parcel pickup until arrival and payment are recorded.');
+assert.ok(cashOperations.includes('await userClient.auth.getUser(token)'), 'Cash operations must validate the caller session before looking up role data.');
+assert.ok(cashOperations.includes('const admin = createClient(url, service') && cashOperations.includes('admin.from("user_profiles")') && !cashOperations.includes('userClient.from("user_profiles")'), 'Cash operations must use the service client for the profile lookup because authenticated users have no direct profile SELECT grant.');
+assert.ok(cashOperations.includes('await userClient.rpc(name, args)'), 'Cash mutation RPCs must retain the caller JWT so auth.uid() enforces driver/admin ownership.');
+assert.ok(cashOperations.includes('["driver", "admin"].includes(profile.role)'), 'Cash operations must reject roles outside active drivers and admins.');
 assert.ok(dispatch.includes('"https://swifthaul-sa.co.za"') && !dispatch.includes('swifthaul-sa-preview'), 'Delivery tracking links must default to the official SwiftHaul domain, not the retired preview host.');
 assert.ok(dispatch.includes('const trackingUrl=appUrl+"/track.html?code="+encodeURIComponent(trackingCode);'), 'Delivery tracking notifications must use the published track.html query route.');
 
