@@ -79,7 +79,7 @@ assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Dr
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
-assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
+assert.ok(fcmBridge.includes('!hasPendingUnregister()') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
 assert.ok(companyPackage.devDependencies.esbuild, 'Company Admin must include esbuild for the native bridge bundle');
 for (const appId of ['za.co.swifthaul.customer', 'za.co.swifthaul.driver', 'za.co.swifthaul.company']) {
   assert.ok(workflow.includes(appId), 'Staging APK matrix must map Firebase configuration to ' + appId);
