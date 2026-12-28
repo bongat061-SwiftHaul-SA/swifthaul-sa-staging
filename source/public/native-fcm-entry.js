@@ -223,7 +223,13 @@ function declareNativePush() {
       if (pendingToken && currentAttempt(epoch, userId, installationId)) await saveToken(pendingToken);
     } catch {
       console.warn("SwiftHaul could not refresh native notification registration.");
-    } finally { registering = false; }
+    } finally {
+      registering = false;
+      if (accountReady && hasConsent() && !pendingUnregister &&
+          currentSession?.user?.id && currentSession.user.id !== userId) {
+        void registerIfAllowed();
+      }
+    }
   }
 
   async function enableFromUserGesture() {
