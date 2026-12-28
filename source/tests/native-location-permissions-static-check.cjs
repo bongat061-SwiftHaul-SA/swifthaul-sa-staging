@@ -33,6 +33,7 @@ assert.ok(firstUse.includes('if (!choices.notifications && !saveChoice("notifica
 assert.ok(firstUse.includes('saveChoice("notifications", "deferred")') && firstUse.includes('saveChoice("location", "deferred")'), 'Notification and location deferrals must be stored independently');
 assert.ok(firstUse.includes('window.swiftHaulOpenDeviceSetup') && firstUse.includes('swifthaul:open-device-setup'), 'Users must be able to reopen device setup deliberately');
 assert.ok(firstUse.includes('window.Capacitor?.isNativePlatform?.()') && firstUse.includes('Native notifications are not connected'), 'Native apps must not silently fall back to browser push when the FCM bridge is absent');
+assert.ok(firstUse.includes('result?.choice === "denied" ? "denied" : "deferred"'), 'Native notification setup failures must remain retryable unless Android explicitly denied permission');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
 
