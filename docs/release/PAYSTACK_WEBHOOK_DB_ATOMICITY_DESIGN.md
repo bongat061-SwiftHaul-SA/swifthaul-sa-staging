@@ -173,3 +173,10 @@ The ledger statement that originally introduced `guard_driver_payout_cash_liabil
 4. Do not create or apply a Paystack migration until the relevant source-to-ledger mapping and current schema diff have been reviewed.
 
 This update is evidence-only. No staging schema, migration ledger, functions, secrets, or payment records were changed.
+
+
+### Exact-content hash check of the 21 unmatched repository files
+
+A second read-only pass computed an MD5 over each complete SQL file and compared it with the stored SQL statement for every staging ledger entry. None of the 21 repository files lacking a normalized same-name ledger entry had an exact whole-file statement match. This does not establish that their effects are absent: a file may have been edited before application, split or consolidated, or its SQL may have been applied manually. It does mean there is no exact whole-file match in the stored ledger statements to use as provenance evidence for those 21 files.
+
+The three Paystack migrations listed above remain positive exact-content matches. The payout-hardening migration remains a distinct unresolved case: the current live function/constraint contain the expected safeguards, but neither the filename nor its full SQL body has an exact migration-ledger match.
