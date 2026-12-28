@@ -92,6 +92,12 @@
     status.textContent = "Requesting notification permission…";
     try {
       const nativePush = window.swiftHaulNativePush;
+      const nativePlatform = Boolean(window.Capacitor?.isNativePlatform?.());
+      if (nativePlatform && !nativePush?.isNative) {
+        saveChoice("notifications", "unavailable");
+        status.textContent = "Native notifications are not connected in this app build yet. You can review device setup later from Account.";
+        return;
+      }
       if (nativePush?.isNative && typeof nativePush.enableFromUserGesture === "function") {
         const result = await nativePush.enableFromUserGesture();
         if (!result?.granted) {
