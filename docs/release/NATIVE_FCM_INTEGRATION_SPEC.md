@@ -21,6 +21,8 @@ This document does not authorize Firebase project changes, secret creation, Supa
 - The three Capacitor configuration files declare the expected app IDs, but none contains Firebase-specific configuration. The APK workflow does not currently create per-app Firebase configuration files or apply a Google Services plugin.
 - The native bridge currently expects a compile-time `__SWIFTHAUL_APP_ID__` value. The APK workflow does not bundle the bridge or provide that define, so the app identifier injection mechanism still needs to be designed.
 - The bridge's current registration payload contains only `action`, `app_id`, and `token`; it does not provide a stable installation identifier. Its `account-cleared` handler stops future registration but does not call an unregister operation. Pending tokens are held only in memory. These are gaps to resolve before relying on the bridge for account switching, uninstall/reinstall, token rotation, or reliable retry.
+- **Consent gate gap:** the bridge's `account-ready` handler calls `registerIfAllowed()`, which checks Android's OS notification permission but does not read the app-specific persisted notification choice introduced by PR #132. If OS permission is already granted while the user has deferred or opted out in the app, this path can still attempt token registration. Registration must be gated by the app's explicit persisted consent for that specific app/account, not OS permission alone; the choice must be revocable and respected on account changes.
+- **Navigation allowlist gap:** the bridge currently accepts any same-origin `deep_link`, `url`, or `link` and navigates to it. Same-origin validation prevents external navigation but does not enforce the required approved in-app destination allowlist. Replace URL-driven navigation with a fixed route-key map and reject unknown keys and parameters.
 - Draft PR #132 (`fix/device-permission-setup-persistence-20261228`) separately introduces first-use notification setup and calls `window.swiftHaulNativePush.enableFromUserGesture()` when a native bridge exists. That branch is not included in this specification branch. The intended user-gesture integration therefore depends on coordinating PR #132 with the FCM work; it cannot activate native FCM until the APK build bundles and loads the bridge.
 - The APK workflow's current `push.paths` filters include `source/public/**`, `source/package.json`, `source/apps/driver/**`, `source/apps/company/**`, and the workflow files. They do **not** include `source/capacitor.config.json` or `source/package-lock.json`. The Customer `source/package.json` is included explicitly; Driver and Company config/manifest/lockfile changes are covered by their app-directory wildcards. A change limited to either omitted Customer file may not start the APK workflow on push. The workflow can still be started manually with `workflow_dispatch`.
 
@@ -102,6 +104,7 @@ Implement a dedicated authenticated endpoint (the existing bridge name `native-p
 
 ### Registration
 
+- Require an explicit, persisted, app-specific notification consent state of `granted` in addition to Android OS permission. A missing, deferred, denied, unsupported, or revoked app choice must never register or retain an active delivery token. Check the choice before initial registration, automatic account-ready refresh, retry, and token rotation.
 - Require a valid Supabase user access token; derive the user ID from verified authentication, never from a caller-supplied user ID.
 - Accept only an FCM registration token, a fixed app identifier from the three-app allowlist, platform `android`, and an installation identifier generated locally.
 - Validate payload types and impose strict length limits. Never accept arbitrary target URLs or arbitrary role claims.
@@ -112,7 +115,7 @@ Implement a dedicated authenticated endpoint (the existing bridge name `native-p
 
 ### Removal and account lifecycle
 
-- Provide an authenticated unregister operation for sign-out, token invalidation, and explicit notification opt-out.
+- Provide an authenticated unregister operation for sign-out, token invalidation, and explicit notification opt-out. The current bridge only flips an in-memory `accountReady` flag on `account-cleared`; it does not invoke backend unregister, clear its pending token, or explicitly detach the installation from the previous account. Treat this as a blocking lifecycle gap, not a completed behaviour.
 - Scope deletion to the authenticated user and installation. Do not allow one user to delete another user's token.
 - On account switch, detach the installation from the previous account before registering it to the next account.
 - Remove tokens reported by FCM as permanently invalid (for example, unregistered tokens) during server-side send processing.
