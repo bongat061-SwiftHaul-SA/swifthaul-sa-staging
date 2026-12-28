@@ -189,3 +189,30 @@ Do not mark native FCM ready until all of the following are true:
 - Who is authorized to manage Firebase configuration and Supabase sender credentials.
 
 **No implementation, secret access, database change, function deployment, APK build, merge, or live notification is performed by this specification.**
+
+
+## 10. Additional consent-scope and registration-race review
+
+The PR #132 first-use setup currently uses one local-storage key per app and device:
+`swifthaul-device-setup-v2-<app>`. It does not partition the notification choice by authenticated user. Consequently, on a shared device, a notification choice made by one account is visible to another account using the same app installation. This may be intentional if consent is strictly device-level, but it is not equivalent to independently recorded user consent.
+
+Before native FCM implementation, the product owner must explicitly choose and document the consent scope:
+
+- **Device/app consent:** one choice applies to the app installation regardless of which account signs in. The UI must say so, and account switching must still detach the previous account's token before attaching it to the next account.
+- **User/app consent:** each authenticated user has a separate choice for each app. The design must persist and retrieve the choice by verified account identity, handle signed-out first use, and fail closed during account changes until the new account's choice is known.
+
+Do not silently change the current app/device setup requirement into account-scoped consent. Whichever scope is selected, token registration must be blocked while the account/consent context is unresolved.
+
+### Registration timing race
+
+The current setup flow calls `enableFromUserGesture()`, which invokes `PushNotifications.register()`, and only afterwards records `notifications: "granted"` in local storage. The bridge's registration listener can receive a token asynchronously while `accountReady` is already true. Because the current bridge does not check the persisted app choice inside `saveToken()`, a token can be submitted before the setup flow has saved the granted choice. This reinforces the consent-gate blocker: enforce consent in the token-save path itself, not only in the account-ready registration path.
+
+Required safeguards:
+
+1. Persist the approved consent choice before starting token registration, while retaining rollback to a non-granted state if permission is not granted or registration setup fails.
+2. Re-check the current consent state immediately before every backend registration/upsert, including token callbacks and retries.
+3. Bind each asynchronous registration attempt to the current authenticated user and app/installation context; discard stale callbacks after sign-out or account switch.
+4. On withdrawal, persist the non-granted state first, cancel further local retries, clear pending in-memory tokens, and invoke authenticated unregister for that installation.
+5. Add deterministic static/unit tests for the race where the FCM token callback fires before the permission UI promise resolves, and for sign-out/account switch while registration is pending.
+
+These are source-review findings and requirements, not claims that runtime FCM is active. No runtime code or backend behaviour is changed by this addition.
