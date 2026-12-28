@@ -218,3 +218,18 @@ The cash migration history is particularly useful: it shows that the original mi
 A counterexample is `20261107210000_customer_settings_private_photos.sql`: its original-source commit `1e1a00b48ab9c4f6fc0505f1e120e97ce77ed1cb` added the file, but the live ledger lookup did **not** find the normalized migration name. The file itself was only a three-line addition in that commit. This is a concrete example of why a source file or commit is not, by itself, proof of application. Its actual effect and any differently named equivalent remain unresolved.
 
 This mapping improves provenance for the listed historical changes, but it does not account for all 200 ledger records. It also does not prove that the current deployed function bodies are byte-identical to the historical migration results. Continue to treat every unmapped ledger entry and every source-only file separately; use live definitions and deployment records to resolve equivalence. No live database writes or schema changes were performed for this mapping.
+
+
+### 7.3 Exact cash migration snapshot parity
+
+The final historical cash-migration file at source commit `8052b7a6a11eacaf3814e37c6c2d49a911d389c8` was compared with the corresponding file in the current main staging integration branch.
+
+- Original source path: `supabase/migrations/20261108010000_driver_cash_collection_reconciliation.sql`
+- Main repository path: `source/supabase/migrations/20261108010000_driver_cash_collection_reconciliation.sql`
+- Git blob SHA in both repositories: `c43b895c75a59cbd184d6337dbd2106e79e43d8d`
+- Retrieved text length in both: 21,750 characters
+- Exact text comparison: identical
+
+This establishes that the main repository contains the exact final historical source snapshot for this cash migration, including the recorded follow-up edits through the reconciliation-serialization commit. Together with the matching live ledger name, it provides strong provenance that the intended cash migration snapshot is represented in Git and marked applied.
+
+It still does not independently prove that the live database's current function definitions, triggers, indexes, and effective privileges are byte-for-byte equivalent to the result of that SQL. Those live-object comparisons remain a separate verification task. No migration was replayed and no live object was changed.
