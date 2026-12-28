@@ -172,3 +172,24 @@ Until that evidence is obtained:
 - Do not delete or rewrite migration ledger rows.
 - Do not create a new migration timestamp that collides with an existing file.
 - Keep future schema work isolated and compare actual live object definitions and effective grants before proposing any SQL.
+
+
+### 7.1 Original source repository recovered
+
+The consolidation provenance records the imported source as:
+
+- Repository: `Bongat061-SwiftHaul-SA/swifthaul-sa`
+- Branch: `fix/mandatory-prdp-all-delivery-drivers-20261218`
+- Exact imported commit: `839722074891f9c0b543648fb19b8fceaf25925d`
+
+A read-only inspection of that exact source commit found 108 Supabase migration files. Compared with the live 200-record ledger, 91 records match a migration filename after allowing for the timestamp prefix; 109 ledger names do not match a file in that imported snapshot. Seventeen files in the imported snapshot do not match a live ledger name.
+
+The original source repository retains a migration-directory history of 74 commits. This confirms that some filename alignment work happened before consolidation, but the history also contains explicit removals and renames. Examples include:
+
+- The insurance migration was renamed to align its filename with the already-applied staging migration history; a superseded filename was removed.
+- PayFast ledger and pending-index migrations were renamed to match applied Supabase versions, while duplicate timestamped filenames were removed.
+- The driver signup and internal-definer migration filenames were similarly aligned to applied database versions.
+
+These are concrete reasons not to treat a missing current filename as proof that its database change is absent. However, the 74-commit path history and imported snapshot still do not explain all 200 live records. Some ledger entries may represent direct dashboard SQL, historical files no longer retained, follow-on invoker migrations, or other source changes; those possibilities remain hypotheses until each is tied to a commit, migration body, checksum, or live object definition.
+
+**Next forensic step:** map each unmatched ledger record to the original source commit(s) and SQL content where recoverable, then compare the resulting effects with live schema/functions. Keep unresolved entries explicitly unresolved. Do not synthesize a migration from a name or assume a function/table exists because a similarly named migration appears in Git.
