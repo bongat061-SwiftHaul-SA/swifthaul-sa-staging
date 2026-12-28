@@ -14,8 +14,8 @@ Status: prepared for staging; not executed against the linked production project
 
 | ID | Scenario | Expected result |
 |---|---|---|
-| CASH-01 | Assigned approved driver records exact cash amount after booking is delivered and customer signature is uploaded | One receipt, one positive cash-clearing ledger event, booking gets `paid_at` and `payment_source='cash'` |
-| CASH-02 | Driver attempts receipt before delivery | Rejected; no receipt, ledger event or paid timestamp |
+| CASH-01 | Assigned approved driver records the exact cash amount while the booking is still `accepted`, after `arrived_pickup_at` is recorded and before parcel pickup, with the customer signature uploaded | One receipt, one positive cash-clearing ledger event, booking gets `paid_at` and `payment_source='cash'`; dispatch then permits pickup |
+| CASH-02 | Driver attempts receipt before pickup arrival, after parcel pickup, or when the booking is not `accepted` | Rejected; no receipt, ledger event or paid timestamp |
 | CASH-03 | Different driver submits a waybill | Rejected; no state changes |
 | CASH-04 | Driver submits amount below or above confirmed booking total | Rejected; no state changes |
 | CASH-05 | Missing, nonexistent or another driver's signature object | Rejected |

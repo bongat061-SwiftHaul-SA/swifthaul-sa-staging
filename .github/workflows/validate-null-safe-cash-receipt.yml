@@ -6,12 +6,14 @@ on:
       - integration/january-2027-beta-20261226
     paths:
       - 'source/supabase/functions/dispatch-operations/index.ts'
+      - 'source/supabase/functions/driver-cash-operations/index.ts'
       - 'source/supabase/migrations/20261224100000_require_cash_receipt_before_pickup.sql'
       - 'source/tests/payment-handoff-static-check.cjs'
       - '.github/workflows/validate-null-safe-cash-receipt.yml'
   pull_request:
     paths:
       - 'source/supabase/functions/dispatch-operations/index.ts'
+      - 'source/supabase/functions/driver-cash-operations/index.ts'
       - 'source/supabase/migrations/20261224100000_require_cash_receipt_before_pickup.sql'
       - 'source/tests/payment-handoff-static-check.cjs'
       - '.github/workflows/validate-null-safe-cash-receipt.yml'
