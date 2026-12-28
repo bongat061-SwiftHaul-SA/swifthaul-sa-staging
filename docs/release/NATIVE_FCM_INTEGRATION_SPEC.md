@@ -18,10 +18,13 @@ This document does not authorize Firebase project changes, secret creation, Supa
 - The existing `source/supabase/functions/push-notifications/index.ts` implements browser Web Push. It stores browser endpoints and encryption keys in `web_push_subscriptions`; it does not register native FCM tokens.
 - The repository review did not find a `native-push-tokens` Edge Function or native-token table. The deployed Supabase state has not been inspected, so deployed resources remain unknown.
 - `source/public/native-fcm-entry.js` references a `native-push-tokens` endpoint, but its packaging, script loading, and backend contract are not established by the current build workflow.
+- The three Capacitor configuration files declare the expected app IDs, but none contains Firebase-specific configuration. The APK workflow does not currently create per-app Firebase configuration files or apply a Google Services plugin.
+- The native bridge currently expects a compile-time `__SWIFTHAUL_APP_ID__` value. The APK workflow does not bundle the bridge or provide that define, so the app identifier injection mechanism still needs to be designed.
+- The bridge's current registration payload contains only `action`, `app_id`, and `token`; it does not provide a stable installation identifier. Its `account-cleared` handler stops future registration but does not call an unregister operation. Pending tokens are held only in memory. These are gaps to resolve before relying on the bridge for account switching, uninstall/reinstall, token rotation, or reliable retry.
 
 ## 3. Firebase Android application configuration
 
-One Firebase project may contain separate Android app registrations, but this must be confirmed against the actual Firebase console configuration rather than assumed.
+One Firebase project may contain separate Android app registrations. The project owner has confirmed in this conversation that all three Android app registrations already exist for the package IDs listed below. This is user-confirmed information; the repository review has not independently inspected Firebase Console or downloaded the matching configuration files.
 
 Required Android application IDs:
 
@@ -130,9 +133,11 @@ Do not mark native FCM ready until all of the following are true:
 
 ## 9. Unresolved facts to confirm
 
-- Which Firebase project currently owns the Android registrations, and whether all three package IDs are registered.
+- Confirm the exact Firebase project ID and obtain each app's matching `google-services.json` through the authorized project maintainer. The existence of all three registrations has been confirmed by the project owner, but the actual files and package-name values still need validation in CI.
 - Whether the deployed Supabase project already contains any native token table or endpoint not present in this repository.
 - Whether the proposed GitHub secret names should be adopted or the repository already uses another naming convention.
+- Define how `__SWIFTHAUL_APP_ID__` is injected safely at bundle time for each matrix app.
+- Define and implement the installation identifier lifecycle, authenticated unregister on sign-out/account switch, and durable/retryable token registration.
 - Which notification categories and deep-link destinations are approved for each app.
 - Who is authorized to manage Firebase configuration and Supabase sender credentials.
 
