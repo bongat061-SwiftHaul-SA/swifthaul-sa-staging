@@ -336,7 +336,7 @@ function declareNativePush() {
       pendingToken = "";
       const token = readToken();
       if (token) {
-        queuePendingUnregister(token, currentSession?.user?.id || session?.user?.id);
+        queuePendingUnregister(token, currentSession?.user?.id);
         await retryPendingUnregister();
       }
     }
