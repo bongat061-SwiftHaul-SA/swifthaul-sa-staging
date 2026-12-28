@@ -374,3 +374,31 @@ The same branch contains the fleet baseline migration `source/supabase/migration
 The original source repository also contains branch `feature/automatic-driver-payouts-staging` at commit `f6415d5a37a5c921e394787e9d9a48c94122c1c8`; its queue migration is the previously recorded storage-only migration. The recovered trigger migrations above are from the later staging-repository branch and help explain the ordinary queue trigger path, but they do not recover the three missing live migration sources `20261122150009`, `20261122150124`, and `20261122151615`, nor the exact source for the live claim function and worker wiring.
 
 **Updated provenance assessment:** ordinary queue-trigger source is now partially recovered and matches the observed division between Paystack-paid and cash-reconciled queue creation. Fleet baseline source confirms that the original fleet trigger had no cash-liability guard; the current live settlement implementation still requires exact source recovery and a final-claim cash-liability safeguard. No database rows, secrets, or payout records were accessed; no worker or payment operation was invoked.
+
+
+### 7.9 Live ordinary payout claim and cash-ledger sign invariant (read-only, 2026-12-28)
+
+The live staging definitions of `claim_driver_delivery_payout_batch`, `record_driver_cash_receipt`, `create_driver_cash_deposit`, `reconcile_driver_cash_deposit`, and `enqueue_reconciled_cash_delivery_payouts` were inspected directly through read-only catalog queries.
+
+**Ordinary payout claim boundary**
+
+The live `claim_driver_delivery_payout_batch(p_driver_user_id, p_trigger_queue_id)` function:
+- takes a per-driver advisory transaction lock and verifies that the triggering queue row belongs to that driver and remains queued;
+- requires an active driver account, approved driver profile/onboarding, and a current approved PrDP;
+- calculates the driver's cash-clearing ledger sum;
+- holds queued items when that sum is positive;
+- prevents a second pending/approved payout request, checks encrypted bank details, revalidates delivered/paid/non-refunded booking and positive ordinary earning evidence, then reserves the batch in a `driver_payout_requests` row and marks the queue items initiating.
+
+The function's cash condition is specifically `v_cash_balance > 0`, not `v_cash_balance <> 0` or `v_cash_balance = 0`. The ordinary payout claim therefore blocks a positive liability but does not explicitly fail closed on a negative ledger sum. The cash reconciliation enqueue trigger, by contrast, returns unless the balance is exactly zero (`v_outstanding <> 0`).
+
+**Cash ledger sign and write access**
+
+The live `driver_cash_clearing_ledger` table has a non-zero amount constraint, but no table constraint requiring positive receipt entries or negative reconciliation entries by event type. Its allowed event types include customer receipts, deposit reconciliations, receipt reversals, and cash variance adjustments. The inspected customer receipt function inserts a positive amount; deposit creation and reconciliation reject a deposit amount greater than the current outstanding balance, and reconciliation inserts the deposit as a negative amount. Both receipt and reconciliation paths serialize by driver advisory lock.
+
+The role grant view shows authenticated users have SELECT only; INSERT/UPDATE/DELETE are not granted to authenticated. Service_role has table mutation privileges. A catalog scan of current public functions whose definitions reference the ledger found the ordinary cash receipt/deposit/reconciliation functions, payout guards/claims, reporting readers, and queue trigger, but did not find a current public function definition containing the `cash_receipt_reversal` or `cash_variance_adjustment` event names. This is not proof that no trusted external service-role process or future migration can write such events.
+
+**Assessment and required hardening**
+
+The normal customer receipt and bounded deposit-reconciliation paths are designed to preserve a non-negative cash balance when used as intended. However, because the schema permits multiple non-zero ledger event types and trusted service-role writers can mutate the table, the payout claim should not rely on `balance > 0` as equivalent to `balance = 0`. Before automatic payout is considered production-ready, change the final claim gate to require exact zero (or explicitly hold on any non-zero balance), and enforce event-type/sign invariants or a reviewed adjustment workflow. Apply the same fail-closed rule to every payout path that can release funds. This is a source/design finding only; no function, grant, schema, or data was changed.
+
+No ledger rows, customer identities, bank details, payout requests, queue rows, or secrets were read. No payment or transfer was initiated.
