@@ -232,3 +232,57 @@ The same static test checks that setup choices persist, notification and locatio
 - fixed route-key allowlisting for notification taps.
 
 These should become dedicated FCM static/unit tests alongside the native bridge implementation, rather than being treated as covered by the existing location-permission static check. The current PR #132 test is a source-level contract check and does not prove Android permission dialogs, FCM delivery, or physical-device behaviour.
+
+
+## 12. Three-app notification event matrix — repository-backed baseline and proposed policy
+
+This matrix separates what the checked-in source currently demonstrates from the proposed native FCM policy. It is not evidence that deployed Supabase functions or push delivery are active.
+
+### 12.1 Existing repository behaviour
+
+| Business event | Customer | Driver | Company Admin |
+|---|---|---|---|
+| Booking created | Persistent in-app inbox record from the booking trigger. | No matching inbox producer found in the reviewed migration. | No matching inbox producer found in the reviewed migration. |
+| Payment recorded | Persistent in-app inbox record; payment-specific wording. | No matching inbox producer found in the reviewed migration. | No matching inbox producer found in the reviewed migration. |
+| Driver assigned | Customer inbox record; dispatch code also attempts browser Web Push. | Driver inbox record; dispatch code also attempts browser Web Push. | No equivalent per-admin inbox producer demonstrated. |
+| Driver accepts / pickup / in transit | Customer inbox record; dispatch code attempts browser Web Push for selected milestones. | No general status inbox record demonstrated for each transition. | No equivalent per-admin inbox producer demonstrated. |
+| Arrival at pickup / drop-off | Customer inbox record; dispatch code also attempts browser Web Push. | No matching arrival inbox record demonstrated. | No equivalent per-admin inbox producer demonstrated. |
+| Delivery completed / failed / cancelled | Customer inbox record; dispatch code attempts browser Web Push on completion. | Driver inbox record for completed, failed, and cancelled statuses where the producer supplies a driver message. | No equivalent per-admin inbox producer demonstrated. |
+| Driver verification status | No matching customer inbox producer. | Driver account inbox record for approved, rejected, suspended. | No equivalent per-admin inbox producer demonstrated. |
+| Driver payout success | No matching customer inbox producer. | Driver payment-category inbox record. | No equivalent per-admin inbox producer demonstrated. |
+| Company Admin operational alert | Not applicable by default. | Not applicable by default. | A separate `admin_operations_events` trigger attempts to call an `operations-centre` Edge Function for background push. That function is not present in the reviewed repository function directory; deployed implementation and recipient policy are unverified. |
+| Company Admin broadcast | Broadcast action in `notification-dispatch` writes in-app records to Customer and/or Driver audiences only. | Same. | Admin is not a supported broadcast audience in this action. |
+
+The persistent inbox table currently has per-user read/update RLS and app IDs, but its migration comment and producers are explicitly Customer/Driver oriented. The Admin operations push trigger is a separate mechanism and must not be treated as proof that a native FCM sender or Admin device-token lifecycle exists.
+
+### 12.2 Proposed native FCM policy
+
+Use FCM only for actionable, time-sensitive events where a system notification adds value. Keep the persistent inbox as the durable record. The same event may create an inbox record and send a push, but each channel must be independently authorized and consent-checked.
+
+| App | Recommended push-worthy events | Keep inbox-only / avoid push by default |
+|---|---|---|
+| Customer | Driver assigned; driver accepted; driver arrived at pickup; parcel collected / in transit; driver arrived at drop-off; delivery completed; material cancellation/failure; payment confirmation only when it changes the next required customer action. | Booking received confirmation if already shown immediately in-app; routine status refreshes; duplicate milestone messages; promotional/marketing content. |
+| Driver | New delivery assignment requiring acceptance; dispatch cancellation or reassignment of an active job; urgent operational instruction tied to an active delivery; payout success if the driver has enabled earnings alerts. | Routine route/status updates while the app is open; document reminders that are not urgent; general account/profile changes; performance summaries. |
+| Company Admin | High-priority SOS/escalation; active delivery failure requiring intervention; payment/payout exception requiring review; driver compliance or account suspension that blocks active work; system/dispatch outage. | Routine booking creation, every delivery milestone, normal assignment, standard customer broadcasts, informational dashboards, low-priority audit events. |
+
+### 12.3 Company Admin targeting and safeguards
+
+- Define recipient roles explicitly: on-duty dispatcher, designated operations lead, finance approver, compliance reviewer, or authorized administrator. Do not send every operational event to every Company Admin account.
+- Add severity and acknowledgement policy. SOS and critical safety escalations need a clear acknowledgement/escalation workflow; ordinary alerts do not.
+- Use role and assignment checks server-side at send time. A user who loses the relevant role or is no longer on duty must stop receiving that category.
+- Do not put customer phone numbers, exact pickup/drop-off addresses, recipient PINs, payment credentials, or precise live driver coordinates in push payloads. Use a generic notification and require authenticated app navigation to retrieve details.
+- Company Admin notifications should open a fixed, allowlisted operations screen, not a caller-provided URL.
+- Keep customer/driver broadcast permissions separate from internal operations alerts. A Customer/Driver broadcast must never be repurposed as an Admin alert.
+- Provide category-level preferences only where they do not suppress mandatory safety or account-security notices; explain which critical alerts cannot be muted.
+- Record event ID, recipient ID, app ID, category, severity, dispatch result, and acknowledgement metadata. Do not store raw FCM tokens in logs.
+
+### 12.4 Required confirmation before implementation
+
+The product owner and operations lead must approve:
+1. Which Admin roles receive each severity/category, and whether recipients are on-duty only.
+2. Which events are mandatory, optional, or inbox-only.
+3. Whether an Admin acknowledgement and escalation timer are required for SOS and critical incidents.
+4. The exact operations-centre Edge Function source and deployed configuration, because the repository trigger references an endpoint not found in the checked-in function directory.
+5. Whether Admin alerts should also create durable rows in `user_notifications` under `za.co.swifthaul.company`, or use a separate Admin operations inbox with its own RLS and retention policy.
+
+Until these decisions and deployed-state checks are complete, Company Admin native FCM remains design-only. Do not add Company Admin as a generic recipient to the existing Customer/Driver broadcast endpoint.
