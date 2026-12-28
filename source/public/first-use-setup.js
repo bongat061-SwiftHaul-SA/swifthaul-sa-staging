@@ -33,9 +33,22 @@
   }
 
   function saveChoice(name, value) {
-    choices[name] = value;
-    try { localStorage.setItem(storageKey, JSON.stringify(choices)); } catch {}
-    updateButtons();
+    const next = { ...choices, [name]: value };
+    try {
+      const serialized = JSON.stringify(next);
+      localStorage.setItem(storageKey, serialized);
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (!saved || saved[name] !== value ||
+          saved.notifications !== next.notifications || saved.location !== next.location) {
+        throw new Error("Device setup choice could not be verified.");
+      }
+      choices = next;
+      updateButtons();
+      return true;
+    } catch {
+      if (status) status.textContent = "Your device setup choice could not be saved. Please check device storage and try again; this setup screen will stay open.";
+      return false;
+    }
   }
 
   function hasPendingChoice() {
@@ -94,18 +107,18 @@
       const nativePush = window.swiftHaulNativePush;
       const nativePlatform = Boolean(window.Capacitor?.isNativePlatform?.());
       if (nativePlatform && !nativePush?.isNative) {
-        saveChoice("notifications", "unavailable");
+        if (!saveChoice("notifications", "unavailable")) return;
         status.textContent = "Native notifications are not connected in this app build yet. You can review device setup later from Account.";
         return;
       }
       if (nativePush?.isNative && typeof nativePush.enableFromUserGesture === "function") {
         const result = await nativePush.enableFromUserGesture();
         if (!result?.granted) {
-          saveChoice("notifications", "denied");
+          if (!saveChoice("notifications", "denied")) return;
           status.textContent = result?.message || "Notification permission was not granted. You can review it later in Android app settings.";
           return;
         }
-        saveChoice("notifications", "granted");
+        if (!saveChoice("notifications", "granted")) return;
         status.textContent = result.message || "Native notifications are enabled on this device.";
         return;
       }
@@ -113,30 +126,30 @@
       const supported = "Notification" in window &&
         "serviceWorker" in navigator && "PushManager" in window;
       if (!supported) {
-        saveChoice("notifications", "unavailable");
+        if (!saveChoice("notifications", "unavailable")) return;
         status.textContent = "Push notifications are not supported in this browser. You can review device setup later from Account.";
         return;
       }
       if (Notification.permission === "denied") {
-        saveChoice("notifications", "denied");
+        if (!saveChoice("notifications", "denied")) return;
         status.textContent = "Notifications are blocked in browser settings. Allow them there, then review device setup again.";
         return;
       }
       const permission = await Notification.requestPermission();
       if (permission === "denied") {
-        saveChoice("notifications", "denied");
+        if (!saveChoice("notifications", "denied")) return;
         status.textContent = "Notification permission was not granted. You can change it later in device or browser settings.";
         return;
       }
       if (permission !== "granted") {
-        saveChoice("notifications", "deferred");
+        if (!saveChoice("notifications", "deferred")) return;
         status.textContent = "Notification permission was deferred. You can return to Device permissions & setup later.";
         return;
       }
       const control = document.querySelector(".push-alert-toggle");
       if (!control) throw new Error("Notification setup is still loading. Please try again.");
       control.click();
-      saveChoice("notifications", "granted");
+      if (!saveChoice("notifications", "granted")) return;
       status.textContent = "Notification permission is granted. SwiftHaul is refreshing this account's browser subscription.";
     } catch (error) {
       status.textContent = error?.message || "Notification setup could not be completed. You can retry from Account.";
@@ -174,11 +187,11 @@
         accuracy: position.coords.accuracy,
         capturedAt: position.timestamp
       };
-      saveChoice("location", "granted");
+      if (!saveChoice("location", "granted")) return;
       status.textContent = "Location permission granted on this device. Location is not being continuously shared.";
     } catch (error) {
       if (error?.code === 1) {
-        saveChoice("location", "denied");
+        if (!saveChoice("location", "denied")) return;
         status.textContent = "Location permission was not granted. You can review it later in Android app settings.";
       } else {
         // Position-unavailable and timeout errors are transient; keep this choice retryable.
@@ -238,8 +251,8 @@
     notify.addEventListener("click", enableNotifications);
     locate.addEventListener("click", enableLocation);
     skip.addEventListener("click", () => {
-      if (!choices.notifications) saveChoice("notifications", "deferred");
-      if (!choices.location) saveChoice("location", "deferred");
+      if (!choices.notifications && !saveChoice("notifications", "deferred")) return;
+      if (!choices.location && !saveChoice("location", "deferred")) return;
       close();
       document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete"));
     });
