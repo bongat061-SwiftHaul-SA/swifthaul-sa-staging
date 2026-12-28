@@ -182,26 +182,32 @@ function declareNativePush() {
       return;
     }
     try {
+      const previousToken = readToken();
+      if (previousToken && previousToken !== token) {
+        queuePendingUnregister(previousToken, readTokenOwner() || null);
+        await retryPendingUnregister();
+        if (hasPendingUnregister()) return;
+      }
+      // Persist the token and its original account before the server can register it.
+      // If local storage is unavailable, do not create an untraceable server token.
+      if (!writeToken(token, userId)) {
+        console.warn("SwiftHaul could not safely save native notification ownership on this device.");
+        return;
+      }
       const registered = await invokeTokenAction("register", token, session);
       if (!registered) {
         if (currentAttempt(epoch, userId, installationId)) {
           pendingToken = token;
         } else {
-          queuePendingUnregister(token, session?.user?.id || readTokenOwner() || null);
+          queuePendingUnregister(token, userId);
           await retryPendingUnregister();
         }
         console.warn("SwiftHaul native notification registration is pending.");
         return;
       }
       if (!currentAttempt(epoch, userId, installationId)) {
-        queuePendingUnregister(token, session?.user?.id || readTokenOwner() || null);
-        await retryPendingUnregister();
-        return;
-      }
-      if (!writeToken(token, userId)) {
         queuePendingUnregister(token, userId);
         await retryPendingUnregister();
-        console.warn("SwiftHaul could not safely save native notification ownership on this device.");
         return;
       }
       pendingToken = "";
