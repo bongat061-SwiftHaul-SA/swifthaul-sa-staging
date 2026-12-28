@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const customerPackage = JSON.parse(read('package.json'));
 const driverPackage = JSON.parse(read('apps/driver/package.json'));
+const fcmBridge = read('public/native-fcm-entry.js');
 const bridge = read('public/location-permissions.js');
 const customerEntry = read('public/location-permissions-entry.js');
 const driverEntry = read('apps/driver/public/location-permissions-entry.js');
