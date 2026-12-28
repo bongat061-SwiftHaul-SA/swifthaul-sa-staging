@@ -233,3 +233,41 @@ The final historical cash-migration file at source commit `8052b7a6a11eacaf3814e
 This establishes that the main repository contains the exact final historical source snapshot for this cash migration, including the recorded follow-up edits through the reconciliation-serialization commit. Together with the matching live ledger name, it provides strong provenance that the intended cash migration snapshot is represented in Git and marked applied.
 
 It still does not independently prove that the live database's current function definitions, triggers, indexes, and effective privileges are byte-for-byte equivalent to the result of that SQL. Those live-object comparisons remain a separate verification task. No migration was replayed and no live object was changed.
+
+
+### 7.4 Live cash-object comparison against the verified migration snapshot (read-only, 2026-12-28)
+
+A read-only catalog inspection was performed against staging project `tagkbropgzthsbjlhyvz`. It inspected function definitions and effective execute privileges, trigger definitions, named indexes, cash-table constraints/grants/RLS policies, and the two private evidence buckets. No cash rows, bank details, proof objects, or secrets were queried.
+
+**Tables, indexes, RLS, and grants**
+
+- All three migration tables exist: `driver_cash_receipts`, `driver_cash_clearing_ledger`, and `driver_cash_deposits`.
+- All three have RLS enabled. The three active table policies are authenticated SELECT-only policies scoped to `driver_user_id = auth.uid()`.
+- The migration's three named secondary indexes exist with the expected columns/order: driver plus descending creation time on the ledger and deposits, and waybill on the ledger.
+- The migration's key constraints are present, including unique receipt waybill/reference, unique ledger event key, unique deposit reference, positive/non-zero amount checks, ZAR currency check, allowed channel/status checks, and the deposit/receipt/booking foreign keys.
+- Table grants observed: authenticated has SELECT only; service_role has table privileges; no anon table grant appeared in the inspected role grants. RLS is enabled but not FORCE-enabled.
+- Both evidence buckets exist and are private. Receipt bucket limits are 5 MiB and JPEG/PNG/WebP; deposit-proof bucket limits are 10 MiB and JPEG/PNG/WebP/PDF. Owner-folder upload/read and active-admin read policies are present.
+
+**Live function differences from the checked-in migration**
+
+The live definitions are not byte-identical to the migration snapshot. The following are observed differences, not evidence of an accidental regression; later source changes or separately applied migrations may explain them:
+
+1. `record_driver_cash_receipt`: the migration snapshot allows receipt only after a delivered booking and computes the expected amount from price plus accepted assistance. The live function instead requires an accepted booking with `arrived_pickup_at`, uses `customer_total_cents` with a price fallback, and additionally checks the storage object's `owner_id` against the authenticated driver. This matches the current pickup cash-collection workflow more closely, but its later migration/commit provenance still needs to be tied to the live ledger.
+2. `submit_driver_cash_deposit_proof`: the live function adds explicit active-driver/approved-driver checks and verifies storage `owner_id`; those checks are absent from the snapshot body.
+3. `create_driver_cash_deposit`, `reconcile_driver_cash_deposit`, `record_driver_cash_receipt`, `submit_driver_cash_deposit_proof`, and `get_admin_driver_cash_balances`: the live security-definer functions use an empty search path with schema-qualified object references, whereas the snapshot sets `search_path = public`. The live setting is a hardening difference.
+4. `credit_driver_earning_on_delivery`: the snapshot directly inserts a 75% earning-ledger event. The live trigger function delegates to `public.settle_driver_delivery_earning(new.waybill)`. Its delegated function and its full downstream effects must be reviewed before asserting earning parity.
+5. `guard_driver_payout_cash_liability`: the live trigger function has additional logic recognizing a paid-to-approved reversal and a confirmed Paystack success transition. The snapshot contains a simpler guard that blocks inserts and approval/payment status updates while positive cash liability remains. The live guard still serializes by driver and checks the cash ledger, but its exception paths require dedicated tests.
+
+The live `credit_driver_earning_after_delivery` trigger is defined on updates of `status` and `paid_at`, with a condition requiring delivered and paid. The live payout guard trigger is present on insert/update of `driver_payout_requests`. The observed live trigger definitions are therefore not identical to the trigger definitions in the checked-in migration snapshot.
+
+**Function execute privileges**
+
+- The four cash mutation RPCs are SECURITY DEFINER and currently executable by authenticated and service_role, not anon or PUBLIC.
+- `get_admin_driver_cash_balances()` is SECURITY DEFINER and executable by authenticated and service_role, not anon or PUBLIC; the function body checks for an active admin.
+- The two trigger functions are not SECURITY DEFINER. PostgreSQL reports their default PUBLIC execute privilege; these are trigger-returning functions and are not ordinary RPC entry points. Do not treat that metadata alone as proof of a callable application route.
+
+**Assessment and next gate**
+
+The live schema contains the expected core cash tables, indexes, constraints, RLS, grants, and private evidence controls. The live RPCs also show additional hardening and workflow evolution. However, exact lineage for those later function/trigger changes has not yet been proven from the complete migration history. In particular, trace the live changes to the pickup-state/owner checks, `settle_driver_delivery_earning` delegation, and Paystack reversal-aware payout guard to their source commits and ledger entries; then inspect the delegated earning function and compare all payout paths.
+
+Do not replace live definitions with the older snapshot, replay the migration, or infer that a function should be reverted. Keep bank-credit uniqueness, maker/checker reconciliation, instruction expiry, and independent customer cash confirmation as separate outstanding design gaps. This was a read-only inspection; no live database writes, migration, deployment, payment, payout, notification, or APK operation occurred.
