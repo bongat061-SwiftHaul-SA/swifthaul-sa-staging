@@ -41,6 +41,11 @@ assert.ok(!fcmBridge.includes('native-push-tokens'), 'Native FCM must not call t
 assert.ok(fcmBridge.includes('hasConsent()') && fcmBridge.includes('writeConsent("granted")'), 'Native FCM must persist and check explicit app consent');
 assert.ok(fcmBridge.includes('writeConsent("disabled")') && fcmBridge.includes('action, app_id: appId, token'), 'Native FCM must withdraw consent and unregister tokens');
 assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared') && fcmBridge.includes('window.addEventListener("online"'), 'Native FCM must retry token cleanup across account lifecycle changes');
+assert.ok(fcmBridge.includes('swifthaul-native-fcm-unregister-v1-') && fcmBridge.includes('localStorage.setItem(unregisterKey, JSON.stringify(record))'), 'Pending FCM unregister work must be persisted in app-scoped device storage');
+assert.ok(fcmBridge.includes('const session = await getSession()') && fcmBridge.includes('session.user.id !== pending.userId'), 'Unregister retries must use a fresh session belonging to the original account');
+assert.ok(fcmBridge.includes('value.appId !== appId') && fcmBridge.includes('value.token.length < 20'), 'Stored cleanup records must be validated for app and token before any network request');
+assert.ok(fcmBridge.includes('userId: value.userId, token: value.token') && !fcmBridge.includes('pending.session'), 'The durable cleanup record must not persist an auth session or access token');
+assert.ok(fcmBridge.includes('if (removed) clearPendingUnregister(pending)') && fcmBridge.includes('current.userId !== record.userId'), 'A pending cleanup record must clear only after confirmed removal of the matching account token');
 assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
 assert.ok(fcmBridge.includes('route_key') && fcmBridge.includes('allowedDestination'), 'Native FCM notification navigation must use an app route allowlist');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
