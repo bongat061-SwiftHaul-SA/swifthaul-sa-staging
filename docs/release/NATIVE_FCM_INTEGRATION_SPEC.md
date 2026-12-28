@@ -16,6 +16,9 @@ This document does not authorize Firebase project changes, secret creation, Supa
 - The current staging APK workflow generates Android projects with `npx cap add android` and `npx cap sync android`.
 - The workflow currently does not place a Firebase `google-services.json` file in each generated Android app, apply the Google Services Gradle plugin, or bundle/load `native-fcm-entry.js`.
 - The existing `source/supabase/functions/push-notifications/index.ts` implements browser Web Push. It stores browser endpoints and encryption keys in `web_push_subscriptions`; it does not register native FCM tokens.
+- The current repository has three distinct notification paths that must remain separate: `push-notifications` sends browser Web Push via `web_push_subscriptions`; `notification-dispatch` queues WhatsApp messages with SMS fallback via `notification_logs`; and `user_notifications` plus database triggers provide the persistent in-app inbox for Customer and Driver. The notification-dispatch sender currently has no FCM transport. Do not retrofit FCM by treating WhatsApp/SMS logs or browser subscription records as native device registrations.
+- The checked-in `20261225213000_user_notifications.sql` migration creates the in-app inbox table with per-user RLS and authenticated read/update permissions. The subsequent delivery-event producer migration inserts Customer and Driver inbox records for booking/payment, delivery milestones, driver verification, and payout events. These are in-app records; they do not themselves deliver an Android system notification.
+- The inspected in-app inbox producer migration and admin broadcast handler target Customer and Driver app IDs. The Company Admin app is within the intended native FCM scope, but an equivalent Company Admin inbox/notification category and event policy is not demonstrated by these repository files. Define the Company Admin event matrix separately rather than assuming Customer/Driver producers cover it.
 - The repository review did not find a `native-push-tokens` Edge Function or native-token table. The deployed Supabase state has not been inspected, so deployed resources remain unknown.
 - `source/public/native-fcm-entry.js` references a `native-push-tokens` endpoint, but its packaging, script loading, and backend contract are not established by the current build workflow.
 - The three Capacitor configuration files declare the expected app IDs, but none contains Firebase-specific configuration. The APK workflow does not currently create per-app Firebase configuration files or apply a Google Services plugin.
@@ -138,6 +141,7 @@ Implement a dedicated authenticated endpoint (the existing bridge name `native-p
 - If permission is denied or notifications are disabled in Android settings, explain how to change it in device settings; do not loop prompts.
 - Native push registration must not enable location tracking. Driver location sharing remains opt-in and limited to an active delivery.
 - Keep browser Web Push subscription management separate and functional for supported browsers.
+- Preserve the three-channel separation in implementation and testing: inbox persistence is not push delivery; browser Web Push is not native FCM; WhatsApp/SMS dispatch is not either push channel. A trusted business event may fan out to approved channels only through explicit server-side policy and per-channel consent.
 
 ## 7. Required tests and acceptance criteria
 
