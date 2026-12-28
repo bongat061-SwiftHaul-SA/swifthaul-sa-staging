@@ -106,7 +106,7 @@ function declareNativePush() {
   }
   function hasPendingUnregister() {
     const saved = readPendingUnregister();
-    pendingUnregister = saved || (pendingUnregister?.userId === "" ? pendingUnregister : null);
+    pendingUnregister = saved || pendingUnregister;
     return Boolean(pendingUnregister);
   }
   function queuePendingUnregister(token, userId) {
@@ -135,8 +135,8 @@ function declareNativePush() {
     if (readToken() === record.token) clearToken();
   }
   async function retryPendingUnregister() {
-    const pending = readPendingUnregister();
-    pendingUnregister = pending || (pendingUnregister?.userId === "" ? pendingUnregister : null);
+    const pending = readPendingUnregister() || pendingUnregister;
+    pendingUnregister = pending;
     if (!pending) return false;
     const session = await getSession();
     if (!session || session.user.id !== pending.userId) return false;
