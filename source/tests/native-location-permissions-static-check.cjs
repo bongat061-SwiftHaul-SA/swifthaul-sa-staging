@@ -81,7 +81,9 @@ assert.ok(workflow.includes('Bundle native location permission bridge'), 'Stagin
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
 assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
 assert.ok(companyPackage.devDependencies.esbuild, 'Company Admin must include esbuild for the native bridge bundle');
+for (const appId of ['za.co.swifthaul.customer', 'za.co.swifthaul.driver', 'za.co.swifthaul.company']) {
   assert.ok(workflow.includes(appId), 'Staging APK matrix must map Firebase configuration to ' + appId);
+}
 assert.ok(workflow.includes('secrets.FIREBASE_GOOGLE_SERVICES_JSON'), 'Staging APK workflow must read the approved combined Firebase client configuration secret');
 assert.ok(workflow.includes('android/app/google-services.json'), 'Firebase configuration must be written only into the generated Android app module');
 assert.ok(workflow.includes('com.google.gms:google-services:4.4.4') && workflow.includes('com.google.gms.google-services'), 'Generated Android project must apply the Google Services Gradle plugin');
