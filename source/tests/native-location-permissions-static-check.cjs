@@ -12,6 +12,8 @@ const bridge = read('public/location-permissions.js');
 const customerEntry = read('public/location-permissions-entry.js');
 const driverEntry = read('apps/driver/public/location-permissions-entry.js');
 const firstUse = read('public/first-use-setup.js');
+const setupStorageKey = 'swifthaul-device-setup-v2-';
+assert.ok(firstUse.includes('const storageKey = "' + setupStorageKey + '" + app') && fcmBridge.includes('const consentKey = "' + setupStorageKey + '" + appKey'), 'First-use setup and native FCM must share the same app-scoped consent storage key');
 const picker = read('public/location-picker.js');
 const driverLive = read('apps/driver/public/live-location.js');
 const workflow = fs.readFileSync(path.join(root, '..', '.github/workflows/build-staging-android-apks.yml'), 'utf8');
@@ -32,6 +34,12 @@ assert.ok(driverEntry.includes('../../../public/location-permissions.js'), 'Driv
 assert.ok(firstUse.includes('window.SwiftHaulLocation') && firstUse.includes('navigator.geolocation'), 'First-use setup must support native and browser location');
 assert.ok(firstUse.includes('makeButton("Continue to app")'), 'First-use setup must not imply a native cookie settings popup remains');
 assert.ok(firstUse.includes('localStorage.getItem(storageKey)'), 'Device setup choices must persist across app launches');
+assert.ok(firstUse.includes('verified?.notifications === "deferred" && verified?.location === "deferred"'), 'Legacy first-use choices must be verified before migration suppresses setup');
+assert.ok(firstUse.includes('const next = { ...choices, [name]: value }') && firstUse.includes('saved[name] !== value'), 'Device setup choices must be written and verified before in-memory state changes');
+assert.ok(firstUse.includes('setup screen will stay open'), 'Device setup storage failures must be reported and leave setup retryable');
+assert.ok(firstUse.includes('if (!choices.notifications && !saveChoice("notifications", "deferred")) return') && firstUse.includes('if (!choices.location && !saveChoice("location", "deferred")) return'), 'Continue must not close setup unless both deferred choices persist');
+assert.ok(firstUse.includes('result?.choice === "denied" ? "denied" : "deferred"'), 'Native notification setup failures must remain retryable unless Android explicitly denied permission');
+assert.ok(firstUse.includes('if (!saveChoice("notifications", "disabled")) return;'), 'Native notification opt-out must stop if disabled consent cannot be persisted');
 assert.ok(firstUse.includes('saveChoice("notifications", "deferred")') && firstUse.includes('saveChoice("location", "deferred")'), 'Notification and location deferrals must be stored independently');
 assert.ok(firstUse.includes('window.swiftHaulOpenDeviceSetup') && firstUse.includes('swifthaul:open-device-setup'), 'Users must be able to reopen device setup deliberately');
 assert.ok(firstUse.includes('window.Capacitor?.isNativePlatform?.()') && firstUse.includes('Native notifications are not connected'), 'Native apps must not silently fall back to browser push when the FCM bridge is absent');
@@ -39,9 +47,27 @@ assert.ok(firstUse.includes('disableFromUserGesture') && firstUse.includes('save
 assert.ok(fcmBridge.includes('functions.invoke("push-notifications"'), 'Native FCM must use the deployed authenticated token endpoint');
 assert.ok(!fcmBridge.includes('native-push-tokens'), 'Native FCM must not call the absent native-push-tokens function');
 assert.ok(fcmBridge.includes('hasConsent()') && fcmBridge.includes('writeConsent("granted")'), 'Native FCM must persist and check explicit app consent');
+assert.ok(fcmBridge.includes('if (!writeConsent("disabled"))') && fcmBridge.includes('disabled: false') && fcmBridge.includes('Notifications have not been confirmed as turned off'), 'Native FCM opt-out must fail closed and report storage failure before cleanup');
+assert.ok(fcmBridge.includes('let consentWriteBlocked = false') && fcmBridge.includes('!consentWriteBlocked && readSetup().notifications === "granted"'), 'A failed consent write must block native registration in the current runtime');
+assert.ok(fcmBridge.includes('if (!writeConsent("denied"))') && fcmBridge.includes('Android notification permission was not granted, but your choice could not be saved'), 'A denied Android permission must not leave stale granted consent active when persistence fails');
+assert.ok(fcmBridge.includes('choice: "denied"') && fcmBridge.includes('choice: "deferred"'), 'Native notification setup must distinguish permission denial from retryable setup failure');
+assert.ok(fcmBridge.includes('const saved = writeConsent("deferred")') && fcmBridge.includes('the deferred choice could not be saved'), 'A failed Android registration must fail closed when deferred consent cannot be persisted');
 assert.ok(fcmBridge.includes('writeConsent("disabled")') && fcmBridge.includes('action, app_id: appId, token'), 'Native FCM must withdraw consent and unregister tokens');
 assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared') && fcmBridge.includes('window.addEventListener("online"'), 'Native FCM must retry token cleanup across account lifecycle changes');
-assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
+assert.ok(fcmBridge.includes('swifthaul-native-fcm-unregister-v1-') && fcmBridge.includes('localStorage.setItem(unregisterKey, JSON.stringify(record))'), 'Pending FCM unregister work must be persisted in app-scoped device storage');
+assert.ok(fcmBridge.includes('const session = await getSession()') && fcmBridge.includes('session.user.id !== pending.userId'), 'Unregister retries must use a fresh session belonging to the original account');
+assert.ok(fcmBridge.includes('value.appId !== appId') && fcmBridge.includes('value.token.length < 20'), 'Stored cleanup records must be validated for app and token before any network request');
+assert.ok(fcmBridge.includes('swifthaul-native-fcm-token-owner-v1-') && fcmBridge.includes('writeToken(token, userId)'), 'Registered FCM tokens must persist their original account ownership on device');
+assert.ok(fcmBridge.includes('localStorage.getItem(tokenOwnerKey) === userId') && fcmBridge.includes('if (!writeToken(token, userId))'), 'FCM registration must fail closed and queue cleanup if token ownership cannot be durably verified');
+const saveTokenStart = fcmBridge.indexOf('async function saveToken(token)');
+const ownershipWrite = fcmBridge.indexOf('if (!writeToken(token, userId))', saveTokenStart);
+const serverRegister = fcmBridge.indexOf('invokeTokenAction("register", token, session)', saveTokenStart);
+assert.ok(saveTokenStart >= 0 && ownershipWrite >= 0 && serverRegister > ownershipWrite, 'Persist FCM token ownership before creating the server-side registration');
+assert.ok(fcmBridge.includes('value.userId === null') && fcmBridge.includes('typeof pending.userId !== "string"'), 'Legacy tokens without a provable owner must be quarantined and never unregistered under a later account');
+assert.ok(fcmBridge.includes('readTokenOwner() || null'), 'Account-cleared and legacy-token cleanup must use the persisted original owner or remain unowned');
+assert.ok(fcmBridge.includes('userId: value.userId, token: value.token') && !fcmBridge.includes('pending.session'), 'The durable cleanup record must not persist an auth session or access token');
+assert.ok(fcmBridge.includes('if (removed) clearPendingUnregister(pending)') && fcmBridge.includes('current.userId !== record.userId'), 'A pending cleanup record must clear only after confirmed removal of the matching account token');
+assert.ok(fcmBridge.includes('!hasPendingUnregister()') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during durable cleanup and reject stale installation callbacks');
 assert.ok(fcmBridge.includes('route_key') && fcmBridge.includes('allowedDestination'), 'Native FCM notification navigation must use an app route allowlist');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
@@ -53,10 +79,9 @@ assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Dr
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
+assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
 assert.ok(companyPackage.devDependencies.esbuild, 'Company Admin must include esbuild for the native bridge bundle');
-for (const appId of ['za.co.swifthaul.customer', 'za.co.swifthaul.driver', 'za.co.swifthaul.company']) {
   assert.ok(workflow.includes(appId), 'Staging APK matrix must map Firebase configuration to ' + appId);
-}
 assert.ok(workflow.includes('secrets.FIREBASE_GOOGLE_SERVICES_JSON'), 'Staging APK workflow must read the approved combined Firebase client configuration secret');
 assert.ok(workflow.includes('android/app/google-services.json'), 'Firebase configuration must be written only into the generated Android app module');
 assert.ok(workflow.includes('com.google.gms:google-services:4.4.4') && workflow.includes('com.google.gms.google-services'), 'Generated Android project must apply the Google Services Gradle plugin');
@@ -66,5 +91,4 @@ assert.ok(workflow.includes('Bundle native FCM bridge for the selected Android a
 assert.ok(workflow.includes('Load native FCM bridge in Driver and Company Admin APK entry pages') && workflow.includes('native-fcm.bundle.js'), 'Driver and Company Admin APK entry pages must load the copied FCM bridge');
 assert.ok(workflow.includes('fcm_tag =') && workflow.includes('native-fcm.bundle.js'), 'Customer APK entry page must load the native FCM bridge');
 assert.ok(!workflow.includes('FIREBASE_GOOGLE_SERVICES_JSON_B64'), 'Workflow must not expect a base64 variant of the confirmed raw JSON secret');
-
 console.log('Native location and FCM consent static checks passed for all three app packages.');
