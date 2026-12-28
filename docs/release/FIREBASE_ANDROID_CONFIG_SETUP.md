@@ -13,13 +13,15 @@ The approved Firebase project is `swifthaul-sa` (project number `215054333250`).
 
 The same combined JSON can be supplied to each app build because the Google Services Gradle plugin selects the matching client by the generated Android application ID. The workflow fails closed if the secret is missing, malformed, belongs to another Firebase project, or does not contain exactly one matching client for the app being built.
 
-## Create the repository secret
+## Existing repository secret
 
-In GitHub, open:
+The workflow expects the repository Actions secret named `FIREBASE_GOOGLE_SERVICES_JSON`. If this secret already exists, no duplicate setup is needed. Confirm only that its name matches exactly and that its value is the complete JSON contents for the supplied three-client Firebase configuration.
+
+Secret values cannot be read back through the repository workflow integration. Do not paste the value into issues, pull-request comments or chat. Do not commit the JSON file to the repository, and do not add a Firebase service-account private key to this secret.
+
+If the secret needs to be added or replaced, use:
 
 **Repository → Settings → Secrets and variables → Actions → New repository secret**
-
-Set the name to `FIREBASE_GOOGLE_SERVICES_JSON` and paste the complete JSON file contents as the secret value. Preserve the JSON structure. Do not commit the JSON file to the repository, and do not add a Firebase service-account private key to this secret.
 
 ## Workflow behaviour
 
