@@ -18,6 +18,7 @@ function declareNativePush() {
 
   const consentKey = "swifthaul-device-setup-v2-" + appKey;
   const tokenKey = "swifthaul-native-fcm-token-v1-" + appKey;
+  const tokenOwnerKey = "swifthaul-native-fcm-token-owner-v1-" + appKey;
   const unregisterKey = "swifthaul-native-fcm-unregister-v1-" + appKey;
   const installationKey = "swifthaul-installation-id-v1-" + appKey;
   let accountReady = false;
@@ -46,11 +47,20 @@ function declareNativePush() {
   function readToken() {
     try { return localStorage.getItem(tokenKey) || ""; } catch { return ""; }
   }
-  function writeToken(token) {
-    try { localStorage.setItem(tokenKey, token); } catch {}
+  function readTokenOwner() {
+    try { return localStorage.getItem(tokenOwnerKey) || ""; } catch { return ""; }
+  }
+  function writeToken(token, userId) {
+    try {
+      localStorage.setItem(tokenKey, token);
+      localStorage.setItem(tokenOwnerKey, userId);
+    } catch {}
   }
   function clearToken() {
-    try { localStorage.removeItem(tokenKey); } catch {}
+    try {
+      localStorage.removeItem(tokenKey);
+      localStorage.removeItem(tokenOwnerKey);
+    } catch {}
   }
   function getInstallationId() {
     try {
@@ -93,7 +103,7 @@ function declareNativePush() {
     try {
       const value = JSON.parse(localStorage.getItem(unregisterKey) || "null");
       if (!value || typeof value !== "object" || value.appId !== appId ||
-          typeof value.userId !== "string" || !value.userId.trim() ||
+          !(value.userId === null || (typeof value.userId === "string" && value.userId.trim())) ||
           typeof value.token !== "string" || value.token.length < 20) {
         if (value !== null) localStorage.removeItem(unregisterKey);
         return null;
@@ -111,11 +121,7 @@ function declareNativePush() {
   }
   function queuePendingUnregister(token, userId) {
     if (typeof token !== "string" || token.length < 20 ||
-        typeof userId !== "string" || !userId.trim()) {
-      pendingUnregister = { appId, userId: "", token: typeof token === "string" ? token : "" };
-      console.warn("SwiftHaul cannot persist notification cleanup without its original account.");
-      return false;
-    }
+        !(userId === null || (typeof userId === "string" && userId.trim()))) return false;
     const existing = readPendingUnregister() || pendingUnregister;
     if (existing && (existing.appId !== appId ||
         existing.userId !== userId || existing.token !== token)) {
@@ -144,6 +150,7 @@ function declareNativePush() {
     const pending = readPendingUnregister() || pendingUnregister;
     pendingUnregister = pending;
     if (!pending) return false;
+    if (typeof pending.userId !== "string" || !pending.userId.trim()) return false;
     const session = await getSession();
     if (!session || session.user.id !== pending.userId) return false;
     const removed = await unregisterToken(pending.token, session);
@@ -177,7 +184,7 @@ function declareNativePush() {
         if (currentAttempt(epoch, userId, installationId)) {
           pendingToken = token;
         } else {
-          queuePendingUnregister(token, session?.user?.id);
+          queuePendingUnregister(token, session?.user?.id || readTokenOwner() || null);
           await retryPendingUnregister();
         }
         console.warn("SwiftHaul native notification registration is pending.");
@@ -188,7 +195,7 @@ function declareNativePush() {
         await retryPendingUnregister();
         return;
       }
-      writeToken(token);
+      writeToken(token, userId);
       pendingToken = "";
     } catch {
       if (currentAttempt(epoch, userId, installationId)) {
@@ -342,7 +349,7 @@ function declareNativePush() {
       pendingToken = "";
       const token = readToken();
       if (token) {
-        queuePendingUnregister(token, currentSession?.user?.id);
+        queuePendingUnregister(token, currentSession?.user?.id || readTokenOwner() || null);
         await retryPendingUnregister();
       }
     }
@@ -350,7 +357,7 @@ function declareNativePush() {
     accountReady = true;
     if (hasPendingUnregister() && pendingUnregister.userId !== nextSession.user.id) return;
     if (!hasConsent() && readToken() && !hasPendingUnregister()) {
-      queuePendingUnregister(readToken(), currentSession?.user?.id);
+      queuePendingUnregister(readToken(), readTokenOwner() || null);
       await retryPendingUnregister();
     }
     if (hasConsent() && !hasPendingUnregister()) void registerIfAllowed();
@@ -364,7 +371,7 @@ function declareNativePush() {
     currentSession = null;
     pendingToken = "";
     if (token) {
-      queuePendingUnregister(token, previousSession?.user?.id);
+      queuePendingUnregister(token, previousSession?.user?.id || readTokenOwner() || null);
       void retryPendingUnregister();
     }
   });
