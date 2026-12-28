@@ -21,27 +21,26 @@ async function ps(path:string,key:string,init:RequestInit={}){
 }
 function fromB64(value:string){return Uint8Array.from(atob(value),c=>c.charCodeAt(0));}
 function hex(bytes:ArrayBuffer){return [...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,"0")).join("");}
+async function decryptGcm(cipher:string,keyText:string){const parts=cipher.split(":");if(parts.length!==3||parts[0]!=="v1")throw new Error("encrypted_pii_invalid");const key=await crypto.subtle.importKey("raw",fromB64(keyText),{name:"AES-GCM"},false,["decrypt"]);const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(parts[1]),tagLength:128},key,fromB64(parts[2]));return new TextDecoder().decode(plain);}
 
 Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers});
   if(req.method!=="POST")return reply(405,{error:"method_not_allowed"});
-  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY");
-  const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),paystack=Deno.env.get("PAYSTACK_SECRET_KEY");
-  if(!url||!anon||!service||!paystack)return reply(503,{error:"worker_configuration_unavailable"});
-  if(!paystack.startsWith("sk_test_"))return reply(403,{error:"staging_test_key_required"});
+  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),paystack=Deno.env.get("PAYSTACK_SECRET_KEY");
+  if(!url||!service||!paystack)return reply(503,{error:"worker_configuration_unavailable"});
+  const configuredMode=Deno.env.get("PAYSTACK_MODE");
+  if(!paystack.startsWith("sk_test_")||(configuredMode&&configuredMode!=="sandbox"))return reply(403,{error:"staging_test_key_required"});
   let body:Record<string,any>;
   try{body=await req.json();}catch{return reply(400,{error:"invalid_json"});}
   const driverId=String(body.driver_user_id||""),queueId=String(body.trigger_queue_id||"");
   const signature=(req.headers.get("x-swifthaul-signature")||"").trim();
   if(!/^[0-9a-f-]{36}$/i.test(driverId)||!/^[0-9a-f-]{36}$/i.test(queueId)||!signature)
     return reply(400,{error:"invalid_worker_trigger"});
-  const verifier=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:valid,error:verifyError}=await verifier.rpc("verify_swifthaul_delivery_payout_signature",{
+  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:valid,error:verifyError}=await db.rpc("verify_swifthaul_delivery_payout_signature",{
     p_driver_user_id:driverId,p_queue_id:queueId,p_signature:signature
   });
   if(verifyError||valid!==true)return reply(401,{error:"invalid_internal_signature"});
-
-  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:batch,error:claimError}=await db.rpc("claim_driver_delivery_payout_batch",{
     p_driver_user_id:driverId,p_trigger_queue_id:queueId
   });
@@ -71,25 +70,30 @@ Deno.serve(async(req:Request)=>{
       throw new Error("encrypted_bank_account_unavailable");
     const {data:keyText,error:keyError}=await db.rpc("get_driver_pii_aes256_gcm_key");
     if(keyError||typeof keyText!=="string")throw new Error("payout_encryption_key_unavailable");
-    const parts=request.account_number_aesgcm.split(":");
-    if(parts.length!==3||parts[0]!=="v1")throw new Error("encrypted_bank_account_invalid");
     let accountNumber:string;
-    try{
-      const key=await crypto.subtle.importKey("raw",fromB64(keyText),{name:"AES-GCM"},false,["decrypt"]);
-      const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(parts[1]),tagLength:128},key,fromB64(parts[2]));
-      accountNumber=new TextDecoder().decode(plain);
-    }catch{throw new Error("encrypted_bank_account_invalid");}
+    try{accountNumber=await decryptGcm(request.account_number_aesgcm,keyText);}
+    catch{throw new Error("encrypted_bank_account_invalid");}
     if(!/^[0-9]{6,20}$/.test(accountNumber))throw new Error("decrypted_bank_account_invalid");
-
-    const banks=await ps("/bank?country=south%20africa&currency=ZAR&perPage=100",paystack);
-    if(!banks.ok||!Array.isArray(banks.data))throw new Error("paystack_bank_list_unavailable");
+    const {data:driver,error:driverError}=await db.from("driver_profiles")
+      .select("identity_type,sa_id_number_aesgcm,passport_number_aesgcm")
+      .eq("user_id",driverId).maybeSingle();
+    if(driverError||!driver)throw new Error("driver_identity_profile_unavailable");
+    const documentType=driver.identity_type==="sa_citizen"?"identityNumber":driver.identity_type==="foreign_national"?"passportNumber":null;
+    const encryptedDocument=driver.identity_type==="sa_citizen"?driver.sa_id_number_aesgcm:driver.identity_type==="foreign_national"?driver.passport_number_aesgcm:null;
+    if(!documentType||typeof encryptedDocument!=="string"||!encryptedDocument.startsWith("v1:"))throw new Error("verified_identity_for_bank_validation_required_manual_review");
+    let documentNumber:string;
+    try{documentNumber=await decryptGcm(encryptedDocument,keyText);}
+    catch{throw new Error("verified_identity_for_bank_validation_unavailable");}
+    if(!documentNumber||documentNumber.length>32)throw new Error("verified_identity_for_bank_validation_unavailable");
+    const banks=await ps("/bank?country=south%20africa&currency=ZAR&enabled_for_verification=true&perPage=100",paystack);
+    if(!banks.ok||!Array.isArray(banks.data))throw new Error("paystack_verifiable_bank_list_unavailable");
     const bank=banks.data.find((item:any)=>bankAlias(String(item.name||""))===bankAlias(String(request.bank_name||""))&&String(item.code||"").length>0);
-    if(!bank)throw new Error("bank_name_not_mapped_to_paystack");
-    const resolved=await ps("/bank/resolve?account_number="+encodeURIComponent(accountNumber)+"&bank_code="+encodeURIComponent(String(bank.code)),paystack);
-    if(!resolved.ok||!resolved.data?.account_name)throw new Error("paystack_account_name_verification_unavailable");
-    const normalizeName=(value:string)=>value.toLowerCase().replace(/[^a-z0-9]/g,"");
-    if(normalizeName(String(resolved.data.account_name))!==normalizeName(String(request.account_holder)))
-      throw new Error("bank_account_holder_name_mismatch_admin_review_required");
+    if(!bank||!Array.isArray(bank.supported_types)||!bank.supported_types.some((v:any)=>String(v).toLowerCase()==="personal"))throw new Error("south_african_bank_validation_unsupported_manual_review_required");
+    let validation:any;
+    try{validation=await ps("/bank/validate",paystack,{method:"POST",body:JSON.stringify({bank_code:String(bank.code),country_code:"ZA",account_number:accountNumber,account_name:String(request.account_holder),account_type:"personal",document_type:documentType,document_number:documentNumber})});}
+    catch{throw new Error("paystack_bank_validation_unavailable");}
+    if(!validation.ok||!validation.data)throw new Error("paystack_bank_validation_unavailable");
+    if(validation.data.verified!==true||validation.data.accountHolderMatch!==true||validation.data.accountOpen!==true||validation.data.accountAcceptsCredits!==true)throw new Error("bank_account_verification_failed_manual_review_required");
     const recipientResult=await ps("/transferrecipient",paystack,{method:"POST",body:JSON.stringify({
       type:"basa",name:request.account_holder,account_number:accountNumber,bank_code:String(bank.code),
       currency:"ZAR",description:"SwiftHaul automatic completed delivery payout"
