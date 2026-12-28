@@ -14,8 +14,8 @@ The current automated delivery payout worker attempts Paystack account resolutio
 
 Required implementation:
 1. Determine the country and currency from server-controlled payout context; do not trust client-supplied country/currency.
-2. For ZA/ZAR, check Paystack's supported-bank list and call the ZA bank-validation endpoint with the required account/bank fields only when supported.
-3. Treat validation as a verification result, not proof that the driver is entitled to the funds. Require account-holder matching against the verified driver payout profile.
+2. For ZA/ZAR, request the Paystack List Bank endpoint with `enabled_for_verification=true` and the ZA/ZAR country/currency filters. Proceed only when the selected bank is returned and its `supported_types` includes the account type. Call `POST /bank/validate` with `bank_code`, `country_code: "ZA"`, account number, account name, account type (`personal` for a natural-person driver), document type (`identityNumber` or `passportNumber`) and the matching document number. Require the returned `verified`, `accountHolderMatch`, `accountOpen`, and `accountAcceptsCredits` checks to be true before payout. The validation API charges ZAR 3 per successful request.
+3. Treat validation as a verification result, not proof that the driver is entitled to the funds. Require account-holder matching against the approved driver payout profile. The database schema already has encrypted driver identity and bank fields, but the runtime implementation must decrypt only in memory, choose the document type from the verified identity type, and never log or return the raw ID/passport or bank number. If the required verified identity value is absent or unsupported, block for manual review rather than requesting new identity data silently.
 4. If a bank is unsupported or validation is unavailable, place the payout into a blocked/manual-review state. A documented, authorized manual exception must be recorded before any recipient creation or transfer.
 5. Apply the same gate to both automated and manual payout paths. No code path may create a recipient or transfer funds from unverified bank details.
 6. Never log full account numbers, identity numbers, validation payloads, or bank credentials. Store only the minimum verification outcome, provider reference, timestamp, and reviewer/audit metadata required for control evidence.
@@ -35,8 +35,8 @@ The staging webhook currently verifies the legacy `x-paystack-signature` HMAC-SH
 
 Required implementation:
 1. Read the request body as raw bytes exactly once before JSON parsing.
-2. Prefer the new `Paystack-Signature` verification format when configured: parse timestamp and all supplied v1 signatures, enforce a 300-second freshness window, compute HMAC-SHA512 over the exact timestamp-plus-raw-body signing input specified by Paystack, and compare signatures in constant time.
-3. Retain legacy `x-paystack-signature` verification during the migration period. Do not silently accept an unsigned event.
+2. Prefer the new `Paystack-Signature` format when configured: parse the `t` Unix timestamp and every `v1` item, split each `v1` item into key ID and signature, enforce a ±300-second freshness window, compute HMAC-SHA512 over `t + "." + rawBody` using the entire `whsec_` signing secret, and compare each signature in constant time. Accept the event if any valid `v1` matches.
+3. Retain legacy `x-paystack-signature` verification using the Paystack API secret only while the dashboard events do not yet carry `Paystack-Signature`. Once the new header is confirmed for the integration, remove the legacy fallback only as a separately reviewed dashboard-coordinated change. Do not silently accept an unsigned event.
 4. Add durable event idempotency using the provider event identifier where available; otherwise use a documented stable digest of the authenticated raw event. Enforce uniqueness in the database transaction.
 5. Make state transitions monotonic. A delayed `refund.pending` must not regress a refund already marked processed or failed. Apply equivalent ordering/terminal-state rules to transfer events.
 6. Keep the existing transaction verification and server-side amount/reference/currency/metadata checks. Webhook authentication alone is not proof that a payment should be applied.
@@ -116,8 +116,9 @@ These are positive controls, not a declaration that the payment system is produc
 
 ## Source and documentation references
 
-- Paystack South Africa bank account validation and bank support: https://paystack.com/docs/payments/validate-account-number/
-- Paystack webhooks and signature verification: https://paystack.com/docs/payments/webhooks/
+- Paystack South Africa bank account validation and bank support: https://paystack.com/docs/v2/za/disbursements/transfers/verify-account
+- Paystack account validation API schema: https://paystack.com/docs/api/verification/
+- Paystack webhooks and signature verification: https://paystack.com/docs/v2/developer-tools/integration/webhooks
 - Paystack API key security and restricted keys: https://paystack.com/docs/api/
 - Supabase function security and SECURITY DEFINER guidance: https://supabase.com/docs/guides/database/functions
 
