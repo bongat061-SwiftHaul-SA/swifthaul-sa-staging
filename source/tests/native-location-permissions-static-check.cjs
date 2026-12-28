@@ -14,8 +14,8 @@ const picker = read('public/location-picker.js');
 const driverLive = read('apps/driver/public/live-location.js');
 const workflow = fs.readFileSync(path.join(root, '..', '.github/workflows/build-staging-android-apks.yml'), 'utf8');
 
-assert.equal(customerPackage.dependencies['@capacitor/geolocation'], '7.1.8', 'Customer must pin Capacitor Geolocation 7');
-assert.equal(driverPackage.dependencies['@capacitor/geolocation'], '7.1.8', 'Driver must pin Capacitor Geolocation 7');
+assert.equal(customerPackage.dependencies['@capacitor/geolocation'], '8.2.7', 'Customer must pin Capacitor Geolocation 8');
+assert.equal(driverPackage.dependencies['@capacitor/geolocation'], '8.2.7', 'Driver must pin Capacitor Geolocation 8');
 assert.ok(driverPackage.devDependencies.esbuild, 'Driver must include esbuild for the native bridge bundle');
 assert.ok(customerPackage.devDependencies.esbuild, 'Customer must include esbuild for the native bridge bundle');
 assert.ok(bridge.includes('Capacitor.isNativePlatform()'), 'Bridge must distinguish native apps from browsers');

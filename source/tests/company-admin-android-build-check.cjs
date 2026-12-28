@@ -17,7 +17,7 @@ check(workflow.includes('source/apps/company/**'), 'Company Admin source changes
 check(workflow.includes("matrix.label == 'Company-Admin'") && workflow.includes('cp -a source/public/. source/apps/company/public/public/'), 'Company Admin APK must package its shared public shell assets.');
 check(workflow.includes('source/apps/company/public/supabase-config.js') && workflow.includes('sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892'), 'Company Admin preview APK must use the isolated staging Supabase project.');
 check(workflow.includes('npx esbuild public/location-permissions-entry.js') && workflow.includes('location-permissions.bundle.js'), 'Native location bridge must be bundled for Company Admin.');
-check(packageJson.dependencies['@capacitor/geolocation'] === '7.1.8', 'Company Admin must pin the Capacitor Geolocation plugin.');
+check(packageJson.dependencies['@capacitor/geolocation'] === '8.2.7', 'Company Admin must pin the Capacitor Geolocation plugin.');
 check(packageJson.devDependencies.esbuild, 'Company Admin must include esbuild for the native bridge bundle.');
 check(entry.includes('../../../public/location-permissions.js'), 'Company Admin entry point must reuse the shared location bridge.');
 check(html.includes('location-permissions.bundle.js') && html.indexOf('location-permissions.bundle.js') < html.indexOf('location-picker.js'), 'Company Admin must load the native location bridge before location-picker.');

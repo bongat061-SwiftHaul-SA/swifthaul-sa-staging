@@ -16,8 +16,8 @@ assert.match(workflow, /Configure isolated staging backend for Company Admin APK
 assert.match(workflow, /Generate Android project and sync app assets[\s\S]*?npx cap add android[\s\S]*?npx cap sync android/);
 assert.match(workflow, /Build debug APK[\s\S]*?assembleDebug/);
 assert.match(workflow, /Publish staging APK artifact[\s\S]*?upload-artifact@v4/);
-assert.equal(companyPackage.dependencies["@capacitor/android"], "7.6.10");
-assert.equal(companyPackage.dependencies["@capacitor/geolocation"], "7.1.8");
+assert.equal(companyPackage.dependencies["@capacitor/android"], "8.7.1");
+assert.equal(companyPackage.dependencies["@capacitor/geolocation"], "8.2.7");
 assert.ok(companyPackage.devDependencies.esbuild, "Company Admin must bundle its native location bridge.");
 assert.ok(workflow.includes("Bundle native location permission bridge"));
 assert.ok(workflow.includes("Load native location bridge in Android app entry page"));
