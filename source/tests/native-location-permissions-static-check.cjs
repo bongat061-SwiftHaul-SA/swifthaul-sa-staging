@@ -39,6 +39,7 @@ assert.ok(firstUse.includes('disableFromUserGesture') && firstUse.includes('save
 assert.ok(fcmBridge.includes('functions.invoke("push-notifications"'), 'Native FCM must use the deployed authenticated token endpoint');
 assert.ok(!fcmBridge.includes('native-push-tokens'), 'Native FCM must not call the absent native-push-tokens function');
 assert.ok(fcmBridge.includes('hasConsent()') && fcmBridge.includes('writeConsent("granted")'), 'Native FCM must persist and check explicit app consent');
+assert.ok(fcmBridge.includes('if (!writeConsent("disabled"))') && fcmBridge.includes('disabled: false') && fcmBridge.includes('Notifications have not been confirmed as turned off'), 'Native FCM opt-out must fail closed and report storage failure before cleanup');
 assert.ok(fcmBridge.includes('writeConsent("disabled")') && fcmBridge.includes('action, app_id: appId, token'), 'Native FCM must withdraw consent and unregister tokens');
 assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account-cleared') && fcmBridge.includes('window.addEventListener("online"'), 'Native FCM must retry token cleanup across account lifecycle changes');
 assert.ok(fcmBridge.includes('swifthaul-native-fcm-unregister-v1-') && fcmBridge.includes('localStorage.setItem(unregisterKey, JSON.stringify(record))'), 'Pending FCM unregister work must be persisted in app-scoped device storage');
