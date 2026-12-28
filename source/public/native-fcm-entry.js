@@ -116,6 +116,12 @@ function declareNativePush() {
       console.warn("SwiftHaul cannot persist notification cleanup without its original account.");
       return false;
     }
+    const existing = readPendingUnregister() || pendingUnregister;
+    if (existing && (existing.appId !== appId ||
+        existing.userId !== userId || existing.token !== token)) {
+      console.warn("SwiftHaul retained an earlier account's pending notification cleanup.");
+      return false;
+    }
     const record = { appId, userId, token };
     pendingUnregister = record;
     try {
