@@ -31,14 +31,17 @@ jobs:
         include:
           - label: Customer
             path: source
+            app_id: za.co.swifthaul.customer
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
             path: source/apps/driver
+            app_id: za.co.swifthaul.driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company-Admin
             path: source/apps/company
+            app_id: za.co.swifthaul.company
             artifact: swifthaul-company-admin-staging-apk
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
 
@@ -67,6 +70,14 @@ jobs:
           NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
         run: npx esbuild public/location-permissions-entry.js --bundle --platform=browser --format=iife --outfile=public/location-permissions.bundle.js
 
+      - name: Bundle native FCM bridge for the selected Android app
+        working-directory: source
+        env:
+          NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
+        run: |
+          "${{ github.workspace }}/${{ matrix.path }}/node_modules/.bin/esbuild" public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'${{ matrix.app_id }}'"' --outfile=public/native-fcm.bundle.js
+          test -s public/native-fcm.bundle.js
+
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
         working-directory: source
@@ -81,6 +92,10 @@ jobs:
           if tag not in html:
               html = html.replace('</body>', f'{tag}</body>')
               page.write_text(html)
+          fcm_tag = '<script defer src="native-fcm.bundle.js"></script>'
+          if fcm_tag not in html:
+              html = html.replace('</body>', fcm_tag + '</body>')
+              page.write_text(html)
           PY
 
       - name: Package shared shell and AI assets for Driver APK
@@ -94,6 +109,24 @@ jobs:
         run: |
           mkdir -p source/apps/company/public/public
           cp -a source/public/. source/apps/company/public/public/
+
+      - name: Load native FCM bridge in Driver and Company Admin APK entry pages
+        if: matrix.label != 'Customer'
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path('public/index.html')
+          html = page.read_text()
+          tag = '<script defer src="public/native-fcm.bundle.js"></script>'
+          if tag not in html:
+              if '</body>' not in html:
+                  raise SystemExit('Android entry page has no body close marker.')
+              html = html.replace('</body>', tag + '</body>', 1)
+              page.write_text(html)
+          if tag not in page.read_text():
+              raise SystemExit('Native FCM bridge was not added to the Android entry page.')
+          PY
 
       - name: Load native location bridge in Android app entry page
         working-directory: ${{ matrix.path }}
@@ -163,6 +196,76 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure and validate Firebase Android client configuration
+        working-directory: ${{ matrix.path }}
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          SWIFTHAUL_ANDROID_APP_ID: ${{ matrix.app_id }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          raw_text = os.environ.get('FIREBASE_GOOGLE_SERVICES_JSON', '').strip()
+          if not raw_text:
+              raise SystemExit('Missing repository Actions secret FIREBASE_GOOGLE_SERVICES_JSON.')
+          try:
+              config = json.loads(raw_text)
+              raw = raw_text.encode('utf-8')
+          except Exception:
+              raise SystemExit('Firebase Android configuration secret is not valid JSON.')
+
+          expected_app = os.environ['SWIFTHAUL_ANDROID_APP_ID']
+          project = config.get('project_info') or {}
+          if project.get('project_id') != 'swifthaul-sa' or project.get('project_number') != '215054333250':
+              raise SystemExit('Firebase configuration does not match the approved SwiftHaul Firebase project.')
+
+          clients = config.get('client')
+          if not isinstance(clients, list):
+              raise SystemExit('Firebase configuration has no client registrations.')
+          matches = [
+              client for client in clients
+              if (client.get('client_info') or {}).get('android_client_info', {}).get('package_name') == expected_app
+          ]
+          if len(matches) != 1:
+              raise SystemExit(f'Expected exactly one Firebase Android client for {expected_app}; found {len(matches)}.')
+          app_id = (matches[0].get('client_info') or {}).get('mobilesdk_app_id', '')
+          if not re.fullmatch(r'1:215054333250:android:[0-9a-f]+', app_id):
+              raise SystemExit('Matched Firebase Android client has an invalid SDK app ID.')
+          if config.get('configuration_version') != '1':
+              raise SystemExit('Unsupported Firebase Android configuration version.')
+
+          target = Path('android/app/google-services.json')
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(raw)
+          print(f'Validated Firebase configuration for {expected_app}; configuration contents were not logged.')
+
+          root_gradle = Path('android/build.gradle')
+          root_text = root_gradle.read_text()
+          if 'com.google.gms:google-services' not in root_text:
+              match = re.search(r'dependencies\s*\{', root_text)
+              if not match:
+                  raise SystemExit('Generated root Gradle file has no buildscript dependencies block.')
+              root_text = root_text[:match.end()] + "\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[match.end():]
+              root_gradle.write_text(root_text)
+
+          app_gradle = Path('android/app/build.gradle')
+          app_text = app_gradle.read_text()
+          plugin = "com.google.gms.google-services"
+          if plugin not in app_text:
+              if re.search(r'plugins\s*\{', app_text):
+                  match = re.search(r'plugins\s*\{', app_text)
+                  app_text = app_text[:match.end()] + "\n    id '" + plugin + "'" + app_text[match.end():]
+              else:
+                  app_text += "\napply plugin: '" + plugin + "'\n"
+              app_gradle.write_text(app_text)
+
+          if not target.is_file() or plugin not in app_gradle.read_text() or 'com.google.gms:google-services:4.4.4' not in root_gradle.read_text():
+              raise SystemExit('Firebase configuration or Google Services Gradle plugin setup is incomplete.')
+          PY
 
       - name: Declare Customer Android location permissions
         if: matrix.label == 'Customer'
