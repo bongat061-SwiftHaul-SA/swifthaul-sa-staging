@@ -127,3 +127,9 @@ Use a disposable staging project and test at least:
 ## Safety boundary
 
 This document and associated draft changes do not modify the live Supabase project. No customer/driver records, bank statements, cash deposits, receipts, ledger balances or payment rows were read. No secrets were accessed. No cash receipt, deposit, reconciliation, payment, refund, payout, bank transfer, notification, Edge Function deployment, migration, APK build, merge or release was performed.
+
+
+### Additional operational and auditability notes
+
+- The database accepts `participating_store` as a deposit channel, but no connected retail deposit network/provider integration was identified in the inspected Edge Functions. Treat this as a manual channel label only until a real provider agreement, reference format, settlement feed and reconciliation process are configured and tested.
+- Rejected deposits currently store the rejection text in the `bank_statement_reference` field using a `REJECTED:` prefix. A dedicated `rejection_reason` field would keep rejection notes separate from actual bank evidence and improve audit/reporting clarity.
