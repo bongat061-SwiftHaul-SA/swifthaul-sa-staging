@@ -321,11 +321,11 @@ function declareNativePush() {
       if (!writeConsent("denied")) {
         return { granted: false, message: "Android notification permission was not granted, but your choice could not be saved. Native registration is blocked until setup can be saved successfully." };
       }
-      return { granted: false, message: "Notification permission was not granted. You can enable it later in Android settings." };
+      return { granted: false, choice: "denied", message: "Notification permission was not granted. You can enable it later in Android settings." };
     }
     // Save SwiftHaul consent before Android can emit the asynchronous token callback.
     if (!writeConsent("granted")) {
-      return { granted: false, message: "Your notification choice could not be saved. Please try again." };
+      return { granted: false, choice: "deferred", message: "Your notification choice could not be saved. Please try again." };
     }
     lifecycle += 1;
     await retryPendingUnregister();
@@ -338,7 +338,7 @@ function declareNativePush() {
     } catch {
       const saved = writeConsent("deferred");
       lifecycle += 1;
-      return { granted: false, message: saved
+      return { granted: false, choice: "deferred", message: saved
         ? "Android could not finish notification setup. You can retry from Account."
         : "Android could not finish notification setup, and the deferred choice could not be saved. Native registration is blocked until setup can be saved successfully." };
     }
