@@ -128,3 +128,48 @@ The active staging migration ledger has 200 entries while the checked-in integra
 ## Safety boundary
 
 This is a documentation-only proposal. It does not contain a runnable migration, does not modify Supabase, and does not authorize deployment. No provider calls, payments, refunds, transfers, payouts, webhook replays, secret access, or notification sends are part of the tests.
+
+
+## Migration-lineage reconciliation update (2026-12-28)
+
+A fresh read-only comparison was performed against the staging migration ledger and the repository tree at the Paystack source-parity base commit.
+
+### Counts and anomalies
+
+- Staging ledger: 200 applied records, versions from `20261106125449` through `20261227224913`.
+- Repository integration tree: 121 SQL migration files.
+- Normalized filename/name comparison: 100 repository files have a same-name ledger entry; 21 repository files do not. Conversely, 100 ledger entries have no same-name repository file. This is a naming comparison only, not proof that the SQL changes are absent.
+- The repository contains two duplicate timestamp groups:
+  - `20261128210000`: `customer_dash_voucher_booking_checkout` and `dash_voucher_approval_crypto_schema_fix`.
+  - `20261129120000`: `driver_four_mandatory_documents_policy` and `harden_driver_offer_acceptance`.
+- The staging ledger contains three duplicated names: `atomic_admin_dispatch_assignment`, `driver_offer_capacity_confirmation_and_defer`, and `encrypt_complete_driver_bank_details`.
+
+### Stronger evidence from stored migration SQL
+
+The staging `supabase_migrations.schema_migrations` table stores a `statements` array. Exact byte-for-byte comparisons confirm that these checked-in Paystack migrations are already represented in the staging ledger despite their applied version/name identifiers differing from the repository filenames:
+
+| Repository migration | Staging ledger record | Result |
+|---|---|---|
+| `20261116001000_apply_paystack_driver_membership.sql` | `20261116153152 / apply_paystack_driver_membership` | Exact SQL match (1,911 characters) |
+| `20261116002000_paystack_refund_records.sql` | `20261116155141 / 20261116002000_paystack_refund_records` | Exact SQL match (1,350 characters) |
+| `20261116003000_paystack_driver_payout_records.sql` | `20261116155309 / 20261116003000_paystack_driver_payout_records` | Exact SQL match (1,376 characters) |
+
+This proves why filename-only comparison overstates the amount of missing migration history. It also confirms the ledger's stored SQL is useful evidence for further reconciliation.
+
+### Unmatched Paystack payout-hardening migration
+
+The repository file `20261130010000_harden_paystack_driver_payout_reversals.sql` has no same-name ledger record. However, read-only inspection confirms the live staging database currently has:
+
+- The `driver_earnings_ledger_event_type_check` constraint allowing `payout_reversal`.
+- The current `guard_driver_payout_cash_liability()` definition containing the Paystack-success reconciliation guard and reversal-reopen logic.
+
+The ledger statement that originally introduced `guard_driver_payout_cash_liability()` is recorded under `20261107235657 / driver_cash_collection_reconciliation`; that stored statement does not contain the later `v_confirmed_paystack_success` or `payout_reversal` additions. The live function and constraint therefore show that the relevant runtime safeguards exist, but their later provenance is not represented by a same-name migration record. Do not assume the missing migration file was applied verbatim or mark it as reconciled.
+
+### Remaining reconciliation work
+
+1. Compare the stored SQL statements against all 121 repository files by exact content/hash, not only normalized names.
+2. For any unmatched runtime object, identify whether it came from a renamed migration, a later consolidated migration, a manual SQL change, or a missing historical file.
+3. Preserve all 200 ledger entries and the two duplicate timestamp groups until their provenance and intended order are independently established.
+4. Do not create or apply a Paystack migration until the relevant source-to-ledger mapping and current schema diff have been reviewed.
+
+This update is evidence-only. No staging schema, migration ledger, functions, secrets, or payment records were changed.
