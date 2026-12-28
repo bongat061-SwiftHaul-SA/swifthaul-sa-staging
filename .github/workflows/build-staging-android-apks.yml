@@ -200,24 +200,23 @@ jobs:
       - name: Configure and validate Firebase Android client configuration
         working-directory: ${{ matrix.path }}
         env:
-          FIREBASE_GOOGLE_SERVICES_JSON_B64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON_B64 }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           SWIFTHAUL_ANDROID_APP_ID: ${{ matrix.app_id }}
         run: |
           python3 - <<'PY'
-          import base64
           import json
           import os
           import re
           from pathlib import Path
 
-          encoded = os.environ.get('FIREBASE_GOOGLE_SERVICES_JSON_B64', '').strip()
-          if not encoded:
-              raise SystemExit('Missing repository Actions secret FIREBASE_GOOGLE_SERVICES_JSON_B64.')
+          raw_text = os.environ.get('FIREBASE_GOOGLE_SERVICES_JSON', '').strip()
+          if not raw_text:
+              raise SystemExit('Missing repository Actions secret FIREBASE_GOOGLE_SERVICES_JSON.')
           try:
-              raw = base64.b64decode(encoded, validate=True)
-              config = json.loads(raw)
+              config = json.loads(raw_text)
+              raw = raw_text.encode('utf-8')
           except Exception:
-              raise SystemExit('Firebase Android configuration secret is not valid base64-encoded JSON.')
+              raise SystemExit('Firebase Android configuration secret is not valid JSON.')
 
           expected_app = os.environ['SWIFTHAUL_ANDROID_APP_ID']
           project = config.get('project_info') or {}
