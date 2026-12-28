@@ -1,0 +1,32 @@
+name: Validate Paystack staging security
+on:
+  pull_request:
+    paths:
+      - "source/supabase/functions/paystack-webhook/**"
+      - "source/supabase/functions/paystack-driver-payout/**"
+      - "source/supabase/functions/driver-delivery-payout-worker/**"
+      - "source/tests/paystack-security-static-check.cjs"
+      - ".github/workflows/validate-paystack-security.yml"
+  push:
+    branches:
+      - integration/january-2027-beta-20261226
+    paths:
+      - "source/supabase/functions/paystack-webhook/**"
+      - "source/supabase/functions/paystack-driver-payout/**"
+      - "source/supabase/functions/driver-delivery-payout-worker/**"
+      - "source/tests/paystack-security-static-check.cjs"
+      - ".github/workflows/validate-paystack-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-security-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate payout and webhook security guards
+        run: node source/tests/paystack-security-static-check.cjs
