@@ -12,6 +12,8 @@ const bridge = read('public/location-permissions.js');
 const customerEntry = read('public/location-permissions-entry.js');
 const driverEntry = read('apps/driver/public/location-permissions-entry.js');
 const firstUse = read('public/first-use-setup.js');
+const setupStorageKey = 'swifthaul-device-setup-v2-';
+assert.ok(firstUse.includes('const storageKey = "' + setupStorageKey + '" + app') && fcmBridge.includes('const consentKey = "' + setupStorageKey + '" + appKey'), 'First-use setup and native FCM must share the same app-scoped consent storage key');
 const picker = read('public/location-picker.js');
 const driverLive = read('apps/driver/public/live-location.js');
 const workflow = fs.readFileSync(path.join(root, '..', '.github/workflows/build-staging-android-apks.yml'), 'utf8');
