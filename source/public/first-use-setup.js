@@ -46,12 +46,14 @@
     if (!dialog) return;
     const notify = dialog.querySelector("[data-setup-notifications]");
     const locate = dialog.querySelector("[data-setup-location]");
+    const disable = dialog.querySelector("[data-setup-notifications-disable]");
     if (notify) notify.textContent = choices.notifications
       ? "Notifications · " + choices.notifications + " (review)"
       : "Enable notifications";
     if (locate) locate.textContent = choices.location
       ? "Location · " + choices.location + " (review)"
       : "Enable location";
+    if (disable) disable.hidden = !(window.swiftHaulNativePush?.isNative && choices.notifications === "granted");
   }
 
   function close() {
@@ -146,6 +148,30 @@
     }
   }
 
+  async function disableNotifications() {
+    if (busy || !status) return;
+    const nativePush = window.swiftHaulNativePush;
+    if (!nativePush?.isNative || typeof nativePush.disableFromUserGesture !== "function") {
+      status.textContent = "To turn off browser notifications, use your browser or device notification settings.";
+      return;
+    }
+    busy = true;
+    const button = dialog.querySelector("[data-setup-notifications-disable]");
+    if (button) button.disabled = true;
+    try {
+      // Persist withdrawal before attempting network token cleanup.
+      saveChoice("notifications", "disabled");
+      const result = await nativePush.disableFromUserGesture();
+      status.textContent = result?.message || "SwiftHaul notifications are turned off on this device.";
+    } catch {
+      status.textContent = "Notifications are disabled in SwiftHaul. Device registration cleanup will be retried when you sign in again.";
+    } finally {
+      busy = false;
+      if (button) button.disabled = false;
+      updateButtons();
+    }
+  }
+
   async function enableLocation() {
     if (busy || !status) return;
     busy = true;
@@ -226,6 +252,9 @@
     notify.dataset.setupNotifications = "true";
     const locate = makeButton("Enable location");
     locate.dataset.setupLocation = "true";
+    const disable = makeButton("Turn off notifications");
+    disable.dataset.setupNotificationsDisable = "true";
+    disable.hidden = true;
     const skip = makeButton("Continue to app");
     status = document.createElement("p");
     status.setAttribute("role", "status");
@@ -236,6 +265,7 @@
     note.style.cssText = "margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
 
     notify.addEventListener("click", enableNotifications);
+    disable.addEventListener("click", disableNotifications);
     locate.addEventListener("click", enableLocation);
     skip.addEventListener("click", () => {
       if (!choices.notifications) saveChoice("notifications", "deferred");
@@ -244,7 +274,7 @@
       document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete"));
     });
 
-    actions.append(notify, locationCopy, locate, skip);
+    actions.append(notify, disable, locationCopy, locate, skip);
     panel.append(title, intro, actions, status, note);
     dialog.append(panel);
     document.body.append(dialog);
