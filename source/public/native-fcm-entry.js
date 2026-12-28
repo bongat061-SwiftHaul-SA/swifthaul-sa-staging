@@ -98,7 +98,7 @@ function declareNativePush() {
     }
   }
   function currentAttempt(epoch, userId, installationId) {
-    return accountReady && lifecycle === epoch && hasConsent() &&
+    return accountReady && lifecycle === epoch && hasConsent() && !pendingUnregister &&
       currentSession?.user?.id === userId &&
       getInstallationId() === installationId;
   }
@@ -198,7 +198,7 @@ function declareNativePush() {
   }
 
   async function registerIfAllowed() {
-    if (!accountReady || registering || !hasConsent()) return;
+    if (!accountReady || registering || !hasConsent() || pendingUnregister) return;
     registering = true;
     const epoch = lifecycle;
     const userId = currentSession?.user?.id;
@@ -228,6 +228,10 @@ function declareNativePush() {
       return { granted: false, message: "Your notification choice could not be saved. Please try again." };
     }
     lifecycle += 1;
+    await retryPendingUnregister();
+    if (pendingUnregister) {
+      return { granted: true, message: "Your notification choice is saved. Previous account cleanup is still retrying before this device can register again." };
+    }
     try {
       await PushNotifications.register();
       return { granted: true, message: "Native notifications are enabled on this device." };
@@ -274,12 +278,12 @@ function declareNativePush() {
     }
     currentSession = nextSession;
     accountReady = true;
-    if (!hasConsent() && readToken()) {
+    if (pendingUnregister && pendingUnregister.session?.user?.id !== nextSession.user.id) return;
+    if (!hasConsent() && readToken() && !pendingUnregister) {
       pendingUnregister = { token: readToken(), session: currentSession };
       await retryPendingUnregister();
-    } else if (hasConsent()) {
-      void registerIfAllowed();
     }
+    if (hasConsent() && !pendingUnregister) void registerIfAllowed();
   });
 
   document.addEventListener("account-cleared", () => {
@@ -295,5 +299,8 @@ function declareNativePush() {
     }
   });
 
-  window.addEventListener("online", () => { void retryPendingUnregister(); });
+  window.addEventListener("online", async () => {
+    await retryPendingUnregister();
+    if (accountReady && hasConsent() && !pendingUnregister) void registerIfAllowed();
+  });
 }
