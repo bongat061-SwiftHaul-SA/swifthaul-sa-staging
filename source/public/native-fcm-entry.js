@@ -334,7 +334,13 @@ function declareNativePush() {
   }
 
   async function disableFromUserGesture() {
-    writeConsent("disabled");
+    if (!writeConsent("disabled")) {
+      return {
+        disabled: false,
+        cleanupPending: hasPendingUnregister(),
+        message: "Your notification opt-out could not be saved on this device. Notifications have not been confirmed as turned off; please try again."
+      };
+    }
     lifecycle += 1;
     pendingToken = "";
     const session = currentSession || await getSession();
