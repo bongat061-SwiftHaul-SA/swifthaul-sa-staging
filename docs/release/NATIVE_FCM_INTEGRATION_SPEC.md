@@ -379,3 +379,52 @@ The eight trigger bindings were confirmed against live PostgreSQL trigger metada
 - The current severity-only global preferences cannot express separate Finance, Dispatch, Cargo, Driver Compliance, and Support recipient groups. Prefer a server-side routing matrix keyed by category/source/severity and authorised role/on-duty state, while retaining the existing event table and HMAC dispatch trigger.
 
 This inventory supports a narrower next step: review and approve the Admin routing matrix against these actual producers before changing any live behaviour.
+
+
+## 15. PR #132 consent and native FCM endpoint compatibility audit — 2026-12-28
+
+This section records a read-only comparison of the PR #132 branch `fix/device-permission-setup-persistence-20261228`, its native bridge, and the deployed staging Edge Function interface. It does not modify runtime code or the deployed project.
+
+### 15.1 Blocking endpoint mismatch
+
+- The native bridge at `source/public/native-fcm-entry.js` invokes `client.functions.invoke("native-push-tokens", ...)` for token registration.
+- A direct lookup of the deployed Edge Function slug `native-push-tokens` in staging project `tagkbropgzthsbjlhyvz` returned `Function not found`.
+- The deployed `push-notifications` Edge Function (active version 26 at the time of the earlier inventory) contains authenticated `register` and `unregister` actions for Android FCM tokens in `fcm_device_tokens`.
+- Its registration contract accepts an authenticated request with `action: "register"`, the allowlisted `app_id`, and `token`; it derives `user_id` from the validated bearer session and upserts the token. Its unregister contract accepts `action: "unregister"`, `app_id`, and `token`, and deletes only the matching authenticated user's token for that app.
+- Therefore, as currently written, PR #132's bridge does not call the deployed registration interface. Token registration cannot be considered functional until the bridge is aligned with the deployed endpoint or a separately reviewed endpoint is deliberately created and deployed.
+- The deployed sender's `push-notifications` function also has a distinct outbound-send path. Do not confuse the authenticated token-management actions with the privileged send path.
+
+### 15.2 Consent ordering and token callback race
+
+- PR #132's `first-use-setup.js` calls `enableFromUserGesture()` and only saves `notifications: "granted"` after that promise returns successfully.
+- The native bridge calls `PushNotifications.register()` inside `enableFromUserGesture()`. The FCM registration callback can arrive asynchronously while the app-specific persisted choice is still missing or non-granted.
+- The bridge's `saveToken()` does not read or enforce the persisted `swifthaul-device-setup-v2-<app>` notification choice before making a server upsert.
+- The bridge's `registerIfAllowed()` is triggered by `account-ready` and checks Android OS permission only. It does not check the separate SwiftHaul app consent choice before registering.
+- Required correction: persist an explicit granted choice before starting native registration; re-check it immediately before every server upsert and retry; bind each asynchronous registration attempt to the current authenticated user, app ID, and installation; discard stale callbacks after account changes; roll back to a non-granted state if registration setup fails.
+
+### 15.3 Withdrawal and account lifecycle gaps
+
+- PR #132 provides a way to reopen the setup panel, but its notification control is an enable/review action. There is no explicit in-app disable/withdraw choice.
+- The native bridge's `account-cleared` handler only sets `accountReady = false`. It does not call the deployed `unregister` action, clear `pendingToken`, or invalidate in-flight registration callbacks.
+- The deployed `push-notifications` endpoint supports authenticated unregister, but the bridge currently neither calls that endpoint nor supplies a deliberate withdrawal flow.
+- Required correction: when the user withdraws consent, persist a non-granted state first, stop retries, clear pending token state, and invoke authenticated unregister for the current user/app/token. On sign-out or account switch, detach the old account's token and prevent stale callbacks from re-registering it. A stable installation identifier and an explicit product decision about device/app-level versus account/app-level consent remain necessary.
+
+### 15.4 Additional safeguards before enabling native push
+
+- The current notification deep-link handler accepts any same-origin URL. Same-origin checking alone is not an app route allowlist; use fixed route keys mapped to approved destinations and validate allowed parameters.
+- The deployed token table is protected by RLS and restricted table grants from the earlier read-only audit; token mutation should remain mediated by the authenticated Edge Function. Do not grant direct client table access as a workaround.
+- Keep browser Web Push separate from native FCM. Do not use browser subscription cleanup as a substitute for native token unregister.
+- Do not treat successful Android OS permission as SwiftHaul consent. The two are separate gates.
+- Add automated tests for consent-before-register, token callback race, account switch/sign-out, explicit withdrawal/unregister, retry cancellation, stale callback rejection, endpoint action contract, and deep-link route allowlisting.
+- The current PR #132 static test does not cover these native FCM lifecycle cases. It also still pins Geolocation 7.1.8 on its branch while PR #131 proposes 8.2.7; coordinate that assertion during integration.
+
+### 15.5 Recommended implementation sequence — approval-gated
+
+1. Resolve the endpoint mismatch by targeting the existing deployed `push-notifications` authenticated token-management contract, after verifying its complete current source and deployment parity, or by explicitly approving a new dedicated endpoint.
+2. Implement the consent gate and ordering before any token callback can reach the server.
+3. Add explicit notification withdrawal and authenticated unregister, including sign-out/account-switch cleanup.
+4. Add installation identity, stale-callback protection, and fixed deep-link routing.
+5. Add dedicated automated tests and update the Capacitor version assertion when the dependency branches are coordinated.
+6. Only after review and explicit approval, plan native sync, Firebase config injection, APK builds, and physical-device tests.
+
+No Edge Function, database, secret, runtime code, workflow, APK, or deployed setting was changed during this audit.
