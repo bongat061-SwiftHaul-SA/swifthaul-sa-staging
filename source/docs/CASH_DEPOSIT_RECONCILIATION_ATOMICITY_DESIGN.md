@@ -311,3 +311,44 @@ The main integration branch contains the fleet baseline migration `2026111201000
 The current evidence supports a narrower, precise statement: the database creates fleet transfer queue rows; no active fleet queue consumer was found; the known ordinary driver payout worker does not consume that queue; and no independent fleet transfer sender has been identified. Therefore, a current fleet payout execution path is **not established** by this audit. The queue is service-role-only and should remain treated as a non-payable ledger/queue until a specific consumer is found and its cash-liability check is proven. The absence of a consumer in the active Edge Function inventory is not proof that no external/manual service or dashboard process exists.
 
 Before any fleet transfer worker is built or enabled, recover and check in the SQL sources for the three later applied migrations, trace the current `settle_driver_delivery_earning` definition to an exact source commit and applied ledger entry, and add an atomic zero-cash-liability check at the final transfer-claim boundary. Cover both fleet-owner and driver beneficiaries, percentage-split and weekly-rental contracts, retries, refunds/reversals, and concurrent deposit reconciliation. No transfer queue rows were read; no payment, transfer, DB write, deployment, or worker execution occurred.
+
+
+### 7.7 Ordinary automatic-delivery payout queue and cash-liability gate (read-only, 2026-12-28)
+
+A further read-only trace recovered the original-source migration for the ordinary automatic driver-delivery payout queue:
+
+- Original source repository: `Bongat061-SwiftHaul-SA/swifthaul-sa`
+- Branch: `feature/automatic-driver-payouts-staging`
+- File: `supabase/migrations/20261218210000_create_automatic_driver_payout_queue.sql`
+- Git blob: `5e15ff8accd3334fa65117780870457e9f5c468e`
+
+The migration explicitly creates storage only. Its comments state that it enables no trigger, cron job, or Paystack transfer; queue processing was intended to be introduced separately after bank verification and sandbox testing. It creates `driver_delivery_payout_queue`, unique per earning and waybill, enables RLS, and restricts table access to service_role.
+
+**Live ordinary driver queue path**
+
+The current staging database has subsequently evolved beyond that storage-only migration. A read-only catalog trace found:
+
+1. A ledger trigger, `enqueue_verified_paystack_delivery_payout`, creates ordinary queue rows for eligible Paystack-paid deliveries after a positive `paid-delivery:<waybill>` earning event, delivered/paid/non-refunded booking, matching driver, complete ZAR Paystack transaction, and verified recipient PIN.
+2. A cash-clearing-ledger trigger, `enqueue_reconciled_cash_delivery_payouts`, runs after a `cash_deposit_reconciled` event. It serializes by driver, recalculates the driver's cash-clearing balance, and enqueues eligible cash deliveries only when the balance is exactly zero. It filters for cash payment source/method, delivered/paid/non-refunded booking, matching driver, positive ordinary earning event, and verified recipient PIN.
+3. Queue insertion/status changes invoke `driver-delivery-payout-worker` through a database trigger. The trigger obtains its internal HMAC and publishable key from Vault and sends the signed queue/driver identifiers to the staging worker endpoint. If its required Vault configuration is unavailable, it moves the queue row to held.
+4. The active `driver-delivery-payout-worker` is version 9. Its source requires a Paystack test secret key, validates the internal signature, and calls `claim_driver_delivery_payout_batch`.
+5. The claim function serializes by driver and checks active driver account, approved onboarding/verification, current approved PrDP, zero cash-clearing balance, no open pending/approved payout request, encrypted/valid bank details, and continuing delivered/paid/non-refunded booking plus ordinary earning-ledger evidence. It reserves the batch in a `driver_payout_requests` row and moves queue rows to initiating. The worker then creates the Paystack recipient and transfer and records pending state; it does not mark a transfer paid merely because initiation succeeded.
+
+This corrects the earlier broad uncertainty for the ordinary driver payout path: an active ordinary queue consumer exists, and the final claim boundary includes a zero-cash-liability check. This is not a claim that a live transfer was executed during this audit; no queue rows or payout records were read and no worker was invoked.
+
+**Important scope separation**
+
+The ordinary worker consumes `driver_delivery_payout_queue` and `driver_payout_requests`. It does not consume `fleet_payout_transfers`. The ordinary earning key it expects is `paid-delivery:<waybill>`. Fleet settlement instead creates `fleet-driver-share:<waybill>` and/or fleet-wallet entries and queues fleet beneficiary transfers. Therefore, the ordinary queue's cash-liability gate does not automatically protect fleet transfers. The fleet queue remains outside the proven consumer path described above.
+
+The live booking trigger inventory also contains both a delivered-status wrapper and a paid-at/driver-change wrapper that call the same idempotent `settle_driver_delivery_earning(waybill)` function. The settlement function's own event-key guards prevent duplicate earning creation for the same waybill; this does not add a cash-liability guard to its fleet transfer inserts.
+
+**Separate bank-validation observation:** the inspected v9 ordinary worker currently uses Paystack's `/bank/resolve` account-name lookup before recipient creation. That is distinct from the newer South African bank-validation remediation designed in PR #152 for other payout paths. Do not assume PR #152's bank-validation changes are present in this deployed v9 worker. This needs a separately scoped source-parity/remediation review before automatic payout is enabled beyond controlled sandbox testing.
+
+**Updated assessment**
+
+- Ordinary non-fleet automatic driver payout: a live queue, trigger, worker, and zero-cash-liability claim guard were found.
+- Fleet-owner/driver beneficiary transfers: no fleet queue consumer was found, and the fleet settlement function still inserts fleet transfer rows without checking the driver's cash-clearing balance.
+- The storage-only original migration does not explain all later live queue triggers, claim function, schema extensions, and worker wiring. Those later migration/commit sources still require provenance recovery.
+- Do not create or enable a fleet transfer worker until the fleet source lineage and an atomic zero-cash-liability check at the final fleet transfer claim boundary are established.
+
+This was a read-only review. No queue rows, payout requests, bank details, secrets, or payment records were read. No Paystack request, transfer, payment, notification, migration, deployment, or database write was performed.
