@@ -30,17 +30,14 @@ jobs:
       matrix:
         include:
           - label: Customer
-            app_id: za.co.swifthaul.customer
             path: source
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
-            app_id: za.co.swifthaul.driver
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company-Admin
-            app_id: za.co.swifthaul.company
             path: source/apps/company
             artifact: swifthaul-company-admin-staging-apk
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
@@ -84,34 +81,6 @@ jobs:
           if tag not in html:
               html = html.replace('</body>', f'{tag}</body>')
               page.write_text(html)
-          PY
-
-      - name: Prepare native FCM bridge source for Driver and Company Admin
-        if: matrix.label != 'Customer'
-        run: cp source/public/native-fcm-entry.js ${{ matrix.path }}/public/native-fcm-entry.js
-
-      - name: Bundle native FCM bridge
-        working-directory: ${{ matrix.path }}
-        run: npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"${{ matrix.app_id }}"' --outfile=public/native-fcm.bundle.js
-
-      - name: Load native FCM bridge before account bootstrap
-        working-directory: ${{ matrix.path }}
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          page = Path('public/index.html')
-          html = page.read_text()
-          tag = '<script defer src="native-fcm.bundle.js"></script>'
-          anchor = re.search(r'<script type="module" src="bootstrap\.js[^"]*"></script>', html)
-          if not anchor:
-              raise SystemExit('Account bootstrap module was not found in the Android app entry page.')
-          if tag not in html:
-              html = html[:anchor.start()] + tag + html[anchor.start():]
-              page.write_text(html)
-          if tag not in page.read_text():
-              raise SystemExit('Native FCM bridge was not added before account bootstrap.')
           PY
 
       - name: Package shared shell and AI assets for Driver APK
