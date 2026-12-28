@@ -22,6 +22,7 @@ This document does not authorize Firebase project changes, secret creation, Supa
 - The native bridge currently expects a compile-time `__SWIFTHAUL_APP_ID__` value. The APK workflow does not bundle the bridge or provide that define, so the app identifier injection mechanism still needs to be designed.
 - The bridge's current registration payload contains only `action`, `app_id`, and `token`; it does not provide a stable installation identifier. Its `account-cleared` handler stops future registration but does not call an unregister operation. Pending tokens are held only in memory. These are gaps to resolve before relying on the bridge for account switching, uninstall/reinstall, token rotation, or reliable retry.
 - The first-use setup work on `fix/device-permission-setup-persistence-20261228` already calls `window.swiftHaulNativePush.enableFromUserGesture()` when the native bridge exists, then falls back to the browser Web Push flow when it does not. This is the intended user-gesture integration point, but it cannot activate native FCM until the APK build actually bundles and loads the bridge.
+- The APK workflow's current `push.paths` filters include `source/public/**`, `source/package.json`, `source/apps/driver/**`, `source/apps/company/**`, and the workflow files. They do **not** explicitly include `source/capacitor.config.json`, `source/package-lock.json`, or the Customer package/config paths as standalone triggers. A change limited to one of those omitted files may not start the APK workflow on push. The workflow can still be started manually with `workflow_dispatch`.
 
 ## 3. Firebase Android application configuration
 
@@ -57,6 +58,43 @@ Before implementation, verify the exact Capacitor 8 and Android Gradle plugin se
 5. Confirm Android 13+ notification permission declaration and runtime request behaviour. Permission prompts must follow the independently persisted first-use choice and only occur after a clear user gesture.
 6. Ensure token registration happens only after authentication and notification permission are granted.
 7. Build and inspect each debug APK only after explicit approval; then install on physical Android devices and test fresh install, upgrade, denied permission, deferred permission, token refresh, sign-out, and account switch.
+
+### 4.1 Required workflow placement and per-app mapping
+
+The existing workflow is a three-entry matrix:
+
+| Matrix app | Working directory | Capacitor config | Android application ID | Expected Firebase secret |
+|---|---|---|---|---|
+| Customer | `source` | `source/capacitor.config.json` | `za.co.swifthaul.customer` | `FIREBASE_CUSTOMER_GOOGLE_SERVICES_JSON_B64` |
+| Driver | `source/apps/driver` | `source/apps/driver/capacitor.config.json` | `za.co.swifthaul.driver` | `FIREBASE_DRIVER_GOOGLE_SERVICES_JSON_B64` |
+| Company Admin | `source/apps/company` | `source/apps/company/capacitor.config.json` | `za.co.swifthaul.company` | `FIREBASE_COMPANY_GOOGLE_SERVICES_JSON_B64` |
+
+The proposed implementation sequence, to be reviewed before any runtime change, is:
+
+1. Install the app's pinned dependencies and prepare its web assets.
+2. For Customer, first copy `customer.html` to the Android `public/index.html` entry point. For Driver and Company Admin, preserve the existing shared-shell asset-copy step and confirm the resulting standalone app entry page.
+3. Bundle the FCM bridge with esbuild using a safely injected, app-specific compile-time ID. Do not derive this ID from an untrusted runtime value.
+4. Insert the bridge script tag into the actual Android `public/index.html` for that matrix app. Keep the bridge out of normal browser pages unless its browser-safe behaviour is explicitly tested.
+5. Run `npx cap add android` and `npx cap sync android`.
+6. Reconstruct only that app's Firebase configuration at `android/app/google-services.json`; validate JSON and exact package match without echoing file contents.
+7. Apply the pinned, compatible Google Services Gradle plugin once in the generated Android Gradle project, then verify plugin resolution before Gradle assembly.
+8. Run static checks for app ID, configuration package name, script inclusion, plugin application, and absence of credential files in the repository. Only build after explicit approval.
+
+The existing workflow currently bundles and injects the location bridge into the main Android entry page for each app. It also creates the Customer entry page from `customer.html` before later entry-page injection. Driver and Company Admin copy shared shell assets into their app public directories before the location bridge is injected. Any FCM integration must preserve that order and must not accidentally place the script only in a secondary browser page.
+
+### 4.2 Workflow trigger coverage
+
+Before implementation, extend and review the APK workflow's path filters to include at least:
+
+- `source/capacitor.config.json`
+- `source/package-lock.json`
+- `source/apps/driver/capacitor.config.json`
+- `source/apps/driver/package-lock.json`
+- `source/apps/company/capacitor.config.json`
+- `source/apps/company/package-lock.json`
+- Any shared native bridge source, build helper, or relevant workflow file that affects the three APKs.
+
+Retain `workflow_dispatch` for deliberate manual validation. Do not start a build merely by editing this design specification; documentation-only changes are not APK-build approval.
 
 The existing workflow's debug APK outputs are staging artifacts, not signed production releases.
 
@@ -111,6 +149,7 @@ Implement a dedicated authenticated endpoint (the existing bridge name `native-p
 - No raw token or credential is written to application logs.
 - Endpoint rejects missing/invalid authentication, unsupported app IDs, malformed tokens, caller-supplied user IDs, and cross-user deletion attempts.
 - Browser Web Push tests continue to pass and remain independent of FCM token storage.
+- Workflow path filters trigger when any of the three app configs, package manifests/lockfiles, native bridge inputs, or the APK workflow itself changes.
 
 ### Device tests (staging only)
 
