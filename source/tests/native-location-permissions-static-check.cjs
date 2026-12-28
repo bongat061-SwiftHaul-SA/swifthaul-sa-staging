@@ -46,7 +46,7 @@ assert.ok(fcmBridge.includes('const session = await getSession()') && fcmBridge.
 assert.ok(fcmBridge.includes('value.appId !== appId') && fcmBridge.includes('value.token.length < 20'), 'Stored cleanup records must be validated for app and token before any network request');
 assert.ok(fcmBridge.includes('userId: value.userId, token: value.token') && !fcmBridge.includes('pending.session'), 'The durable cleanup record must not persist an auth session or access token');
 assert.ok(fcmBridge.includes('if (removed) clearPendingUnregister(pending)') && fcmBridge.includes('current.userId !== record.userId'), 'A pending cleanup record must clear only after confirmed removal of the matching account token');
-assert.ok(fcmBridge.includes('!pendingUnregister') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during cleanup and reject stale installation callbacks');
+assert.ok(fcmBridge.includes('!hasPendingUnregister()') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during durable cleanup and reject stale installation callbacks');
 assert.ok(fcmBridge.includes('route_key') && fcmBridge.includes('allowedDestination'), 'Native FCM notification navigation must use an app route allowlist');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
