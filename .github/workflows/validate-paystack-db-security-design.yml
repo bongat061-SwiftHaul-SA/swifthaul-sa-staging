@@ -1,0 +1,21 @@
+name: Validate Paystack database security design
+on:
+  pull_request:
+    paths:
+      - "docs/release/PAYSTACK_WEBHOOK_DB_ATOMICITY_DESIGN.md"
+      - "source/tests/paystack-db-security-design-static-check.cjs"
+      - ".github/workflows/validate-paystack-db-security-design.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  design-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate offline database-security design contract
+        run: node source/tests/paystack-db-security-design-static-check.cjs
