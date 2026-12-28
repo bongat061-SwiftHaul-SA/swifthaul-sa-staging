@@ -44,6 +44,9 @@ assert.ok(fcmBridge.includes('pendingUnregister') && fcmBridge.includes('account
 assert.ok(fcmBridge.includes('swifthaul-native-fcm-unregister-v1-') && fcmBridge.includes('localStorage.setItem(unregisterKey, JSON.stringify(record))'), 'Pending FCM unregister work must be persisted in app-scoped device storage');
 assert.ok(fcmBridge.includes('const session = await getSession()') && fcmBridge.includes('session.user.id !== pending.userId'), 'Unregister retries must use a fresh session belonging to the original account');
 assert.ok(fcmBridge.includes('value.appId !== appId') && fcmBridge.includes('value.token.length < 20'), 'Stored cleanup records must be validated for app and token before any network request');
+assert.ok(fcmBridge.includes('swifthaul-native-fcm-token-owner-v1-') && fcmBridge.includes('writeToken(token, userId)'), 'Registered FCM tokens must persist their original account ownership on device');
+assert.ok(fcmBridge.includes('value.userId === null') && fcmBridge.includes('typeof pending.userId !== "string"'), 'Legacy tokens without a provable owner must be quarantined and never unregistered under a later account');
+assert.ok(fcmBridge.includes('readTokenOwner() || null'), 'Account-cleared and legacy-token cleanup must use the persisted original owner or remain unowned');
 assert.ok(fcmBridge.includes('userId: value.userId, token: value.token') && !fcmBridge.includes('pending.session'), 'The durable cleanup record must not persist an auth session or access token');
 assert.ok(fcmBridge.includes('if (removed) clearPendingUnregister(pending)') && fcmBridge.includes('current.userId !== record.userId'), 'A pending cleanup record must clear only after confirmed removal of the matching account token');
 assert.ok(fcmBridge.includes('!hasPendingUnregister()') && fcmBridge.includes('getInstallationId() === installationId'), 'Native FCM must block reassignment during durable cleanup and reject stale installation callbacks');
