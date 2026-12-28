@@ -286,3 +286,64 @@ The product owner and operations lead must approve:
 5. Whether Admin alerts should also create durable rows in `user_notifications` under `za.co.swifthaul.company`, or use a separate Admin operations inbox with its own RLS and retention policy.
 
 Until these decisions and deployed-state checks are complete, Company Admin native FCM remains design-only. Do not add Company Admin as a generic recipient to the existing Customer/Driver broadcast endpoint.
+
+
+## 13. Read-only deployed Supabase verification — 28 December 2026
+
+The connected Supabase project list identifies `tagkbropgzthsbjlhyvz` as `swift-haul-sa-staging`, status `ACTIVE_HEALTHY`. The following checks were read-only. No Edge Function, table, secret, setting, or row was changed.
+
+### 13.1 Operations Centre is deployed
+
+The live project has an active `operations-centre` Edge Function:
+- Status: `ACTIVE`
+- Version: `9`
+- `verify_jwt`: `false`
+- The function performs its own authentication. Admin UI actions validate a Supabase user session and require an active `admin` or `company_admin` profile. Internal event creation requires the service-role bearer token. The trigger-driven `dispatch_event_push` action validates an HMAC signature through `verify_swifthaul_ops_event_signature` before claiming a queued event.
+- The database trigger calls this deployed function using an HMAC signature. Therefore the previous statement that the function was absent from the repository remains true, but it is present and active in the deployed staging project.
+
+### 13.2 Existing Admin operations event and push behaviour
+
+The deployed function implements:
+- `record_event` for trusted backend calls, with event key, category, severity, source, title, message, optional related waybill and JSON payload.
+- Admin event listing, acknowledgement and resolution.
+- Global severity preferences: `push_critical`, `push_attention`, `push_info`.
+- Current staging values observed read-only: critical = enabled; attention = enabled; info = disabled.
+- On an eligible queued event, it selects every active user profile whose role is `admin` or `company_admin`. There is no on-duty, assigned-team, category-specific recipient, or per-user recipient filter in this function.
+- It sends through `push-notifications` with the fixed target `./index.html?page=automation`, and marks the event sent/failed based on the returned counts.
+- Admin event records themselves provide the durable operations list and acknowledgement state; the function does not create a matching `user_notifications` inbox row for each Admin event.
+
+### 13.3 FCM transport is already present in deployed push sender
+
+The live `push-notifications` Edge Function is active at version 26 and has `verify_jwt=true`. Its source confirms both:
+- Browser Web Push via `web_push_subscriptions`.
+- Android FCM via `fcm_device_tokens`, Google OAuth service-account credentials from the Edge Function secret `FIREBASE_SERVICE_ACCOUNT_JSON`, and the Firebase HTTP v1 send endpoint.
+
+The sender mirrors outgoing push alerts into `user_notifications` when it can resolve the recipient profile role to one of the three app IDs, including Company Admin roles. It then sends to both web subscriptions and FCM tokens for the user. It removes expired web subscriptions and unregistered FCM tokens.
+
+The live database has a `fcm_device_tokens` table with `user_id`, `token`, `app_id`, `platform`, user-agent and timestamps. RLS is enabled. The table ACL observed grants table access only to `postgres` and `service_role`; no public/authenticated policy or grant was found. This is consistent with registration and delivery being mediated by the trusted Edge Function. The separate `web_push_subscriptions` table remains the browser channel.
+
+Important distinction: the existence of this deployed sender and token table does not prove that the current APK workflow packages the native bridge, that the current app registers tokens, or that Firebase credentials are configured and valid. Those remain separate checks. The secret value was not read or exposed.
+
+### 13.4 Deployed Admin event schema and access
+
+The live `admin_operations_events` table contains event identity, category, severity, status, source, title/message, optional waybill/payload, acknowledgement/resolution fields, and push status/attempt/error timestamps. RLS is enabled; the observed table ACL grants access only to `postgres` and `service_role`. `admin_automation_settings` is likewise RLS-enabled and service-role-only.
+
+### 13.5 Implementation gaps now confirmed
+
+1. **Recipient breadth:** current Admin push goes to all active `admin` and `company_admin` accounts. No on-duty routing or per-category role targeting exists. This should be tightened before operational rollout if not every Admin should receive every alert.
+2. **Severity-only preferences:** push preferences are global by severity, not category or user. Current staging has critical and attention enabled, info disabled.
+3. **No Admin notification consent gate shown in this function:** it does not consult the first-use setup choice introduced on the separate PR #132 branch. Native FCM sender delivery therefore needs a registration-side consent guarantee; do not rely on this sender to enforce it.
+4. **Shared sender dispatches every token for a user:** `push-notifications` selects FCM tokens by `user_id` and sends to each token using its stored `app_id`; it does not filter by the Admin app ID for an Admin operations event. Ensure account/app association and consent are correct before any token can be active.
+5. **Potential duplicate inbox records:** the sender mirrors each outgoing push into `user_notifications`, while Customer/Driver have database inbox producers. For Admin operations events this mirror may create a Company Admin inbox row, but it is a generic push mirror, not an event-linked Admin inbox workflow. Verify deduplication and event linkage before relying on it as the Admin durable inbox.
+6. **Payload minimisation:** Admin event title/message are passed to the push sender. Producers must keep sensitive customer data, exact addresses, recipient PINs, credentials, and precise driver location out of those fields and payloads.
+7. **Deployment parity:** the live function versions are not necessarily identical to the current GitHub integration branch. Compare source hashes and reviewed source before treating a repo commit as deployed.
+
+### 13.6 Next implementation sequence — still approval-gated
+
+- Keep the current deployed operations event system; do not create a duplicate Admin event pipeline.
+- Review all trusted producers of `admin_operations_events` and classify each event's severity/category and sensitivity.
+- Decide whether Admin recipients should be all active Admins, on-duty dispatchers, or category-specific authorised roles.
+- Bind Admin FCM registration and unregister to the explicit Company Admin app consent state, stable installation identity, account lifecycle, and the same consent-before-upsert rule required for Customer/Driver.
+- Decide whether the durable Admin inbox remains `admin_operations_events` or should additionally create linked `user_notifications` records. Avoid an unlinked duplicate feed.
+- Validate the deployed Firebase service-account configuration through safe configuration-presence checks only; never retrieve or print the secret value.
+- No code, secret, database, or Edge Function changes are included in this documentation review.
