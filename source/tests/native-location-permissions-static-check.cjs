@@ -53,4 +53,18 @@ assert.ok(driverLive.includes('getPosition(gpsOptions).then(position => {'), 'Dr
 assert.ok(workflow.includes('integration/january-2027-beta-20261226'), 'Staging APK workflow must build on beta integration updates');
 assert.ok(workflow.includes('Bundle native location permission bridge'), 'Staging APK workflow must bundle the Capacitor bridge');
 assert.ok(workflow.includes('Load native location bridge in Android app entry page'), 'Staging APK workflow must load the bridge before location-dependent scripts');
+assert.ok(companyPackage.devDependencies.esbuild, 'Company Admin must include esbuild for the native bridge bundle');
+for (const appId of ['za.co.swifthaul.customer', 'za.co.swifthaul.driver', 'za.co.swifthaul.company']) {
+  assert.ok(workflow.includes(appId), 'Staging APK matrix must map Firebase configuration to ' + appId);
+}
+assert.ok(workflow.includes('secrets.FIREBASE_GOOGLE_SERVICES_JSON'), 'Staging APK workflow must read the approved combined Firebase client configuration secret');
+assert.ok(workflow.includes('android/app/google-services.json'), 'Firebase configuration must be written only into the generated Android app module');
+assert.ok(workflow.includes('com.google.gms:google-services:4.4.4') && workflow.includes('com.google.gms.google-services'), 'Generated Android project must apply the Google Services Gradle plugin');
+assert.ok(workflow.includes('project.get(\'project_id\') != \'swifthaul-sa\'') && workflow.includes('project.get(\'project_number\') != \'215054333250\''), 'Firebase configuration must be restricted to the approved SwiftHaul project');
+assert.ok(workflow.includes('len(matches) != 1') && workflow.includes('package_name') && workflow.includes('mobilesdk_app_id'), 'Firebase configuration must uniquely match each app package and validate its SDK app ID');
+assert.ok(workflow.includes('Bundle native FCM bridge for the selected Android app') && workflow.includes('native-fcm.bundle.js'), 'Staging APK workflow must bundle the app-specific native FCM bridge');
+assert.ok(workflow.includes('Load native FCM bridge in Driver and Company Admin APK entry pages') && workflow.includes('native-fcm.bundle.js'), 'Driver and Company Admin APK entry pages must load the copied FCM bridge');
+assert.ok(workflow.includes('fcm_tag =') && workflow.includes('native-fcm.bundle.js'), 'Customer APK entry page must load the native FCM bridge');
+assert.ok(!workflow.includes('FIREBASE_GOOGLE_SERVICES_JSON_B64'), 'Workflow must not expect a base64 variant of the confirmed raw JSON secret');
+
 console.log('Native location and FCM consent static checks passed for all three app packages.');
