@@ -1,0 +1,148 @@
+# Cash Deposit Reconciliation Atomicity and Safeguards Design
+
+**Status:** Design only — not an executable migration or implementation specification.  
+**Scope:** Driver-held cash, deposit instructions, proof submission, company reconciliation, and downstream payout eligibility.
+
+## 1. Existing controls to preserve
+
+The staging audit found these controls already active:
+
+- A cash delivery receipt is accepted only for the assigned active/approved driver, a cash booking, an arrived-at-pickup booking, and the exact customer amount.
+- Receipt and clearing-ledger uniqueness prevent a second receipt or duplicate ledger event for the same waybill.
+- Deposit creation is limited to the driver's positive cash-held balance, with one open instruction per driver and a per-driver advisory lock.
+- Proof uploads are private and ownership-checked.
+- Reconciliation requires an active administrator, a proof-submitted deposit, a non-empty bank statement reference, and an amount no greater than outstanding cash. The deposit and negative ledger entry are updated atomically.
+- Driver payouts are held while cash liability remains outstanding; automatic ordinary cash-delivery payout enqueueing waits for the cash-clearing balance to reach zero and the delivery/payment/PIN conditions to pass.
+
+Do not weaken these checks or move privileged mutation RPCs into a public client path.
+
+## 2. Priority gaps and target controls
+
+### 2.1 Prevent reuse of one bank credit across deposits
+
+**Observed gap:** bank_statement_reference is not unique, and the reconciliation operation does not claim a bank transaction identity. A typed reference alone is not independent proof that a credit exists or has not already been allocated.
+
+**Target design:**
+
+1. Introduce a durable bank-credit identity scoped to the receiving company bank account and bank/provider. Prefer a provider/bank transaction ID when available.
+2. Enforce a database unique constraint on the normalized identity within that receiving account/provider scope. Do not rely on a UI duplicate check.
+3. Claim the identity and reconcile the deposit in one database transaction. Concurrent attempts for the same credit must result in exactly one successful claim.
+4. Record amount, currency, transaction date, receiving account identifier, source/provider, and a stable transaction identity. Store only the minimum evidence needed; avoid full account numbers and unrelated statement data.
+5. Where only manual statements are available, treat the reference as a weaker manual control: require a second reviewer and retain a statement evidence reference. Do not represent it as bank-feed verification.
+6. Support legitimate partial deposits only through distinct, independently identifiable bank credits. One credit must not be split across multiple driver deposits unless an explicitly designed allocation model atomically tracks the remaining unallocated amount.
+
+### 2.2 Maker/checker for reconciliation
+
+**Observed gap:** one active administrator can reconcile a proof-submitted deposit.
+
+**Target design:**
+
+- Separate submitted_by/maker and approved_by/checker identities.
+- Require distinct authenticated administrator accounts for maker and checker; reject self-approval in the database function, not only in the UI.
+- Use a configurable amount threshold: require two-person approval for every reconciliation by default during beta; any later lower-risk exception must be explicitly approved and audited.
+- Require a fresh authenticated session or step-up confirmation for the checker where supported.
+- The checker must review the driver, amount, currency, receiving account, transaction identity, proof, and remaining liability before approval.
+- Approval, bank-credit claim, deposit status change, and clearing-ledger debit must commit atomically. If any step fails, none may persist.
+- Record immutable decision timestamps, actor IDs, decision, and reason. Do not permit edits that rewrite the original maker/checker history.
+
+### 2.3 Deposit instruction expiry and cancellation
+
+**Observed gap:** there is no verified automatic expiry process; an abandoned open instruction can prevent the driver from creating another instruction.
+
+**Target design:**
+
+- Add an explicit expires_at and lifecycle reason; define a beta-safe expiry window.
+- Expiry must close only the instruction, never erase or reduce the driver's underlying cash-held liability.
+- An expired instruction may be replaced only after the system re-reads the outstanding cash balance under the same per-driver lock.
+- A proof-submitted instruction must not silently expire while awaiting review. It should move to an overdue-review queue or require an explicit administrator decision.
+- Cancellation must be auditable and must not release liability or unlock payout.
+- Use a server-side scheduled process or transaction-safe lazy expiry with clear monitoring; do not rely on a browser timer.
+
+### 2.4 Independent customer confirmation of cash receipt
+
+**Observed gap:** the delivery signature is captured on the driver's device. Object ownership and signature presence do not establish that the customer independently confirmed the cash handover.
+
+**Target design:**
+
+- Add a customer-side confirmation flow or one-time confirmation code for cash received at pickup.
+- Keep cash receipt confirmation separate from the recipient delivery PIN. They prove different events.
+- Bind confirmation to the booking, expected amount, customer account/contact, and a short expiry.
+- Rate-limit attempts, invalidate after successful use, and record the confirmation method and timestamp.
+- Provide a documented fallback for customers without app access, requiring an auditable exception and additional review. Do not let a driver self-confirm as the customer.
+- Retain the current assigned-driver, exact-amount, arrived-at-pickup, and duplicate-receipt checks.
+
+### 2.5 Fleet-driver payout cash-liability parity
+
+**Observed gap:** the ordinary cash-delivery payout queue is keyed to paid-delivery:<waybill>, while fleet allocations can use different earning-event keys. The audit did not establish a live fleet payout worker or prove an active bypass.
+
+**Target design:**
+
+- Before any fleet transfer can be created or executed, calculate the driver's total outstanding cash liability under the same per-driver lock used by cash reconciliation.
+- Require zero outstanding cash liability, delivered and paid booking state, no refund, correct assigned driver, and verified recipient PIN.
+- Apply the same rule to manual, automatic, retry, and administrative payout paths.
+- Treat missing booking linkage or unknown earning-event type as fail-closed and route it to manual review.
+- Add regression tests for ordinary and fleet earning keys, partial deposits, refunds, retries, and concurrent reconciliation/payout attempts.
+
+### 2.6 Evidence uploads, rejection reasons, and operations
+
+- Rate-limit proof and receipt uploads by authenticated user and booking/deposit.
+- Clean up orphaned private objects only after a safe age threshold and a database check confirms no referenced record exists. Never delete evidence linked to an open dispute or audit.
+- Store rejection reason separately from bank_statement_reference; do not overload a bank reference with a REJECTED marker.
+- Keep proof buckets private, use short-lived signed URLs, and enforce owner/admin access.
+- Treat participating_store as a manual channel until a real provider integration and independent reconciliation feed exist.
+
+## 3. Transaction and data-integrity invariants
+
+A future implementation must preserve these invariants:
+
+1. A cash receipt, clearing-ledger credit, and booking cash-paid transition are one atomic operation.
+2. A bank-credit identity can be allocated at most once within its receiving-account/provider scope.
+3. Reconciliation approval, credit-identity claim, deposit update, and clearing-ledger debit are one atomic operation.
+4. A failed or conflicting transaction leaves the deposit, bank-credit claim, and ledger unchanged.
+5. Partial reconciliation reduces the liability only by the verified amount; it does not release payout while a positive balance remains.
+6. Expiry/cancellation changes instruction state only; it never changes the cash-held balance.
+7. Every payout path checks the same authoritative outstanding-liability calculation immediately before reservation/transfer.
+8. Concurrent requests serialize by driver and by bank-credit identity; unique constraints remain the final duplicate barrier.
+9. All mutations enforce authenticated identity, active role, ownership, and allowed state transitions inside the database boundary.
+10. No browser/client-supplied amount, role, driver ID, or approval flag is trusted without server-side derivation and validation.
+
+## 4. Required isolated database test matrix
+
+Use a disposable database with schema and role grants matching staging. Do not test by writing to the live staging database.
+
+| Area | Required test | Expected result |
+|---|---|---|
+| Bank credit uniqueness | Same bank transaction claimed by two deposits concurrently | Exactly one succeeds |
+| Bank account scoping | Same provider transaction ID on two distinct receiving accounts | Allowed only if genuinely distinct account-scoped credits |
+| Partial deposits | One verified credit smaller than liability | Liability falls by exact amount; payout remains held |
+| Over-allocation | Reconcile more than unallocated credit or outstanding liability | Rejected; no partial writes |
+| Maker/checker | Maker attempts own approval | Rejected |
+| Maker/checker | Two distinct authorized admins approve | One atomic approval and ledger debit |
+| Authorization | Inactive/non-admin checker | Rejected |
+| Expiry | Awaiting-deposit instruction expires | Instruction closes; liability unchanged |
+| Expiry | Proof-submitted instruction reaches expiry | Remains reviewable; no automatic liability release |
+| Cancellation | Driver cancels open instruction | Instruction closes; liability unchanged |
+| Customer confirmation | Driver attempts to self-confirm customer handover | Rejected |
+| Confirmation replay | Same confirmation code submitted twice | One success only |
+| Fleet payout | Fleet earning event with positive cash liability | Payout blocked |
+| Fleet payout | Fleet earning event with zero cash liability and all other guards | Eligible only after all checks |
+| Concurrency | Payout reservation races with deposit reconciliation | No overpayment or liability bypass |
+| Evidence | Orphan cleanup sees referenced proof | Evidence retained |
+| Rollback | Ledger insert or status update fails mid-transaction | Entire transaction rolls back |
+
+Also test audit history immutability, duplicate webhook/event retries if applicable, malformed references, currency mismatch, stale sessions, account switching, and service-role-only internal operations.
+
+## 5. Migration and rollout gates
+
+No executable migration or RPC change should be prepared for application until all gates pass:
+
+1. Reconcile the staging migration ledger with repository migration history. The current audit found 200 applied ledger entries versus 121 SQL files, only 17 exact timestamp matches, duplicate ledger names, and a repository timestamp collision. Do not infer that a migration is missing or safe to replay from filename matching alone.
+2. Reconstruct migration identity using historical commits, checksums where available, schema/function definitions, and deployment records. Identify already-applied equivalents and missing historical source.
+3. Re-read live table definitions, indexes, triggers, function bodies, effective grants (including inherited PUBLIC execute), RLS, and storage policies immediately before implementation.
+4. Produce a reviewed forward migration and rollback/forward-recovery plan on a disposable database first.
+5. Run concurrent transaction tests, role/privilege tests, and Supabase security advisors against the isolated schema.
+6. Obtain explicit approval before any staging database write, migration, Edge Function deployment, or production action.
+
+## 6. Safety boundary
+
+This document is a design and test plan only. It does not create tables, indexes, triggers, RPCs, scheduled jobs, policies, storage changes, or runtime behavior. No live cash records, bank details, proof files, credentials, or payment data were read or changed for this design. No deposit, payout, transfer, notification, or payment was initiated.
