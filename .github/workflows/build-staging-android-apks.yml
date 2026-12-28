@@ -247,21 +247,21 @@ jobs:
           root_gradle = Path('android/build.gradle')
           root_text = root_gradle.read_text()
           if 'com.google.gms:google-services' not in root_text:
-              match = re.search(r'dependencies\\s*\\{', root_text)
+              match = re.search(r'dependencies\s*\{', root_text)
               if not match:
                   raise SystemExit('Generated root Gradle file has no buildscript dependencies block.')
-              root_text = root_text[:match.end()] + "\\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[match.end():]
+              root_text = root_text[:match.end()] + "\n        classpath 'com.google.gms:google-services:4.4.4'" + root_text[match.end():]
               root_gradle.write_text(root_text)
 
           app_gradle = Path('android/app/build.gradle')
           app_text = app_gradle.read_text()
           plugin = "com.google.gms.google-services"
           if plugin not in app_text:
-              if re.search(r'plugins\\s*\\{', app_text):
-                  match = re.search(r'plugins\\s*\\{', app_text)
-                  app_text = app_text[:match.end()] + "\\n    id '" + plugin + "'" + app_text[match.end():]
+              if re.search(r'plugins\s*\{', app_text):
+                  match = re.search(r'plugins\s*\{', app_text)
+                  app_text = app_text[:match.end()] + "\n    id '" + plugin + "'" + app_text[match.end():]
               else:
-                  app_text += "\\napply plugin: '" + plugin + "'\\n"
+                  app_text += "\napply plugin: '" + plugin + "'\n"
               app_gradle.write_text(app_text)
 
           if not target.is_file() or plugin not in app_gradle.read_text() or 'com.google.gms:google-services:4.4.4' not in root_gradle.read_text():
