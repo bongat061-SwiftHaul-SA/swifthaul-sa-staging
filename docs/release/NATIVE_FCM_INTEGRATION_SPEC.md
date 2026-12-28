@@ -347,3 +347,35 @@ The live `admin_operations_events` table contains event identity, category, seve
 - Decide whether the durable Admin inbox remains `admin_operations_events` or should additionally create linked `user_notifications` records. Avoid an unlinked duplicate feed.
 - Validate the deployed Firebase service-account configuration through safe configuration-presence checks only; never retrieve or print the secret value.
 - No code, secret, database, or Edge Function changes are included in this documentation review.
+
+
+## 14. Deployed Admin operations event producers — read-only inventory
+
+A read-only query of the live staging database found eight trigger-bound producer functions and three scheduled/utility producers that insert into `admin_operations_events`. This is the deployed event inventory discovered by searching function definitions and database triggers; it is not a claim that every possible backend event source has been exhaustively audited.
+
+| Producer / source table | Events observed in function definition | Category | Severity behaviour |
+|---|---|---|---|
+| `emit_admin_cargo_validation_event` / `customer_bookings` | Booking has missing/invalid cargo weight or dimensions; event is resolved when required details become valid. | cargo | attention |
+| `emit_admin_cargo_measurement_review_event` / `driver_cargo_measurements` | Driver cargo measurement submitted, approved, rejected, or needs review. | cargo | attention for review/rejection; info for approval |
+| `emit_admin_combined_load_review_event` / `driver_cargo_load_verifications` | Combined cargo load verification approved, rejected, or needs review. | cargo | attention for review/rejection; info for approval |
+| `emit_admin_vehicle_capacity_event` / `driver_vehicle_capacity_profiles` | Vehicle capacity verification approved, rejected, or needs review. | cargo | attention for review/rejection; info for approval |
+| `emit_admin_cash_deposit_event` / `driver_cash_deposits` | Cash deposit proof submitted, rejected, expired, or reconciled. | payments | attention for submitted/rejected/expired; info for reconciled |
+| `emit_admin_dispatch_offer_event` / `driver_delivery_offers` | Offer accepted, declined, expired, cancelled, or deferred. | dispatch | attention for decline/expiry/cancel; info for accepted/deferred |
+| `emit_admin_driver_payout_event` / `driver_delivery_payout_queue` | Payout queued, held, failed, reversed, or paid. | payments | critical for failed/reversed; attention for queued/held; info for paid |
+| `emit_admin_support_escalation_event` / `support_conversations` | Conversation escalated to human support queue. | support | attention |
+| `process_driver_document_expiry` | PrDP expired or due to expire in 30/7 days. | driver | critical for expired; attention for 30/7-day reminders |
+| `generate_daily_admin_operations_digest` | Daily summary of bookings, completed/failed deliveries, unresolved alerts, cash liabilities and payout exceptions. | system | info |
+| `generate_weekly_admin_operations_digest` | Weekly summary of the same operational measures. | system | info |
+
+The eight trigger bindings were confirmed against live PostgreSQL trigger metadata. The three utility/scheduled producer definitions were confirmed in the database, but this inventory does not independently verify their cron schedule or when they last ran.
+
+### 14.1 Policy implications
+
+- **Critical:** currently used for expired PrDP and failed/reversed Driver payouts. These are plausible immediate Admin alerts, but the exact recipient group and acknowledgement requirement still need approval.
+- **Attention:** currently used for cargo review, cash deposit exceptions, dispatch offer failures, support escalations, and PrDP renewal reminders. These should not all necessarily page the same Admin role; finance, dispatch, cargo review, and support may need different recipients.
+- **Info:** currently used for successful verification/reconciliation, accepted/deferred offers, and daily/weekly digests. Staging currently has informational pushes disabled, which avoids turning every routine completion into a system notification.
+- **Event payloads include operational identifiers and metadata** such as driver user IDs, waybills, measurement IDs, payout IDs, and amounts. The deployed sender currently sends only the event title/message to the push channel, not the full JSON payload. Keep it that way; retrieve details only after authenticated navigation to the Admin operations screen.
+- Some event messages include a waybill in plain text (for example payout status). Review message templates for privacy and lock-screen exposure before enabling broader notification delivery.
+- The current severity-only global preferences cannot express separate Finance, Dispatch, Cargo, Driver Compliance, and Support recipient groups. Prefer a server-side routing matrix keyed by category/source/severity and authorised role/on-duty state, while retaining the existing event table and HMAC dispatch trigger.
+
+This inventory supports a narrower next step: review and approve the Admin routing matrix against these actual producers before changing any live behaviour.
