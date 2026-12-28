@@ -46,6 +46,10 @@ assert.ok(fcmBridge.includes('const session = await getSession()') && fcmBridge.
 assert.ok(fcmBridge.includes('value.appId !== appId') && fcmBridge.includes('value.token.length < 20'), 'Stored cleanup records must be validated for app and token before any network request');
 assert.ok(fcmBridge.includes('swifthaul-native-fcm-token-owner-v1-') && fcmBridge.includes('writeToken(token, userId)'), 'Registered FCM tokens must persist their original account ownership on device');
 assert.ok(fcmBridge.includes('localStorage.getItem(tokenOwnerKey) === userId') && fcmBridge.includes('if (!writeToken(token, userId))'), 'FCM registration must fail closed and queue cleanup if token ownership cannot be durably verified');
+const saveTokenStart = fcmBridge.indexOf('async function saveToken(token)');
+const ownershipWrite = fcmBridge.indexOf('if (!writeToken(token, userId))', saveTokenStart);
+const serverRegister = fcmBridge.indexOf('invokeTokenAction("register", token, session)', saveTokenStart);
+assert.ok(saveTokenStart >= 0 && ownershipWrite >= 0 && serverRegister > ownershipWrite, 'Persist FCM token ownership before creating the server-side registration');
 assert.ok(fcmBridge.includes('value.userId === null') && fcmBridge.includes('typeof pending.userId !== "string"'), 'Legacy tokens without a provable owner must be quarantined and never unregistered under a later account');
 assert.ok(fcmBridge.includes('readTokenOwner() || null'), 'Account-cleared and legacy-token cleanup must use the persisted original owner or remain unowned');
 assert.ok(fcmBridge.includes('userId: value.userId, token: value.token') && !fcmBridge.includes('pending.session'), 'The durable cleanup record must not persist an auth session or access token');
