@@ -4,7 +4,7 @@
 
 ## Scope and release boundary
 
-The 2026-12-28 read-only review of the active `swift-haul-sa-staging` Supabase project identified safeguards already present and several changes required before live money movement. The active Edge Function source was inspected through Supabase, but corresponding deployable Paystack function source was not located in the GitHub repository's indexed source. Therefore this PR deliberately records the remediation contract and test gates; it does not pretend that the deployed functions have been fixed.
+The 2026-12-28 read-only review of the active `swift-haul-sa-staging` Supabase project identified safeguards already present and several changes required before live money movement. The active Edge Function source was inspected through Supabase and compared with the repository's existing `source/supabase/functions` tree. The repository already contained matching source for `paystack-driver-payout`, `driver-payouts`, `paystack-page-checkout`, and `driver-membership-checkout`; however, the deployed `paystack-webhook` v42 had drifted from the checked-in version, and the deployed `driver-delivery-payout-worker` v9 was missing from the repository. PR #151 separately synchronizes those two sources. This PR records the remediation contract and test gates; it does not claim the deployed functions have been fixed.
 
 Keep this work separate from the Customer/Driver/Admin Firebase and FCM integration PR. No payment, refund, recipient creation, transfer, payout, webhook replay, secret read/rotation, SQL write, migration application, or deployment is authorized by this document.
 
