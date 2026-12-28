@@ -118,8 +118,11 @@
       if (nativePush?.isNative && typeof nativePush.enableFromUserGesture === "function") {
         const result = await nativePush.enableFromUserGesture();
         if (!result?.granted) {
-          if (!saveChoice("notifications", "denied")) return;
-          status.textContent = result?.message || "Notification permission was not granted. You can review it later in Android app settings.";
+          // Older bridge versions do not return a choice. Treat unknown failures as retryable,
+          // rather than incorrectly recording a permanent permission denial.
+          const choice = result?.choice === "denied" ? "denied" : "deferred";
+          if (!saveChoice("notifications", choice)) return;
+          status.textContent = result?.message || "Notification setup could not be completed. You can retry from Account.";
           return;
         }
         if (!saveChoice("notifications", "granted")) return;
