@@ -450,3 +450,43 @@ The source-only draft:
 - No native sync, APK build, physical-device test, live FCM send, secret read, Edge Function change/deploy, database change, merge, or release was performed.
 
 The implementation remains approval-gated. Review order remains PR #131/PR #132 dependency and consent coordination, then PR #134 source review, then a separately approved Firebase configuration and APK/device validation phase.
+
+
+## 17. Firebase Android configuration and APK workflow audit — 2026-12-28
+
+A read-only source review was performed against the native FCM implementation branch and its staging APK workflow.
+
+### 17.1 Findings
+
+- The three Capacitor configuration files declare the expected app IDs:
+  - Customer: `za.co.swifthaul.customer`
+  - Driver: `za.co.swifthaul.driver`
+  - Company Admin: `za.co.swifthaul.company`
+- Those Capacitor config files do not declare Firebase-specific configuration.
+- The current `.github/workflows/build-staging-android-apks.yml` creates a fresh Android project at build time with `npx cap add android`, then runs `npx cap sync android`.
+- The workflow currently has no step to retrieve or decode a per-app `google-services.json`, no Firebase config secret references, and no step to apply the Google Services Gradle plugin.
+- The workflow does not commit or preserve generated Android Gradle files between runs; the native Android project is generated during each workflow run.
+- Repository code search for `google-services.json`, `com.google.gms.google-services`, and Firebase Android initialization/configuration returned no matching source files in the indexed default branch. This search is supporting evidence only, not proof about unindexed files or GitHub Actions secret storage.
+- The available GitHub connection does not expose a safe repository Actions-secret-name listing operation in this session. No secret values were requested or read, and no secret name should be guessed.
+- The user-confirmed Firebase registrations do not establish that the matching Android configuration files have been downloaded or securely supplied to CI.
+
+### 17.2 Required configuration design
+
+Before enabling APK FCM builds, prepare and verify a separate Firebase Android app configuration for each package ID. Do not place service-account credentials or other server credentials in the APK. The Android client configuration file is not a server credential, but it should still be supplied to the build through a controlled GitHub Actions secret or protected file mechanism rather than committed to the repository.
+
+The build design should:
+1. Validate each supplied Android config's `package_name` against the matrix app ID before writing it to the generated Android project.
+2. Place the matching file at the generated Android app module's expected `google-services.json` path before Gradle executes.
+3. Apply a compatible Google Services Gradle plugin in the generated app module and pin the plugin version.
+4. Keep the three app configurations isolated so one app cannot accidentally build with another app's Firebase project/app registration.
+5. Fail closed when a file is missing, malformed, or has a package-name mismatch; do not silently build an APK without FCM configuration.
+6. Never print the JSON file or secret contents in workflow logs or artifacts.
+7. Keep the server-side Firebase service-account secret exclusively in the deployed Edge Function secret store; do not inject it into Android builds.
+
+Potential secret names must be agreed and verified by the repository owner before workflow changes. Names such as `FIREBASE_CUSTOMER_GOOGLE_SERVICES_JSON_B64`, `FIREBASE_DRIVER_GOOGLE_SERVICES_JSON_B64`, and `FIREBASE_COMPANY_GOOGLE_SERVICES_JSON_B64` are only naming proposals, not verified existing secrets.
+
+### 17.3 PR coordination
+
+PR #134 currently contains the Capacitor 8 / Push Notifications 8 manifest and lockfile changes that overlap PR #131. The branch comparison against PR #131 is diverged (PR #134 is 21 commits ahead and 5 behind that branch), so these dependency changes must be reconciled after PR #131 is reviewed/merged; do not merge both branches independently without resolving the shared dependency history.
+
+PR #134 remains source-only. The APK workflow has deliberately not been modified, no Android project was generated, and no APK was built. Adding Firebase configuration injection, Google Services Gradle wiring, native FCM bridge bundling, and device validation remains a separate approval-gated phase.
