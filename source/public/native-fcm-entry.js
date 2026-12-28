@@ -127,7 +127,7 @@ function declareNativePush() {
     }
   }
   function clearPendingUnregister(record) {
-    const current = readPendingUnregister();
+    const current = readPendingUnregister() || pendingUnregister;
     if (!current || current.appId !== record.appId ||
         current.userId !== record.userId || current.token !== record.token) return;
     try { localStorage.removeItem(unregisterKey); } catch {}
