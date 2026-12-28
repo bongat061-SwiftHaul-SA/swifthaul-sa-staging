@@ -180,3 +180,30 @@ This update is evidence-only. No staging schema, migration ledger, functions, se
 A second read-only pass computed an MD5 over each complete SQL file and compared it with the stored SQL statement for every staging ledger entry. None of the 21 repository files lacking a normalized same-name ledger entry had an exact whole-file statement match. This does not establish that their effects are absent: a file may have been edited before application, split or consolidated, or its SQL may have been applied manually. It does mean there is no exact whole-file match in the stored ledger statements to use as provenance evidence for those 21 files.
 
 The three Paystack migrations listed above remain positive exact-content matches. The payout-hardening migration remains a distinct unresolved case: the current live function/constraint contain the expected safeguards, but neither the filename nor its full SQL body has an exact migration-ledger match.
+
+
+### Paystack-related migration content audit
+
+The same whole-file MD5 comparison was extended to the Paystack/refund/payout migration set. Eight source migrations have exact stored-statement matches in staging:
+
+- `booking_refund_requests_and_admin_review`
+- `harden_refund_requests_and_indexes`
+- `harden_driver_payout_request_concurrency`
+- `include_premium_rewards_in_driver_payout_balance`
+- `apply_paystack_driver_membership`
+- `paystack_refund_records`
+- `paystack_driver_payout_records`
+- `encrypt_driver_payout_request_accounts`
+
+Four further source files have same-name ledger records, but their complete SQL hashes do not match the stored statement:
+
+- `fix_paystack_page_booking_payment`
+- `index_cash_and_payout_foreign_keys`
+- `index_driver_upload_payout_and_document_audit_fks`
+- `get_driver_payout_available_balance`
+
+These four need a statement-level diff before their source can be considered reconciled. A name match alone is insufficient.
+
+The fifth file in this comparison, `20261130010000_harden_paystack_driver_payout_reversals.sql`, has neither a same-name ledger entry nor an exact whole-file statement match. Its expected function/constraint behavior is present in the live schema, but the migration provenance remains unresolved as described above.
+
+This narrows the Paystack history investigation, but does not clear the migration-lineage gate. No live database changes were made.
