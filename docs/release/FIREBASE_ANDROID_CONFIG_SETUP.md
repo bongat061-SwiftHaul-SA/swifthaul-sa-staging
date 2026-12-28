@@ -2,8 +2,8 @@
 
 The staging APK workflow expects one GitHub Actions repository secret:
 
-- Name: `FIREBASE_GOOGLE_SERVICES_JSON_B64`
-- Value: base64-encoded contents of the Firebase Android `google-services.json` file containing the three SwiftHaul Android clients.
+- Name: `FIREBASE_GOOGLE_SERVICES_JSON`
+- Value: the complete contents of the Firebase Android `google-services.json` file containing the three SwiftHaul Android clients.
 
 The approved Firebase project is `swifthaul-sa` (project number `215054333250`). The workflow validates the selected package name for each matrix build:
 
@@ -15,30 +15,18 @@ The same combined JSON can be supplied to each app build because the Google Serv
 
 ## Create the repository secret
 
-On a trusted local machine, encode the downloaded Firebase `google-services.json` file without printing its contents:
-
-```sh
-base64 -w 0 google-services.json
-```
-
-On macOS, use:
-
-```sh
-base64 < google-services.json | tr -d '\\n'
-```
-
-Copy the resulting single-line value into GitHub:
+In GitHub, open:
 
 **Repository → Settings → Secrets and variables → Actions → New repository secret**
 
-Set the name to `FIREBASE_GOOGLE_SERVICES_JSON_B64` and paste the encoded value. Do not commit the JSON file or encoded value to the repository, and do not add a Firebase service-account private key to this secret.
+Set the name to `FIREBASE_GOOGLE_SERVICES_JSON` and paste the complete JSON file contents as the secret value. Preserve the JSON structure. Do not commit the JSON file to the repository, and do not add a Firebase service-account private key to this secret.
 
 ## Workflow behaviour
 
 For each app, the staging workflow:
 
 1. Generates and syncs the Capacitor Android project.
-2. Decodes the secret only into the generated Android app module at `android/app/google-services.json`.
+2. Writes the secret only into the generated Android app module at `android/app/google-services.json`.
 3. Validates the Firebase project and exact package registration without printing configuration contents.
 4. Applies the pinned Google Services Gradle plugin version `4.4.4`.
 5. Bundles the native FCM bridge with the exact app ID and adds it to the Android entry page.
