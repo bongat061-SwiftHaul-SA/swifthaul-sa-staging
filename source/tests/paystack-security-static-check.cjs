@@ -3,6 +3,7 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..", "supabase", "functions");
 const read = (name) => fs.readFileSync(path.join(root, name, "index.ts"), "utf8");
 
+// Static checks are intentionally offline: no Paystack or Supabase calls are made.
 const webhook = read("paystack-webhook");
 const manual = read("paystack-driver-payout");
 const worker = read("driver-delivery-payout-worker");
