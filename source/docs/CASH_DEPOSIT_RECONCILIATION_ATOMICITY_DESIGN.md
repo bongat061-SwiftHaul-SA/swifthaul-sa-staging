@@ -282,3 +282,32 @@ The live `credit_driver_earning_on_delivery()` delegates to `public.settle_drive
 The active Edge Function inventory contains the ordinary `driver-delivery-payout-worker`, `driver-payouts`, `paystack-driver-payout`, and legacy `paystack-payouts`; no specifically named fleet-transfer worker was found. The ordinary driver Paystack payout path checks the cash-clearing ledger before creating a transfer, and the legacy `paystack-payouts` POST path returns HTTP 410. These findings do not establish that a fleet transfer is currently executed or that a working fleet transfer sender exists. They do establish that the database can create queued fleet transfer records without an in-function cash-liability check, and the known driver payout guard does not cover that queue table.
 
 **Risk classification: high-priority unresolved payout boundary.** Until the complete fleet transfer consumer path is located and proven to enforce the same authoritative zero-cash-liability rule immediately before transfer initiation, treat fleet transfer queue rows as non-payable when the associated driver has positive cash liability. Do not assume the ordinary driver payout guard protects fleet transfers. Add isolated tests for fleet percentage-share and rental models, both beneficiary types, retries, reversals, partial deposits, and concurrent cash reconciliation. No queue rows or payout records were read; no transfer or payment was initiated.
+
+
+### 7.6 Fleet payout consumer and migration-source trace (read-only, 2026-12-28)
+
+**Database consumer inventory**
+
+A catalog search of all public-schema function bodies for `fleet_payout_transfers` returned exactly one function: `settle_driver_delivery_earning(text)`. It is SECURITY DEFINER. The existing trigger wrapper `credit_driver_earning_on_delivery()` delegates to this function. No other public database function body referenced the fleet transfer queue in the inspected schema.
+
+The live `fleet_payout_transfers` table has RLS enabled, no user-facing policies, and only postgres/service_role table grants in the inspected role-grant view. No anon or authenticated table grant was present. The same service-role-only/no-policy pattern was observed for the related fleet tables. This is a useful access boundary, but it does not itself ensure that a trusted service-role consumer enforces cash liability.
+
+**Edge Function consumer inventory**
+
+The active staging Edge Function inventory contains no function whose slug includes `fleet` or `transfer`. The ordinary `driver-delivery-payout-worker` v9 source was inspected: it claims `driver_delivery_payout_queue`, loads an approved `driver_payout_requests` row with `request_source='delivery_auto'`, and initiates a Paystack transfer for that ordinary driver payout request. It does not read or claim `fleet_payout_transfers`. The other active payout-related functions are named `driver-payouts`, `paystack-driver-payout`, and `paystack-payouts`; none is identified as a fleet transfer consumer by the active function inventory. No fleet queue consumer was found in the active Edge Function list or in the inspected ordinary worker.
+
+**Migration lineage gap**
+
+The staging migration ledger contains applied entries:
+- `fleet_owner_portal_and_split_earnings` (version `20261111221027`);
+- `unify_verified_driver_delivery_earnings` (version `20261122150009`);
+- `settle_driver_earnings_on_payment_confirmation` (version `20261122150124`);
+- `fix_driver_earning_event_type` (version `20261122151615`).
+
+The main integration branch contains the fleet baseline migration `20261112010000_fleet_owner_portal_and_split_earnings.sql`, but the checked-in migration directory does not contain files corresponding to the three later ledger entries above. The fleet baseline creates `credit_driver_earning_on_delivery()` with direct ledger and fleet-transfer queue logic. The live trigger wrapper instead delegates to `settle_driver_delivery_earning(waybill)`, whose body applies paid/non-refunded/verified-recipient-PIN gates and then queues the same fleet beneficiary types. This later runtime evolution is visible in the live database, but the matching later SQL migration source has not been recovered in the main repository.
+
+**Conclusion**
+
+The current evidence supports a narrower, precise statement: the database creates fleet transfer queue rows; no active fleet queue consumer was found; the known ordinary driver payout worker does not consume that queue; and no independent fleet transfer sender has been identified. Therefore, a current fleet payout execution path is **not established** by this audit. The queue is service-role-only and should remain treated as a non-payable ledger/queue until a specific consumer is found and its cash-liability check is proven. The absence of a consumer in the active Edge Function inventory is not proof that no external/manual service or dashboard process exists.
+
+Before any fleet transfer worker is built or enabled, recover and check in the SQL sources for the three later applied migrations, trace the current `settle_driver_delivery_earning` definition to an exact source commit and applied ledger entry, and add an atomic zero-cash-liability check at the final transfer-claim boundary. Cover both fleet-owner and driver beneficiaries, percentage-split and weekly-rental contracts, retries, refunds/reversals, and concurrent deposit reconciliation. No transfer queue rows were read; no payment, transfer, DB write, deployment, or worker execution occurred.
