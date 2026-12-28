@@ -3,18 +3,48 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 const response=(s:number,t:string)=>new Response(t,{status:s,headers:{"Content-Type":"text/plain","Cache-Control":"no-store"}});
 function hex(bytes:ArrayBuffer){return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function equal(a:string,b:string){if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0;}
+async function verifySignature(req:Request,rawBytes:Uint8Array,apiSecret:string):Promise<boolean|"misconfigured">{
+ const header=req.headers.get("Paystack-Signature");
+ if(header){
+  const configured=[Deno.env.get("PAYSTACK_WEBHOOK_SECRET"),Deno.env.get("PAYSTACK_WEBHOOK_SECRET_PREVIOUS")].filter((v):v is string=>Boolean(v));
+  if(!configured.length||configured.some(v=>!v.startsWith("whsec_")))return "misconfigured";
+  const fields=header.split(",").map(v=>v.trim());
+  const timestamps=fields.filter(v=>v.startsWith("t="));
+  const signatures=fields.filter(v=>v.startsWith("v1=")).map(v=>v.slice(3));
+  if(timestamps.length!==1||!signatures.length)return false;
+  const timestampText=timestamps[0].slice(2),timestamp=Number(timestampText);
+  if(!/^[0-9]{9,12}$/.test(timestampText)||!Number.isSafeInteger(timestamp)||Math.abs(Math.floor(Date.now()/1000)-timestamp)>300)return false;
+  const prefix=new TextEncoder().encode(timestampText+".");
+  const payload=new Uint8Array(prefix.length+rawBytes.length);payload.set(prefix);payload.set(rawBytes,prefix.length);
+  const parsed=signatures.map(value=>{const split=value.indexOf(":");return split>0?{keyId:value.slice(0,split),signature:value.slice(split+1)}:null;}).filter((v):v is {keyId:string;signature:string}=>Boolean(v));
+  if(!parsed.length||parsed.length!==signatures.length||parsed.some(v=>!/^whk_[A-Za-z0-9_-]+$/.test(v.keyId)||!/^[0-9a-f]{128}$/.test(v.signature)))return false;
+  for(const signingSecret of configured){
+   const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(signingSecret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
+   const expected=hex(await crypto.subtle.sign("HMAC",key,payload));
+   if(parsed.some(v=>equal(expected,v.signature)))return true;
+  }
+  return false;
+ }
+ const supplied=(req.headers.get("x-paystack-signature")||"").toLowerCase();
+ if(!/^[0-9a-f]{128}$/.test(supplied))return false;
+ const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(apiSecret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
+ const digest=hex(await crypto.subtle.sign("HMAC",key,rawBytes));
+ return equal(digest,supplied);
+}
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return response(405,"Method not allowed");
  const secret=Deno.env.get("PAYSTACK_SECRET_KEY");if(!secret)return response(503,"Webhook secret unavailable");
- const raw=await req.text();if(raw.length>256000)return response(413,"Payload too large");
- const supplied=(req.headers.get("x-paystack-signature")||"").toLowerCase();
- if(!/^[0-9a-f]{128}$/.test(supplied))return response(401,"Invalid signature");
- const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
- const digest=hex(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw)));
- if(!equal(digest,supplied))return response(401,"Invalid signature");
+ const configuredMode=Deno.env.get("PAYSTACK_MODE");
+ if(!secret.startsWith("sk_test_")||(configuredMode&&configuredMode!=="sandbox"))return response(403,"Staging test mode required");
+ const rawBytes=new Uint8Array(await req.arrayBuffer());if(rawBytes.byteLength>256000)return response(413,"Payload too large");
+ const signatureValid=await verifySignature(req,rawBytes,secret);
+ if(signatureValid==="misconfigured")return response(503,"Webhook signing secret unavailable");
+ if(!signatureValid)return response(401,"Invalid signature");
+ const raw=new TextDecoder().decode(rawBytes);
  let event:Record<string,any>;try{event=JSON.parse(raw)}catch{return response(400,"Invalid JSON");}
+ const domain=String(event.data?.domain||event.domain||"").toLowerCase();
+ if(domain==="live")return response(403,"Live Paystack event rejected by staging");
  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!service)return response(503,"Backend unavailable");
- const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const emitTaxDocument=async(payload:Record<string,string>)=>{const endpoint=Deno.env.get("TAX_DOCUMENTS_API_URL"),secret=Deno.env.get("TAX_DOCUMENT_WEBHOOK_SECRET");if(!endpoint||!secret){console.error("Tax PDF event cannot run: TAX_DOCUMENTS_API_URL / TAX_DOCUMENT_WEBHOOK_SECRET not configured.");return false;}const body=JSON.stringify(payload);const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const signature=hex(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(body)));try{const result=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","x-tax-doc-signature":signature},body,signal:AbortSignal.timeout(15000)});if(!result.ok){console.error("Tax PDF generation failed",result.status,await result.text());return false;}return true;}catch(error){console.error("Tax PDF generation request failed",String(error));return false;}};
  const sendNotification=async(payload:Record<string,unknown>)=>{try{const response=await fetch(url+"/functions/v1/notification-dispatch",{method:"POST",headers:{Authorization:"Bearer "+service,apikey:Deno.env.get("SUPABASE_ANON_KEY")||"","Content-Type":"application/json"},body:JSON.stringify({action:"send",...payload})});if(!response.ok)console.error("Notification dispatch failed",response.status,await response.text());}catch(error){console.error("Notification dispatch unavailable",String(error));}};
  if(event.event==="charge.success"){
