@@ -18,6 +18,8 @@ function declareNativePush() {
 
   const consentKey = "swifthaul-device-setup-v2-" + appKey;
   const tokenKey = "swifthaul-native-fcm-token-v1-" + appKey;
+  const tokenOwnerKey = "swifthaul-native-fcm-token-owner-v1-" + appKey;
+  const unregisterKey = "swifthaul-native-fcm-unregister-v1-" + appKey;
   const installationKey = "swifthaul-installation-id-v1-" + appKey;
   let accountReady = false;
   let currentSession = null;
@@ -45,11 +47,23 @@ function declareNativePush() {
   function readToken() {
     try { return localStorage.getItem(tokenKey) || ""; } catch { return ""; }
   }
-  function writeToken(token) {
-    try { localStorage.setItem(tokenKey, token); } catch {}
+  function readTokenOwner() {
+    try { return localStorage.getItem(tokenOwnerKey) || ""; } catch { return ""; }
+  }
+  function writeToken(token, userId) {
+    if (typeof userId !== "string" || !userId.trim()) return false;
+    try {
+      localStorage.setItem(tokenKey, token);
+      localStorage.setItem(tokenOwnerKey, userId);
+      return localStorage.getItem(tokenKey) === token &&
+        localStorage.getItem(tokenOwnerKey) === userId;
+    } catch { return false; }
   }
   function clearToken() {
-    try { localStorage.removeItem(tokenKey); } catch {}
+    try {
+      localStorage.removeItem(tokenKey);
+      localStorage.removeItem(tokenOwnerKey);
+    } catch {}
   }
   function getInstallationId() {
     try {
@@ -88,17 +102,66 @@ function declareNativePush() {
       return false;
     }
   }
-  async function retryPendingUnregister() {
-    if (!pendingUnregister) return;
-    const pending = pendingUnregister;
-    const removed = await unregisterToken(pending.token, pending.session);
-    if (removed && pendingUnregister === pending) {
-      pendingUnregister = null;
-      if (readToken() === pending.token) clearToken();
+  function readPendingUnregister() {
+    try {
+      const value = JSON.parse(localStorage.getItem(unregisterKey) || "null");
+      if (!value || typeof value !== "object" || value.appId !== appId ||
+          !(value.userId === null || (typeof value.userId === "string" && value.userId.trim())) ||
+          typeof value.token !== "string" || value.token.length < 20) {
+        if (value !== null) localStorage.removeItem(unregisterKey);
+        return null;
+      }
+      return { appId: value.appId, userId: value.userId, token: value.token };
+    } catch {
+      try { localStorage.removeItem(unregisterKey); } catch {}
+      return null;
     }
   }
+  function hasPendingUnregister() {
+    const saved = readPendingUnregister();
+    pendingUnregister = saved || pendingUnregister;
+    return Boolean(pendingUnregister);
+  }
+  function queuePendingUnregister(token, userId) {
+    if (typeof token !== "string" || token.length < 20 ||
+        !(userId === null || (typeof userId === "string" && userId.trim()))) return false;
+    const existing = readPendingUnregister() || pendingUnregister;
+    if (existing && (existing.appId !== appId ||
+        existing.userId !== userId || existing.token !== token)) {
+      console.warn("SwiftHaul retained an earlier account's pending notification cleanup.");
+      return false;
+    }
+    const record = { appId, userId, token };
+    pendingUnregister = record;
+    try {
+      localStorage.setItem(unregisterKey, JSON.stringify(record));
+      return true;
+    } catch {
+      console.warn("SwiftHaul notification cleanup could not be saved on this device.");
+      return false;
+    }
+  }
+  function clearPendingUnregister(record) {
+    const current = readPendingUnregister() || pendingUnregister;
+    if (!current || current.appId !== record.appId ||
+        current.userId !== record.userId || current.token !== record.token) return;
+    try { localStorage.removeItem(unregisterKey); } catch {}
+    pendingUnregister = null;
+    if (readToken() === record.token) clearToken();
+  }
+  async function retryPendingUnregister() {
+    const pending = readPendingUnregister() || pendingUnregister;
+    pendingUnregister = pending;
+    if (!pending) return false;
+    if (typeof pending.userId !== "string" || !pending.userId.trim()) return false;
+    const session = await getSession();
+    if (!session || session.user.id !== pending.userId) return false;
+    const removed = await unregisterToken(pending.token, session);
+    if (removed) clearPendingUnregister(pending);
+    return removed;
+  }
   function currentAttempt(epoch, userId, installationId) {
-    return accountReady && lifecycle === epoch && hasConsent() && !pendingUnregister &&
+    return accountReady && lifecycle === epoch && hasConsent() && !hasPendingUnregister() &&
       currentSession?.user?.id === userId &&
       getInstallationId() === installationId;
   }
@@ -119,29 +182,40 @@ function declareNativePush() {
       return;
     }
     try {
+      const previousToken = readToken();
+      if (previousToken && previousToken !== token) {
+        queuePendingUnregister(previousToken, readTokenOwner() || null);
+        await retryPendingUnregister();
+        if (hasPendingUnregister()) return;
+      }
+      // Persist the token and its original account before the server can register it.
+      // If local storage is unavailable, do not create an untraceable server token.
+      if (!writeToken(token, userId)) {
+        console.warn("SwiftHaul could not safely save native notification ownership on this device.");
+        return;
+      }
       const registered = await invokeTokenAction("register", token, session);
       if (!registered) {
         if (currentAttempt(epoch, userId, installationId)) {
           pendingToken = token;
         } else {
-          pendingUnregister = { token, session };
+          queuePendingUnregister(token, userId);
           await retryPendingUnregister();
         }
         console.warn("SwiftHaul native notification registration is pending.");
         return;
       }
       if (!currentAttempt(epoch, userId, installationId)) {
-        pendingUnregister = { token, session };
+        queuePendingUnregister(token, userId);
         await retryPendingUnregister();
         return;
       }
-      writeToken(token);
       pendingToken = "";
     } catch {
       if (currentAttempt(epoch, userId, installationId)) {
         pendingToken = token;
       } else {
-        pendingUnregister = { token, session };
+        queuePendingUnregister(token, session?.user?.id || readTokenOwner() || null);
         await retryPendingUnregister();
       }
       console.warn("SwiftHaul native notification registration is pending.");
@@ -209,7 +283,7 @@ function declareNativePush() {
   }
 
   async function registerIfAllowed() {
-    if (!accountReady || registering || !hasConsent() || pendingUnregister) return;
+    if (!accountReady || registering || !hasConsent() || hasPendingUnregister()) return;
     registering = true;
     const epoch = lifecycle;
     const userId = currentSession?.user?.id;
@@ -225,7 +299,7 @@ function declareNativePush() {
       console.warn("SwiftHaul could not refresh native notification registration.");
     } finally {
       registering = false;
-      if (accountReady && hasConsent() && !pendingUnregister &&
+      if (accountReady && hasConsent() && !hasPendingUnregister() &&
           currentSession?.user?.id && currentSession.user.id !== userId) {
         void registerIfAllowed();
       }
@@ -246,7 +320,7 @@ function declareNativePush() {
     }
     lifecycle += 1;
     await retryPendingUnregister();
-    if (pendingUnregister) {
+    if (hasPendingUnregister()) {
       return { granted: true, message: "Your notification choice is saved. Previous account cleanup is still retrying before this device can register again." };
     }
     try {
@@ -266,13 +340,13 @@ function declareNativePush() {
     const session = currentSession || await getSession();
     const token = readToken();
     if (token) {
-      pendingUnregister = { token, session };
+      queuePendingUnregister(token, session?.user?.id || readTokenOwner() || null);
       await retryPendingUnregister();
     }
     return {
       disabled: true,
-      cleanupPending: Boolean(pendingUnregister),
-      message: pendingUnregister
+      cleanupPending: hasPendingUnregister(),
+      message: hasPendingUnregister()
         ? "Notifications are disabled. Device registration cleanup will retry when the connection is available."
         : "SwiftHaul notifications are turned off on this device."
     };
@@ -289,18 +363,18 @@ function declareNativePush() {
       pendingToken = "";
       const token = readToken();
       if (token) {
-        pendingUnregister = { token, session: currentSession };
+        queuePendingUnregister(token, currentSession?.user?.id || readTokenOwner() || null);
         await retryPendingUnregister();
       }
     }
     currentSession = nextSession;
     accountReady = true;
-    if (pendingUnregister && pendingUnregister.session?.user?.id !== nextSession.user.id) return;
-    if (!hasConsent() && readToken() && !pendingUnregister) {
-      pendingUnregister = { token: readToken(), session: currentSession };
+    if (hasPendingUnregister() && pendingUnregister.userId !== nextSession.user.id) return;
+    if (!hasConsent() && readToken() && !hasPendingUnregister()) {
+      queuePendingUnregister(readToken(), readTokenOwner() || null);
       await retryPendingUnregister();
     }
-    if (hasConsent() && !pendingUnregister) void registerIfAllowed();
+    if (hasConsent() && !hasPendingUnregister()) void registerIfAllowed();
   });
 
   document.addEventListener("account-cleared", () => {
@@ -311,13 +385,13 @@ function declareNativePush() {
     currentSession = null;
     pendingToken = "";
     if (token) {
-      pendingUnregister = { token, session: previousSession };
+      queuePendingUnregister(token, previousSession?.user?.id || readTokenOwner() || null);
       void retryPendingUnregister();
     }
   });
 
   window.addEventListener("online", async () => {
     await retryPendingUnregister();
-    if (accountReady && hasConsent() && !pendingUnregister) void registerIfAllowed();
+    if (accountReady && hasConsent() && !hasPendingUnregister()) void registerIfAllowed();
   });
 }
