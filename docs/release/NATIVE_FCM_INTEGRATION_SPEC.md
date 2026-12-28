@@ -21,6 +21,7 @@ This document does not authorize Firebase project changes, secret creation, Supa
 - The three Capacitor configuration files declare the expected app IDs, but none contains Firebase-specific configuration. The APK workflow does not currently create per-app Firebase configuration files or apply a Google Services plugin.
 - The native bridge currently expects a compile-time `__SWIFTHAUL_APP_ID__` value. The APK workflow does not bundle the bridge or provide that define, so the app identifier injection mechanism still needs to be designed.
 - The bridge's current registration payload contains only `action`, `app_id`, and `token`; it does not provide a stable installation identifier. Its `account-cleared` handler stops future registration but does not call an unregister operation. Pending tokens are held only in memory. These are gaps to resolve before relying on the bridge for account switching, uninstall/reinstall, token rotation, or reliable retry.
+- The first-use setup work on `fix/device-permission-setup-persistence-20261228` already calls `window.swiftHaulNativePush.enableFromUserGesture()` when the native bridge exists, then falls back to the browser Web Push flow when it does not. This is the intended user-gesture integration point, but it cannot activate native FCM until the APK build actually bundles and loads the bridge.
 
 ## 3. Firebase Android application configuration
 
