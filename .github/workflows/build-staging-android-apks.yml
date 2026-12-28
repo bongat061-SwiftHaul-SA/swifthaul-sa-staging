@@ -75,7 +75,7 @@ jobs:
         env:
           NODE_PATH: ${{ github.workspace }}/${{ matrix.path }}/node_modules
         run: |
-          npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'${{ matrix.app_id }}'"' --outfile=public/native-fcm.bundle.js
+          "${{ github.workspace }}/${{ matrix.path }}/node_modules/.bin/esbuild" public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"'${{ matrix.app_id }}'"' --outfile=public/native-fcm.bundle.js
           test -s public/native-fcm.bundle.js
 
       - name: Use current Customer website as APK entry point
