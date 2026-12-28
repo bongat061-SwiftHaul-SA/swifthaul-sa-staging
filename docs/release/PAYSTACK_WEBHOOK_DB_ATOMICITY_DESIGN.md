@@ -207,3 +207,17 @@ These four need a statement-level diff before their source can be considered rec
 The fifth file in this comparison, `20261130010000_harden_paystack_driver_payout_reversals.sql`, has neither a same-name ledger entry nor an exact whole-file statement match. Its expected function/constraint behavior is present in the live schema, but the migration provenance remains unresolved as described above.
 
 This narrows the Paystack history investigation, but does not clear the migration-lineage gate. No live database changes were made.
+
+
+### Follow-up statement-level diffs
+
+The four same-name/hash-mismatched Paystack-related files were compared directly with their stored ledger SQL. After removing SQL line comments and normalizing whitespace, all four bodies match exactly. The differences are comments/formatting only; these four are now content-equivalent for this audit:
+
+- `fix_paystack_page_booking_payment`
+- `index_cash_and_payout_foreign_keys`
+- `index_driver_upload_payout_and_document_audit_fks`
+- `get_driver_payout_available_balance`
+
+The unmatched payout-reversal migration was also compared against the live function and constraint. After removing comments and normalizing whitespace, the source function body and live `guard_driver_payout_cash_liability()` definition match except for the final statement terminator emitted by the source file. The live `driver_earnings_ledger_event_type_check` definition also matches the source migration's allowed event types, including `payout_reversal`.
+
+This establishes that the migration's expected function/constraint effects are present in the current database. It still does **not** establish which migration execution introduced them: the ledger has no same-name record and no exact whole-file statement match. Preserve this as a provenance/history anomaly, not as evidence that the runtime safeguard is missing.
