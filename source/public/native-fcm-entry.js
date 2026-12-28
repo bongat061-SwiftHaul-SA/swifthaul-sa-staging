@@ -28,6 +28,7 @@ function declareNativePush() {
   let registering = false;
   let listenersReady = false;
   let lifecycle = 0;
+  let consentWriteBlocked = false;
 
   const api = () => window.swiftHaulSupabase;
 
@@ -37,12 +38,18 @@ function declareNativePush() {
       return value && typeof value === "object" ? value : {};
     } catch { return {}; }
   }
-  function hasConsent() { return readSetup().notifications === "granted"; }
+  function hasConsent() { return !consentWriteBlocked && readSetup().notifications === "granted"; }
   function writeConsent(value) {
     const setup = readSetup();
     setup.notifications = value;
-    try { localStorage.setItem(consentKey, JSON.stringify(setup)); return true; }
-    catch { return false; }
+    try {
+      localStorage.setItem(consentKey, JSON.stringify(setup));
+      consentWriteBlocked = false;
+      return true;
+    } catch {
+      consentWriteBlocked = true;
+      return false;
+    }
   }
   function readToken() {
     try { return localStorage.getItem(tokenKey) || ""; } catch { return ""; }
@@ -311,7 +318,9 @@ function declareNativePush() {
     let permission = await PushNotifications.checkPermissions();
     if (permission.receive !== "granted") permission = await PushNotifications.requestPermissions();
     if (permission.receive !== "granted") {
-      writeConsent("denied");
+      if (!writeConsent("denied")) {
+        return { granted: false, message: "Android notification permission was not granted, but your choice could not be saved. Native registration is blocked until setup can be saved successfully." };
+      }
       return { granted: false, message: "Notification permission was not granted. You can enable it later in Android settings." };
     }
     // Save SwiftHaul consent before Android can emit the asynchronous token callback.
@@ -327,9 +336,11 @@ function declareNativePush() {
       await PushNotifications.register();
       return { granted: true, message: "Native notifications are enabled on this device." };
     } catch {
-      writeConsent("deferred");
+      const saved = writeConsent("deferred");
       lifecycle += 1;
-      return { granted: false, message: "Android could not finish notification setup. You can retry from Account." };
+      return { granted: false, message: saved
+        ? "Android could not finish notification setup. You can retry from Account."
+        : "Android could not finish notification setup, and the deferred choice could not be saved. Native registration is blocked until setup can be saved successfully." };
     }
   }
 
