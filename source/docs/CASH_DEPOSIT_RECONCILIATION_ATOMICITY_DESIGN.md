@@ -352,3 +352,25 @@ The live booking trigger inventory also contains both a delivered-status wrapper
 - Do not create or enable a fleet transfer worker until the fleet source lineage and an atomic zero-cash-liability check at the final fleet transfer claim boundary are established.
 
 This was a read-only review. No queue rows, payout requests, bank details, secrets, or payment records were read. No Paystack request, transfer, payment, notification, migration, deployment, or database write was performed.
+
+
+### 7.8 Recovered source migrations for ordinary queue triggers and fleet baseline (read-only, 2026-12-28)
+
+A further Git-history inspection recovered additional migration source files from the historical automatic-payout branch in the staging repository:
+
+- Repository: `Bongat061-SwiftHaul-SA/swifthaul-sa-staging`
+- Branch: `feat/automatic-driver-delivery-payouts`
+- Branch head: `767501ad2a78f3498c11c025906164b0b5268253`
+- `source/supabase/migrations/20261218185809_queue_verified_paystack_delivery_payouts.sql`, blob `23c75f5c5e7e364dd49c80074df0f29fdc9865e7`.
+- `source/supabase/migrations/20261218190745_enqueue_cash_delivery_payouts_after_reconciliation.sql`, blob `b89235fb8ed219ed7dcb35026198286c87ac349d`.
+- `source/supabase/migrations/20261218203000_allow_delivery_payout_batches.sql`, blob `350f16852f8ef24ee52f87c812db3dcca24ece24`.
+
+The first migration creates the ordinary queue and its Paystack-paid earning-ledger trigger. Its eligibility checks include a positive ordinary `paid-delivery:<waybill>` event, delivered/paid/non-refunded booking, matching driver, complete ZAR Paystack transaction, and verified recipient PIN. It explicitly states that the migration only queues work and does not itself initiate a Paystack transfer.
+
+The second migration creates the cash-reconciliation trigger. It takes a per-driver advisory transaction lock, recalculates the full cash-clearing ledger balance, and returns without queuing if the balance is non-zero. At zero balance, it queues only matching cash bookings that are delivered, paid, non-refunded, have a positive ordinary earning event, and have verified recipient PIN evidence. The third migration permits multiple delivery queue rows to share one payout request for a batched transfer.
+
+The same branch contains the fleet baseline migration `source/supabase/migrations/20261112010000_fleet_owner_portal_and_split_earnings.sql`, blob `b9fceae153e6fc22d9fb88adbb886b138fcdec38`. That historical baseline creates fleet tables and a `credit_driver_earning_on_delivery()` trigger function which, on a delivered-status transition, directly writes fleet wallet entries and queued fleet beneficiary transfers. It does not check the cash-clearing ledger before those fleet queue inserts. This is historical source evidence, not proof that this is the currently deployed function body: the live staging function was separately observed to have evolved to `settle_driver_delivery_earning(waybill)` and the matching later SQL migration source remains unrecovered.
+
+The original source repository also contains branch `feature/automatic-driver-payouts-staging` at commit `f6415d5a37a5c921e394787e9d9a48c94122c1c8`; its queue migration is the previously recorded storage-only migration. The recovered trigger migrations above are from the later staging-repository branch and help explain the ordinary queue trigger path, but they do not recover the three missing live migration sources `20261122150009`, `20261122150124`, and `20261122151615`, nor the exact source for the live claim function and worker wiring.
+
+**Updated provenance assessment:** ordinary queue-trigger source is now partially recovered and matches the observed division between Paystack-paid and cash-reconciled queue creation. Fleet baseline source confirms that the original fleet trigger had no cash-liability guard; the current live settlement implementation still requires exact source recovery and a final-claim cash-liability safeguard. No database rows, secrets, or payout records were accessed; no worker or payment operation was invoked.
