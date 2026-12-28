@@ -25,8 +25,12 @@
     try {
       if (sessionStorage.getItem(legacyKey) === "seen") {
         const migrated = { notifications: "deferred", location: "deferred" };
-        localStorage.setItem(storageKey, JSON.stringify(migrated));
-        return migrated;
+        const serialized = JSON.stringify(migrated);
+        localStorage.setItem(storageKey, serialized);
+        const verified = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (verified?.notifications === "deferred" && verified?.location === "deferred") {
+          return migrated;
+        }
       }
     } catch {}
     return { notifications: null, location: null };
