@@ -51,10 +51,13 @@ function declareNativePush() {
     try { return localStorage.getItem(tokenOwnerKey) || ""; } catch { return ""; }
   }
   function writeToken(token, userId) {
+    if (typeof userId !== "string" || !userId.trim()) return false;
     try {
       localStorage.setItem(tokenKey, token);
       localStorage.setItem(tokenOwnerKey, userId);
-    } catch {}
+      return localStorage.getItem(tokenKey) === token &&
+        localStorage.getItem(tokenOwnerKey) === userId;
+    } catch { return false; }
   }
   function clearToken() {
     try {
@@ -195,7 +198,12 @@ function declareNativePush() {
         await retryPendingUnregister();
         return;
       }
-      writeToken(token, userId);
+      if (!writeToken(token, userId)) {
+        queuePendingUnregister(token, userId);
+        await retryPendingUnregister();
+        console.warn("SwiftHaul could not safely save native notification ownership on this device.");
+        return;
+      }
       pendingToken = "";
     } catch {
       if (currentAttempt(epoch, userId, installationId)) {
