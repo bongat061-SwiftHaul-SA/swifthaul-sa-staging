@@ -428,3 +428,25 @@ This section records a read-only comparison of the PR #132 branch `fix/device-pe
 6. Only after review and explicit approval, plan native sync, Firebase config injection, APK builds, and physical-device tests.
 
 No Edge Function, database, secret, runtime code, workflow, APK, or deployed setting was changed during this audit.
+
+
+## 16. Source implementation draft prepared — 2026-12-28
+
+A separate draft implementation PR is now open: [PR #134 — Native FCM consent and token lifecycle for all three apps](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/pull/134). It is stacked on PR #132 and remains unmerged.
+
+The source-only draft:
+- Replaces the nonexistent `native-push-tokens` function call with the deployed authenticated `push-notifications` register/unregister actions.
+- Writes the app-specific consent grant before invoking Android registration and gates token uploads/retries on the persisted choice.
+- Adds a native notification withdrawal action, authenticated token cleanup, account lifecycle checks, and a strict route-key allowlist.
+- Aligns all three app manifests and lockfiles to Capacitor 8 and Push Notifications 8, matching the versions proposed in PR #131.
+- Adds static contract assertions. GitHub Actions run #56 completed successfully on implementation commit `63459abbda1116414eb8249d1f4507b424152e01`.
+
+### 16.1 Remaining release blockers
+
+- The staging APK workflow was deliberately left unchanged. The new native bridge is not yet bundled or loaded into APKs; workflow wiring and APK builds require separate approval.
+- The three Firebase Android registrations were user-confirmed, but matching `google-services.json` files and GitHub secret names/configuration have not been verified or added. FCM token acquisition is therefore unverified.
+- The deployed token endpoint does not accept or persist an installation identifier. The draft uses a stable local identifier only to reject stale asynchronous work; server-side installation identity still requires an approved backend contract.
+- Unregister retry state is in memory. A durable cleanup queue across app closure/offline periods would require a backend design and is not included.
+- No native sync, APK build, physical-device test, live FCM send, secret read, Edge Function change/deploy, database change, merge, or release was performed.
+
+The implementation remains approval-gated. Review order remains PR #131/PR #132 dependency and consent coordination, then PR #134 source review, then a separately approved Firebase configuration and APK/device validation phase.
