@@ -216,3 +216,19 @@ Required safeguards:
 5. Add deterministic static/unit tests for the race where the FCM token callback fires before the permission UI promise resolves, and for sign-out/account switch while registration is pending.
 
 These are source-review findings and requirements, not claims that runtime FCM is active. No runtime code or backend behaviour is changed by this addition.
+
+
+## 11. PR #132 static-test coverage and dependency sequencing
+
+A source review of `source/tests/native-location-permissions-static-check.cjs` on PR #132 found that the test currently asserts Customer and Driver Geolocation remain pinned to Capacitor 7 (`7.1.8`). PR #131 proposes the Capacitor 8 migration, where the corresponding dependency is `@capacitor/geolocation` 8.2.7. The test assertion and dependency migration therefore need a coordinated update when the branches are integrated; do not interpret a failure caused by the old major-version assertion as a runtime permission regression.
+
+The same static test checks that setup choices persist, notification and location deferrals are recorded independently, users can reopen setup, and temporary location failures remain retryable. It does not currently assert the native notification consent lifecycle requirements introduced in this specification, including:
+
+- no token registration while app-specific consent is deferred, denied, unavailable, or revoked;
+- an explicit notification opt-out action and persisted withdrawal;
+- backend unregister and pending-token clearing on withdrawal, sign-out, and account switch;
+- re-checking consent immediately before token upsert and on token callbacks/retries;
+- safe handling of a registration callback racing the permission request;
+- fixed route-key allowlisting for notification taps.
+
+These should become dedicated FCM static/unit tests alongside the native bridge implementation, rather than being treated as covered by the existing location-permission static check. The current PR #132 test is a source-level contract check and does not prove Android permission dialogs, FCM delivery, or physical-device behaviour.
