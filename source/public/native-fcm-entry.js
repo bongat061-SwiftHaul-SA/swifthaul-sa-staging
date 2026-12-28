@@ -22,6 +22,7 @@ function declareNativePush() {
   let accountReady = false;
   let currentSession = null;
   let pendingToken = "";
+  let pendingUnregister = null;
   let registering = false;
   let listenersReady = false;
   let lifecycle = 0;
@@ -79,13 +80,27 @@ function declareNativePush() {
     return !error && !data?.error && data?.success === true;
   }
   async function unregisterToken(token, session) {
-    if (!token || !session?.access_token) return;
-    try { await invokeTokenAction("unregister", token, session); }
-    catch { console.warn("SwiftHaul native notification removal could not be confirmed."); }
+    if (!token) return true;
+    if (!session?.access_token) return false;
+    try { return await invokeTokenAction("unregister", token, session); }
+    catch {
+      console.warn("SwiftHaul native notification removal could not be confirmed.");
+      return false;
+    }
   }
-  function currentAttempt(epoch, userId) {
+  async function retryPendingUnregister() {
+    if (!pendingUnregister) return;
+    const pending = pendingUnregister;
+    const removed = await unregisterToken(pending.token, pending.session);
+    if (removed && pendingUnregister === pending) {
+      pendingUnregister = null;
+      if (readToken() === pending.token) clearToken();
+    }
+  }
+  function currentAttempt(epoch, userId, installationId) {
     return accountReady && lifecycle === epoch && hasConsent() &&
-      currentSession?.user?.id === userId;
+      currentSession?.user?.id === userId &&
+      getInstallationId() === installationId;
   }
 
   async function saveToken(token) {
@@ -96,27 +111,28 @@ function declareNativePush() {
     }
     const epoch = lifecycle;
     const userId = currentSession.user.id;
+    const installationId = getInstallationId();
     const session = await getSession();
-    if (!session || session.user.id !== userId || !currentAttempt(epoch, userId)) return;
-    if (!getInstallationId()) {
+    if (!session || session.user.id !== userId || !currentAttempt(epoch, userId, installationId)) return;
+    if (!installationId) {
       console.warn("SwiftHaul native notification setup needs device storage.");
       return;
     }
     try {
       const registered = await invokeTokenAction("register", token, session);
       if (!registered) {
-        if (currentAttempt(epoch, userId)) pendingToken = token;
+        if (currentAttempt(epoch, userId, installationId)) pendingToken = token;
         console.warn("SwiftHaul native notification registration is pending.");
         return;
       }
-      if (!currentAttempt(epoch, userId)) {
+      if (!currentAttempt(epoch, userId, installationId)) {
         await unregisterToken(token, session);
         return;
       }
       writeToken(token);
       pendingToken = "";
     } catch {
-      if (currentAttempt(epoch, userId)) pendingToken = token;
+      if (currentAttempt(epoch, userId, installationId)) pendingToken = token;
       console.warn("SwiftHaul native notification registration is pending.");
     }
   }
@@ -186,13 +202,14 @@ function declareNativePush() {
     registering = true;
     const epoch = lifecycle;
     const userId = currentSession?.user?.id;
+    const installationId = getInstallationId();
     try {
       await installListeners();
-      if (!currentAttempt(epoch, userId)) return;
+      if (!currentAttempt(epoch, userId, installationId)) return;
       const permission = await PushNotifications.checkPermissions();
-      if (!currentAttempt(epoch, userId) || permission.receive !== "granted") return;
+      if (!currentAttempt(epoch, userId, installationId) || permission.receive !== "granted") return;
       await PushNotifications.register();
-      if (pendingToken && currentAttempt(epoch, userId)) await saveToken(pendingToken);
+      if (pendingToken && currentAttempt(epoch, userId, installationId)) await saveToken(pendingToken);
     } catch {
       console.warn("SwiftHaul could not refresh native notification registration.");
     } finally { registering = false; }
@@ -226,9 +243,18 @@ function declareNativePush() {
     lifecycle += 1;
     pendingToken = "";
     const session = currentSession || await getSession();
-    await unregisterToken(readToken(), session);
-    clearToken();
-    return { disabled: true, message: "SwiftHaul notifications are turned off on this device." };
+    const token = readToken();
+    if (token) {
+      pendingUnregister = { token, session };
+      await retryPendingUnregister();
+    }
+    return {
+      disabled: true,
+      cleanupPending: Boolean(pendingUnregister),
+      message: pendingUnregister
+        ? "Notifications are disabled. Device registration cleanup will retry when the connection is available."
+        : "SwiftHaul notifications are turned off on this device."
+    };
   }
 
   window.swiftHaulNativePush = { isNative: true, enableFromUserGesture, disableFromUserGesture };
@@ -236,15 +262,24 @@ function declareNativePush() {
   document.addEventListener("account-ready", async () => {
     const nextSession = await getSession();
     if (!nextSession) return;
+    await retryPendingUnregister();
     if (currentSession?.user?.id && currentSession.user.id !== nextSession.user.id) {
       lifecycle += 1;
       pendingToken = "";
-      await unregisterToken(readToken(), currentSession);
-      clearToken();
+      const token = readToken();
+      if (token) {
+        pendingUnregister = { token, session: currentSession };
+        await retryPendingUnregister();
+      }
     }
     currentSession = nextSession;
     accountReady = true;
-    if (hasConsent()) void registerIfAllowed();
+    if (!hasConsent() && readToken()) {
+      pendingUnregister = { token: readToken(), session: currentSession };
+      await retryPendingUnregister();
+    } else if (hasConsent()) {
+      void registerIfAllowed();
+    }
   });
 
   document.addEventListener("account-cleared", () => {
@@ -254,6 +289,11 @@ function declareNativePush() {
     accountReady = false;
     currentSession = null;
     pendingToken = "";
-    void unregisterToken(token, previousSession).finally(clearToken);
+    if (token) {
+      pendingUnregister = { token, session: previousSession };
+      void retryPendingUnregister();
+    }
   });
+
+  window.addEventListener("online", () => { void retryPendingUnregister(); });
 }
