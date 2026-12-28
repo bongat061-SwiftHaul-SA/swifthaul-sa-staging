@@ -10,6 +10,7 @@ const bridge = read('public/location-permissions.js');
 const customerEntry = read('public/location-permissions-entry.js');
 const driverEntry = read('apps/driver/public/location-permissions-entry.js');
 const firstUse = read('public/first-use-setup.js');
+const setupStorageKey = 'swifthaul-device-setup-v2-';
 const picker = read('public/location-picker.js');
 const driverLive = read('apps/driver/public/live-location.js');
 const workflow = fs.readFileSync(path.join(root, '..', '.github/workflows/build-staging-android-apks.yml'), 'utf8');
@@ -26,9 +27,14 @@ assert.ok(driverEntry.includes('../../../public/location-permissions.js'), 'Driv
 assert.ok(firstUse.includes('window.SwiftHaulLocation') && firstUse.includes('navigator.geolocation'), 'First-use setup must support native and browser location');
 assert.ok(firstUse.includes('makeButton("Continue to app")'), 'First-use setup must not imply a native cookie settings popup remains');
 assert.ok(firstUse.includes('localStorage.getItem(storageKey)'), 'Device setup choices must persist across app launches');
+assert.ok(firstUse.includes('verified?.notifications === "deferred" && verified?.location === "deferred"'), 'Legacy first-use choices must be verified before migration suppresses setup');
+assert.ok(firstUse.includes('const next = { ...choices, [name]: value }') && firstUse.includes('saved[name] !== value'), 'Device setup choices must be written and verified before in-memory state changes');
+assert.ok(firstUse.includes('return false;') && firstUse.includes('setup screen will stay open'), 'Device setup storage failures must be reported and leave setup retryable');
+assert.ok(firstUse.includes('if (!choices.notifications && !saveChoice("notifications", "deferred")) return') && firstUse.includes('if (!choices.location && !saveChoice("location", "deferred")) return'), 'Continue must not close setup unless both deferred choices persist');
 assert.ok(firstUse.includes('saveChoice("notifications", "deferred")') && firstUse.includes('saveChoice("location", "deferred")'), 'Notification and location deferrals must be stored independently');
 assert.ok(firstUse.includes('window.swiftHaulOpenDeviceSetup') && firstUse.includes('swifthaul:open-device-setup'), 'Users must be able to reopen device setup deliberately');
 assert.ok(firstUse.includes('window.Capacitor?.isNativePlatform?.()') && firstUse.includes('Native notifications are not connected'), 'Native apps must not silently fall back to browser push when the FCM bridge is absent');
+assert.ok(firstUse.includes('result?.choice === "denied" ? "denied" : "deferred"'), 'Native notification setup failures must remain retryable unless Android explicitly denied permission');
 assert.ok(firstUse.includes('querySelector("#settings, #account-details")'), 'A device setup control must be available from each app account area');
 assert.ok(firstUse.includes('error?.code === 1') && firstUse.includes('Position-unavailable and timeout errors are transient'), 'Denied location permission must be recorded while temporary location failures remain retryable');
 
