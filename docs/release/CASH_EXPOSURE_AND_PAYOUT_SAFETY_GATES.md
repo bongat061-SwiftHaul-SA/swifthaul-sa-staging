@@ -190,3 +190,30 @@ The following points were verified against the active staging Edge Function sour
 - [ ] The provenance of `20261130010000_harden_paystack_driver_payout_reversals.sql` is reconciled without blindly replaying it.
 
 - A read-only scan of PostgreSQL function/procedure definitions and `cron.job` commands found no other database function or scheduled SQL job referencing this RPC. This narrows the known database-side callers but does not cover service-role clients, external schedulers, or callers in deployed Edge Function source.
+
+
+## 9. Deployed payout, refund, and webhook writer inventory (2026-12-30)
+
+### Legacy and current payout writers
+
+- `driver-payouts` v45 creates manual requests through `request_driver_payout` and reviews them through `review_driver_payout`. The database trigger on `driver_payout_requests` is the only inspected table-level cash-liability guard for this flow; its positive-only test still permits negative non-zero ledger balances.
+- `paystack-payouts` v30 is read-only for legacy `driver_payouts` history and returns HTTP 410 for new direct/weekly payouts. This is a useful API retirement control, but it does not remove the legacy table or RPC.
+- `paystack-webhook` v46 calls `apply_paystack_payout_event` for legacy `driver_payouts` references. The live RPC locks the payout row, updates its status, and on failure inserts a payout-reversal earnings ledger event. It has no cash-liability check. Its EXECUTE ACL is postgres/service_role only. This proves a deployed webhook caller remains for the legacy table, even though the direct payout API is disabled. It does not prove a currently active transfer exists.
+- The same webhook directly updates `fleet_payout_transfers` after the legacy RPC returns false. No trigger was found on `fleet_payout_transfers`; no shared cash-exposure guard is applied in that Edge Function branch. Fleet payout eligibility and reserve creation must be audited separately before treating it as safe.
+
+### Refund flow
+
+- `refund-admin` v34 calls `review_booking_refund`. The database function locks the refund request and booking row. Wallet refunds are applied transactionally; provider refunds move the request to `provider_pending`; externally completed refunds set booking/payment/request refund state.
+- `paystack-refund-admin` v26 checks the requested amount against the original completed Paystack payment and sums other active/processed refund attempts before submitting. It creates a unique reference and attempt row. However, the cumulative-refund check and subsequent attempt creation are not one database transaction or one per-payment lock boundary. Concurrent admin requests for separate refund requests against the same payment could both pass the pre-check. Add a payment-reference lock and perform cumulative reservation atomically before provider submission.
+- The refund submitter has a partial recovery path for an existing `initiating` record and Paystack HTTP 409. Other non-success outcomes return an error while retaining the attempt record with a failure message. A timeout/lost response can leave provider state ambiguous; recovery must query the original refund reference before creating a new attempt or declaring failure.
+- `paystack-webhook` v46 updates refund record, booking, payment transaction, and refund request in separate REST operations. A mid-sequence failure can leave partial internal state until webhook retry/reconciliation. Add an atomic idempotent database reconciliation RPC for the complete event and verify the event's amount/currency/transaction identity against the stored refund attempt before finalizing.
+- The inspected payout/refund tables have unique references and attempt-number constraints, but no database triggers were found on `driver_payouts`, `fleet_payout_transfers`, `paystack_driver_payout_records`, `paystack_refund_records`, or `booking_refund_requests`. Their constraints provide uniqueness/integrity, not cash-exposure or cross-row cumulative-refund enforcement.
+
+### Additional beta no-go criteria
+
+- [ ] Legacy `driver_payouts` webhook/RPC path is guarded by the same cash-liability policy or retired with verified provider and caller reconciliation.
+- [ ] Fleet payout reservation, approval, submission, reversal, and webhook writers use one atomic exposure/reservation policy.
+- [ ] Cumulative refunds are reserved atomically per original payment; concurrent refund attempts cannot exceed the captured amount.
+- [ ] Refund timeout/unknown outcomes are reconciled by the original refund reference before retry.
+- [ ] Refund webhook reconciliation is atomic, idempotent, and validates exact payment/refund amount, currency, and reference before marking a booking refunded.
+- [ ] The absence of triggers on legacy payout/refund tables is addressed by shared transactional RPCs or equivalent enforced database guards, not merely by Edge Function checks.
