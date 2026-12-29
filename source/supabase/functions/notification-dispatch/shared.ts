@@ -79,6 +79,21 @@ export function plainTextFor(event: NotificationEvent, payload: Record<string, u
 
 export async function fallbackToSms(db: ReturnType<typeof adminClient>, row: Record<string, any>, reason: string) {
   if (row.fallback_triggered || row.channel !== "whatsapp") return;
+  // A WhatsApp STOP also suppresses automatic SMS fallback so the system
+  // cannot route around the customer's explicit messaging preference.
+  const { data: preference, error: preferenceError } = await db
+    .from("whatsapp_contact_preferences")
+    .select("opted_out")
+    .eq("phone_e164", row.recipient_phone)
+    .maybeSingle();
+  if (preferenceError || preference?.opted_out === true) {
+    await db.from("notification_logs").update({
+      status: "failed", fallback_triggered: true,
+      last_error: preferenceError ? "whatsapp_preference_check_failed" : "whatsapp_contact_opted_out",
+      failed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    }).eq("id", row.id);
+    return;
+  }
   try {
     const sent = await sendSms(row.recipient_phone, plainTextFor(row.event_type, row.payload_json || {}));
     await db.from("notification_logs").update({
