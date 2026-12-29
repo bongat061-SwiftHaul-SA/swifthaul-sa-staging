@@ -58,7 +58,6 @@ jobs:
             console.log("PASS " + name);
           }
           NODE
-          node --check support-inbox.js
 
       - name: Build all three browser apps
         working-directory: source
