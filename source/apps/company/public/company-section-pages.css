@@ -168,3 +168,27 @@ body[data-app="company"] .overview-guide-note{margin-top:15px}
 @media(max-width:900px){body[data-app="company"] .overview-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){body[data-app="company"] .overview-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-app="company"] .overview-alert-item{grid-template-columns:auto minmax(0,1fr)}body[data-app="company"] .overview-alert-item time{grid-column:2}}
 @media(max-width:380px){body[data-app="company"] .overview-kpi-grid{grid-template-columns:1fr}}
+
+
+/* Company Admin operational alerts workspace */
+body[data-app="company"] .operations-alerts-header{display:flex;justify-content:space-between;align-items:start;gap:14px;flex-wrap:wrap}
+body[data-app="company"] .operations-alerts-header h2{margin:0 0 6px;color:#f0f4f7}
+body[data-app="company"] .operations-alerts-header>.subtle,body[data-app="company"] .operations-alerts-header p{max-width:680px}
+body[data-app="company"] .operations-alerts-controls{display:flex;align-items:end;gap:9px;flex-wrap:wrap}
+body[data-app="company"] .operations-alerts-controls label{display:grid;gap:5px;color:#b8c3cf;font-size:10px}
+body[data-app="company"] .operations-alerts-controls select{min-width:150px;padding:8px;border:1px solid #566475;border-radius:8px;background:#17212c;color:#e8edf3}
+body[data-app="company"] .operations-alerts-controls button{padding:9px 12px;border:1px solid #8794a2;border-radius:8px;background:#202b38;color:#f0f4f7;font-size:11px;font-weight:800}
+body[data-app="company"] .operations-alert-admin-list{display:grid;gap:10px;margin-top:14px}
+body[data-app="company"] .operations-alert-admin-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px;border:1px solid #3b4857;border-radius:12px;background:#141d27;color:#e8edf3}
+body[data-app="company"] .operations-alert-admin-card h3{margin:0 0 6px;font-size:13px;color:#f4f6f8}
+body[data-app="company"] .operations-alert-admin-card p{margin:0;color:#b3bfcb;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+body[data-app="company"] .operations-alert-admin-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+body[data-app="company"] .operations-alert-admin-meta span{padding:4px 7px;border:1px solid #667586;border-radius:999px;color:#cdd7e0;font-size:9px;text-transform:uppercase}
+body[data-app="company"] .operations-alert-admin-meta .critical{border-color:#a66a68;color:#ffc5c0}
+body[data-app="company"] .operations-alert-admin-meta .attention{border-color:#92774c;color:#f0d6a6}
+body[data-app="company"] .operations-alert-admin-card time{color:#8f9eae;font-size:10px}
+body[data-app="company"] .operations-alert-admin-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:end}
+body[data-app="company"] .operations-alert-admin-actions button,body[data-app="company"] .operations-alert-admin-actions a{padding:7px 9px;border:1px solid #687789;border-radius:8px;background:#202b38;color:#e8edf3;text-decoration:none;font-size:10px;font-weight:800}
+body[data-app="company"] .operations-alert-admin-actions button.resolve{border-color:#8a7460}
+body[data-app="company"] .operations-alert-admin-actions button:disabled{opacity:.5}
+@media(max-width:650px){body[data-app="company"] .operations-alert-admin-card{grid-template-columns:1fr}body[data-app="company"] .operations-alert-admin-actions{justify-content:start}}
