@@ -55,7 +55,7 @@ jobs:
             ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
           ];
           for (const [name, pattern] of checks) {
-            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("24-hour") || name.includes("opted-out contacts") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
+            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("human replies") || name.includes("24-hour") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
             if (!pattern.test(target)) throw new Error("Missing safeguard: " + name);
             console.log("PASS " + name);
           }
