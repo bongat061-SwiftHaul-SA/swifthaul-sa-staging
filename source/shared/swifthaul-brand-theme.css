@@ -67,8 +67,7 @@ body[data-app="customer"] .button,body[data-app="driver"] .button,body[data-app=
   border-color:var(--sh-brand-line-strong)!important;
 }
 body[data-app="customer"] .primary,body[data-app="driver"] .primary,body[data-app="company"] .primary,
-body[data-app="customer"] button.primary,body[data-app="driver"] button.primary,body[data-app="company"] button.primary,
-body[data-app="customer"] button[type="submit"],body[data-app="driver"] button[type="submit"],body[data-app="company"] button[type="submit"]{
+body[data-app="customer"] button.primary,body[data-app="driver"] button.primary,body[data-app="company"] button.primary{
   background:var(--sh-brand-primary-bg)!important;color:var(--sh-brand-primary-text)!important;border:1px solid #f7f8fa!important;
 }
 body[data-app="customer"] input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app="driver"] input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app="company"] input:not([type=checkbox]):not([type=radio]):not([type=file]),
