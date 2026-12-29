@@ -355,7 +355,7 @@ Deno.serve(async (req: Request) => {
         const latest = latestConversation?.[0];
         const latestCustomerAt = latest?.last_customer_message_at ? Date.parse(latest.last_customer_message_at) : NaN;
         const latestAgeMs = Date.now() - latestCustomerAt;
-        if (latestPreference?.[0]?.opted_out === true || !latest || latest.status === "closed" || latest.assigned_agent !== agent.id || latest.ai_paused !== true || !Number.isFinite(latestCustomerAt) || latestAgeMs < 0 || latestAgeMs >= 24 * 60 * 60 * 1000) {
+        if (latestPreference?.[0]?.opted_out === true || !latest || latest.status !== "human" || latest.assigned_agent !== agent.id || latest.ai_paused !== true || !Number.isFinite(latestCustomerAt) || latestAgeMs < 0 || latestAgeMs >= 24 * 60 * 60 * 1000) {
           await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
             delivery_status: "failed",
             message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: "send_guard_changed_before_provider_call" },
