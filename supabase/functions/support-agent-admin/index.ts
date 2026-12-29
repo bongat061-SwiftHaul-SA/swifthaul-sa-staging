@@ -3,7 +3,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const inviteRedirect = "https://bongat061-swiftthaul-sa.github.io/swifthaul-sa-staging/support-reset-password.html";
+const inviteRedirect = "https://swifthaul-sa.co.za/employee-onboarding.html";
 const allowedOrigins = new Set(["https://swifthaul-sa.co.za", "https://www.swifthaul-sa.co.za", "https://localhost", "https://bongat061-swiftthaul-sa.github.io"]);
 
 function response(status: number, body: Record<string, unknown>, origin: string | null = null) {
