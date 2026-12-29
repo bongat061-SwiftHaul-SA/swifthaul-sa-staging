@@ -29,6 +29,8 @@ jobs:
           import { readFileSync } from "node:fs";
           const source = readFileSync("source/supabase/functions/notification-dispatch/shared.ts", "utf8");
           const webhook = readFileSync("source/supabase/functions/messaging-webhook/index.ts", "utf8");
+          const inbox = readFileSync("supabase/functions/swift-support-inbox/index.ts", "utf8");
+          const inboxUi = readFileSync("support-inbox.js", "utf8");
           const checks = [
             ['template-only WhatsApp sends', /type:\s*"template"/],
             ['opt-out lookup before send', /async function sendQueued[\s\S]*?whatsapp_contact_preferences[\s\S]*?sendWhatsApp\(/],
@@ -36,13 +38,19 @@ jobs:
             ['do not SMS-fallback opted-out contacts', /async function fallbackToSms[\s\S]*?whatsapp_contact_preferences[\s\S]*?whatsapp_contact_opted_out[\s\S]*?sendSms\(/],
             ['mirror Meta delivery receipts into support inbox', /support_messages[\s\S]*?provider_message_id[\s\S]*?delivery_status/],
             ['STOP command takes precedence over human handoff', /if\(preferenceCommand\)[\s\S]*?else if\(isHumanSupportRequest/],
+            ['enforce the 24-hour free-form reply window', /ageMs >= 24 \* 60 \* 60 \* 1000/],
+            ['block human replies to opted-out contacts', /whatsapp_contact_preferences[\s\S]*?optedOut\?\.\[0\]\?\.opted_out === true/],
+            ['pause automation before human WhatsApp replies', /ai_paused: true[\s\S]*?sendWhatsAppSupportText/],
+            ['persist idempotency before WhatsApp provider send', /idempotency_key: idempotencyKey[\s\S]*?sendWhatsAppSupportText/],
+            ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
           ];
           for (const [name, pattern] of checks) {
-            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : source;
+            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("24-hour") || name.includes("opted-out contacts") || name.includes("pause automation") || name.includes("idempotency before") ? inbox : source));
             if (!pattern.test(target)) throw new Error("Missing safeguard: " + name);
             console.log("PASS " + name);
           }
           NODE
+          node --check support-inbox.js
 
       - name: Build all three browser apps
         working-directory: source
