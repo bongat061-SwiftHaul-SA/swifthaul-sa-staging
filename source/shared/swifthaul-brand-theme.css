@@ -60,10 +60,11 @@ body[data-app="customer"] #workspace .workspace-navigation,body[data-app="driver
   background:#111720!important;border-color:var(--sh-brand-line)!important;
 }
 body[data-app="customer"] #workspace .section-links a,body[data-app="driver"] #workspace .section-links a,body[data-app="company"] #workspace .section-links a{color:var(--sh-brand-silver)!important}
+/* Preserve each app's existing button fills and text colours by default.
+   This avoids flattening semantic success/warning/danger actions into the brand palette. */
 body[data-app="customer"] button,body[data-app="driver"] button,body[data-app="company"] button,
-body[data-app="customer"] .button,body[data-app="driver"] .button,body[data-app="company"] .button,
-body[data-app="customer"] .quiet,body[data-app="driver"] .quiet,body[data-app="company"] .quiet{
-  background:#202733!important;color:var(--sh-brand-text)!important;border:1px solid var(--sh-brand-line-strong)!important;
+body[data-app="customer"] .button,body[data-app="driver"] .button,body[data-app="company"] .button{
+  border-color:var(--sh-brand-line-strong)!important;
 }
 body[data-app="customer"] .primary,body[data-app="driver"] .primary,body[data-app="company"] .primary,
 body[data-app="customer"] button.primary,body[data-app="driver"] button.primary,body[data-app="company"] button.primary,
