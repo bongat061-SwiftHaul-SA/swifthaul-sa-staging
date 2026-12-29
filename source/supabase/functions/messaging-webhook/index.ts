@@ -83,6 +83,46 @@ async function mirrorWhatsAppSupportMessage(db:any, message:any) {
   if(messageError && messageError.code!=="23505")throw messageError;
 }
 
+
+function getWhatsAppPreferenceCommand(message:any):"STOP"|"START"|null {
+  const type=String(message?.type||"");
+  const raw=type==="text"?message.text?.body:
+    type==="button"?message.button?.text:
+    type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
+  const text=String(raw||"").trim().toUpperCase().replace(/[.!\\s]+$/g,"");
+  if(/^(STOP|STOP ALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/.test(text))return "STOP";
+  if(text==="START")return "START";
+  return null;
+}
+
+async function applyWhatsAppPreferenceCommand(db:any, phone:string, command:"STOP"|"START", providerId:string) {
+  const now=new Date().toISOString();
+  const optedOut=command==="STOP";
+  const {error:preferenceError}=await db.from("whatsapp_contact_preferences").upsert({
+    phone_e164:phone,opted_out:optedOut,
+    opted_out_at:optedOut?now:null,opted_in_at:optedOut?null:now,
+    last_command:command,source:"inbound_whatsapp"
+  },{onConflict:"phone_e164"});
+  if(preferenceError)throw preferenceError;
+  const {data:conversations,error:lookupError}=await db.from("support_conversations")
+    .select("id,status,ai_paused").eq("channel","whatsapp").eq("customer_phone",phone)
+    .order("last_message_at",{ascending:false}).limit(1);
+  if(lookupError)throw lookupError;
+  const conversation=conversations?.[0];
+  if(!conversation)return;
+  if(optedOut) {
+    const {error:updateError}=await db.from("support_conversations")
+      .update({ai_paused:true}).eq("id",conversation.id);
+    if(updateError)throw updateError;
+  }
+  const {error:noteError}=await db.from("support_messages").insert({
+    conversation_id:conversation.id,sender_type:"system",
+    body:optedOut?"Customer opted out of automated WhatsApp replies.":"Customer sent START to opt back in to WhatsApp messages. Automated replies remain paused until an agent or authorised workflow resumes them.",
+    channel:"whatsapp",message_metadata:{event:"whatsapp_preference",command,provider_message_id:providerId}
+  });
+  if(noteError)throw noteError;
+}
+
 async function notifyCompanyAdmins(db:any, message:{id:string;from:string;name:string}) {
   const url=Deno.env.get("SUPABASE_URL")||"";
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -189,8 +229,10 @@ Deno.serve(async(req:Request) => {
           provider_message_id:providerId,sender_phone:senderPhone,sender_name:senderName,
           message_type:messageType,message_text:messageText,provider_timestamp:providerTimestamp
         });
+        const preferenceCommand=getWhatsAppPreferenceCommand(message);
+        if(preferenceCommand)await applyWhatsAppPreferenceCommand(db,senderPhone,preferenceCommand,providerId);
       } catch(error) {
-        console.error("WhatsApp support conversation mirror failed",String(error).slice(0,180));
+        console.error("WhatsApp support conversation mirror/preference update failed",String(error).slice(0,180));
       }
       try {
         const result=await notifyCompanyAdmins(db,{id:providerId,from:senderPhone,name:senderName});
