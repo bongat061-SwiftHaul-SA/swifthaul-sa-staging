@@ -14,6 +14,12 @@
   const offers = root.querySelector('#offer-dispatch');
   const finance = root.querySelector('#financial-dashboard');
   const insurance = root.querySelector('#insurance-management');
+  const availabilityMap = root.querySelector('#company-driver-availability');
+  const overviewGuide = document.createElement('section');
+  overviewGuide.id = 'company-overview-guide';
+  overviewGuide.className = 'panel company-overview-guide';
+  overviewGuide.innerHTML = '<div class="overview-guide-heading"><div><p class="eyebrow">YOUR CONTROL CENTRE</p><h2>Start with the operational overview</h2><p class="subtle">Use this page to decide what needs attention, then open the dedicated workspace for the action.</p></div><span class="overview-guide-status">Workspace guide</span></div><div class="overview-guide-grid"><a href="?page=dispatch" data-page="dispatch"><strong>01 · Dispatch desk</strong><span>Review live bookings, assignment status and delivery progress.</span></a><a href="?page=drivers" data-page="drivers"><strong>02 · Drivers &amp; availability</strong><span>Review driver records and approximate opted-in online driver coverage.</span></a><a href="?page=finance" data-page="finance"><strong>03 · Financial dashboard</strong><span>Check reconciled payments, platform share, driver earnings and payouts.</span></a><a href="?page=notifications" data-page="notifications"><strong>04 · Notifications &amp; sign-ups</strong><span>Check customer registrations, driver applications and message delivery.</span></a><a href="?page=human-support" data-page="human-support"><strong>05 · Human Support</strong><span>Monitor live support sessions, requests and internal agent messages.</span></a><a href="?page=support-agents" data-page="support-agents"><strong>06 · Support Agents</strong><span>Invite staff and manage authorised support access.</span></a></div><p class="overview-guide-note">The three headline figures above are placeholders until the Company Admin overview is connected to live booking, driver-presence and delivery-status data. Use the dedicated pages below for verified records in the meantime.</p>';
+  stats?.insertAdjacentElement('afterend', overviewGuide);
   const reports = document.createElement('section');
   reports.id = 'monthly-reports';
   reports.className = 'panel';
@@ -85,9 +91,9 @@
     const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='swifthaul-delivery-performance-'+data.report.from+'-to-'+data.report.to+'.csv';a.click();URL.revokeObjectURL(url);
   });
   const pages = {
-    overview: { title:'Operations overview.', description:'A company-wide snapshot of delivery activity and fleet availability.', show:['stats'] },
+    overview: { title:'Operations overview.', description:'Your Company Admin starting point: see where to work next and open the correct operational workspace.', show:['stats','overview-guide'] },
     dispatch: { title:'Dispatch desk.', description:'Monitor assigned deliveries and inspect planned pickup-to-drop-off routes.', show:['dispatches'] },
-    drivers: { title:'Driver management.', description:'Review driver availability, applications and verification information.', show:['drivers'] },
+    drivers: { title:'Driver management.', description:'Review driver availability, applications, verification information and approximate opted-in online driver coverage.', show:['drivers','availability-map'] },
     customers: { title:'Customer Directory.', description:'Search individual customer accounts, inspect delivery history and export authorised records.', show:['customers'] },
     refunds: { title:'Cancellations & refunds.', description:'Review customer cancellation requests and refund records.', show:['refunds'] },
     payouts: { title:'Driver payouts.', description:'Review payout requests and record completed manual EFT payments.', show:['payouts'] },
@@ -109,7 +115,7 @@
     'cargo-review': { title:'Vehicle & cargo verification.', description:'Review Driver vehicle payload records, parcel measurements and combined-load evidence.', show:['cargo-review'] },
     account: { title:'Company account.', description:'Company administrator profile and support information.', show:['account'] }
   };
-  const nodes = { stats, dispatches, drivers, customers: root.querySelector('#customer-directory'), account, refunds, payouts, offers, finance, paystack: root.querySelector('#paystack-balance'), reports, insurance, "insurance-claims": root.querySelector("#insurance-claims-admin"), deletions: root.querySelector("#account-deletions"), notifications: root.querySelector("#notification-audit"), "signup-notifications": root.querySelector("#signup-notifications"), "cash-reconciliation": root.querySelector("#cash-reconciliation"), "dash-rewards": root.querySelector("#dash-rewards-admin"), "legal-register": root.querySelector("#legal-acceptance-register"), "marketing-consent": root.querySelector("#marketing-consent-admin"), "human-support": root.querySelector("#human-support-admin"), "support-agents": root.querySelector("#support-agent-management"), "whatsapp-activity": root.querySelector("#whatsapp-activity"), "cargo-review": root.querySelector("#cargo-review") };
+  const nodes = { stats, 'overview-guide': overviewGuide, 'availability-map': availabilityMap, dispatches, drivers, customers: root.querySelector('#customer-directory'), account, refunds, payouts, offers, finance, paystack: root.querySelector('#paystack-balance'), reports, insurance, "insurance-claims": root.querySelector("#insurance-claims-admin"), deletions: root.querySelector("#account-deletions"), notifications: root.querySelector("#notification-audit"), "signup-notifications": root.querySelector("#signup-notifications"), "cash-reconciliation": root.querySelector("#cash-reconciliation"), "dash-rewards": root.querySelector("#dash-rewards-admin"), "legal-register": root.querySelector("#legal-acceptance-register"), "marketing-consent": root.querySelector("#marketing-consent-admin"), "human-support": root.querySelector("#human-support-admin"), "support-agents": root.querySelector("#support-agent-management"), "whatsapp-activity": root.querySelector("#whatsapp-activity"), "cargo-review": root.querySelector("#cargo-review") };
   function render(key, updateUrl) {
     const page = pages[key] || pages.overview;
     Object.entries(nodes).forEach(([name,node]) => { if(node) node.hidden = !page.show.includes(name); });
@@ -131,7 +137,9 @@
     // Keep the navigation available and preserve the operator's scroll position.
     if(key==='legal-register') window.swiftHaulLegalRegisterLoad?.();
     if(key==='marketing-consent') window.swiftHaulMarketingConsentLoad?.();
-    if(key==='human-support') window.swiftHaulZendeskLoad?.();
+    if(key==='human-support') { window.swiftHaulZendeskLoad?.(); window.swiftHaulLoadSupportOps?.(); }
+    if(key==='support-agents') window.swiftHaulLoadSupportAgents?.();
+    if(key!=='human-support') window.swiftHaulStopSupportOps?.();
   }
   // Keep the full navigation expanded so every Company Admin workspace is immediately discoverable.
   const navigationDetails = nav?.closest('details.workspace-navigation');
@@ -149,7 +157,9 @@
     render(link.dataset.page,true);
   }, true);
   window.addEventListener('popstate',() => render(new URLSearchParams(location.search).get('page') || 'overview',false));
-  render(new URLSearchParams(location.search).get('page') || 'overview',false);
+  const requestedPage = new URLSearchParams(location.search).get('page') || 'overview';
+  render(requestedPage,false);
+  if(!Object.prototype.hasOwnProperty.call(pages,requestedPage)) history.replaceState({page:'overview'},'', '?page=overview');
   window.swiftHaulCompanyNavigate = key => {
     if (!Object.prototype.hasOwnProperty.call(pages,key)) return false;
     render(key,true);
