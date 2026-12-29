@@ -94,6 +94,7 @@ function showSignedIn(user) {
 async function validateSession(session) {
   if (!session?.access_token) return showSignedOut();
   const { data, error } = await supabase.functions.invoke('account-me', {
+    method: 'GET',
     headers: { Authorization: 'Bearer ' + session.access_token }
   });
   if (error) throw new Error(error.message || 'Could not verify your SwiftHaul account.');
