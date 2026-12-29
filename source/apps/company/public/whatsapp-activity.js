@@ -37,7 +37,7 @@ async function load(force=false){
 }
 $("whatsapp-activity-refresh").addEventListener("click",()=>load(true));
 document.addEventListener("account-ready",()=>{if(!panel.hidden)load(true);});
-document.addEventListener("account-cleared",()=>{messages=[];loaded=false;list.replaceChildren();status("Sign in as Company Admin to view WhatsApp activity.");count.textContent="Not loaded";});
+document.addEventListener("account-cleared",()=>{messages=[];loaded=false;list.replaceChildren();status.textContent="Sign in as Company Admin to view WhatsApp activity.";count.textContent="Not loaded";});
 function waitForAccount(){if(new URLSearchParams(location.search).get("page")!=="whatsapp-activity")return;const start=Date.now();const tick=()=>{if(panel.hidden)return;if(client()&&document.body.dataset.authState==="authenticated"){load();return;}if(Date.now()-start<15000)window.setTimeout(tick,400);else status("Company Admin sign-in is still loading. Use Refresh after the workspace is ready.");};tick();}
 waitForAccount();
 })();
