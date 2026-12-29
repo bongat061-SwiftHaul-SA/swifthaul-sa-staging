@@ -54,6 +54,11 @@ jobs:
             ['repeat opt-out check immediately before provider send', /latestPreference[\s\S]*?opted_out === true[\s\S]*?sendWhatsAppSupportText/],
             ['recheck human assignment and AI pause before provider send', /latest\.status !== "human"[\s\S]*?latest\.assigned_agent !== agent\.id[\s\S]*?latest\.ai_paused !== true[\s\S]*?sendWhatsAppSupportText/],
             ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
+
+            ['fetch approved templates from Meta', /message_templates[\\s\\S]*?status !== "APPROVED"/],
+            ['restrict templates to approved Utility BODY-only format', /category !== "UTILITY"[\\s\\S]*?components.length !== 1[\\s\\S]*?type !== "BODY"/],
+            ['verify template approval again before send', /async function sendWhatsAppSupportTemplate[\\s\\S]*?fetchApprovedUtilityTemplates/],
+            ['require opt-out and agent handoff guards for template sends', /agent_send_template[\\s\\S]*?opted_out === true[\\s\\S]*?ai_paused: true/],
           ];
           for (const [name, pattern] of checks) {
             const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("human replies") || name.includes("human handoff") || name.includes("24-hour") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
