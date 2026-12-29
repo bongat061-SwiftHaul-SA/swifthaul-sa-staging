@@ -83,6 +83,73 @@ async function mirrorWhatsAppSupportMessage(db:any, message:any) {
   if(messageError && messageError.code!=="23505")throw messageError;
 }
 
+function getWhatsAppPreferenceCommand(message:any):"STOP"|"START"|null {
+  const type=String(message?.type||"");
+  const raw=type==="text"?message.text?.body:
+    type==="button"?message.button?.text:
+    type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
+  const text=String(raw||"").trim().toUpperCase().replace(/[.!]+$/g,"");
+  if(/^(STOP|STOP ALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/.test(text))return "STOP";
+  if(text==="START")return "START";
+  return null;
+}
+
+function isHumanSupportRequest(message:any):boolean {
+  const type=String(message?.type||"");
+  const raw=type==="text"?message.text?.body:
+    type==="button"?message.button?.text:
+    type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
+  const text=String(raw||"").trim();
+  return /(^|[^a-z])(speak|talk|chat)[ ]+(to|with)[ ]+(a[ ]+)?(human|person|agent|representative)([^a-z]|$)|(^|[^a-z])(human agent|live agent|real person|speak to someone|talk to someone|customer service agent)([^a-z]|$)/i.test(text);
+}
+
+async function applyHumanSupportHandoff(db:any,phone:string,providerId:string) {
+  const {data:conversations,error:lookupError}=await db.from("support_conversations")
+    .select("id,status,ai_paused").eq("channel","whatsapp").eq("customer_phone",phone)
+    .order("last_message_at",{ascending:false}).limit(1);
+  if(lookupError)throw lookupError;
+  const conversation=conversations?.[0];
+  if(!conversation)return;
+  if(conversation.status==="closed")return;
+  const {error:updateError}=await db.from("support_conversations")
+    .update({status:"human",ai_paused:true}).eq("id",conversation.id);
+  if(updateError)throw updateError;
+  const {error:noteError}=await db.from("support_messages").insert({
+    conversation_id:conversation.id,sender_type:"system",
+    body:"Customer requested a human support agent. Automated replies are paused; an authorised agent must take over.",
+    channel:"whatsapp",message_metadata:{event:"human_handoff_requested",provider_message_id:providerId}
+  });
+  if(noteError)throw noteError;
+}
+
+async function applyWhatsAppPreferenceCommand(db:any, phone:string, command:"STOP"|"START", providerId:string) {
+  const now=new Date().toISOString();
+  const optedOut=command==="STOP";
+  const {error:preferenceError}=await db.from("whatsapp_contact_preferences").upsert({
+    phone_e164:phone,opted_out:optedOut,
+    opted_out_at:optedOut?now:null,opted_in_at:optedOut?null:now,
+    last_command:command,source:"inbound_whatsapp"
+  },{onConflict:"phone_e164"});
+  if(preferenceError)throw preferenceError;
+  const {data:conversations,error:lookupError}=await db.from("support_conversations")
+    .select("id,status,ai_paused").eq("channel","whatsapp").eq("customer_phone",phone)
+    .order("last_message_at",{ascending:false}).limit(1);
+  if(lookupError)throw lookupError;
+  const conversation=conversations?.[0];
+  if(!conversation)return;
+  if(optedOut) {
+    const {error:updateError}=await db.from("support_conversations")
+      .update({ai_paused:true}).eq("id",conversation.id);
+    if(updateError)throw updateError;
+  }
+  const {error:noteError}=await db.from("support_messages").insert({
+    conversation_id:conversation.id,sender_type:"system",
+    body:optedOut?"Customer opted out of automated WhatsApp replies.":"Customer sent START to opt back in to WhatsApp messages. Automated replies remain paused until an agent or authorised workflow resumes them.",
+    channel:"whatsapp",message_metadata:{event:"whatsapp_preference",command,provider_message_id:providerId}
+  });
+  if(noteError)throw noteError;
+}
+
 async function notifyCompanyAdmins(db:any, message:{id:string;from:string;name:string}) {
   const url=Deno.env.get("SUPABASE_URL")||"";
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -192,6 +259,20 @@ Deno.serve(async(req:Request) => {
       } catch(error) {
         console.error("WhatsApp support conversation mirror failed",String(error).slice(0,180));
       }
+      const preferenceCommand=getWhatsAppPreferenceCommand(message);
+      if(preferenceCommand) {
+        try {
+          await applyWhatsAppPreferenceCommand(db,senderPhone,preferenceCommand,providerId);
+        } catch(error) {
+          console.error("WhatsApp preference update failed",String(error).slice(0,180));
+        }
+      } else if(isHumanSupportRequest(message)) {
+        try {
+          await applyHumanSupportHandoff(db,senderPhone,providerId);
+        } catch(error) {
+          console.error("WhatsApp human handoff update failed",String(error).slice(0,180));
+        }
+      }
       try {
         const result=await notifyCompanyAdmins(db,{id:providerId,from:senderPhone,name:senderName});
         notified+=result.sent;notificationFailures+=result.failed;
@@ -207,6 +288,16 @@ Deno.serve(async(req:Request) => {
     const state=String(status.status || "");
     const mapped=state==="delivered"?"delivered":state==="read"?"read":state==="failed"?"failed":state==="sent"?"sent":null;
     if (!mapped) continue;
+    // Meta delivery receipts can belong to a support-agent reply as well as a
+    // queued transactional notification. Keep the support inbox delivery state
+    // current without allowing delayed receipts to downgrade a read/delivered row.
+    const supportPatch:any={delivery_status:mapped};
+    let supportUpdate=db.from("support_messages").update(supportPatch).eq("provider_message_id",providerId);
+    if(mapped==="sent") supportUpdate=supportUpdate.eq("delivery_status","queued");
+    else if(mapped==="delivered") supportUpdate=supportUpdate.neq("delivery_status","read");
+    else if(mapped==="failed") supportUpdate=supportUpdate.not("delivery_status","in","(delivered,read)");
+    const {error:supportReceiptError}=await supportUpdate;
+    if(supportReceiptError) console.error("WhatsApp support delivery receipt update failed",String(supportReceiptError.message||"").slice(0,160));
     const {data:row}=await db.from("notification_logs").select("*").eq("provider_message_id",providerId).maybeSingle();
     if (!row) continue;
     const now=new Date().toISOString();
