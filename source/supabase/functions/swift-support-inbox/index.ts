@@ -333,12 +333,9 @@ Deno.serve(async (req: Request) => {
         const queuedMessage = queued?.[0];
         if (!queuedMessage?.id) throw new Error("Could not safely queue the WhatsApp support reply.");
 
+        let providerMessageId: string;
         try {
-          const providerMessageId = await sendWhatsAppSupportText(conversation.customer_phone, message);
-          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
-            provider_message_id: providerMessageId, delivery_status: "sent",
-          });
-          return json({ success: true, deliveryStatus: "sent", providerMessageId }, 200, origin);
+          providerMessageId = await sendWhatsAppSupportText(conversation.customer_phone, message);
         } catch (error) {
           await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
             delivery_status: "failed",
@@ -346,6 +343,16 @@ Deno.serve(async (req: Request) => {
           });
           return json({ success: false, deliveryStatus: "failed", message: error instanceof Error ? error.message : "WhatsApp support reply failed." }, 502, origin);
         }
+        try {
+          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
+            provider_message_id: providerMessageId, delivery_status: "sent",
+          });
+        } catch {
+          // The provider accepted the message. Keep the idempotency row queued;
+          // never re-send merely because persistence of the receipt ID failed.
+          return json({ success: true, deliveryStatus: "queued", providerMessageId, persistencePending: true }, 202, origin);
+        }
+        return json({ success: true, deliveryStatus: "sent", providerMessageId }, 200, origin);
       }
 
       await db("support_messages", "POST", [{ conversation_id: id, sender_type: "agent", sender_user_id: agent.id, body: message }]);
