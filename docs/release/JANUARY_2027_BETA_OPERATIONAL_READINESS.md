@@ -1,0 +1,234 @@
+# SwiftHaul SA — January 2027 Beta Operational Readiness
+
+**Status:** Draft readiness gate and controlled test plan — not execution approval  
+**Prepared:** 2026-12-29  
+**Repository:** `Bongat061-SwiftHaul-SA/swifthaul-sa-staging`  
+**Environment reviewed:** staging Supabase project `swift-haul-staging` (`tagkbropgzthsbjlhyvz`) and staging Zendesk  
+**Purpose:** Define the remaining operational work and objective gates before increasing beta dispatch volume.
+
+## 1. Safety and execution boundaries
+
+This document records read-only findings and proposed tests. It does not authorize:
+
+- Dispatching real or customer-facing jobs, contacting customers/drivers, or sending notifications.
+- Payments, refunds, cash reconciliation, Paystack transfers, payouts, or bank validation transactions.
+- Database writes, migrations, Edge Function deployment, Firebase changes, or production changes.
+- Merging PRs, building/releasing APKs, or dispatching GitHub Actions workflows.
+- Increasing dispatch volume.
+
+Use designated staging/test accounts and synthetic test bookings for controlled tests. Verify provider configuration is sandbox-only before any payment-related test. No test may initiate a real payment or transfer. Keep all changes in the main staging repository; do not use the superseded preview repository or Netlify.
+
+## 2. Current readiness snapshot (read-only review, 2026-12-29)
+
+### 2.1 Driver and vehicle compliance
+
+The staging query returned two active driver profiles. Neither profile is currently marked onboarding-approved, identity-verified, PRDP-holder-confirmed, or eligible to go online. PRDP expiry information is missing. Driver licence document records exist but their expiry dates are missing.
+
+Two vehicle records were present (one bike and one van). Registration fields were populated, but make/model/year/GVM data was incomplete. The separate fleet vehicle, vehicle-capacity profile, and driver-insurance-policy tables returned no records. Document review also identified rejected/expired vehicle-related evidence.
+
+**Gate:** no driver or vehicle is cleared for higher dispatch volume from these records alone. Review the underlying documents and verify the actual driver, current PrDP, vehicle registration/licence disc, insurance and vehicle suitability. Keep staging-only test access distinct from production eligibility.
+
+### 2.2 Dispatch and booking state
+
+Five booking records were present: four van and one truck. One van booking was completed; one van was in transit; two van bookings were pending; one truck booking was assigned. Four scheduled bookings had scheduled times in the past and were not closed. Their schedule age ranged from roughly 173 to 990 hours.
+
+These may be old test records, but must be classified as test/stale records or resolved through an approved process before operational dashboards use them. Do not silently rewrite or delete them.
+
+### 2.3 Cash
+
+No driver cash ledger entries or cash deposit records were returned. This means there is no recorded cash activity to reconcile in this dataset; it does not prove that cash receipt, proof, deposit, or reconciliation controls have passed an end-to-end test.
+
+Previously identified design gaps remain relevant:
+- Bank statement transaction identity is not yet proven unique and atomically claimed across deposits.
+- Maker/checker review is not implemented/verified for reconciliation.
+- Customer cash confirmation is not independent of the driver's receipt capture.
+- Abandoned deposit instruction expiry and safe cancellation need verification.
+- Fleet transfer settlement does not yet have a proven final-claim zero-cash-liability guard.
+- The ordinary driver payout claim currently blocks positive cash liability, but its check should fail closed on any non-zero balance rather than relying on a positive-only comparison.
+
+### 2.4 Category economics
+
+The staging sample is too small for performance conclusions:
+
+| Category | Total jobs | Completed | Failed | Net driver earnings recorded | Platform fee recorded |
+|---|---:|---:|---:|---:|---:|
+| Van | 4 | 1 | 0 | R329.39 | R0.00 |
+| Truck | 1 | 0 | 0 | None | None |
+| Bike | 0 | 0 | 0 | None | None |
+| Bakkie | 0 | 0 | 0 | None | None |
+
+The completed van booking has a customer total of R429.19, but the platform fee is zero. The customer total, platform contribution, driver earning, payment provider fees, refund/reversal and cash liability must be reconciled from authoritative ledger entries before this metric is accepted.
+
+Support cost per vehicle category is not currently measurable from the inspected support and booking records.
+
+### 2.5 Support and customer communication
+
+Zendesk search for tickets created since 2026-11-28 returned 35 tickets: 10 new, 6 open, 4 solved and 15 closed. This is a ticket-volume snapshot only; it does not establish response SLA, resolution quality, support cost, or category attribution.
+
+No notification-log rows were returned in staging, so proactive delay messaging is not evidenced by current notification logs.
+
+### 2.6 Code-level exception review
+
+Static review of deployed staging dispatch/payment/notification Edge Function source found:
+- Pickup action checks driver arrival and `paid_at`.
+- Failure action requires a failure reason.
+- Failed-delivery reassignment checks failed status, unpaid non-cash/refunded restrictions, replacement-driver eligibility and capacity.
+- Paystack initialization failure is recorded; checkout recovery verifies the prior provider attempt before retrying.
+- Notification retry only permits records with failed status.
+
+Gaps identified:
+- No dedicated driver cancellation action was found in the reviewed dispatch action handler.
+- No dedicated delay/ETA update action was found.
+- No structured customer/recipient unavailable reason was found.
+- Failure and reassignment paths did not themselves show a proactive customer notification call.
+- The inspected Paystack webhook did not process `charge.failed` as a distinct event.
+- No evidence in the current staging notification logs proves delivery of customer delay notifications.
+
+This is a source inspection, not an end-to-end runtime test.
+
+## 3. Remaining milestone roadmap
+
+The following workstreams remain in the beta acceptance path. Status labels describe evidence available at this review, not a claim that the whole feature is complete.
+
+| Workstream | Current status | Required exit evidence |
+|---|---|---|
+| Support Centre and human escalation | Partial; Zendesk ticket flow previously tested, current queue has 16 new/open tickets | Authenticated human-support verification, assignment/audit/escalation and response SLA evidence |
+| Customer booking and account | Partial | Fresh customer booking, vehicle selection, payment choice, booking state and confirmation regression |
+| Driver onboarding and safety | Blocked by incomplete compliance evidence | Current approved PrDP, identity/onboarding, vehicle and insurance evidence; no test-only access treated as live clearance |
+| Company Admin operations | Partial | Admin role/permission, dispatch, cash review, support and notification controls regression |
+| Dispatch offers and capacity | Partial | Eligibility, offer expiry, acceptance race, capacity, multi-delivery and reassignment tests |
+| Maps and active-delivery GPS | Device validation outstanding | Customer/Driver/Admin device checks; driver sharing only when chosen for active delivery; stop-sharing after completion |
+| Paystack and payout controls | Draft remediation PRs; no live remediation | Source parity, sandbox guard, signature, ZA bank validation, webhook atomicity and payout/cash-liability review |
+| Cash receipt/deposit/reconciliation | Design and source-parity work in draft PRs | Exact ledger reconciliation, unique bank-credit claim, maker/checker, evidence, expiry and fleet cash guard |
+| Driver Dash / rewards | Device/feature regression outstanding | Game availability, daily cap, score handling, non-cash points, redemption and voucher/referral verification without real payout |
+| Notifications and FCM | Integration work remains draft | Consent persistence, account-scoped token cleanup, notification delivery tests to designated devices only after separate approval |
+| Terms, EULA, POPIA and permissions | Regression evidence outstanding | Consent register, scroll-to-accept, cookie preferences, first-use permission persistence and account reopen flow |
+| Android three-app beta | Validation plan exists in PR #143 | Approved PR chain, explicit APK build approval, physical device test matrix and signed acceptance evidence |
+
+## 4. Controlled exception test matrix
+
+All tests must use synthetic staging bookings and test accounts. Tests are not to be run against live customer or driver accounts.
+
+| ID | Scenario | Test setup | Expected safe outcome | Evidence required |
+|---|---|---|---|---|
+| EX-01 | Delayed pickup | Assigned driver reports a delay before pickup | Delay reason and revised pickup window are recorded; customer receives one clear update; ETA is not presented as guaranteed | Event history, revised ETA, notification log/provider test receipt |
+| EX-02 | Driver cancellation before pickup | Assigned driver requests cancellation | Cancellation reason is captured; booking returns to a safe dispatch state; no duplicate active assignment; customer is informed | State transitions, assignment history, customer notification |
+| EX-03 | Driver cancellation after pickup | Driver reports inability to complete after collection | Booking enters a controlled exception/operations review; parcel custody and next action are explicit; no blind reassignment | Custody event, operations event, admin decision record |
+| EX-04 | Customer/recipient unavailable | Driver records no answer/unavailable at pickup or delivery | Structured reason, attempt evidence and contact/escalation path are recorded; no false completion | Reason code, timestamp, evidence reference, customer communication |
+| EX-05 | Failed payment initialization | Paystack sandbox initialization returns a controlled failure | Booking remains unpaid; no pickup authorization; failed attempt is visible; safe retry does not create duplicate active payment | Payment transaction state, booking payment state, sanitized provider response |
+| EX-06 | Payment pending/ambiguous | Provider verification remains pending or times out | No second payment is initiated until the previous attempt is verified terminal; booking remains unpaid | Reference/state history and idempotency evidence |
+| EX-07 | Payment confirmed | Sandbox verification confirms exact amount and ZAR currency | Payment is applied once to the matching booking; pickup becomes eligible only after server confirmation | Provider verification, payment ledger, booking paid_at |
+| EX-08 | Reassignment | Failed booking reassigned to another driver | Replacement is active, approved and eligible; capacity and stacking rules pass; old assignment is closed; customer and new driver are notified | Before/after assignment events, eligibility checks, notification logs |
+| EX-09 | Concurrent offer acceptance | Two eligible drivers attempt to accept the same offer | Exactly one assignment wins; losing driver receives a safe conflict response; no duplicate assignment | Atomic assignment record and conflict result |
+| EX-10 | Cash receipt and deposit | Synthetic cash job is completed and receipt/deposit evidence is submitted | Exact amount is recorded once; outstanding balance matches ledger; reconciliation uses unique bank transaction identity and independent approval | Receipt, ledger, deposit, bank reference claim and checker audit |
+| EX-11 | Fleet cash payout guard | Synthetic fleet beneficiary has outstanding driver cash liability | Fleet payout is held until exact cash liability is zero at final claim; no transfer is initiated during the test | Claim decision, cash balance and held reason; no provider transfer |
+| EX-12 | Notification delivery failure | Staging test notification provider returns failure | Retry is bounded/idempotent; failure is visible; customer is not spammed with duplicate messages | Notification log, retry count, idempotency key and sanitized provider result |
+
+### Required test harness safeguards
+
+- Use a dedicated staging tenant/account set and synthetic booking references.
+- Ensure Paystack credentials are test-only and provider recipient/transfer calls are disabled or mocked for these cases.
+- Use a notification sink or mocked provider for delay/reassignment tests; no real recipients.
+- Keep all timestamps and state transitions auditable.
+- Verify no test path can invoke live dispatch, live email/WhatsApp, FCM to real users, or money movement.
+- A test passes only when both the expected state and the absence of unsafe side effects are verified.
+
+## 5. Cash control reconciliation requirements
+
+For each driver and each cash settlement period, the control report should calculate:
+
+`opening liability + cash receipts + positive adjustments - reconciled deposits - approved reversals = closing liability`
+
+Required checks:
+1. Sum cash receipts by driver and waybill; match each to a completed or explicitly exceptioned cash booking.
+2. Verify each receipt equals the booking's exact customer cash total.
+3. Deduplicate receipts by booking/waybill and receipt identity.
+4. Match each deposit to one uniquely claimed bank credit, scoped to the receiving account/provider.
+5. Require a second authorized reviewer for reconciliation; record maker, checker, timestamps and bank statement reference.
+6. Keep rejected deposit reason separate from the bank transaction reference.
+7. Expire/cancel abandoned instructions without releasing or reducing driver cash liability.
+8. Require exact zero closing cash liability before ordinary or fleet payout claim; any positive or negative non-zero balance is held for investigation.
+9. Never use a delivery PIN as a substitute for independent customer cash confirmation.
+10. Report unreconciled balances by driver without exposing bank account details in the report.
+
+## 6. Vehicle-category unit economics
+
+Report each category independently: Bike, Bakkie, Van, 4-ton truck and 8-ton truck. Do not combine categories or infer absent categories from generic `truck` or `van` labels without a documented mapping.
+
+For each reporting period, capture:
+- Booked, assigned, accepted, picked-up, completed, cancelled and failed jobs.
+- Completion rate and failure/cancellation rate.
+- Gross customer charges, refunds and payment reversals.
+- Driver earnings and cash liabilities.
+- Platform contribution: platform fees and retained commission less payment-provider fees, refunds, incentives and other variable transaction costs.
+- Support tickets and support handling minutes/cost attributable to the booking/category.
+- Average pickup delay, delivery duration and customer-reported issue rate.
+
+Definitions:
+- Completed jobs: distinct waybills with authoritative completed/delivered status.
+- Driver earnings: net earning ledger entries linked to those waybills, including reversals.
+- Platform contribution: recognized platform revenue minus attributable variable costs; do not substitute customer total minus driver earnings.
+- Failed jobs: terminal failed deliveries, excluding cancelled-before-dispatch unless reported separately.
+- Support cost: support handling time multiplied by the approved loaded cost rate, plus attributable external support fees. If no time/cost data exists, mark it unavailable rather than zero.
+
+A category is not ready for a performance decision until category mapping is normalized, every completed booking reconciles to payment and earning records, and the sample size/reporting period is stated.
+
+## 7. Proactive customer communication requirements
+
+Customer messages should be triggered by authoritative booking/dispatch events, not guessed status or stale timestamps.
+
+Minimum lifecycle:
+1. Booking accepted: provide a realistic pickup/delivery window with a clear indication that it is an estimate.
+2. Driver assigned: provide assignment confirmation and the next expected milestone.
+3. Driver delayed: send a concise reason and revised time window before the original estimate expires where possible.
+4. Driver cancellation/reassignment: explain that the driver changed and provide a revised estimate; do not expose private driver details.
+5. Recipient unavailable: explain the attempted delivery and give the customer a clear next action.
+6. Payment failure: explain that payment is not confirmed and that pickup cannot proceed until confirmation; provide a safe retry route.
+7. Delivery complete: confirm completion and provide support route.
+
+Message safeguards:
+- One notification per event/idempotency key; no duplicate sends on webhook retry.
+- Do not send a new ETA unless it is derived from a fresh route estimate or an explicitly stated operational window.
+- State that windows are estimates and update them when material changes occur.
+- Never expose driver personal contact details without the approved contact flow.
+- Record queued, sent, delivered, failed and retry outcomes; do not equate provider acceptance with delivery.
+- Use a test sink during beta validation until a separate notification test approval is granted.
+
+## 8. Metrics and beta-volume gate
+
+The dispatch-volume gate remains **HOLD** until all of the following are evidenced:
+
+- All drivers scheduled for dispatch have current verified identity/onboarding and required current PrDP.
+- Each assigned vehicle has verified registration/licence-disc, insurance and capacity evidence appropriate to the job.
+- All critical/high safety and dispatch defects are closed.
+- The exception test matrix passes, including concurrency and reassignment.
+- Cash ledgers reconcile to receipts, deposits and outstanding balances; ordinary and fleet payout claims fail closed on any non-zero cash liability.
+- Completed jobs reconcile to customer charges, provider fees, platform contribution and driver earning ledger.
+- Category reports include a stated period, category mapping, sample size and support cost; missing values are not silently treated as zero.
+- Proactive customer messages are tested in a sink with idempotency, retry and truthful ETA behavior.
+- Support escalation, response-time and resolution evidence is available.
+- All three apps pass the approved Android device validation plan.
+
+Do not increase dispatch volume merely because an app builds or a workflow passes. Volume changes require a separate explicit operational approval after this gate is reviewed.
+
+## 9. PR and release sequencing
+
+Keep the existing integration chain and remediation PRs draft until reviewed. Current PR references to revalidate before any merge:
+- #131, #138–#145, #149: Capacitor/Firebase/FCM/permission integration.
+- #150–#153: Paystack source parity, security remediation and webhook atomicity design.
+- #154–#155: cash source parity and reconciliation safeguards design.
+- #143: Android beta validation plan.
+
+Superseded PRs #146–#148 must not be merged. Recheck latest head commits, branch dependencies, CI and mergeability immediately before any approved merge. Do not treat PR mergeability as runtime or device-test evidence.
+
+## 10. Explicit approval gates
+
+Separate explicit approval is required before:
+1. Merging any PR.
+2. Dispatching the Android APK build workflow or distributing APKs.
+3. Running any staging test that sends FCM, email, WhatsApp or customer-facing messages.
+4. Running any Paystack provider call that can create recipients, transfers, charges or refunds.
+5. Applying database migrations, changing RLS/grants, deploying Edge Functions or modifying live Firebase configuration.
+6. Changing beta dispatch limits or enabling additional drivers/vehicles.
+
+Until then, this document and related PRs remain draft/read-only planning work.
