@@ -5,6 +5,8 @@ on:
     paths:
       - "source/tests/payout-recovery-decision.cjs"
       - "source/tests/payout-recovery-decision.test.cjs"
+      - "source/tests/payout-claim-concurrency.cjs"
+      - "source/tests/payout-claim-concurrency.test.cjs"
       - ".github/workflows/validate-payout-recovery-harness.yml"
 
 permissions:
@@ -19,4 +21,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run deterministic offline tests
-        run: node --test source/tests/payout-recovery-decision.test.cjs
+        run: node --test source/tests/payout-recovery-decision.test.cjs source/tests/payout-claim-concurrency.test.cjs
