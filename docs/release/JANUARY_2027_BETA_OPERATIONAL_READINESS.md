@@ -299,3 +299,29 @@ The staging `legal_acceptance_register` contains a small set of records, not a c
 These counts are limited to the current staging register and do not prove that no other client-side or source-system acceptance exists. They do show that the register alone cannot demonstrate current, version-specific Terms, EULA and POPIA acceptance for all three app roles.
 
 **Legal gate:** reconcile the live legal documents and their version identifiers with the signup/booking acceptance flow, ensure Customer, Driver and Company Admin records are captured distinctly, distinguish true checkbox/scroll acceptance from metadata backfill, and test export/audit retrieval. Do not backfill or alter legal records without a reviewed migration and explicit approval. Marketing consent must remain separate, optional and demonstrably affirmative; a missing event is not consent.
+
+## 13. Supabase migration-lineage reconciliation (read-only, 2026-12-29)
+
+The repository migration directory on `integration/january-2027-beta-20261226` was compared with the staging Supabase migration ledger. This was a read-only comparison; no migration was applied, repaired, deleted, or marked as applied.
+
+Observed counts:
+- Repository migration files: 121.
+- Staging migration ledger rows: 200, with 197 distinct migration names.
+- Three migration names appear twice in the live ledger: `encrypt_complete_driver_bank_details`, `driver_offer_capacity_confirmation_and_defer`, and `atomic_admin_dispatch_assignment`. The duplicate rows have distinct version identifiers; no duplicate version identifiers were returned.
+- 100 distinct live-ledger migration names have no exact normalized filename match in the repository directory.
+- 23 distinct repository migration names have no exact name match in the live ledger.
+- 81 repository files whose normalized names do match a live-ledger name have a filename timestamp different from the ledger version.
+
+Examples of live-ledger names without a matching repository filename include `driver_earnings_and_payouts`, `settle_driver_earnings_on_payment_confirmation`, `queue_verified_paystack_delivery_payouts`, `enqueue_cash_delivery_payouts_after_reconciliation`, `automatic_delivery_payout_batch_worker`, `atomic_failed_delivery_reassignment_route_lock`, and `create_swifthaul_support_agent_access`. Examples of repository-only names include `harden_paystack_driver_payout_reversals`, `delivery_event_inbox_producers`, and `driver_learning_centre_atomic_audit`.
+
+The repository also contains an imported-source provenance record pointing to an older source snapshot. Therefore, filename comparison alone cannot determine whether each difference is a legitimate rename, a squashed/consolidated migration, a historical migration removed from source control, or an unapplied repository-only migration. Do not infer that missing files should be replayed, or that repository-only files should be applied.
+
+**Migration release gate:** before any further database migration:
+1. Recover the complete migration history and source commits that produced the currently deployed schema.
+2. For every ledger-only migration, locate its exact SQL from the original source commit, archived deployment artifact, or approved schema history; record whether its effects are still present.
+3. For every repository-only migration, verify whether it was intentionally held back, superseded, or applied under another ledger name.
+4. Resolve duplicate migration names and timestamp drift with an explicit, reviewed mapping; do not rewrite the live ledger to make it resemble the repository.
+5. Compare the relevant live function/table/constraint definitions with the proposed migration's before/after state, including payout claims, cash-liability guards, fleet payout consumption and Paystack failure handling.
+6. Produce a reviewed baseline/reconciliation report and a dry-run plan before requesting separate approval for any migration.
+
+Until this gate is complete, the database migration lineage is **unreconciled** and the beta remains on HOLD for payout/cash-control changes. Existing draft PRs are documentation/source-review artifacts only; none authorizes database writes or deployment.
