@@ -2681,3 +2681,91 @@ No shared-staging migration, Edge Function deployment, provider configuration ch
 Stage J provides measurable implementation and test acceptance criteria for the Stage I contract. It does not claim that any race has been run or that the current implementation passes. The known manual-assignment, payment-method, lock-domain, fleet-payout, delivery-completion and callback gaps remain open until code is implemented and independently tested.
 
 **Status:** documentation-only specification. No runtime code, database object, permission, provider, notification, dispatch, payment, payout, refund, APK or release action was changed or run.
+
+
+## 51. Stage K — current pull-request, CI and remaining-blocker triage
+
+### 51.1 Review scope and evidence date
+
+This is a read-only repository/CI snapshot taken on 2026-12-29 after the Stage J documentation update. Pull-request metadata, head commits, base branches and completed workflow runs were inspected. No branch was rebased, no PR was merged/closed, no workflow was dispatched or rerun, and no application/database/provider action was performed.
+
+A passing static workflow proves only the assertions and commands in that workflow on the tested commit. It does not prove database concurrency, migration safety, provider behavior, physical-device behavior, production parity or operational readiness.
+
+### 51.2 Current review-path snapshot
+
+| PR | Current role | Observed state | What it closes | What remains open |
+|---|---|---|---|---|
+| #131 | Capacitor 8 dependency migration | Open, draft; mergeable at snapshot | Dependency and package migration candidate; earlier install/audit checks were clean | Native sync, APK build, plugin compatibility and three-device validation require separate approval and device evidence |
+| #149 | Integrated Firebase/FCM/first-use setup chain | Open, draft; mergeable at snapshot | Consolidated source candidate for app-scoped consent, retryable setup and durable unregister | Depends on its Firebase wiring ancestry; secret correctness at build time, physical permission behavior, registration/cleanup and device tests remain unverified |
+| #152 | Paystack source remediation candidate | Open, draft; mergeable at snapshot | Static source changes and regression assertions | Not deployed; current deployed payout worker/manual source still differs from this candidate; migration lineage, webhook event atomicity, ACL, provider sandbox and runtime recovery remain gates |
+| #154–#155 | Cash source parity and reconciliation design | Open, draft; mergeable at snapshot | Source-parity correction and documented reconciliation safeguards | No exposure schema, atomic bank-credit claim, maker/checker, independent customer cash confirmation, PostgreSQL race proof or fleet payout guard |
+| #156 | Operational readiness plan | Open, draft; mergeable at snapshot | Sections 1–51 consolidate operational findings, technical gaps, acceptance criteria and test specifications | It is a plan; no runtime gap is thereby closed |
+| #157–#160 | Vehicle, support, Paystack and dispatch review documents | Open, draft; mergeable at snapshot | Documented source findings and proposed test/acceptance criteria | These documents do not implement the proposed safeguards or certify runtime behavior |
+| #161 | Customer vehicle contract CI repair | Open, draft; mergeable at snapshot | Restores the missing Customer vehicle static test; its tested workflow completed successfully | It has not been merged into the base branch; PRs based on that branch family may still lack the test file |
+| #165 | Exact deployed payout source archive | Open, draft; mergeable at snapshot | Preserves exact staging payout worker/manual source snapshots and hashes | Archival does not remediate or certify those deployed functions |
+| #166 | Offline payout recovery harness | Open, draft; mergeable at snapshot | Fake-provider recovery state tests; previously recorded 15/15 tests passed | No PostgreSQL advisory-lock, SQL claim, webhook signature, fleet payout or deployed-function certification |
+| #175 | WhatsApp opt-out and guarded human reply candidate | Open, draft; mergeable at snapshot | Adds opt-out preference handling, STOP/START parsing, support inbox reply path and delivery-state mirroring | One CI workflow fails; migration lineage, atomic human claim, ambiguous provider outcome recovery and staging/device verification remain unresolved |
+
+The review snapshot shows the listed PRs open and unmerged. The base branches differ across the chain; do not infer that one PR contains another PR's changes merely because both are open or individually mergeable. Revalidate ancestry and exact head/base SHAs before any future integration decision.
+
+### 51.3 Confirmed CI dependency issue — PR #175
+
+On head `f77d5595409b5f29046378bcdcf2a659b0024ec5`, PR #175 completed five workflows:
+- Customer/Driver delivery inbox: success.
+- Human Support: success.
+- Cloudflare AI assistant: success.
+- AI human-support entry points: success.
+- Customer vehicle class selection: failure.
+
+The failed `vehicle-classes` job successfully syntax-checked `source/public/customer.js`, then failed because the merge commit did not contain `source/tests/customer-vehicle-class-static-check.cjs`. The failure was `MODULE_NOT_FOUND`, not a failing assertion about vehicle behavior.
+
+PR #161 contains that missing test file and its own vehicle-class workflow passed on head `25e469884f6a38d7f9cb5c572669ffe3ff21f06a`. However, #161 is still an unmerged draft, and #175 is based on `main`; therefore #175's CI cannot assume the file exists until the test repair is integrated into its base or explicitly included in its ancestry. Preserve the independent test repair and make the dependency explicit; do not weaken or remove the vehicle contract check to obtain a green workflow.
+
+PR #156's latest documentation head `0578504c2c360810ed2559f0f44ad22c0f15c9c7` has five completed successful checks in the retrieved workflow snapshot. These checks validate their named static/docs workflows only; they do not execute the Stage F or Stage J PostgreSQL concurrency matrix.
+
+### 51.4 PR #175 source-level review observations
+
+The WhatsApp candidate is still a draft and has not been merged or deployed. Its source changes include two new SQL migrations, notification dispatch preference checks, inbound STOP/START handling, and a support inbox function that can call the WhatsApp provider.
+
+Before the candidate can be treated as safe for staging deployment, resolve and test these items:
+
+1. **Migration lineage:** the previously observed staging migration ledger contains 200 applied entries while the integration branch has 121 SQL migration files, with no one-to-one identifier mapping. The new preference and idempotency migrations must not be applied to shared staging until migration history and actual schema definitions are reconciled.
+2. **Human claim concurrency:** the candidate's `agent_claim` path performs a direct update by conversation ID and assigns the current agent; the reviewed patch does not show a conditional compare-and-set or database claim RPC that prevents two agents from winning concurrently. PR #158's atomic claim contract remains an open requirement.
+3. **Provider-accepted/response-unknown recovery:** the agent reply path creates a queued idempotency row before the provider call, which is a useful duplicate-send safeguard. However, the reviewed catch path records provider errors as failed and refuses a duplicate retry for that key. A timeout can be ambiguous if Meta accepted the message but the response was lost. The candidate needs an explicit unknown/submission-pending recovery state and same-reference/provider reconciliation proof before claiming exactly-once or safe retry behavior.
+4. **Concurrent opt-out/send:** the final preference recheck narrows the race, but a read immediately before the external call is not an atomic lock with inbound STOP processing. Test STOP racing with queued and in-flight sends; document the unavoidable provider boundary and required suppression semantics.
+5. **Delivery truth:** provider acceptance, delivery receipt, persistence failure and final customer delivery must remain distinct states. A successful API response must not be represented as delivered without a corresponding delivery receipt.
+
+These are source-review observations and test requirements, not a claim that an unsafe message was sent. No WhatsApp send, migration, Edge Function invocation or deployment was performed during this review.
+
+### 51.5 Remaining blocker classification
+
+| Blocker | Can be closed without live service changes? | Safe closure path | Still requires separate approval/evidence |
+|---|---|---|---|
+| Missing/weak static contract tests | Usually yes | Add deterministic tests and run PR CI against the exact candidate head | Merge and release approval remain separate |
+| Vehicle taxonomy and legacy alias ambiguity | Documentation and test baseline only | Preserve current IDs/tariffs; define mapping and static regression assertions | Product decision, database/source migration, analytics backfill and dispatch regression |
+| Paystack source drift | Source archive/parity review only | Compare exact deployed source and candidate hashes; extend fake-provider tests | Migration/ACL reconciliation, sandbox verification, approved deployment and provider tests |
+| Cash exposure and reconciliation gaps | Design/tests can be prepared | State-machine tests, fake bank-credit adapter, disposable PostgreSQL race suite | Schema/RPC implementation, migration lineage, maker/checker and approved staging migration |
+| Manual assignment and cash/payment race | Test specification can be completed | Build independent-session tests in disposable PostgreSQL | Atomic SQL/RPC and Edge Function/client integration |
+| Fleet/manual/automatic/legacy payout guard | Fake-provider tests can be expanded | Cover every claim table and callback with synthetic beneficiaries | Database-level guards, source parity, approved provider sandbox and deployment |
+| Support agent claim and WhatsApp send recovery | Static checks and fake provider tests can be added | Atomic claim race harness, STOP-vs-send race, accepted-then-timeout simulation | Schema/RPC implementation, migration review and approved sandbox/device test |
+| Driver/vehicle legal eligibility | Checklist and evidence register can be prepared | Document required PrDP, identity, registration, insurance, capacity and review evidence | Human verification of current real documents; no test-only status can authorize live dispatch |
+| Firebase/FCM/permissions/maps/GPS | Source checks and test scripts can be prepared | Review app-scoped consent and native plugin code; prepare physical-device scripts | Explicit APK build approval, physical Android devices, controlled FCM sink and active-delivery GPS consent tests |
+| Customer/Driver/Admin UX and Driver Dash | Static/browser regression can be prepared | Verify source-level flows and offline/fallback test cases | Physical device behavior, native camera/maps/ads, rewards and payout-adjacent verification |
+| Support response and customer communication | Runbooks and mock message templates can be prepared | Controlled sink tests, support workflow and escalation acceptance criteria | Real human-agent SLA evidence and any customer-facing communication test approval |
+| Dispatch volume and live beta expansion | No | Keep HOLD and maintain readiness evidence | Explicit operational approval after all safety, compliance, cash, payout, support and device gates pass |
+
+### 51.6 Recommended safe closure order
+
+1. Keep #156 as the master readiness register; keep all PRs draft until their own scope, base ancestry, static checks and review are verified.
+2. Integrate the missing vehicle contract test through the separately reviewed #161 path before treating #175's vehicle check as resolved. Do not remove the check.
+3. Finish source-only reviews and fake-provider tests for #152, #166 and #175, including provider-unknown recovery, idempotency and STOP/send concurrency.
+4. Reconcile migration lineage and current schema definitions before authoring or applying any new shared-staging DDL.
+5. Build the canonical cash/dispatch transaction implementation only in a separate approved PR, first against disposable PostgreSQL with independent sessions.
+6. Prepare the Android physical-device checklist and human compliance evidence register without building APKs or changing live driver eligibility.
+7. Keep payout, fleet cash, dispatch-volume expansion and live customer/driver beta operations on HOLD until the corresponding implementation and independent evidence gates pass.
+
+### 51.7 Disposition
+
+The current repository has useful documentation, source snapshots, static checks and fake-provider tests that can be improved without live service changes. They reduce uncertainty but do not close the underlying database, provider, compliance or physical-device blockers.
+
+**Status:** read-only PR and CI triage plus documentation. No PR was merged or closed, no workflow was dispatched or rerun, no branch was rebased, no migration or runtime code was applied, and no customer/driver message, dispatch, payment, refund, payout, APK build or release was performed.
