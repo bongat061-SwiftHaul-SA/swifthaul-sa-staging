@@ -1955,3 +1955,116 @@ Use disposable PostgreSQL with independent connections and mocked Edge Function/
 Stop if any writer or external service-role caller is unaccounted for, any legacy path remains callable during cutover, lock order differs, custody is ambiguous, or provider state is pending/unknown. Do not fall back to direct REST writes to preserve throughput.
 
 **Disposition:** Stage C remains a design and caller matrix. No Edge Function, SQL function, permission, route, booking, payment method, exposure, notification or runtime behavior was changed. No staging dispatch or provider operation was run. Payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
+
+
+## 44. Stage D — cash receipt, deposit, reconciliation and payout integration matrix
+
+### 44.1 Scope and governing invariant
+
+Stage D carries the Stage A–C exposure and transaction contract through the cash-custody and payout lifecycle. This is a design and source-integration review only. A driver cannot receive a payout while any cash liability is positive, negative, unknown, unreconciled, malformed, unreadable, or represented by an active or custody-exception exposure. A payout is eligible only when the authoritative cash ledger is exactly zero, every relevant exposure is in a payout-safe terminal state, and those facts are revalidated under the same canonical driver/waybill lock used by assignment and cash transitions.
+
+Existing positive-balance-only checks are insufficient: they can allow negative non-zero balances and do not account for active cash bookings before a receipt exists. A missing row or failed read must never be interpreted as zero. A pending provider result must never be interpreted as a definitive failure or permission to retry.
+
+### 44.2 Cash receipt after pickup arrival
+
+The record_driver_cash_receipt transition records collection after the driver reaches pickup and collects the customer's cash. The candidate implementation contract must:
+
+- Acquire the canonical driver lock and waybill lock in the global Stage B order; lock and revalidate the booking, driver, payment method, exposure and receipt state inside the transaction.
+- Require expected driver/waybill ownership, a cash payment method, an eligible custody milestone, and exactly one active exposure for that waybill. Reject a receipt if the exposure is absent, belongs to another driver, has already been closed/released, or is already receipted.
+- Insert the unique receipt, corresponding immutable ledger event and exposure state transition in one transaction, with a stable idempotency key and payload fingerprint. A retry with the same key and same payload returns the original result; a conflicting payload is rejected and audited.
+- Keep receipt evidence and audit provenance durable. A duplicate trigger, client retry or concurrent request must not create a second liability or receipt.
+- Treat any booking status alone as insufficient proof of custody. Pre-pickup cancellation may release only after authoritative evidence that cash was not collected; after pickup or uncertain custody, retain a liability/custody exception until reviewed and resolved.
+
+Amount semantics remain unresolved: the amount collected from the customer, driver's share, platform commission, R60 platform fee and any other deductions must be reconciled by Finance in Stage A before schema or code implementation. Do not infer a receipt amount from the fare or use the driver net amount as a substitute for customer cash collected.
+
+### 44.3 Deposit creation and bank-credit evidence
+
+The create_driver_cash_deposit operation records a driver's deposit submission and evidence; creating a deposit is not the same as receiving or reconciling bank funds. The transaction contract must:
+
+- Bind the deposit to the driver, source ledger items/exposures, declared amount, currency and immutable evidence references.
+- Enforce unique bank statement/credit identity where available, plus idempotency for client retries. A reference number supplied by a user alone is not proof of bank credit or uniqueness.
+- Keep the exposure in deposit_pending (or an equivalent explicitly non-clear state) until independent bank-credit verification and allocation are complete.
+- Support partial deposits with residual liability calculated from reconciled allocations, not by closing the whole exposure on the first deposit.
+- Reject over-allocation, cross-driver allocation, duplicate allocation and allocation to an already closed or unrelated exposure. Preserve original deposit and allocation evidence for correction rather than deleting or rewriting financial history.
+
+### 44.4 Deposit reconciliation and maker-checker controls
+
+The reconcile_driver_cash_deposit path currently acquires a deposit-ID lock and then the driver seed-0 lock. This is not the proposed Stage B global lock order and can deadlock against flows that acquire driver/waybill locks first. Refactor the design to acquire canonical driver locks (sorted if multiple), then sorted waybill locks, then deposit and ledger rows in one documented order.
+
+Reconciliation must be a single database transaction that revalidates bank-credit evidence, driver ownership, deposit status, all allocations and remaining exposure/ledger amounts. It must enforce maker-checker separation for manual verification or variance approval, preserve actor and evidence provenance, and be idempotent. Partial reconciliation leaves the unreconciled residual exposure open. A deposit marked submitted, uploaded or reviewed is not equivalent to confirmed bank credit.
+
+A reversal, returned deposit or corrected bank statement must create compensating ledger/exposure events and reopen the corresponding liability where appropriate; it must not erase the original reconciliation. If bank state is ambiguous or cannot be independently verified, retain the hold.
+
+### 44.5 Reconciled-cash payout enqueue and downstream worker
+
+The enqueue_reconciled_cash_delivery_payouts operation and its trigger/worker chain are downstream scheduling mechanisms, not authority to pay. Enqueue must be transactional with the reconciliation event or use a durable transactional outbox; enforce a unique idempotency key per eligible waybill/beneficiary and tolerate duplicate trigger delivery. Queue insertion must not itself clear cash exposure or mark a payout successful.
+
+Before a payout claim, the worker must re-read authoritative ledger and exposure state under the canonical lock. A reconciled deposit for one portion of a driver's cash liability must not release unrelated or residual exposures. Queue state, notification delivery, or successful enqueue must never be treated as proof of bank settlement.
+
+### 44.6 Automatic delivery-payout claim
+
+The active driver-delivery-payout-worker v9 calls claim_driver_delivery_payout_batch. The inspected claim path takes the cash/payout seed-0 lock and checks positive cash ledger balances, but it does not inspect a durable active-cash-exposure relation (none existed in the inspected schema). This is insufficient to protect bookings accepted for cash before receipt, pending deposits, custody exceptions or negative non-zero balances.
+
+The replacement claim contract must, within one transaction and under the canonical lock:
+
+- Reject any cash ledger result other than an authoritative exact zero. Positive, negative, NULL, missing, malformed, duplicate/ambiguous, timed-out or unreadable results all fail closed.
+- Reject any active exposure, pending/partial deposit, unresolved custody exception, unreconciled receipt, reversal or open variance.
+- Revalidate eligible earnings, beneficiary, driver status, prior queue/claim state and idempotency before reserving a single payout claim.
+- Atomically reserve the payout batch/waybills and write the audit/outbox record before returning a claim token. Competing workers must serialize and receive the same idempotent claim or a definitive no-op, never two independent claims.
+
+The worker must not call Paystack while holding a database transaction or advisory lock. After commit, it may invoke the provider through a durable state machine. Provider acceptance followed by timeout or local persistence failure is an unknown outcome: query the same provider reference and reconcile before any retry. Do not generate a new transfer reference merely because the first response was lost.
+
+### 44.7 Manual driver payout request, approval and Paystack transfer
+
+The active driver-payouts v41 flow includes request_driver_payout, request_driver_payout_secure and review_driver_payout; the SQL cash guard reviewed so far is attached to driver_payout_requests and blocks positive cash balances only. This leaves two design gaps: negative non-zero balances may pass, and a request-time check can become stale before approval or claim.
+
+The same canonical exposure/ledger gate must run at request, approval and final claim, each revalidating under the common lock. The guard must require exact zero and no active exposure, not merely "not positive". The request and approval transaction must bind payout amount, beneficiary, currency, idempotency key and actor; approval must not override a cash/custody hold. Any maker-checker requirement must prevent the requester from approving their own request.
+
+The active paystack-driver-payout v27 operates on driver_payout_requests. Its exact deployed source is archived in PR #165. The PR #152 candidate is not identical to deployed v27 and is not deployed. Likewise, the deployed automatic worker v9 still uses the generic /bank/resolve path, whereas the PR #152 candidate uses /bank/validate; this remains a source-parity and bank-validation gap, not a completed remediation. No candidate PR or static CI result changes deployed behavior.
+
+For both automatic and manual payout paths, persist the provider reference and request fingerprint before or atomically with durable initiation state; reconcile provider status by that same reference after timeout; verify amount, currency, beneficiary and final status; and make duplicate webhook/worker delivery idempotent. Provider network calls remain outside database transactions. A provider success with failed local persistence must enter recovery, not a second transfer.
+
+### 44.8 Legacy payout RPC reachability and containment
+
+The reserve_paystack_driver_payout RPC writes to driver_payouts, whereas the reviewed manual flow uses driver_payout_requests. The RPC was inspected as service_role/postgres-only and no callsite was found in the reviewed active Edge Functions. That does not prove it is unreachable from every external service-role client, older deployment, scheduled task or unreviewed branch. It is therefore not a confirmed live bypass, but remains a reachability/containment item.
+
+Before any payout release, enumerate all callers and grants across the active project, deployed Edge Functions, cron/jobs, external service-role integrations and repository branches. If no supported caller exists, retire or safely contain the legacy path through an approved change; if a caller exists, route it through the canonical exposure and exact-zero claim contract. Do not assume the guard trigger on driver_payout_requests also protects writes to driver_payouts.
+
+The paystack-payouts v26 function currently returns HTTP 410 for new legacy direct payout/weekly-batch transfer requests and provides history behavior only. Preserve that containment; do not re-enable the old route as a fallback.
+
+### 44.9 Fleet payouts and beneficiary overlap
+
+The inspected fleet_payout_transfers relation has uniqueness for waybill/beneficiary but no equivalent cash-liability guard or canonical claim marker. Fleet payout source/entrypoint inventory must be refreshed before implementation because a fleet transfer may benefit the same driver who is holding customer cash, even if represented under a fleet/company beneficiary.
+
+Every fleet payout path must establish whether the economic beneficiary is the driver, fleet operator or company, and whether payment settles driver earnings or another obligation. If it pays or advances value to a driver with cash-handling exposure, it must use the same exact-zero and no-active-exposure gate under the canonical driver lock. A fleet/company label must not become a way to bypass a driver cash hold. Distinct corporate obligations may be handled separately only with documented accounting ownership and an independently reviewed control.
+
+Require a durable claim/idempotency marker, provider reference, timeout recovery and duplicate-transfer protection equivalent to individual payouts. Absence of an existing guard is a gap, not evidence that fleet payouts are safe.
+
+### 44.10 Offline acceptance and failure-injection tests
+
+Before implementation is accepted, use disposable PostgreSQL with independent connections and mocked provider/persistence adapters. Do not use live Supabase, Paystack, bank APIs or real recipients. At minimum prove:
+
+1. Receipt retry with same idempotency key and same payload returns one receipt; conflicting payload is rejected.
+2. Two concurrent receipt attempts for one waybill produce one receipt and one ledger event.
+3. Deposit submission alone does not clear exposure; independently verified full deposit does.
+4. Partial deposit leaves exact residual exposure open; multiple valid allocations reconcile only their own source items.
+5. Duplicate bank statement identity, cross-driver allocation, over-allocation and duplicate reconciliation are rejected.
+6. Reconciliation racing with receipt, payout claim or deposit reversal serializes under the documented lock order.
+7. Exact-zero ledger plus no active exposure is eligible; positive, negative, NULL, missing, malformed and unreadable ledger states all block.
+8. Active assigned cash booking with no receipt blocks; pre-pickup release requires authoritative no-custody proof; post-pickup failure retains custody exposure.
+9. Automatic and manual payout claims racing for the same driver/waybill cannot create two transfers.
+10. Provider accepted-then-timeout, accepted-then-local-persistence-failure and verification-unavailable cases recover using the same reference before retry.
+11. Duplicate trigger, worker delivery and webhook replay/order do not duplicate a payout or erase a reversal.
+12. A fleet payout to a driver with active cash exposure is blocked; an unrelated corporate payment is only allowed after documented classification and separate control.
+13. A legacy RPC call is either proven unreachable/retired or demonstrably subject to the same canonical guard.
+14. Failure at every transaction boundary leaves no partial receipt, allocation, claim, audit or outbox state.
+
+The existing in-memory recovery harness is useful for state-machine tests but is not evidence of PostgreSQL advisory-lock behavior, row-lock ordering, transaction rollback or production ACLs. Those require independent PostgreSQL sessions and catalog/permission assertions.
+
+### 44.11 Stage D acceptance gates and disposition
+
+Stage D is complete only when the full cash and payout writer/caller inventory is refreshed; all receipt, deposit, reconciliation, automatic, manual, legacy and fleet paths share the canonical lock/exposure contract; exact-zero and no-active-exposure checks occur at every request/approval/claim boundary; all unknown provider states recover by the same reference; duplicate operations are idempotent; maker-checker and accounting semantics are signed off; and independent PostgreSQL concurrency/failure tests pass.
+
+Stop if any caller is unknown, any path uses positive-only balance checks, any negative/non-zero/unknown balance can pass, any active exposure is ignored, any deposit is treated as cleared before bank verification, any fleet or legacy route can bypass the gate, lock ordering is inconsistent, or provider state is ambiguous. Keep payout and fleet-transfer operations on HOLD.
+
+**Disposition:** Section 44 is a design and integration matrix only. No SQL, migration, table, index, trigger, permission, Edge Function, payout worker, fleet transfer, provider call, bank verification, cash receipt, deposit, reconciliation, notification or runtime behavior was changed or executed. No APK build or release was run. All payout, fleet-transfer and dispatch-volume HOLD gates remain in force.
