@@ -156,7 +156,8 @@ for (const [before,after] of [
   ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-admin-live-overview-20261229-v1'],
   ['workspace-courier-nav.js?v=company-bottom-navigation-20261213-v1','workspace-courier-nav.js?v=company-bottom-navigation-20261213-v2']
 ]) {
-  if (companyHtml.includes(after)) continue;\n  companyHtml = replaceOnce(companyHtml,before,after,'Company Admin cache-bust ' + before);
+  if (companyHtml.includes(after)) continue;
+  companyHtml = replaceOnce(companyHtml,before,after,'Company Admin cache-bust ' + before);
 }
 write('company/index.html',companyHtml);
 
