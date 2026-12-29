@@ -61,7 +61,7 @@ async function sendWhatsAppSupportText(phone: string, message: string) {
     body: JSON.stringify({
       messaging_product: "whatsapp",
       recipient_type: "individual",
-      to: phone.replace(/^\\+/, ""),
+      to: phone.replace(/^\+/, ""),
       type: "text",
       text: { preview_url: false, body: message },
     }),
@@ -294,7 +294,7 @@ Deno.serve(async (req: Request) => {
       if (conversation.channel === "whatsapp") {
         const idempotencyKey = String(input?.idempotencyKey || "");
         if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return json({ success: false, message: "A valid message idempotency key is required. Please retry from the support inbox." }, 400, origin);
-        if (!conversation.customer_phone || !/^\\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This WhatsApp conversation has no valid customer phone number." }, 409, origin);
+        if (!conversation.customer_phone || !/^\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This WhatsApp conversation has no valid customer phone number." }, 409, origin);
         if (conversation.assigned_agent && conversation.assigned_agent !== agent.id) return json({ success: false, message: "This conversation is assigned to another support agent." }, 409, origin);
 
         const previous = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
