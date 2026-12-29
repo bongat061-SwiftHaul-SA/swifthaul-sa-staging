@@ -391,7 +391,6 @@ Deno.serve(async (req: Request) => {
       }]);
       const queuedMessage = queued?.[0];
       if (!queuedMessage?.id) throw new Error("Could not safely queue the approved-template reply.");
-      await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id, last_message_at: new Date().toISOString() });
       let latest: any[], latestPreference: any[];
       try {
         [latest, latestPreference] = await Promise.all([
