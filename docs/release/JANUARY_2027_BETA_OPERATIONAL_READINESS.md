@@ -1908,3 +1908,50 @@ Stage B may be proposed for review only after:
 - No staging database migration, function deployment, payout or dispatch behavior is changed without separate explicit approval.
 
 **Disposition:** Stage B remains a design specification. No SQL function, advisory-lock implementation, migration, Edge Function caller, database permission, outbox worker or runtime behavior was created or changed. The payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
+
+
+## 43. Stage C — assignment and cash-method writer integration matrix
+
+**Status:** design and caller-mapping only. No Edge Function edits, SQL changes, migrations, deployments or live dispatch are authorized by this section.
+
+### 43.1 Integration rule
+
+Every active assignment, reassignment, route-creation and cash-method-conversion writer must use the Stage B canonical database transaction. Edge Function prechecks are advisory only; the transaction must re-read and validate mutable state after acquiring canonical locks. No direct-write fallback is permitted if the canonical operation fails or returns an unknown outcome.
+
+### 43.2 Writer integration matrix
+
+| Writer reviewed | Existing behavior / gap | Required integration | Essential tests |
+|---|---|---|---|
+| `dispatch-offers` v59 — `respond_offer` / `accept_driver_delivery_offer_with_route_proof` | Existing atomic offer acceptance and route-proof checks use dispatch lock seed `20261219`; cash exposure is not reserved under the cash/payout lock family. Audit is also written separately by caller. | Preserve current acceptance safeguards; extend transaction to canonical driver + waybill locks, reserve cash exposure, and commit booking, offer, route stops, audit and outbox together. Remove redundant non-atomic audit mutation. | Two-driver race; expired offer; cash/electronic booking; capacity, stacking and route proof; exactly one assignment/exposure. |
+| `dispatch-operations` v84 — dispatcher `assign` | Service-role reads and conditional booking update are followed by separate event insert, route-stop reads/upserts and notification work. Capacity and multi-write atomicity gaps remain. | Replace mutation sequence with one canonical transaction covering eligibility, capacity, stacking, payment/custody, assignment, route stops, audit and outbox. Deliver notifications only after commit. | Competing dispatchers; final-capacity race; failure injected after each former REST step; no partial state. |
+| `dispatch-routes` v29 — `create_dispatch_route` | Route/stops and booking updates are atomic, but reviewed SQL does not take the dispatch route lock, lock driver profile, validate full capacity/stacking, or reserve cash exposure. | Lock driver and all waybills in sorted order; validate every stop and driver constraint; reserve each cash exposure; commit route, stops, assignments, audit and outbox together. | Overlapping routes; route versus single assignment; mixed payment methods; duplicate stop; all-or-nothing rollback. |
+| `reassign_failed_delivery_atomic` | Atomic reassignment locks old/new drivers in the dispatch lock family but does not transfer/preserve cash exposure or prove custody ended. | Lock both drivers deterministically plus waybill; require authoritative custody state; transfer exposure only where permitted; otherwise retain liability with custodian and create operations exception. | Opposing reassignment; pre/post-pickup; receipt present/missing; no duplicate ownership or exposure loss. |
+| `dispatch_assign_booking_atomic` | Atomic SQL assignment exists but no active caller was found in reviewed Edge Functions; no exposure reservation. | Prove reachability and external callers. If active, route through canonical transaction; if unreachable, document ACL/call-site containment and safely retire or retain as restricted legacy. | ACL/dependency scan; full concurrency tests if retained active. |
+| `customer-portal` v75 — cash payment-method conversion | Can update an accepted booking to cash through service-role REST, creating liability after assignment without reservation. | Replace direct update with atomic conversion: lock assigned driver + waybill, verify payment/provider state and authoritative price, reserve exposure and update method together. Reject captured, pending/ambiguous or unpriced cases. | Conversion racing payment capture, payout, cancellation and reassignment. |
+| `paystack-payment-initialize` — method switch/restore | Payment initialization can switch/restore method around provider initialization; this can race cash conversion/payment confirmation. | Route method changes through canonical payment-state contract. Never restore cash while provider state is pending/unknown; any transition to cash reserves exposure atomically. | Timeout, definitive failure, pending, successful capture and retry. |
+| `apply_paystack_payment`, `apply_payfast_payment`, webhook confirmation | Payment confirmation changes state and may create an offer; not assignment writers, but can race cash conversion and assignment eligibility. | Coordinate by same waybill lock or proven compatible order; confirm exact reference/amount/currency idempotently. Provider network calls remain outside DB transaction. | Webhook replay/order; confirmation versus conversion; refund/reversal race. |
+| `dispatch-routes` progress/start/stop operations | Not a new assignment writer, but route progress can establish pickup and custody milestones. | Emit authoritative idempotent custody transitions. Never release exposure merely because booking/route status changes. | Duplicate progress; pickup/receipt/cancellation race; post-pickup failure. |
+
+### 43.3 Transaction request and response contract
+
+Callers provide only stable resource identifiers, operation, idempotency key, expected version/state, route-stop ordering and relevant reason/evidence references. Actor identity is derived server-side. The transaction derives amount, currency, payment status, driver eligibility and custody from locked database rows; it must not trust client-supplied amounts, timestamps, eligibility flags or assertions that pickup did not occur.
+
+Return a stable result containing outcome code, committed booking/route/exposure identifiers, resulting state/version, correlation ID and retryability. Same idempotency key plus same request fingerprint returns the original result; a different fingerprint conflicts without mutation. Unknown outcome is not success.
+
+### 43.4 Audit, outbox and notification boundary
+
+Assignment, route, exposure, audit and outbox records commit atomically. No email, WhatsApp, FCM, push or provider call occurs before commit or inside the transaction. Outbox delivery is separate, bounded, idempotent and tested against controlled sinks. Provider acceptance is not equivalent to message delivery. Remove separate caller-side audit writes where they can fail after assignment or duplicate on retry.
+
+### 43.5 Required refreshed source inventory
+
+Before implementation, refresh deployed versions and source digests; RPC definitions/signatures/owners/search_path/EXECUTE grants; direct service-role writes to assignment/payment/route/custody fields; dynamic helper call sites; triggers/nested functions and lock behavior; external service-role clients; and cutover compatibility. The prior review covered 77 active staging Edge Functions and found no additional assignment writer in that snapshot, but does not prove absence of future deployments, external clients, dynamic writes or other projects. Re-run immediately before implementation.
+
+### 43.6 Acceptance tests
+
+Use disposable PostgreSQL with independent connections and mocked Edge Function/provider adapters. Prove every writer either calls the canonical transaction or is unreachable and safely retired; no direct assignment/payment-method bypass remains; cash exposure is reserved atomically; reassignment preserves post-pickup custody; multi-stop and single assignment serialize capacity; payment capture/refund cannot conflict with cash conversion; audit/outbox are atomic; injected failures leave no partial state; and no real email, WhatsApp, FCM, payment, transfer, refund or payout occurs.
+
+### 43.7 Stop conditions and disposition
+
+Stop if any writer or external service-role caller is unaccounted for, any legacy path remains callable during cutover, lock order differs, custody is ambiguous, or provider state is pending/unknown. Do not fall back to direct REST writes to preserve throughput.
+
+**Disposition:** Stage C remains a design and caller matrix. No Edge Function, SQL function, permission, route, booking, payment method, exposure, notification or runtime behavior was changed. No staging dispatch or provider operation was run. Payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
