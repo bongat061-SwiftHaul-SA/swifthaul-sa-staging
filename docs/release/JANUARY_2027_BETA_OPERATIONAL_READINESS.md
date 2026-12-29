@@ -843,3 +843,24 @@ GitHub Actions run [52550588755](https://github.com/Bongat061-SwiftHaul-SA/swift
 9. Initial intent persistence failure; zero provider calls.
 
 **Scope limitation:** this proves only the isolated candidate helper and fake adapters. It does not test SQL advisory-lock concurrency, actual webhook processing, deployed v9/v27 behavior, Paystack API semantics, or fleet payouts. It does not change the payout HOLD decision. The next test slice must model competing manual/automatic claims and cash-receipt serialization at a separately reviewed database-adapter boundary; no live database or provider calls are permitted.
+
+
+## 28. In-memory claim/cash-exposure concurrency model (2026-12-29)
+
+PR #166 now adds a second, explicitly in-memory simulation:
+- `source/tests/payout-claim-concurrency.cjs`
+- `source/tests/payout-claim-concurrency.test.cjs`
+
+The model serializes operations by synthetic driver key and tests:
+1. Competing manual and automatic claims for one driver: only one reservation wins.
+2. Cash-on-delivery exposure recorded before claim: both claim paths hold on non-zero balance.
+3. New cash exposure after a payout reservation: held while the reservation is active.
+4. Deposit reconciliation and claim using the same per-driver serialization boundary.
+5. Liability becoming visible before provider initiation: the reservation is invalidated.
+6. Independent drivers do not block each other.
+
+This is a deterministic JavaScript mutex model, **not PostgreSQL**. It does not prove that production RPCs acquire the same advisory lock, that cash ledger writes use that lock, or that dispatch prevents cash jobs while a payout is reserved. In particular, already-active cash jobs and a real provider call crossing a concurrent cash event require an explicit database/dispatch contract. The model intentionally does not pretend to solve that production gap.
+
+The PR #166 CI workflow has been expanded to run both offline suites. Results are pending for the updated head; do not carry forward the earlier 9-test result as validation of the new concurrency suite.
+
+**Required production design questions remain open:** identify every cash-liability writer and its transaction boundary; decide whether a payout reservation blocks new cash-job assignment; account for active/unsettled cash jobs before claim; and define what happens if an unavoidable cash event appears after claim but before Paystack initiation. No live SQL or dispatch code is changed by this model.
