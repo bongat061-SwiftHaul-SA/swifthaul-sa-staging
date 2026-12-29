@@ -33,8 +33,11 @@ html=replaceOnce(html,'<link rel="stylesheet" href="company-section-pages.css?v=
 html=replaceOnce(html,'<script defer src="section-pages.js?v=company-section-navigation-fix-20261213-v1"></script>','<script defer src="section-pages.js?v=company-section-navigation-fix-20261213-v1"></script><script defer src="industry-briefing.js?v=industry-briefing-letterhead-20261213-v1"></script>','Briefing script link');
 write('index.html',html);
 let pages=read('section-pages.js');
-pages=replaceOnce(pages,"    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },
-    'industry-briefing': { title:'Weekly Industry Briefing.', description:'Review logistics and transport developments, management implications and upcoming industry signals.', show:['industry-briefing'] },","    'human-support': { title:'Human Support.', description:'Review customer escalations and reply to support tickets through Zendesk.', show:['human-support'] },\n    'industry-briefing': { title:'Weekly Industry Briefing.', description:'Review logistics and transport developments, management implications and upcoming industry signals.', show:['industry-briefing'] },",'Briefing page definition');
+pages=replaceOnce(pages,
+  "    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },",
+  "    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },\\n" +
+  "    'industry-briefing': { title:'Weekly Industry Briefing.', description:'Review logistics and transport developments, management implications and upcoming industry signals.', show:['industry-briefing'] },",
+  'Briefing page definition');
 const briefingNode = '"industry-briefing": root.querySelector("#industry-briefing-admin")';
 if (!pages.includes(briefingNode)) {
   const cargoNode = '"cargo-review": root.querySelector("#cargo-review")';
