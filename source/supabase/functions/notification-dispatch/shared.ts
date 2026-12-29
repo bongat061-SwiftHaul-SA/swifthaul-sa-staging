@@ -79,6 +79,21 @@ export function plainTextFor(event: NotificationEvent, payload: Record<string, u
 
 export async function fallbackToSms(db: ReturnType<typeof adminClient>, row: Record<string, any>, reason: string) {
   if (row.fallback_triggered || row.channel !== "whatsapp") return;
+  // A WhatsApp STOP also suppresses automatic SMS fallback so the system
+  // cannot route around the customer's explicit messaging preference.
+  const { data: preference, error: preferenceError } = await db
+    .from("whatsapp_contact_preferences")
+    .select("opted_out")
+    .eq("phone_e164", row.recipient_phone)
+    .maybeSingle();
+  if (preferenceError || preference?.opted_out === true) {
+    await db.from("notification_logs").update({
+      status: "failed", fallback_triggered: true,
+      last_error: preferenceError ? "whatsapp_preference_check_failed" : "whatsapp_contact_opted_out",
+      failed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    }).eq("id", row.id);
+    return;
+  }
   try {
     const sent = await sendSms(row.recipient_phone, plainTextFor(row.event_type, row.payload_json || {}));
     await db.from("notification_logs").update({
@@ -95,6 +110,31 @@ export async function fallbackToSms(db: ReturnType<typeof adminClient>, row: Rec
 }
 
 export async function sendQueued(db: ReturnType<typeof adminClient>, row: Record<string, any>) {
+  // STOP applies to every WhatsApp template and must be checked immediately before
+  // the provider call. Do not fall back to SMS after a WhatsApp opt-out.
+  if (row.channel === "whatsapp") {
+    const { data: preference, error: preferenceError } = await db
+      .from("whatsapp_contact_preferences")
+      .select("opted_out")
+      .eq("phone_e164", row.recipient_phone)
+      .maybeSingle();
+    if (preferenceError) {
+      await db.from("notification_logs").update({
+        status: "failed", fallback_triggered: true,
+        last_error: "whatsapp_preference_check_failed",
+        failed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+      }).eq("id", row.id);
+      return;
+    }
+    if (preference?.opted_out === true) {
+      await db.from("notification_logs").update({
+        status: "failed", fallback_triggered: true,
+        last_error: "whatsapp_contact_opted_out",
+        failed_at: new Date().toISOString(), updated_at: new Date().toISOString()
+      }).eq("id", row.id);
+      return;
+    }
+  }
   try {
     const sent = await sendWhatsApp(row.recipient_phone, row.event_type, row.payload_json || {});
     await db.from("notification_logs").update({
