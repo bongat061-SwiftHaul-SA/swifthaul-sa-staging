@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090b0f"><title>SwiftHaul SA · Company Map</title>
+<meta name="theme-color" content="#090b0f"><title>SwiftHaul SA · Address &amp; Pin Map</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script defer src="../../../public/google-maps-config.js?v=shared-google-loader-20261204-v1"></script>
 <script defer src="../../../public/google-tracking-map.js?v=shared-google-loader-20261204-v1"></script>
@@ -12,9 +12,9 @@
 </style>
 </head>
 <body data-app="company">
-<header class="top"><div class="brand">SWIFTHAUL <span>// SA</span> · COMPANY</div><a class="back" href="index.html">← Back to Company workspace</a></header>
+<header class="top"><div class="brand">SWIFTHAUL <span>// SA</span> · COMPANY</div><a class="back" href="index.html?page=dispatch">← Back to Dispatch desk</a></header>
 <main class="wrap">
-<section class="intro"><div><div class="eyebrow">SOUTH AFRICA · GOOGLE MAPS</div><h1>Operations map</h1><p>Google Maps view for South African locations. Search an address, choose a city, or place a pickup/drop-off pin directly on the map.</p></div></section>
+<section class="intro"><div><div class="eyebrow">SOUTH AFRICA · GOOGLE MAPS</div><h1>Address &amp; Pin Map</h1><p>Use this utility to find a South African address and manually place or copy pickup/drop-off coordinates. This is not the live dispatch-tracking map; review active delivery routes in the Dispatch desk.</p></div></section>
 <nav class="city-shortcuts" aria-label="Jump to a South African city"><button type="button" data-city="johannesburg">Johannesburg</button><button type="button" data-city="pretoria">Pretoria</button><button type="button" data-city="durban">Durban</button><button type="button" data-city="cape-town">Cape Town</button><button type="button" data-city="gqeberha">Gqeberha</button><button type="button" data-city="bloemfontein">Bloemfontein</button></nav>
 <section class="address-panel" aria-label="Address search and pin placement"><div class="search-row"><input id="address-query" type="search" placeholder="Search street, suburb, town or landmark" autocomplete="off" aria-label="Find an address or place"><button id="address-search" type="button">Search</button></div><div class="search-meta"><span>Google Maps · South Africa</span><label class="pin-choice">Pin type <select id="pin-kind"><option value="pickup">Pickup</option><option value="dropoff">Drop-off</option><option value="selected">General</option></select></label></div><div id="address-results" class="address-results" role="listbox" aria-label="Address search results"></div><div class="pin-summary"><span id="pin-label">Selected pin</span><strong id="pin-coordinates">No pin selected</strong><span>Plus Code</span><strong id="pin-plus-code">Not set</strong><span id="pin-address" style="flex-basis:100%">Choose a search result or tap the map to set a pin.</span><button id="copy-pin" type="button" disabled>Copy coordinates</button></div></section>
 <section class="map-shell" aria-label="Company map"><div id="swift-map" class="map-canvas" role="application" aria-label="Interactive Google Map of South Africa"></div><div class="map-tools"><button id="locate" type="button">◎ My location</button><button id="reset" type="button">South Africa view</button></div><div id="map-status" class="map-status" role="status" aria-live="polite">Loading Google Maps…</div></section>
