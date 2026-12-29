@@ -2769,3 +2769,108 @@ These are source-review observations and test requirements, not a claim that an 
 The current repository has useful documentation, source snapshots, static checks and fake-provider tests that can be improved without live service changes. They reduce uncertainty but do not close the underlying database, provider, compliance or physical-device blockers.
 
 **Status:** read-only PR and CI triage plus documentation. No PR was merged or closed, no workflow was dispatched or rerun, no branch was rebased, no migration or runtime code was applied, and no customer/driver message, dispatch, payment, refund, payout, APK build or release was performed.
+
+
+## 52. Stage L — focused WhatsApp human-support source review and acceptance gaps
+
+### 52.1 Scope and exact candidate
+
+This review inspects the current PR #175 candidate source, including the opt-out migration, outbound idempotency migration, messaging webhook, notification dispatch helper, Cloudflare Worker and Supabase `swift-support-inbox` Edge Function. It is source inspection only; no handler, provider endpoint, database migration or real WhatsApp message was invoked.
+
+The PR head changed during review. Re-read the current PR head and its associated checks before using this section as a release decision. A previous workflow snapshot for an earlier head is not evidence for a later commit.
+
+### 52.2 Safeguards present in the candidate
+
+The inspected candidate contains several useful controls:
+- WhatsApp preference records are private to service-role code under RLS, with E.164 phone validation.
+- STOP-like commands and START are recognized from text/button/interactive inbound payloads.
+- Outbound notification dispatch checks the opt-out preference and fails closed if the preference lookup errors; it also suppresses SMS fallback for an opted-out contact.
+- Human handoff pauses automated replies and records a system message.
+- Free-form support replies check the 24-hour customer-service window; approved template discovery filters to approved Utility templates with BODY-only components and validates parameter shape.
+- Outbound support messages require an idempotency key and persist a queued row before calling Meta. The provider message ID and delivery receipts are mirrored into support message state.
+- The send path rechecks preference, assignment/human status and, for free-form replies, the service window immediately before the provider call.
+- The candidate attempts to avoid a second send when persistence of the provider receipt ID fails.
+
+These are source-level safeguards, not evidence of concurrency correctness or successful delivery in a real account.
+
+### 52.3 Release-blocking gaps to resolve
+
+| ID | Observed source behavior | Required correction or proof | Required isolated test |
+|---|---|---|---|
+| WA-01 | `agent_claim` performs an unconditional PATCH by conversation ID, setting `assigned_agent` to the caller. | Replace with a database compare-and-set/claim RPC that succeeds only if unassigned or already owned by that same agent and the conversation is still claimable. Return conflict for the losing agent. | Two independent agents claim the same conversation behind a barrier; exactly one wins and the loser cannot send. |
+| WA-02 | Human reply and template paths read ownership, then separately PATCH assignment/status before queue/send. | Make ownership claim, automation pause and outbound message reservation one atomic database transaction. Verify ownership again at the final claim boundary. | Agent A and B race to claim/send; only the winner obtains a durable reservation and provider call. |
+| WA-03 | A thrown error from `fetch` or a response without a provider message ID is caught and the message row is marked `failed`. | Distinguish definitive provider rejection from ambiguous transport timeout, connection reset, malformed/empty response and accepted-but-response-lost. Ambiguous outcomes must be `provider_unknown`/reconciliation-pending, not failed. | Fake Meta accepts then drops response; assert no second send, same-reference reconciliation and no false terminal failure. |
+| WA-04 | Duplicate idempotency lookup returns an existing queued/sent row and deliberately does not resend. | Add a recovery operation that can reconcile queued/provider-unknown rows with Meta delivery/status evidence using the same stable reference. Do not require a new idempotency key to recover. | Simulate provider accepted, database receipt update failed, process restart and retry; reconcile the original send exactly once. |
+| WA-05 | The final opt-out check is a read followed by an external provider call; inbound STOP updates preference independently. | Define the linearization point and operational guarantee for STOP during an in-flight send. A database transaction cannot atomically include Meta's external side effect; use a durable send claim/outbox and document that already-submitted messages cannot be recalled. | Race STOP against queued, claimed and in-flight fake sends; no new provider call may start after the durable opt-out barrier; an already submitted send is accurately reported. |
+| WA-06 | `agent_send_template` rechecks opt-out and assignment but has no customer-service-window check. | Confirm approved Utility template eligibility and current consent/opt-in requirements independently of the 24-hour window; templates must not be treated as permission to contact an opted-out user. | Expired window + opted-in contact permits only an approved Utility template; opted-out contact blocks every template; unverified template blocks. |
+| WA-07 | Template lookup and actual send each fetch the approved template list independently. | Bind the selected template's approved name/language/category/body and parameter schema to the queued message; reject if provider state changes before send. Avoid logging sensitive parameter values. | Template approval removed/changed between list and send; no unapproved template is sent. |
+| WA-08 | The preference upsert is idempotent by phone, but inbound webhook replay may insert repeated system notes and handoff notes. | Deduplicate command/handoff processing by verified provider inbound message ID, with one durable processing result. | Deliver identical signed webhook twice and concurrently; one command transition and one system note. |
+| WA-09 | Delivery receipt updates support rows by provider ID, while webhook processing also updates notification logs. | Verify provider message IDs are globally unique in the expected provider scope and support/notification updates cannot cross-update unrelated rows. Enforce monotonic, documented status transitions. | Duplicate and out-of-order sent/delivered/read/failed receipts across support and transactional notifications. |
+| WA-10 | The outbound idempotency unique index is global to `support_messages` and the key is supplied by the client. | Generate or validate a cryptographically strong key server-side and bind it to conversation, sender, channel, payload hash and operation. A reused key with different payload must return conflict, not the prior message result. | Same key/same payload returns prior result; same key/different conversation or payload is rejected; concurrent insert yields one durable row. |
+| WA-11 | Preference migration grants service_role access and revokes anon/authenticated, but the migration alone does not demonstrate the complete effective role/schema posture. | Test table owner, service_role, authenticated, anon, SECURITY DEFINER functions and schema CREATE grants. Ensure only trusted webhook code can change preferences. | Effective-role and direct REST/RPC bypass tests against disposable PostgreSQL. |
+| WA-12 | SMS fallback suppresses on opted-out or preference lookup error, but the fallback log update itself may fail. | Make fallback suppression durable and observable; do not mark fallback complete unless the suppression record is committed. Reconciliation must detect stale queued/fallback rows. | Preference lookup failure plus log-write failure; retry remains suppressed and is surfaced for operator review. |
+
+### 52.4 Required WhatsApp state model
+
+Before provider integration is accepted, outbound state must distinguish at least:
+- `reserved`: durable intent and idempotency identity committed; no provider call started.
+- `submitting`: one worker owns the provider attempt under a lease/claim.
+- `provider_unknown`: request may have reached Meta but outcome is not yet known; no new send is allowed.
+- `accepted`: Meta returned a provider message ID; this is not delivery confirmation.
+- `sent`, `delivered`, `read`: provider receipt states, with documented monotonic transitions.
+- `rejected_terminal`: provider definitively rejected the request and no send occurred.
+- `suppressed`: opt-out, closed window, ownership loss or policy check prevented the provider call.
+- `delivery_failed`: a provider receipt definitively reports delivery failure after acceptance.
+
+Never map a network timeout, process crash or missing provider response directly to `rejected_terminal` or `delivery_failed`. Preserve the original idempotency identity and provider correlation data for recovery. The exact provider API capabilities for querying an accepted message must be verified against current Meta documentation/account support before implementation; if lookup is unavailable, retain an operator-review state rather than automatically sending again.
+
+### 52.5 Isolated WhatsApp test matrix
+
+All cases use synthetic phone numbers and conversation IDs, fake Meta endpoints, fake auth and a disposable database with network egress blocked.
+
+| ID | Scenario | Required outcome |
+|---|---|---|
+| WAT-01 | Two agents claim one waiting conversation | One owner; one claim audit; loser receives conflict |
+| WAT-02 | Claim versus human reply from a second agent | Non-owner cannot reserve or send |
+| WAT-03 | STOP before queue creation | Suppressed; no provider call or SMS fallback |
+| WAT-04 | STOP after queue reservation but before provider claim | Send reservation cancelled/suppressed; no provider call |
+| WAT-05 | STOP after provider request has started | No subsequent send attempt; state records in-flight boundary accurately |
+| WAT-06 | Preference database lookup unavailable | Fail closed; no WhatsApp or SMS send |
+| WAT-07 | 24-hour window just inside, exactly at and just outside boundary | Free-form reply accepted only strictly inside valid window |
+| WAT-08 | Expired window with approved Utility template | Template allowed only if consent/opt-in and all other policy checks pass |
+| WAT-09 | Opted-out contact requests template reply | Suppressed regardless of template approval |
+| WAT-10 | Template is pending, rejected, marketing, unsupported component or wrong language | No provider call |
+| WAT-11 | Duplicate inbound STOP/START webhook | One preference transition and one audit/system note |
+| WAT-12 | Two concurrent outbound requests with same key and payload | One durable intent and at most one provider submission |
+| WAT-13 | Same idempotency key reused with different text/template/recipient | Conflict; never reuse another payload's result |
+| WAT-14 | Meta accepts then transport times out | `provider_unknown`; no duplicate submission; recovery uses original identity |
+| WAT-15 | Meta definitively rejects before acceptance | Terminal rejection is recorded; retry policy is explicit and safe |
+| WAT-16 | Meta accepts but database persistence of provider ID fails | Durable reservation remains recoverable; no second send |
+| WAT-17 | Delivery receipts arrive duplicated and out of order | One provider message; state follows documented monotonic rules |
+| WAT-18 | Agent loses ownership after queue reservation | Pre-send claim check suppresses; no call from former owner |
+| WAT-19 | Worker lease expires during provider timeout | Second worker reconciles original attempt; does not send a new one |
+| WAT-20 | SMS fallback races with STOP | No SMS fallback begins after the durable STOP barrier |
+| WAT-21 | Authenticated/anon attempts to read or mutate preferences | Denied; only authorized server-side path succeeds |
+| WAT-22 | Provider error text contains sensitive details | Logs and user responses contain only bounded, sanitized error identifiers |
+
+### 52.6 CI and review requirements
+
+The latest observed PR #175 head during this review was `42d06ae1e66c8ae17e213be5a40d303264ca2da7`; five workflows had been queued for that head at the time of inspection. Earlier workflow outcomes for a different head must not be reused as evidence. After those automatically triggered checks complete, inspect the exact tested SHA and retrieve failed job logs before making any CI disposition.
+
+Static CI should assert:
+- Every outbound WhatsApp path checks opt-out and ownership.
+- All provider calls originate only after a durable reservation/claim.
+- Ambiguous provider errors map to provider-unknown, never terminal failure.
+- Retry paths reconcile the original idempotency identity and cannot create a second provider call.
+- STOP suppresses both WhatsApp and fallback channels.
+- Template sends require approved Utility template metadata and the correct consent/window policy.
+- Agent claim is conditional/atomic, not an unconditional overwrite.
+- Migrations are ordered and the test schema matches the intended existing support schema.
+
+Static assertions are necessary but insufficient. WAT-01–WAT-22 require deterministic fake-provider and disposable PostgreSQL evidence. No real Meta account or customer phone may be used for these tests.
+
+### 52.7 Disposition
+
+PR #175 contains meaningful opt-out and support reply safeguards, but it is not yet safe to characterize as exactly-once or concurrency-safe. The two highest-priority blockers are atomic agent ownership and ambiguous provider-outcome recovery. STOP/send linearization, inbound webhook deduplication, template eligibility and migration lineage also require closure.
+
+**Status:** read-only source review and documentation. No migrations, Edge Functions, Cloudflare Worker, provider settings, customer preferences, support conversations, messages or notifications were changed or invoked. No real WhatsApp/SMS/email was sent.
