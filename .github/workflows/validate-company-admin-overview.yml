@@ -1,0 +1,61 @@
+name: Validate Company Admin live Overview
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "source/apps/company/public/index.html"
+      - "source/apps/company/public/section-pages.js"
+      - "source/apps/company/public/overview-live.js"
+      - "source/apps/company/public/operations-alerts.js"
+      - "source/apps/company/public/company-section-pages.css"
+      - "source/supabase/functions/company-overview-admin/**"
+      - "overrides/apply-company-admin-navigation-and-dispatch.cjs"
+      - "overrides/add-company-industry-briefing.cjs"
+      - ".github/workflows/validate-company-admin-overview.yml"
+  push:
+    branches: [main]
+    paths:
+      - "source/apps/company/public/index.html"
+      - "source/apps/company/public/section-pages.js"
+      - "source/apps/company/public/overview-live.js"
+      - "source/apps/company/public/operations-alerts.js"
+      - "source/apps/company/public/company-section-pages.css"
+      - "source/supabase/functions/company-overview-admin/**"
+      - "overrides/apply-company-admin-navigation-and-dispatch.cjs"
+      - "overrides/add-company-industry-briefing.cjs"
+      - ".github/workflows/validate-company-admin-overview.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Company Admin browser JavaScript
+        run: |
+          set -euo pipefail
+          node --check source/apps/company/public/section-pages.js
+          node --check source/apps/company/public/overview-live.js
+          node --check source/apps/company/public/operations-alerts.js
+          node --check overrides/apply-company-admin-navigation-and-dispatch.cjs
+          node --check overrides/add-company-industry-briefing.cjs
+      - name: Type-check secure Overview Edge Function
+        run: deno check source/supabase/functions/company-overview-admin/index.ts
+      - name: Verify Overview routes, controls and authorization contract
+        run: |
+          set -euo pipefail
+          grep -Fq 'overview-live.js?v=company-admin-live-overview-20261229-v1' source/apps/company/public/index.html
+          grep -Fq 'operations-alerts.js?v=company-admin-operations-alerts-20261229-v1' source/apps/company/public/index.html
+          grep -Fq 'id="overview-kpi-grid"' source/apps/company/public/section-pages.js
+          grep -Fq "'operations-alerts':" source/apps/company/public/section-pages.js
+          grep -Fq 'company-overview-admin' source/apps/company/public/overview-live.js
+          grep -Fq 'operations-centre' source/apps/company/public/operations-alerts.js
+          grep -Fq 'auth.auth.getUser(token)' source/supabase/functions/company-overview-admin/index.ts
+          grep -Fq 'actor.account_status !== "active"' source/supabase/functions/company-overview-admin/index.ts
+          grep -Fq '["admin", "company_admin"]' source/supabase/functions/company-overview-admin/index.ts
