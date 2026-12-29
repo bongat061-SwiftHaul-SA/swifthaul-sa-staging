@@ -42,7 +42,7 @@ jobs:
           node --check support-inbox.js
           node --check support/support-requests.js
           node --check source/public/ai-support.js
-          node --check employee-onboarding.js
+          node --input-type=module --check < employee-onboarding.js
           grep -Fq 'https://swifthaul-sa.co.za/employee-onboarding.html' supabase/functions/support-agent-admin/index.ts
           grep -Fq 'https://swifthaul-sa.co.za/support-reset-password.html' support-reset-password.js
       - uses: denoland/setup-deno@v2
