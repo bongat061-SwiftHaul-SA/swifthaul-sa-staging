@@ -52,6 +52,12 @@ jobs:
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
           cp -R privacy/. source/dist/privacy/
+          cp support-inbox.html source/dist/support-inbox.html
+          cp support-inbox.js source/dist/support-inbox.js
+          cp support-reset-password.html source/dist/support-reset-password.html
+          cp support-reset-password.js source/dist/support-reset-password.js
+          node --check source/dist/support-inbox.js
+          node --check source/dist/support-reset-password.js
           node --check source/dist/support/support.js
           node --check source/dist/support/help-centre.js
           node --check source/dist/support/support-requests.js
