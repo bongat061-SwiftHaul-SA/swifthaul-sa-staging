@@ -132,6 +132,10 @@ jobs:
           test -f support-reset-password.js
           cp support-reset-password.html source/dist/support-reset-password.html
           cp support-reset-password.js source/dist/support-reset-password.js
+          test -f employee-onboarding.html
+          test -f employee-onboarding.js
+          cp employee-onboarding.html source/dist/employee-onboarding.html
+          cp employee-onboarding.js source/dist/employee-onboarding.js
           test -f employee-workspace.html
           test -f employee-workspace.js
           cp employee-workspace.html source/dist/employee-workspace.html
@@ -303,6 +307,10 @@ jobs:
           grep -q "marketing-consent" dist/company/section-pages.js
           test -f dist/support-reset-password.html
           test -f dist/support-reset-password.js
+          test -f dist/employee-onboarding.html
+          test -f dist/employee-onboarding.js
+          node --check dist/employee-onboarding.js
+          grep -Fq 'https://swifthaul-sa.co.za/employee-onboarding.html' supabase/functions/support-agent-admin/index.ts
           test -f dist/employee-workspace.html
           test -f dist/employee-workspace.js
           node --check dist/employee-workspace.js
