@@ -5,10 +5,6 @@
   signupPanel.id='signup-notifications';signupPanel.className='panel';signupPanel.hidden=true;
   signupPanel.innerHTML='<h2>New sign-up activity</h2><p class="subtle">Customer registrations and driver applications appear here even when outgoing email is unavailable.</p><div class="notification-toolbar"><button type="button" id="signup-notification-refresh">Refresh sign-ups</button></div><p id="signup-notification-status" role="status" aria-live="polite">Sign in as a Company Admin to view sign-up activity.</p><div id="signup-notification-list" class="notification-list"></div>';
   root.append(signupPanel);
-  const overview=document.createElement('section');overview.id='activity-overview';overview.className='panel';overview.hidden=true;
-  overview.innerHTML='<h2>Activity at a glance</h2><p class="subtle">Recent activity from the latest records loaded below. Use the sections underneath to inspect individual events.</p><div class="activity-metrics"><article><span>Customer registrations</span><strong id="activity-customer-count">—</strong></article><article><span>Driver applications</span><strong id="activity-driver-count">—</strong></article><article><span>WhatsApp delivered</span><strong id="activity-delivered-count">—</strong></article><article><span>Failed notifications</span><strong id="activity-failed-count">—</strong></article></div>';
-  root.append(overview);
-  const metric=(id,value)=>{const node=overview.querySelector('#'+id);if(node)node.textContent=String(value);};
   const signupStatus=signupPanel.querySelector('#signup-notification-status');
   const signupList=signupPanel.querySelector('#signup-notification-list');
   let signupActive=false,signupRequest=0;
@@ -23,8 +19,6 @@
       if(seq!==signupRequest)return;
       signupList.replaceChildren();
       const rows=data?.notifications||[];
-      metric('activity-customer-count',rows.filter(row=>row.type==='customer_signup').length);
-      metric('activity-driver-count',rows.filter(row=>row.type==='driver_application').length);
       if(!rows.length){signupStatus.textContent='No customer sign-ups or driver application notifications have been recorded yet.';return;}
       rows.forEach(row=>{
         const card=document.createElement('article');card.className='notification-row';
@@ -62,8 +56,6 @@
       const data=await invoke({action:'list',status:filter.value});if(seq!==request)return;
       list.replaceChildren();
       const rows=data.notifications||[];
-      metric('activity-delivered-count',rows.filter(row=>['delivered','read'].includes(row.status)).length);
-      metric('activity-failed-count',rows.filter(row=>row.status==='failed').length);
       if(!rows.length){status.textContent='No notification records match this filter.';return;}
       rows.forEach(render);status.textContent=rows.length+' recent notification record(s).';
     }catch(error){if(seq===request)status.textContent=error.message;}
