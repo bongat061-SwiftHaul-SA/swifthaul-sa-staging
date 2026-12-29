@@ -698,3 +698,45 @@ Before candidate runtime code can be considered payout-safe, add a separate prov
 Use dependency injection or a local adapter seam; do not monkey-patch production globals in a way that changes deployed behavior. The tests must assert the fake transport is the only network boundary and that no real provider or Supabase endpoint is contacted.
 
 **Status:** PR #152 static security CI passed, but it is not a behavioral payout recovery suite and cannot close the cash or duplicate-transfer release gates. Payout remains **HOLD**.
+
+
+## 24. Offline payout-recovery harness implementation boundary (2026-12-29)
+
+The next implementation slice is deliberately **test-only**. It must not import or execute the Edge Function entrypoints, call Supabase, call Paystack, or depend on deployed environment variables. Because Section 22 establishes that the candidate source differs from deployed v9/v27, a passing harness against a newly extracted helper must be labelled candidate behavior only; it cannot certify the deployed functions.
+
+### 24.1 Safe test seam
+
+- First recover and preserve exact deployed v9/v27 snapshots with their version numbers and SHA-256 digests. Keep them read-only and clearly distinguish them from proposed candidate source.
+- Build a small provider-agnostic state-machine module in a separate test-only path. Inputs are explicit events/results; outputs are decisions such as `initiate`, `verify_same_reference`, `hold_unknown`, `reconcile`, or `terminal_failure`.
+- Inject a fake provider transport and fake persistence/claim adapter. The harness must fail if any unmocked network boundary is attempted; it must not import Supabase SDK clients or read environment secrets.
+- Use synthetic payout IDs, references, amounts and ZAR currency. Never use a real driver, bank account, recipient code, booking, or provider reference.
+- Keep the production Edge Function files unchanged in this slice. Integration into runtime is a later, separately reviewed change after source provenance and database claim semantics are resolved.
+
+### 24.2 Minimum deterministic behavioral assertions
+
+| Scenario | Fake provider/persistence event | Required decision |
+|---|---|---|
+| Definitive provider rejection | Explicit documented rejection before acceptance | Terminal failure only if provider semantics prove no transfer exists |
+| Accepted then timeout | Provider records accepted reference; client receives timeout | Hold as unknown; verify same reference; zero second transfer submissions |
+| Accepted then local write failure | Provider accepted; persistence update throws | Recover by same reference; zero second transfer submissions |
+| Verification unavailable | Timeout, 5xx or processing result | Remain held; do not create a new reference |
+| Verified success | Same reference, amount and currency match | Reconcile once through the established signed-event contract |
+| Verified failure/reversal | Same reference and exact transaction identity | Apply only the permitted monotonic terminal transition |
+| Mismatched verification | Reference, amount or currency differs | Hold for manual review; no ledger mutation |
+| Duplicate trigger | Same synthetic queue/request delivered repeatedly | One claim and at most one provider initiation |
+| Competing manual claims | Two synthetic admins claim the same attempt | One atomic winner; loser receives conflict; one provider initiation |
+| Cash liability not authoritative zero | Positive, negative, NULL, missing, malformed, unreadable or query-error result | Hold; zero provider calls |
+| Cash liability authoritative zero | Explicitly approved authoritative zero result | Claim may proceed once under the shared lock |
+| Cash receipt/deposit race | Receipt/deposit and claim contend on same synthetic driver lock | Claim observes serialized committed balance; no stale preflight authorization |
+| Webhook replay/order | Duplicate and out-of-order signed synthetic events | Idempotent ledger result; only documented reversal can change terminal state |
+
+### 24.3 Exit criteria and limits
+
+1. Tests run entirely offline with deterministic clocks and no real network.
+2. Fake provider call log proves zero duplicate transfer submissions in every ambiguous-outcome scenario.
+3. Fake persistence log proves an unknown attempt and its original reference survive local write failure.
+4. Claim tests prove one winner and zero provider calls for every non-zero or unavailable cash state.
+5. Test report identifies the exact helper commit and explicitly states **candidate-only; not deployed-parity evidence**.
+6. No live schema, migration, Edge Function, secret, Paystack setting, webhook, payout, or APK is changed.
+
+**Current decision:** test-harness design is specified; implementation is not yet started. Payout remains **HOLD** pending exact deployed-source recovery, approved empty-ledger semantics, shared atomic cash claim, and reviewed runtime recovery integration.
