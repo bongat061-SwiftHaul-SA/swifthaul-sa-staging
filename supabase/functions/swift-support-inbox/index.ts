@@ -330,7 +330,7 @@ Deno.serve(async (req: Request) => {
       const id = String(input?.conversationId || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
       const [conversations, messages] = await Promise.all([
-        db(`support_conversations?id=eq.${id}&select=id,status,customer_name,customer_email,assigned_agent&limit=1`),
+        db(`support_conversations?id=eq.${id}&select=id,status,customer_name,customer_email,assigned_agent,channel&limit=1`),
         db(`support_messages?conversation_id=eq.${id}&select=id,sender_type,sender_user_id,body,created_at,channel,delivery_status&order=created_at.asc&limit=200`),
       ]);
       if (!conversations?.length) return json({ success: false, message: "Conversation not found." }, 404, origin);
