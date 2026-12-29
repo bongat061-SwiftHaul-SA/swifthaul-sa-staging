@@ -84,8 +84,8 @@ jobs:
             if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(value)) continue;
             const pathname = decodeURIComponent(value.split(/[?#]/, 1)[0]);
             const target = path.resolve(path.dirname(htmlFile), pathname);
-            const exists = target.startsWith(root + path.sep) &&
-              (fs.existsSync(target) || fs.existsSync(path.join(target, 'index.html')));
+          const safe = target === root || target.startsWith(root + path.sep);
+          const exists = safe && (fs.existsSync(target) || fs.existsSync(path.join(target, 'index.html')));
             if (!exists) throw new Error('Missing published Support asset: ' + value);
           }
           console.log('Support account module, staging config import and local page assets resolve in isolated output.');
