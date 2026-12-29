@@ -23,6 +23,23 @@ jobs:
       - name: Check Cloudflare contact Worker JavaScript
         run: node --check cloudflare/swifthaul-contact-api/worker.js
 
+      - name: Validate WhatsApp outbound consent and template safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const source = readFileSync("source/supabase/functions/notification-dispatch/shared.ts", "utf8");
+          const checks = [
+            ['template-only WhatsApp sends', /type:\s*"template"/],
+            ['opt-out lookup before send', /async function sendQueued[\s\S]*?whatsapp_contact_preferences[\s\S]*?sendWhatsApp\(/],
+            ['fail closed when preference lookup fails', /preferenceError[\s\S]*?whatsapp_preference_check_failed/],
+            ['do not SMS-fallback opted-out contacts', /async function fallbackToSms[\s\S]*?whatsapp_contact_preferences[\s\S]*?whatsapp_contact_opted_out[\s\S]*?sendSms\(/],
+          ];
+          for (const [name, pattern] of checks) {
+            if (!pattern.test(source)) throw new Error("Missing safeguard: " + name);
+            console.log("PASS " + name);
+          }
+          NODE
+
       - name: Build all three browser apps
         working-directory: source
         run: node scripts/build-pages.cjs
