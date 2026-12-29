@@ -20,6 +20,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check Cloudflare contact Worker JavaScript
+        run: node --check cloudflare/swifthaul-contact-api/worker.js
+
       - name: Build all three browser apps
         working-directory: source
         run: node scripts/build-pages.cjs
