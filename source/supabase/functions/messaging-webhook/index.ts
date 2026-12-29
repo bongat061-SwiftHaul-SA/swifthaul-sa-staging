@@ -41,7 +41,7 @@ async function notifyCompanyAdmins(db:any, message:{id:string;from:string;name:s
         action:"send",user_id:admin.id,
         title:"New WhatsApp message",
         body:"A new WhatsApp message was received from "+message.name+" ("+message.from+"). Open the Company Admin app to review.",
-        url:"./?page=notifications",
+        url:"./?page=whatsapp-activity&message="+encodeURIComponent(message.id),
         tag:"whatsapp-message-"+message.id,
         category:"support",type:"whatsapp-message"
       })

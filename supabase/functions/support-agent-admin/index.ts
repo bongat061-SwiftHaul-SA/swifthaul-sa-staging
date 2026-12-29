@@ -35,7 +35,7 @@ async function requireCompanyAdmin(req: Request) {
   const user = await r.json();
   const profiles = await db(`user_profiles?id=eq.${user.id}&select=id,role,account_status,full_name&limit=1`);
   const profile = profiles?.[0];
-  if (!profile || profile.role !== "admin" || profile.account_status !== "active") throw new Error("Only an active Company Admin can manage support agents.");
+  if (!profile || !["admin","company_admin"].includes(profile.role) || profile.account_status !== "active") throw new Error("Only an active Company Admin can manage support agents.");
   return { ...user, profile };
 }
 async function inviteAuthUser(email: string, displayName: string, employee: Record<string, unknown>) {

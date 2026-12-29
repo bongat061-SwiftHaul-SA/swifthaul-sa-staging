@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const $=id=>document.getElementById(id);
-const panel=$("human-support-admin");if(!panel)return;
+const panel=$("support-agent-management");if(!panel)return;
 let loaded=false,opsLoaded=false,opsTimer=null,agentMap=new Map();
 const status=message=>{const n=$("support-agent-status");if(n)n.textContent=message;};
 function client(){if(!window.swiftHaulSupabase)throw new Error("Company Admin connection is not ready. Sign in again.");return window.swiftHaulSupabase;}
@@ -56,7 +56,7 @@ async function loadOps(){
   s.textContent="Updated "+time(new Date().toISOString())+". Online status expires after 90 seconds without a workspace heartbeat.";
  }catch(e){s.textContent=e.message;}
 }
-async function load(){try{const d=await invoke("list");render(d.agents);loaded=true;status("Only active Company Admin accounts can change this list.");await loadOps();if(!opsTimer)opsTimer=window.setInterval(()=>{if(new URLSearchParams(location.search).get("page")==="human-support")loadOps();},20000);}catch(e){status(e.message);}}
+async function load(){try{const d=await invoke("list");render(d.agents);loaded=true;status("Only active Company Admin accounts can change this list.");await loadHrAccess();}catch(e){status(e.message);}}
 $("support-agent-add-form")?.addEventListener("submit",async event=>{event.preventDefault();const email=$("support-agent-email").value.trim();const displayName=$("support-agent-name").value.trim();const button=$("support-agent-add");button.disabled=true;status("Checking account and preparing secure invitation…");try{const employment={department:$("support-agent-department").value.trim(),jobTitle:$("support-agent-job-title").value.trim(),employmentType:$("support-agent-employment-type").value,workArrangement:$("support-agent-work-arrangement").value,startDate:$("support-agent-start-date").value,managerName:$("support-agent-manager").value.trim(),workLocation:$("support-agent-location").value.trim()};const result=await invoke("add",{email,displayName,employment});$("support-agent-add-form").reset();status((result.invited?"Invitation email sent to ":"Employee profile and support access updated for ")+email+". Employee number: "+(result.employee?.employee_number||"assigned")+". "+(result.invited?"They must open the invitation and create their own password.":"Existing account password remains unchanged."));await load();await loadHrAccess();}catch(e){status(e.message);}finally{button.disabled=false;}});
 async function loadHrAccess(){
  const statusNode=$("hr-staff-status"),list=$("hr-staff-list");
@@ -74,6 +74,8 @@ $("hr-staff-remove")?.addEventListener("click",async()=>{const email=$("hr-staff
 
 $("support-ops-refresh")?.addEventListener("click",loadOps);
 $("support-ops-send")?.addEventListener("click",async()=>{const select=$("support-ops-recipient"),id=select.value,email=select.selectedOptions[0]?.dataset.email,body=$("support-ops-message").value.trim(),s=$("support-ops-message-status"),button=$("support-ops-send");if(!id||!email||!body){s.textContent="Select an active agent and enter a message.";return;}button.disabled=true;try{await workspace("admin_message_send",{recipientUserId:id,recipientEmail:email,body});$("support-ops-message").value="";s.textContent="Message sent to "+email+".";await loadOps();}catch(e){s.textContent=e.message;}finally{button.disabled=false;}});
-document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>{if(!loaded)load().then(loadHrAccess);else{loadOps();loadHrAccess();}});
-if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>{if(!loaded)load().then(loadHrAccess);else loadHrAccess();},900);
+document.querySelector('[data-page="support-agents"]')?.addEventListener("click",()=>{if(!loaded)load();});
+document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>loadOps());
+if(new URLSearchParams(location.search).get("page")==="support-agents")window.setTimeout(()=>{if(!loaded)load();},900);
+if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(loadOps,900);
 })();
