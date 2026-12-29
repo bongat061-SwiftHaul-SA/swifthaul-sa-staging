@@ -229,10 +229,16 @@ Deno.serve(async(req:Request) => {
           provider_message_id:providerId,sender_phone:senderPhone,sender_name:senderName,
           message_type:messageType,message_text:messageText,provider_timestamp:providerTimestamp
         });
-        const preferenceCommand=getWhatsAppPreferenceCommand(message);
-        if(preferenceCommand)await applyWhatsAppPreferenceCommand(db,senderPhone,preferenceCommand,providerId);
       } catch(error) {
-        console.error("WhatsApp support conversation mirror/preference update failed",String(error).slice(0,180));
+        console.error("WhatsApp support conversation mirror failed",String(error).slice(0,180));
+      }
+      const preferenceCommand=getWhatsAppPreferenceCommand(message);
+      if(preferenceCommand) {
+        try {
+          await applyWhatsAppPreferenceCommand(db,senderPhone,preferenceCommand,providerId);
+        } catch(error) {
+          console.error("WhatsApp preference update failed",String(error).slice(0,180));
+        }
       }
       try {
         const result=await notifyCompanyAdmins(db,{id:providerId,from:senderPhone,name:senderName});
