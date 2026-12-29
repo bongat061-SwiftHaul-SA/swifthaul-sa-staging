@@ -12,30 +12,102 @@ const signedIn = panel.querySelector('[data-support-signed-in]');
 const signedOut = panel.querySelector('[data-support-signed-out]');
 const submit = form.querySelector('button[type="submit"]');
 
-async function loadAccountSupport(session) {
-  const status = signedIn.querySelector('[data-support-history-status]');
+let lastAccountSnapshot = '';
+let accountPollTimer = null;
+let accountPollBusy = false;
+let activeAccountId = null;
+let knownMessageIds = new Set();
+let unreadSupportMessages = [];
+let notificationListOpen = false;
+const notificationToggle = signedIn.querySelector('[data-support-notification-toggle]');
+const notificationCount = signedIn.querySelector('[data-support-unread-count]');
+const notificationList = signedIn.querySelector('[data-support-notification-list]');
+const notificationStatus = signedIn.querySelector('[data-support-notification-status]');
+const browserAlertsButton = signedIn.querySelector('[data-support-browser-alerts]');
+function readMessageIds() {
+  try { return new Set(JSON.parse(localStorage.getItem('swifthaul_support_read_' + activeAccountId) || '[]')); }
+  catch { return new Set(); }
+}
+function saveReadMessageIds(ids) {
+  try { localStorage.setItem('swifthaul_support_read_' + activeAccountId, JSON.stringify([...ids].slice(-500))); } catch {}
+}
+function renderSupportNotifications(messages) {
+  const read = readMessageIds();
+  unreadSupportMessages = (messages || []).filter(message => message.sender_type === 'agent' && !read.has(message.id));
+  notificationCount.textContent = String(unreadSupportMessages.length);
+  notificationCount.hidden = unreadSupportMessages.length === 0;
+  notificationToggle.setAttribute('aria-label', unreadSupportMessages.length + ' unread support replies');
+  notificationToggle.setAttribute('aria-expanded', String(notificationListOpen));
+  notificationList.hidden = !notificationListOpen;
+  notificationList.replaceChildren();
+  if (!unreadSupportMessages.length) {
+    const empty = document.createElement('p'); empty.className = 'support-notification-status'; empty.textContent = 'You are all caught up. No unread support replies.'; notificationList.append(empty); return;
+  }
+  for (const message of unreadSupportMessages) {
+    const item = document.createElement('button'); item.type = 'button'; item.className = 'support-notification-item';
+    const conversationId = message.conversation_id;
+    const heading = document.createElement('strong'); heading.textContent = 'Reply on request ' + String(conversationId).slice(0,8).toUpperCase();
+    const preview = document.createElement('small'); preview.textContent = String(message.body || 'New reply').slice(0,150);
+    item.append(heading, preview);
+    item.addEventListener('click', () => {
+      const readNow = readMessageIds(); readNow.add(message.id); saveReadMessageIds(readNow);
+      renderSupportNotifications(messages);
+      const card = signedIn.querySelector('[data-conversation-id="' + conversationId + '"]');
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card?.querySelector('.support-account-thread')?.focus?.();
+    });
+    notificationList.append(item);
+  }
+}
+notificationToggle?.addEventListener('click', () => { notificationListOpen = !notificationListOpen; notificationList.hidden = !notificationListOpen; notificationToggle.setAttribute('aria-expanded', String(notificationListOpen)); });
+browserAlertsButton?.addEventListener('click', async () => {
+  if (!('Notification' in window)) { notificationStatus.textContent = 'This browser does not support notification alerts.'; return; }
+  const permission = await Notification.requestPermission();
+  notificationStatus.textContent = permission === 'granted' ? 'Browser alerts enabled while the Support Centre is open.' : 'Browser alerts were not enabled. You can still see replies in the notification bell.';
+  browserAlertsButton.textContent = permission === 'granted' ? 'Browser alerts enabled' : 'Try enabling browser alerts';
+  browserAlertsButton.disabled = permission === 'granted';
+});
+async function loadAccountSupport(session, { silent = false } = {}) {
+  const historyStatus = signedIn.querySelector('[data-support-history-status]');
   const list = signedIn.querySelector('[data-support-history-list]');
-  if (!status || !list) return;
-  status.textContent = 'Loading your account-linked support history…';
-  list.replaceChildren();
+  if (!historyStatus || !list || accountPollBusy) return;
+  accountPollBusy = true;
   try {
     const { data, error } = await supabase.functions.invoke('support-account-inbox', { headers: { Authorization: 'Bearer ' + session.access_token } });
     if (error) throw new Error(error.message || 'Support history is temporarily unavailable.');
     if (!data?.success) throw new Error(data?.message || 'Support history is temporarily unavailable.');
-    if (!data.conversations?.length) { status.textContent = 'No support conversations are linked to this signed-in account yet. Guest support remains available below.'; return; }
-    status.textContent = data.conversations.length + ' conversation(s) linked to this account.';
+    const conversations = data.conversations || [];
+    const messages = data.messages || [];
+    const snapshot = JSON.stringify([conversations.map(c => [c.id,c.last_message_at,c.status]), messages.map(m => m.id)]);
+    if (silent && snapshot === lastAccountSnapshot) return;
+    const drafts = new Map();
+    list.querySelectorAll('[data-conversation-id]').forEach(card => {
+      const value = card.querySelector('.support-account-reply textarea')?.value;
+      if (value) drafts.set(card.dataset.conversationId, value);
+    });
+    const newlyArrived = messages.filter(message => message.sender_type === 'agent' && !knownMessageIds.has(message.id));
+    if (lastAccountSnapshot && newlyArrived.length && 'Notification' in window && Notification.permission === 'granted') {
+      const latest = newlyArrived[newlyArrived.length - 1];
+      const notice = new Notification('New SwiftHaul Support reply', { body: String(latest.body || 'You have a new support reply.').slice(0,120), tag: 'swifthaul-support-' + latest.id });
+      notice.onclick = () => { window.focus(); signedIn.scrollIntoView({ behavior: 'smooth', block: 'start' }); notice.close(); };
+    }
+    knownMessageIds = new Set(messages.map(message => message.id));
+    lastAccountSnapshot = snapshot;
+    historyStatus.textContent = conversations.length ? conversations.length + ' conversation(s) linked to this account. Updates are checked automatically.' : 'No support conversations are linked to this signed-in account yet. Guest support remains available below.';
+    list.replaceChildren();
     const grouped = new Map();
-    for (const message of data.messages || []) { if (!grouped.has(message.conversation_id)) grouped.set(message.conversation_id, []); grouped.get(message.conversation_id).push(message); }
-    for (const conversation of data.conversations) {
-      const card = document.createElement('article'); card.className = 'support-account-conversation';
+    for (const message of messages) { if (!grouped.has(message.conversation_id)) grouped.set(message.conversation_id, []); grouped.get(message.conversation_id).push(message); }
+    for (const conversation of conversations) {
+      const card = document.createElement('article'); card.className = 'support-account-conversation'; card.dataset.conversationId = conversation.id;
       const heading = document.createElement('h5'); heading.textContent = 'Support request ' + conversation.id.slice(0, 8).toUpperCase();
       const meta = document.createElement('p'); meta.textContent = 'Status: ' + (conversation.status || 'open') + ' · Updated ' + (conversation.last_message_at ? new Date(conversation.last_message_at).toLocaleString('en-ZA') : '—');
-      const thread = document.createElement('div'); thread.className = 'support-account-thread';
+      const thread = document.createElement('div'); thread.className = 'support-account-thread'; thread.tabIndex = 0; thread.setAttribute('aria-label','Support conversation messages');
       for (const message of grouped.get(conversation.id) || []) { const item = document.createElement('p'); const who = message.sender_type === 'agent' ? 'SwiftHaul Support' : message.sender_type === 'customer' ? 'You' : 'SwiftHaul'; item.textContent = who + ': ' + message.body + (message.created_at ? ' · ' + new Date(message.created_at).toLocaleString('en-ZA') : ''); thread.append(item); }
       if (!thread.childElementCount) thread.textContent = 'No messages are available in this conversation yet.';
       const replyForm = document.createElement('form'); replyForm.className = 'support-account-reply';
       const replyLabel = document.createElement('label'); replyLabel.textContent = conversation.status === 'closed' ? 'This conversation is closed.' : 'Reply to SwiftHaul Support';
       const replyInput = document.createElement('textarea'); replyInput.name = 'message'; replyInput.rows = 3; replyInput.maxLength = 3900; replyInput.required = true; replyInput.placeholder = 'Add information or respond to your support agent…'; replyInput.disabled = conversation.status === 'closed';
+      replyInput.value = drafts.get(conversation.id) || '';
       const replyActions = document.createElement('div'); replyActions.className = 'support-account-reply-actions';
       const replyButton = document.createElement('button'); replyButton.type = 'submit'; replyButton.className = 'account-primary'; replyButton.textContent = 'Send reply'; replyButton.disabled = conversation.status === 'closed';
       const replyStatus = document.createElement('p'); replyStatus.className = 'support-account-reply-status'; replyStatus.setAttribute('role', 'status'); replyStatus.setAttribute('aria-live', 'polite');
@@ -56,8 +128,24 @@ async function loadAccountSupport(session) {
       });
       card.append(heading, meta, thread, replyForm); list.append(card);
     }
-  } catch (error) { status.textContent = error?.message || 'Support history is temporarily unavailable.'; }
+    renderSupportNotifications(messages);
+  } catch (error) { historyStatus.textContent = error?.message || 'Support history is temporarily unavailable.'; }
+  finally { accountPollBusy = false; }
 }
+function startAccountPolling(session) {
+  if (accountPollTimer) window.clearInterval(accountPollTimer);
+  accountPollTimer = window.setInterval(async () => {
+    if (document.visibilityState !== 'visible') return;
+    const current = await supabase.auth.getSession();
+    if (current.data?.session) await loadAccountSupport(current.data.session, { silent: true });
+  }, 7000);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && signedIn && !signedIn.hidden) {
+    supabase.auth.getSession().then(({data}) => data?.session && loadAccountSupport(data.session, {silent:true}));
+  }
+});
+
 const newRequestForm = signedIn.querySelector('[data-support-new-request]');
 newRequestForm?.addEventListener('submit', async event => {
   event.preventDefault();
@@ -80,6 +168,8 @@ newRequestForm?.addEventListener('submit', async event => {
   finally { button.disabled = false; }
 });
 function showSignedOut(message = '') {
+  if (accountPollTimer) { window.clearInterval(accountPollTimer); accountPollTimer = null; }
+  lastAccountSnapshot = ''; knownMessageIds = new Set(); activeAccountId = null;
   signedIn.hidden = true;
   signedOut.hidden = false;
   status.textContent = message;
@@ -106,8 +196,11 @@ async function validateSession(session) {
   if (user.accountStatus && user.accountStatus !== 'active') {
     throw new Error('Your SwiftHaul account is not active. Please contact Support for assistance.');
   }
+  activeAccountId = user.id;
   showSignedIn(user);
+  lastAccountSnapshot = '';
   await loadAccountSupport(session);
+  startAccountPolling(session);
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
