@@ -72,10 +72,11 @@ $("employee-invite-form")?.addEventListener("submit",async e=>{e.preventDefault(
 $("hr-staff-form")?.addEventListener("submit",async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const result=await employeeWorkspace("hr_staff_set",{email:$("hr-staff-email").value.trim(),role:$("hr-staff-role").value,active:true});$("hr-staff-status").textContent=result.message; $("hr-staff-form").reset();await loadHrAccess();}catch(err){$("hr-staff-status").textContent=err.message;}finally{button.disabled=false;}});
 $("hr-staff-remove")?.addEventListener("click",async()=>{const email=$("hr-staff-email").value.trim();if(!email){$("hr-staff-status").textContent="Enter the HR staff email to remove.";return;}if(!confirm("Remove HR access for "+email+"? This does not remove their employee or support account."))return;const button=$("hr-staff-remove");button.disabled=true;try{const result=await employeeWorkspace("hr_staff_set",{email,role:"hr_officer",active:false});$("hr-staff-status").textContent=result.message;await loadHrAccess();}catch(err){$("hr-staff-status").textContent=err.message;}finally{button.disabled=false;}});
 
+window.swiftHaulLoadSupportAgents=()=>{if(!loaded)load();};
+window.swiftHaulLoadSupportOps=()=>{loadOps();if(!opsTimer)opsTimer=window.setInterval(()=>{const live=document.getElementById("human-support-admin");if(live&&!live.hidden)loadOps();},20000);};
+window.swiftHaulStopSupportOps=()=>{if(opsTimer){window.clearInterval(opsTimer);opsTimer=null;}};
 $("support-ops-refresh")?.addEventListener("click",loadOps);
 $("support-ops-send")?.addEventListener("click",async()=>{const select=$("support-ops-recipient"),id=select.value,email=select.selectedOptions[0]?.dataset.email,body=$("support-ops-message").value.trim(),s=$("support-ops-message-status"),button=$("support-ops-send");if(!id||!email||!body){s.textContent="Select an active agent and enter a message.";return;}button.disabled=true;try{await workspace("admin_message_send",{recipientUserId:id,recipientEmail:email,body});$("support-ops-message").value="";s.textContent="Message sent to "+email+".";await loadOps();}catch(e){s.textContent=e.message;}finally{button.disabled=false;}});
-document.querySelector('[data-page="support-agents"]')?.addEventListener("click",()=>{if(!loaded)load();});
-document.querySelector('[data-page="human-support"]')?.addEventListener("click",()=>loadOps());
 if(new URLSearchParams(location.search).get("page")==="support-agents")window.setTimeout(()=>{if(!loaded)load();},900);
-if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(loadOps,900);
+if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>window.swiftHaulLoadSupportOps?.(),900);
 })();

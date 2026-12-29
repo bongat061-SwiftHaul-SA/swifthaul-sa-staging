@@ -1,5 +1,7 @@
 /* Separate, addressable Company management pages */
-body[data-app="company"] .section-links a.is-active{background:#176b50;color:#fff}
+body[data-app="company"] .section-links a.is-active,body[data-app="company"] .section-links a[aria-current="page"]{position:relative;background:linear-gradient(105deg,#dce3ea,#aeb9c5)!important;color:#111820!important;border-color:#f0f3f6!important;box-shadow:inset 3px 0 0 #fff,0 0 0 1px #dce3ea55;font-weight:900;text-decoration:none}
+body[data-app="company"] .section-links a.is-active::after,body[data-app="company"] .section-links a[aria-current="page"]::after{content:"CURRENT";float:right;margin-left:8px;font-size:9px;letter-spacing:.09em;font-weight:900;color:#34404c}
+body[data-app="company"] .section-links a:focus-visible{outline:2px solid #e7edf4;outline-offset:3px}
 body[data-app="company"] .page [hidden]{display:none!important}
 body[data-app="company"] .page-heading h1{min-height:1.15em}
 body[data-app="company"] .page>section.panel{margin-top:0!important}
@@ -112,3 +114,19 @@ body[data-app="company"] .zendesk-ops-note{margin:11px 0 0;line-height:1.5}
 body[data-app="company"] .support-centre-link{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid #697789;border-radius:8px;color:#e4eaf1;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
 body[data-app="company"] .support-centre-link:hover{border-color:#c7d1dd;background:#1b2531}
 @media(max-width:620px){body[data-app="company"] .topbar .support-centre-link{font-size:10px;padding:7px 8px}}
+
+
+/* Company Admin overview guide and current-page navigation state */
+body[data-app="company"] .company-overview-guide{margin-top:16px!important;padding:clamp(16px,2vw,24px);border:1px solid #46515f;background:linear-gradient(145deg,#171f2a,#10161e)}
+body[data-app="company"] .overview-guide-heading{display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+body[data-app="company"] .overview-guide-heading h2{margin:5px 0 7px;color:#f1f4f7}
+body[data-app="company"] .overview-guide-heading .subtle{margin:0;max-width:680px}
+body[data-app="company"] .overview-guide-status{padding:6px 9px;border:1px solid #7e8a98;border-radius:999px;color:#dce3ea;font-size:10px;font-weight:800;white-space:nowrap}
+body[data-app="company"] .overview-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+body[data-app="company"] .overview-guide-grid a{display:grid;gap:8px;min-width:0;padding:14px;border:1px solid #3a4654;border-radius:12px;background:#1b2531;color:#e8edf3;text-decoration:none}
+body[data-app="company"] .overview-guide-grid a:hover{border-color:#d1dae3;background:#222e3b}
+body[data-app="company"] .overview-guide-grid strong{font-size:12px}
+body[data-app="company"] .overview-guide-grid span{color:#aeb9c6;font-size:11px;line-height:1.55}
+body[data-app="company"] .overview-guide-note{margin:16px 0 0;padding:11px 13px;border-left:2px solid #b9c4cf;background:#202a36;color:#c6d0da;font-size:11px;line-height:1.6}
+@media(max-width:760px){body[data-app="company"] .overview-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){body[data-app="company"] .overview-guide-grid{grid-template-columns:1fr}}
