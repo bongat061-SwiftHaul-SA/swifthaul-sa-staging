@@ -23,7 +23,91 @@ const notificationToggle = signedIn.querySelector('[data-support-notification-to
 const notificationCount = signedIn.querySelector('[data-support-unread-count]');
 const notificationList = signedIn.querySelector('[data-support-notification-list]');
 const notificationStatus = signedIn.querySelector('[data-support-notification-status]');
-const browserAlertsButton = signedIn.querySelector('[data-support-browser-alerts]');
+const backgroundPushButton = signedIn.querySelector('[data-support-background-push]');
+let pushRegistration = null;
+let pushPublicKey = null;
+let backgroundPushEnabled = false;
+function base64UrlToBytes(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4);
+  return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+}
+async function prepareBackgroundPush(session) {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    notificationStatus.textContent = 'Background push is not supported by this browser. The in-page notification bell will continue to work.';
+    backgroundPushButton.disabled = true;
+    return;
+  }
+  try {
+    pushRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    await navigator.serviceWorker.ready;
+    const { data, error } = await supabase.functions.invoke('push-notifications', {
+      body: { action: 'public_key' },
+      headers: { Authorization: 'Bearer ' + session.access_token }
+    });
+    if (error) throw new Error(error.message || 'Push notification setup is unavailable.');
+    if (!data?.public_key) throw new Error('Push notification keys are not configured.');
+    pushPublicKey = data.public_key;
+    const existing = await pushRegistration.pushManager.getSubscription();
+    notificationStatus.textContent = existing
+      ? 'A browser subscription is available. Enable it below for this signed-in account.'
+      : 'Background notifications are ready. Enable them when you are ready.';
+  } catch (error) {
+    notificationStatus.textContent = error?.message || 'Background notifications could not be prepared on this browser.';
+    backgroundPushButton.disabled = true;
+  }
+}
+async function disableBackgroundPush(session) {
+  try {
+    const subscription = await pushRegistration?.pushManager.getSubscription();
+    if (subscription) {
+      const { data, error } = await supabase.functions.invoke('push-notifications', {
+        body: { action: 'unsubscribe', endpoint: subscription.endpoint },
+        headers: { Authorization: 'Bearer ' + session.access_token }
+      });
+      if (error || !data?.success) throw new Error(error?.message || 'The server could not remove this subscription.');
+      await subscription.unsubscribe();
+    }
+    backgroundPushEnabled = false;
+    backgroundPushButton.textContent = 'Enable background notifications';
+    notificationStatus.textContent = 'Background notifications are disabled on this browser.';
+  } catch (error) {
+    notificationStatus.textContent = error?.message || 'Unable to disable background notifications.';
+  }
+}
+backgroundPushButton?.addEventListener('click', async () => {
+  const current = await supabase.auth.getSession();
+  const session = current.data?.session;
+  if (!session) { notificationStatus.textContent = 'Please sign in again before changing notification settings.'; return; }
+  if (backgroundPushEnabled) { await disableBackgroundPush(session); return; }
+  backgroundPushButton.disabled = true;
+  try {
+    if (!pushRegistration || !pushPublicKey) await prepareBackgroundPush(session);
+    if (!pushRegistration || !pushPublicKey) throw new Error('Background notifications are not available on this browser.');
+    if (Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Notification permission was not granted. You can change this in your browser settings.');
+    }
+    let subscription = await pushRegistration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await pushRegistration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(pushPublicKey)
+      });
+    }
+    const { data, error } = await supabase.functions.invoke('push-notifications', {
+      body: { action: 'subscribe', subscription: subscription.toJSON() },
+      headers: { Authorization: 'Bearer ' + session.access_token }
+    });
+    if (error || !data?.success) throw new Error(error?.message || 'The push subscription could not be saved securely.');
+    backgroundPushEnabled = true;
+    backgroundPushButton.textContent = 'Disable background notifications';
+    notificationStatus.textContent = 'Background notifications are enabled on this browser. You can disable them here at any time.';
+  } catch (error) {
+    notificationStatus.textContent = error?.message || 'Unable to enable background notifications.';
+  } finally {
+    backgroundPushButton.disabled = false;
+  }
+});
 function readMessageIds() {
   try { return new Set(JSON.parse(localStorage.getItem('swifthaul_support_read_' + activeAccountId) || '[]')); }
   catch { return new Set(); }
@@ -86,11 +170,6 @@ async function loadAccountSupport(session, { silent = false } = {}) {
       if (value) drafts.set(card.dataset.conversationId, value);
     });
     const newlyArrived = messages.filter(message => message.sender_type === 'agent' && !knownMessageIds.has(message.id));
-    if (lastAccountSnapshot && newlyArrived.length && 'Notification' in window && Notification.permission === 'granted') {
-      const latest = newlyArrived[newlyArrived.length - 1];
-      const notice = new Notification('New SwiftHaul Support reply', { body: String(latest.body || 'You have a new support reply.').slice(0,120), tag: 'swifthaul-support-' + latest.id });
-      notice.onclick = () => { window.focus(); signedIn.scrollIntoView({ behavior: 'smooth', block: 'start' }); notice.close(); };
-    }
     knownMessageIds = new Set(messages.map(message => message.id));
     lastAccountSnapshot = snapshot;
     historyStatus.textContent = conversations.length ? conversations.length + ' conversation(s) linked to this account. Updates are checked automatically.' : 'No support conversations are linked to this signed-in account yet. Guest support remains available below.';
@@ -170,6 +249,9 @@ newRequestForm?.addEventListener('submit', async event => {
 function showSignedOut(message = '') {
   if (accountPollTimer) { window.clearInterval(accountPollTimer); accountPollTimer = null; }
   lastAccountSnapshot = ''; knownMessageIds = new Set(); activeAccountId = null;
+  backgroundPushEnabled = false;
+  if (backgroundPushButton) { backgroundPushButton.textContent = 'Enable background notifications'; backgroundPushButton.disabled = false; }
+  if (pushRegistration) pushRegistration.pushManager.getSubscription().then(subscription => subscription?.unsubscribe()).catch(() => {});
   signedIn.hidden = true;
   signedOut.hidden = false;
   status.textContent = message;
@@ -201,6 +283,7 @@ async function validateSession(session) {
   lastAccountSnapshot = '';
   await loadAccountSupport(session);
   startAccountPolling(session);
+  prepareBackgroundPush(session);
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -220,6 +303,8 @@ form.addEventListener('submit', async event => {
   }
 });
 panel.querySelector('[data-support-signout]').addEventListener('click', async () => {
+  const current = await supabase.auth.getSession();
+  if (current.data?.session && backgroundPushEnabled) await disableBackgroundPush(current.data.session);
   const { error } = await supabase.auth.signOut();
   if (error) { status.textContent = 'Unable to sign out. Please try again.'; return; }
   showSignedOut('You have signed out of your SwiftHaul account on this browser.');
