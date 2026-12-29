@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0d141d">
+<title>SwiftHaul SA · Employee Account Setup</title>
+<style>
+:root{color-scheme:dark;--bg:#0d141d;--panel:#151f2b;--line:#344252;--muted:#a3afbd;--text:#f2f5f8;--silver:#e1e8ef;--green:#a9d9b5;--amber:#f1c7a6}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 10% 0%,#243346 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+.panel{width:min(100%,460px);padding:28px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px #0005}.brand{font-weight:800;margin-bottom:22px;letter-spacing:.02em}.muted{color:var(--muted);font-size:13px}h1{font-size:24px;margin:0 0 8px}.field{display:grid;gap:7px;margin:17px 0}.field label{font-size:12px;color:#c9d2dc}input{width:100%;padding:12px;border:1px solid #526174;border-radius:8px;background:#0b121a;color:var(--text)}button,.link{display:block;text-align:center;border:0;border-radius:8px;background:var(--silver);color:#101923;padding:12px 15px;font-weight:750;cursor:pointer;width:100%;text-decoration:none}button:disabled{opacity:.55}.notice{min-height:24px;margin-top:13px;color:var(--amber);font-size:12px}.success{color:var(--green)}.hidden{display:none!important}
+</style></head><body><main class="panel">
+<div class="brand">SwiftHaul//SA · Employee Onboarding</div>
+<section id="setup-view"><h1>Create your employee account</h1>
+<p class="muted">Your Company Admin has invited you to join SwiftHaul. Verify your invitation and choose a secure personal password to activate your employee account.</p>
+<form id="setup-form">
+<div class="field"><label for="password">Create password</label><input id="password" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></div>
+<div class="field"><label for="confirm">Confirm password</label><input id="confirm" type="password" minlength="10" maxlength="200" autocomplete="new-password" required></div>
+<button id="activate-button" type="submit" disabled>Verify invitation first</button></form></section>
+<section id="complete-view" class="hidden"><h1>Your employee account is ready</h1>
+<p class="muted">Your password has been created successfully. Sign in to the Employee Workspace to view your employment profile, schedule and HR services.</p>
+<a class="link" href="./employee-workspace.html">Continue to Employee Workspace</a></section>
+<p class="notice" id="notice" role="status" aria-live="polite">Verifying your secure invitation…</p>
+<p class="muted"><a href="./support/" style="color:#dce7f2">Contact SwiftHaul Support</a></p>
+</main><script type="module" src="./employee-onboarding.js?v=employee-invitation-redirect-20261229-v1"></script></body></html>
