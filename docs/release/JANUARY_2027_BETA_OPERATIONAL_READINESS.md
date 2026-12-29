@@ -1396,3 +1396,84 @@ The attempt to fetch and scan every active Edge Function source in one bulk pass
 Before marking the assignment-writer inventory closed, complete a paginated or batched source audit of all active Edge Functions, then compare against GitHub integration-branch source and any external service-role consumers. Search patterns must include direct `customer_bookings` update/insert/upsert, `driver_user_id`, `assigned_driver`, dispatch RPC calls, and indirect helper/RPC calls. Treat dynamic table names and generic admin mutation helpers as manual-review candidates.
 
 **Disposition:** the four active scheduled functions are not booking assignment writers. The inspected table privileges/RLS reduce direct client writes but concentrate the security boundary in service-role code. The exhaustive Edge Function scan remains open. Payout, fleet transfers and dispatch-volume expansion remain **HOLD**. Documentation only; no jobs, triggers, database writes, notifications, dispatches, payments, payouts, deployments or APK workflows were executed.
+
+
+## 38. Active Edge Function source audit — complete inventory pass (2026-12-29)
+
+### 38.1 Scope and method
+
+Re-read the live Supabase function inventory and confirmed **77 ACTIVE Edge Functions**. Retrieved and searched each active function's deployed source package in small batches after the earlier connector call-limit issue. Search covered:
+- `customer_bookings` and direct table mutations;
+- `driver_user_id`, `assigned_driver` and related ownership fields;
+- `dispatch_assign_booking_atomic`, `accept_driver_delivery_offer`, `reassign_failed_delivery_atomic`, `create_dispatch_route`;
+- adjacent route-stop, offer, cash and payment operations.
+
+This is a source-pattern audit, not proof against dynamically constructed REST paths, external service-role clients, unlisted projects or code not represented in the active function inventory. A hit on `customer_bookings` or `driver_user_id` was manually classified as read, status-only, payment/refund, assignment, or adjacent operation rather than automatically treated as an assignment writer.
+
+### 38.2 Assignment and exposure-relevant writers confirmed
+
+1. **`dispatch-operations` v84**
+   - Dispatcher `assign` directly updates `customer_bookings.driver_user_id`, `assigned_driver` and `status` through service-role REST, then separately writes route stops and audit events. This remains a non-atomic assignment writer.
+   - Failed-delivery reassignment calls `reassign_failed_delivery_atomic`.
+   - Status and arrival actions update delivery lifecycle fields, not driver ownership.
+2. **`dispatch-offers` v59**
+   - Creates driver offers after separate eligibility/capacity reads.
+   - Driver acceptance calls `accept_driver_delivery_offer`, which delegates to the inspected atomic acceptance RPC.
+3. **`dispatch-routes` v29**
+   - Multi-stop route assignment calls `create_dispatch_route`; route start and waybill sync update route progress only.
+4. **`customer-portal` v75**
+   - Creates customer bookings and has a cash-payment-method conversion action that updates an already accepted booking to cash. That conversion is not itself driver assignment, but it changes the liability class of an assigned booking and therefore must participate in cash exposure reservation.
+   - Quote/booking creation and pickup-approach driver matching were reviewed separately; a suggested/approach driver must not be mistaken for an assigned/custodial driver.
+5. **`paystack-payment-initialize` v32**
+   - Changes an accepted booking's payment method to card during payment initialization and may restore the dispatch method after failure. Not an assignment writer, but payment-method transitions must not erase or bypass an existing cash exposure reservation.
+6. **`paystack-webhook` v42**
+   - Updates `refunded_at` after verified full refund. This is not assignment, but refund/closure transitions must reconcile any existing cash exposure and payout reservation.
+7. **Other related reads/adjacent operations**
+   - `driver-location`, `pod-upload`, `driver-sos`, `order-chat`, `order-rating`, `driver-earnings-dashboard`, `driver-premium`, `cargo-verification`, `driver-insurance-claims`, support/finance/overview/admin functions read booking ownership or active jobs for authorization, evidence, counts or reporting; no additional booking ownership mutation was identified in the inspected source.
+   - Driver document, onboarding, insurance, cash ledger, payout and notification functions update their own domain tables or call their domain RPCs; a booking-field search hit alone was not treated as assignment.
+
+### 38.3 Final writer classification for inspected active source
+
+The active Edge Function source audit did not identify a new booking driver-assignment writer beyond the already documented:
+- direct dispatcher assignment in `dispatch-operations`;
+- atomic offer acceptance through `dispatch-offers`;
+- multi-stop route creation through `dispatch-routes`;
+- failed-delivery reassignment through `dispatch-operations` to `reassign_failed_delivery_atomic`.
+
+It did identify or reconfirm important non-assignment transitions that affect exposure correctness:
+- customer conversion of an accepted booking to cash;
+- payment initialization switching an accepted booking to card and restoring dispatch payment state on failure;
+- full-refund webhook closure;
+- delivery failure and completion status transitions.
+
+These must all call the same cash-exposure lifecycle contract where applicable. Exposure cannot be created only on assignment and then ignored when payment method, driver ownership, refund state or delivery custody changes.
+
+### 38.4 Consolidated transaction contract — design only
+
+The implementation should expose one database-owned transaction boundary with explicit operation modes (new assignment, offer acceptance, multi-stop assignment, reassignment, payment-method conversion, pre-pickup cancellation, post-pickup failure/custody handover, refund/closure). Each operation must:
+
+1. Acquire canonical per-driver cash/payout lock(s) in deterministic order; for reassignment lock both old and new driver IDs in sorted order.
+2. Acquire booking/offer/route locks in one documented global order; lock route and booking rows deterministically.
+3. Re-read and validate booking state, expected old driver, payment method, paid/refunded state, offer status/expiry, route stops, driver eligibility, capacity, stacking and staging-test allowlist inside the transaction.
+4. Create, transfer, release or retain the durable cash-exposure reservation in the same transaction as booking ownership/payment-method/state changes.
+5. Preserve post-pickup cash custody as an unresolved liability until signed receipt, deposit and reconciliation or an explicitly authorized variance/handover; no implicit release on failed status or reassignment.
+6. Write route stops, offer state, audit event and transactional outbox records in the same commit. External notifications must be sent from an outbox worker after commit, with idempotency and controlled sinks in tests.
+7. Ensure all payout entrypoints use the same canonical lock and require authoritative exact-zero cash liability plus no active exposure; missing, NULL, negative, positive or unreadable evidence holds payout pending explicit accounting policy for valid empty-ledger cases.
+8. Retain service-role-only execution and deny direct client table writes; audit all function grants and external service-role credentials.
+
+### 38.5 Required isolated PostgreSQL concurrency matrix
+
+- Two dispatchers assign different bookings to the same driver concurrently.
+- Two multi-stop routes target the same driver concurrently.
+- Offer acceptance races dispatcher assignment for the same booking.
+- Offer acceptance races a multi-stop route containing the same booking.
+- Cash conversion races payout claim and a new assignment.
+- Card conversion/payment failure races cash receipt or cash exposure release.
+- Reassignment locks old/new drivers in both request orders without deadlock.
+- Reassignment races old-driver payout claim and replacement-driver assignment.
+- Post-pickup failure retains custody exposure; pre-pickup cancellation releases only with evidence.
+- Refund races payout claim, cash deposit reconciliation and failed-delivery custody.
+- Duplicate/replayed requests create one booking assignment, one exposure reservation, one audit/outbox event.
+- Every read/lock/ledger/exposure error fails closed and leaves booking ownership and money state unchanged.
+
+**Disposition:** the 77-function active-source inventory pass is complete for the deployed Supabase project snapshot. The known writer set is now classified; external service-role clients, dynamic REST helpers and other projects remain outside that inventory. No runtime code or migration was written. The transaction contract and PostgreSQL tests remain design work, not implementation. Payout, fleet transfers and dispatch-volume expansion remain **HOLD**.
