@@ -117,6 +117,9 @@ jobs:
           cp support/support-requests.js source/dist/support/support-requests.js
           test -f support/account-session.js
           cp support/account-session.js source/dist/support/account-session.js
+          mkdir -p source/dist/source/public
+          test -f source/dist/public/supabase-config.js
+          cp source/dist/public/supabase-config.js source/dist/source/public/supabase-config.js
           node --input-type=module --check < source/dist/support/account-session.js
           test -f support/sw.js
           cp support/sw.js source/dist/support/sw.js

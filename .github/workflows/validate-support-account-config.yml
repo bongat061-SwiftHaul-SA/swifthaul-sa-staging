@@ -1,0 +1,98 @@
+name: Validate published Support account config import
+
+on:
+  push:
+    branches:
+      - fix/support-published-supabase-config-import-20261229
+  pull_request:
+    paths:
+      - ".github/workflows/publish-staging-pages.yml"
+      - ".github/workflows/validate-support-account-config.yml"
+      - "support/**"
+      - "source/scripts/build-pages.cjs"
+      - "source/public/supabase-config.js"
+      - "landing/assets/**"
+      - "privacy/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-support-account-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build browser output without publishing
+        working-directory: source
+        run: node scripts/build-pages.cjs
+      - name: Reproduce the Support Centre output overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f support/index.html
+          test -f support/account-session.js
+          test -f source/dist/public/supabase-config.js
+          mkdir -p source/dist/support source/dist/source/public source/dist/landing/assets source/dist/privacy
+          cp support/index.html source/dist/support/index.html
+          cp support/support.css source/dist/support/support.css
+          cp support/support.js source/dist/support/support.js
+          cp support/help-centre.js source/dist/support/help-centre.js
+          cp support/support-requests.js source/dist/support/support-requests.js
+          cp support/account-session.js source/dist/support/account-session.js
+          cp support/ai-chat.css source/dist/support/ai-chat.css
+          cp support/swift-haul-ai.js source/dist/support/swift-haul-ai.js
+          install -D support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
+          cp source/dist/public/supabase-config.js source/dist/source/public/supabase-config.js
+          cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
+          cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          cp -R privacy/. source/dist/privacy/
+          cp support-inbox.html source/dist/support-inbox.html
+          cp support-inbox.js source/dist/support-inbox.js
+          cp support-reset-password.html source/dist/support-reset-password.html
+          cp support-reset-password.js source/dist/support-reset-password.js
+          node --check source/dist/support-inbox.js
+          node --input-type=module --check < source/dist/support-reset-password.js
+          node --check source/dist/support/support.js
+          node --check source/dist/support/help-centre.js
+          node --check source/dist/support/support-requests.js
+          node --input-type=module --check < source/dist/support/account-session.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = path.resolve('source/dist');
+          const htmlFile = path.join(root, 'support/index.html');
+          const html = fs.readFileSync(htmlFile, 'utf8');
+          const moduleRef = html.match(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']*account-session\.js[^"']*)["']/i);
+          if (!moduleRef) throw new Error('Support page does not load account-session.js as a module.');
+          const modulePath = path.resolve(path.dirname(htmlFile), moduleRef[1].split(/[?#]/, 1)[0]);
+          if (!modulePath.startsWith(root + path.sep) || !fs.existsSync(modulePath)) {
+            throw new Error('Published account-session module is missing: ' + path.relative(root, modulePath));
+          }
+          const moduleSource = fs.readFileSync(modulePath, 'utf8');
+          const importRef = moduleSource.match(/from\s+['"]([^'"]*supabase-config\.js)['"]/);
+          if (!importRef) throw new Error('Account-session module has no Supabase config import.');
+          const configPath = path.resolve(path.dirname(modulePath), importRef[1]);
+          if (!configPath.startsWith(root + path.sep) || !fs.existsSync(configPath)) {
+            throw new Error('Published Supabase config import does not resolve: ' + path.relative(root, configPath));
+          }
+          const config = fs.readFileSync(configPath, 'utf8');
+          if (!config.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
+            throw new Error('Published Support config is not the staging project config.');
+          }
+          for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
+            const value = match[1].trim();
+            if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(value)) continue;
+            const pathname = decodeURIComponent(value.split(/[?#]/, 1)[0]);
+            const target = path.resolve(path.dirname(htmlFile), pathname);
+          const safe = target === root || target.startsWith(root + path.sep);
+          const exists = safe && (fs.existsSync(target) || fs.existsSync(path.join(target, 'index.html')));
+            if (!exists) throw new Error('Missing published Support asset: ' + value);
+          }
+          console.log('Support account module, staging config import and local page assets resolve in isolated output.');
+          NODE
