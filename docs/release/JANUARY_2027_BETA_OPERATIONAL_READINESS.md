@@ -3010,3 +3010,36 @@ PR #156 and PR #161 were re-read after the merge. GitHub currently reports both 
 The merged #184 code must not be treated as production-ready or as a complete WhatsApp exactly-once implementation. The merged PR does not close the atomic agent claim, provider-unknown recovery, payload-bound idempotency or STOP/submission linearization gaps. Do not send real WhatsApp messages or enable live support sending until those controls have been implemented and verified with isolated database concurrency tests and a fake provider.
 
 **Status:** externally observed merge and read-only workflow/source inspection. No merge, deployment, cancellation, migration, database write, Edge Function invocation, provider call or customer message was initiated by this review.
+
+
+## 57. Stage Q — staging publisher failure after PR #184 merge
+
+### 57.1 Exact workflow result
+
+The automatically triggered staging publisher run `52587705953` completed with **failure** on merge commit `4879375bc0e73e15a8068f2933085cbb1b4723a3`. The only failed job was `build`, job ID `162720789242`; the failed step was **Verify all three app entry points and staging isolation**. The log ends with a failure from the workflow's staging Supabase routing assertion. The job did not reach the subsequent GitHub Pages configuration and artifact upload steps. Therefore this run does not establish a successful Pages publish.
+
+### 57.2 Source check performed
+
+The exact merge-commit versions of the three source configs were fetched:
+- `source/public/supabase-config.js` (Customer)
+- `source/apps/driver/public/supabase-config.js`
+- `source/apps/company/public/supabase-config.js`
+
+All three source files individually contain the four strings the workflow expects: the GitHub Pages staging path, the apex domain, the www domain, and the staging Supabase project URL. This does not prove the generated `dist/customer`, `dist/driver` and `dist/company` config files contain those values at workflow runtime. The downloaded job log does not expose a reliable per-file JSON result identifying which generated file/check failed. Do not guess which app is at fault.
+
+### 57.3 Safe follow-up
+
+A targeted CI-only repair is needed:
+1. Preserve the four routing assertions and all three-app coverage.
+2. Add explicit diagnostics that print the generated config path and each failed boolean before throwing.
+3. Reproduce `scripts/build-pages.cjs` and inspect the generated three config files in CI.
+4. Verify the generated configs against the exact merge commit and confirm they route GitHub Pages staging and the official staging domain to the staging project, not production.
+5. Only after a code/test correction, run a non-publishing validation workflow or an isolated build/test job. Do not rerun the publisher as a diagnostic because a passing rerun could publish the site.
+
+### 57.4 Current release state
+
+The staging publisher failed before GitHub Pages configuration/artifact upload. The staging deployment state is therefore **unverified**; do not infer that the merge updated the live site. No publisher rerun, deployment, rollback, cancellation or configuration change was performed here.
+
+The merged WhatsApp source still contains the atomic-claim and provider-unknown recovery blockers recorded in Sections 52 and 55–56. The publisher failure is a separate release gate and does not reduce those risks.
+
+**Status:** exact workflow/job/step inspection and source-file read only. No deployment or runtime action was taken.
