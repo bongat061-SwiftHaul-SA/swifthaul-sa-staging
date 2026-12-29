@@ -820,3 +820,26 @@ Not established:
 - Keep fleet transfers separately held pending a dedicated beneficiary, liability, claim, idempotency and worker contract.
 
 **Decision:** payout remains **HOLD**. This is a source comparison and documentation update only; no Edge Function invocation/deployment, database write/migration, Paystack request, recipient creation, transfer, payout, notification, APK build or workflow dispatch was performed.
+
+
+## 27. Offline payout recovery harness initial implementation (2026-12-29)
+
+Draft PR #166 adds a provider-agnostic decision seam and deterministic fake-adapter tests:
+- `source/tests/payout-recovery-decision.cjs`
+- `source/tests/payout-recovery-decision.test.cjs`
+- `.github/workflows/validate-payout-recovery-harness.yml`
+
+The helper has no Supabase SDK, Paystack SDK, environment-secret reads or network dependency. It requires a durable synthetic initiation intent before a fake provider call. Once an attempt is `initiating`, `pending` or `unknown`, subsequent execution verifies the same reference and does not submit another transfer. The cash gate accepts only explicit authoritative exact zero; empty-ledger evidence remains held unless separately approved.
+
+GitHub Actions run [52550588755](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/actions/runs/52550588755) completed successfully on PR #166 head `0654acc121bfd8b970907dc8e3238a7180514788`: **9 tests passed, 0 failed**. Covered:
+1. Exact-zero cash evidence versus positive, negative, NULL, malformed and non-finite values.
+2. Unavailable, missing and unapproved empty-ledger evidence.
+3. Provider accepted then client timeout; recover by same reference without a second submit.
+4. Provider acceptance followed by local persistence failure; recover by same reference without a second submit.
+5. Verification unavailable or processing; remain held.
+6. Reference, amount or currency mismatch; no reconciliation.
+7. Definitive provider rejection only when non-acceptance is explicit.
+8. Duplicate trigger against an existing attempt; verify rather than resubmit.
+9. Initial intent persistence failure; zero provider calls.
+
+**Scope limitation:** this proves only the isolated candidate helper and fake adapters. It does not test SQL advisory-lock concurrency, actual webhook processing, deployed v9/v27 behavior, Paystack API semantics, or fleet payouts. It does not change the payout HOLD decision. The next test slice must model competing manual/automatic claims and cash-receipt serialization at a separately reviewed database-adapter boundary; no live database or provider calls are permitted.
