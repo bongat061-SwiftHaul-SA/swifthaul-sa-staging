@@ -385,3 +385,29 @@ The live staging PostgreSQL function, trigger and table definitions were queried
 5. Add mock-only tests for positive, negative, zero, missing/unreadable cash balance; concurrent receipt/deposit vs payout claim; retry/replay; and fleet/ordinary paths. Assert no provider call occurs for any held case.
 
 **Release decision:** ordinary automatic payout has an enqueue-time exact-zero check but an incomplete final claim check; the fleet payout path lacks a verified final-claim cash guard and consumer. Both remain beta blockers. This section is a read-only finding and design requirement, not an implementation or approval to migrate/deploy.
+
+
+## 16. Payout migration-source and live-object reconciliation (read-only, 2026-12-29)
+
+A second pass compared the actual SQL files present in the integration branch's current `source/supabase/migrations` directory with the live migration ledger and live PostgreSQL objects. The live ledger confirms that the following migration names are recorded: `driver_earnings_and_payouts`, `settle_driver_earnings_on_payment_confirmation`, `fleet_owner_portal_and_split_earnings`, `queue_verified_paystack_delivery_payouts`, `enqueue_cash_delivery_payouts_after_reconciliation`, `allow_delivery_payout_batches`, and `automatic_delivery_payout_batch_worker`. This confirms ledger history entries, not that their original SQL is present in the current source tree or that the current runtime matches the intended design.
+
+### Recovered source SQL reviewed
+
+- `20261104000600_harden_driver_payout_request_concurrency.sql`: creates a partial unique index for one open payout request per driver and serializes `request_driver_payout` with a per-driver advisory transaction lock. It reserves earnings in the ledger. This source version does not check the driver's cash-clearing balance; the live trigger guard is a separate control and currently blocks only positive balances.
+- `20261112010000_fleet_owner_portal_and_split_earnings.sql`: creates fleet, vehicle, contract, wallet-ledger and `fleet_payout_transfers` tables. Its delivery trigger creates queued transfer rows for fleet-owner and driver beneficiaries. The migration defines no transfer-claim worker, no trigger on `fleet_payout_transfers`, and no final cash-liability check before a transfer is claimed.
+- `20261129200000_driver_cash_exact_balance.sql`: adds the authenticated driver's exact cash-held-balance read RPC. It corrects the app's limited activity-feed balance display; it does not harden payout claims or create a fleet transfer consumer.
+
+The source SQL and live definitions are not identical in every respect: the live fleet settlement function is now `settle_driver_delivery_earning(waybill)`, while the recovered fleet migration originally defines a booking-delivery trigger function `credit_driver_earning_on_delivery()`. This indicates subsequent evolution, but the intervening authoritative SQL needs to be recovered before a reliable migration replay or source reconstruction can be claimed.
+
+### Live trigger/consumer inventory
+
+- Live `driver_cash_clearing_ledger` has the `enqueue_cash_delivery_payouts_after_reconciliation` trigger, which invokes `enqueue_reconciled_cash_delivery_payouts()` after a cash-deposit reconciliation event.
+- Live `driver_delivery_payout_queue` has both the admin-event trigger and `driver_delivery_payout_worker_hook`; the latter invokes the ordinary `driver-delivery-payout-worker` path.
+- Live `driver_payout_requests` has `guard_driver_payout_cash_liability`.
+- The read-only trigger inventory returned no trigger on `fleet_payout_transfers`. The inspected active Edge Function inventory includes `driver-delivery-payout-worker` v9 but no clearly identified fleet-transfer worker. No fleet consumer should be assumed from the existence of the queue table or its queued rows.
+
+### Reconciliation status and next evidence required
+
+The ledger entries are present, but the current source directory does not provide a complete, authoritative SQL chain for the later queue/worker migrations. Before implementation, recover the exact SQL for the ledger entries above from the original migration commits or another authenticated source snapshot, then compare each migration's effects with the live function definitions, trigger bindings, table constraints, and deployed worker versions. In particular, identify the intended fleet-transfer consumer and its provider idempotency/retry contract. Do not reconstruct missing migration SQL from current database definitions and present it as historical source.
+
+**Current release decision remains HOLD.** The exact-zero final-claim gaps remain confirmed; no database writes, migrations, worker invocations, provider calls, payouts, or deployments were performed in this review.
