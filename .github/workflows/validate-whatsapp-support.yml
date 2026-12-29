@@ -31,6 +31,9 @@ jobs:
       - name: Type-check guarded WhatsApp support inbox function
         run: deno check --no-lock supabase/functions/swift-support-inbox/index.ts
 
+      - name: Type-check WhatsApp inbound webhook and delivery receipts
+        run: deno check --no-lock source/supabase/functions/messaging-webhook/index.ts
+
       - name: Validate WhatsApp outbound consent and template safeguards
         run: |
           node --input-type=module <<'NODE'
