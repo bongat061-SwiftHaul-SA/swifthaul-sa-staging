@@ -137,6 +137,7 @@
     document.title = 'SwiftHaul SA · Company · ' + page.title.replace(/\.$/,'');
     if(updateUrl) history.pushState({page:key},'', '?page='+encodeURIComponent(key));
     // Keep the navigation available and preserve the operator's scroll position.
+    if(key==='overview') window.swiftHaulLoadOverview?.();
     if(key==='legal-register') window.swiftHaulLegalRegisterLoad?.();
     if(key==='marketing-consent') window.swiftHaulMarketingConsentLoad?.();
     if(key==='human-support') { window.swiftHaulZendeskLoad?.(); window.swiftHaulLoadSupportOps?.(); }
