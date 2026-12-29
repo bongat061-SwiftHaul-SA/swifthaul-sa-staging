@@ -337,6 +337,23 @@ Deno.serve(async (req: Request) => {
         const queuedMessage = queued?.[0];
         if (!queuedMessage?.id) throw new Error("Could not safely queue the WhatsApp support reply.");
 
+        // Re-check all send gates immediately before contacting Meta. This
+        // narrows races with a STOP command, agent reassignment or window expiry.
+        const [latestConversation, latestPreference] = await Promise.all([
+          db(`support_conversations?id=eq.${id}&select=status,assigned_agent,ai_paused,last_customer_message_at&limit=1`),
+          db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`),
+        ]);
+        const latest = latestConversation?.[0];
+        const latestCustomerAt = latest?.last_customer_message_at ? Date.parse(latest.last_customer_message_at) : NaN;
+        const latestAgeMs = Date.now() - latestCustomerAt;
+        if (latestPreference?.[0]?.opted_out === true || !latest || latest.status === "closed" || latest.assigned_agent !== agent.id || latest.ai_paused !== true || !Number.isFinite(latestCustomerAt) || latestAgeMs < 0 || latestAgeMs >= 24 * 60 * 60 * 1000) {
+          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
+            delivery_status: "failed",
+            message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: "send_guard_changed_before_provider_call" },
+          });
+          return json({ success: false, deliveryStatus: "failed", message: "The conversation's opt-out, assignment, human-takeover or 24-hour window state changed before sending. No WhatsApp reply was sent." }, 409, origin);
+        }
+
         let providerMessageId: string;
         try {
           providerMessageId = await sendWhatsAppSupportText(conversation.customer_phone, message);
