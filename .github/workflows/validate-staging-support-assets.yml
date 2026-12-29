@@ -42,6 +42,8 @@ jobs:
           mkdir -p source/dist/landing/assets
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
+          mkdir -p source/dist/privacy
+          cp -R privacy/. source/dist/privacy/
           cp support/index.html source/dist/support/index.html
           cp support/support.css source/dist/support/support.css
           cp support/support.js source/dist/support/support.js
