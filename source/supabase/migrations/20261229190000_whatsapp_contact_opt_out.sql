@@ -1,6 +1,6 @@
 create table if not exists public.whatsapp_contact_preferences (
   phone_e164 text primary key
-    check (phone_e164 ~ '^\\+[1-9][0-9]{7,14}$'),
+    check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   opted_out boolean not null default false,
   opted_out_at timestamptz,
   opted_in_at timestamptz,
