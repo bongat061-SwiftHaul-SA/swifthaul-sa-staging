@@ -188,3 +188,5 @@ The following points were verified against the active staging Edge Function sour
 - [ ] Non-success provider responses are classified as definitive only where Paystack semantics prove no transfer was created.
 - [ ] All callers of `reserve_paystack_driver_payout` and all writers to `driver_payouts` are identified, or the legacy path is explicitly retired with verified access controls.
 - [ ] The provenance of `20261130010000_harden_paystack_driver_payout_reversals.sql` is reconciled without blindly replaying it.
+
+- A read-only scan of PostgreSQL function/procedure definitions and `cron.job` commands found no other database function or scheduled SQL job referencing this RPC. This narrows the known database-side callers but does not cover service-role clients, external schedulers, or callers in deployed Edge Function source.
