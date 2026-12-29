@@ -1324,3 +1324,44 @@ Before dispatch volume or payouts can be released:
 7. Test multi-stop concurrency, reassignment custody, cash-method conversion, offer-vs-dispatch races, and payout-vs-assignment races in isolated PostgreSQL.
 
 **Disposition:** the live assignment surface is broader than the two original single-booking paths. Multi-stop route creation and failed-delivery reassignment are atomic in their own domains but do not participate in cash/payout serialization. The dispatcher direct REST path remains non-atomic. Keep payout, fleet transfers and dispatch-volume expansion on **HOLD**. Documentation only; no runtime source, SQL, data, deployment, external message, dispatch, payment, payout, APK build or workflow was changed or invoked.
+
+
+## 36. Live trigger and scheduled-job cross-check (2026-12-29)
+
+### 36.1 Booking and dispatch trigger inventory
+
+Read-only live catalog inspection of non-internal triggers on the relevant public tables found the following `customer_bookings` triggers:
+
+- `clear_driver_live_location_on_booking_change` — after status/driver changes; cleanup side effect, not an assignment writer.
+- `credit_driver_after_booking_payment` — after paid_at/driver changes; invokes earnings settlement logic, not an assignment writer.
+- `credit_driver_earning_after_delivery` and `credit_driver_on_delivery_status` — delivery earnings side effects; no new assignment.
+- `customer_booking_recalculate_driver_score`, `customer_referral_reward_after_booking_update`, `premium_rewards_after_delivery` — score/reward side effects.
+- `expire_public_tracking_location` — tracking lifecycle side effect.
+- `swifthaul_customer_booking_inbox_notification` and `swifthaul_driver_booking_change_notification` — notification side effects after booking insert/status/driver changes.
+- `admin_cargo_validation_event` — cargo validation event after insert/load change.
+
+Relevant `driver_delivery_offers` triggers emit admin and driver notifications on offer insert/status changes. Relevant payout queue/ledger triggers emit admin payout events, invoke the payout worker, and enqueue reconciled cash payouts. The payout queue hook is a consequential external side-effect boundary, not an assignment writer.
+
+No inspected trigger definition on these tables directly assigns or reassigns `customer_bookings.driver_user_id`. These triggers do not replace the need to route all booking ownership changes through the canonical assignment contract. Notification and payout hooks must be tested with controlled sinks; do not invoke them as part of source inspection.
+
+### 36.2 Active scheduled jobs
+
+The live `cron.job` catalog currently contains four active jobs:
+
+| Job | Schedule | Command | Assignment writer? |
+|---|---|---|---|
+| `daily-operations-digest-0610-sast` | 10 4 * * * | `generate_daily_admin_operations_digest()` | No, based on command name; function body still requires source review |
+| `driver-document-expiry-0600-sast` | 0 4 * * * | `process_driver_document_expiry()` | No, based on command name; function body still requires source review |
+| `enforce-staging-driver-test-access` | */5 * * * * | `enforce_staging_driver_test_access()` | No booking assignment indicated; driver access state only |
+| `weekly-operations-digest-monday-0600-sast` | 0 4 * * 1 | `generate_weekly_admin_operations_digest()` | No, based on command name; function body still requires source review |
+
+The complete current cron catalog contained no job whose command explicitly names dispatch, booking assignment, cash reconciliation or payout. This is a catalog snapshot, not proof that no external scheduler, webhook, operator script or service-role client exists.
+
+### 36.3 Remaining evidence gap
+
+The trigger and cron cross-check did not reveal another direct booking assignment path. Three items remain before calling the writer inventory closed:
+1. Read the bodies of all four scheduled functions and confirm their downstream call graph; do not execute them.
+2. Inspect table privileges and RLS policies for `customer_bookings` and route/offer tables to identify authenticated direct-write paths, and inspect all active Edge Function sources for booking ownership mutations beyond the known dispatch/customer/payment functions.
+3. Check external automation and service-role clients not represented in Supabase Edge Function or pg_cron catalogs. These cannot be ruled out by database catalog inspection alone.
+
+**Disposition:** no additional assignment writer was identified in the inspected triggers or cron commands. The inventory remains provisionally complete only for the inspected active Edge Functions, public SQL functions, relevant triggers and current pg_cron catalog. Keep payout, fleet transfers and dispatch-volume expansion on **HOLD** until the remaining evidence gaps and shared atomic cash-exposure contract are closed. Documentation only; no scheduled job, trigger, notification, Edge Function, database write, deployment or external action was executed.
