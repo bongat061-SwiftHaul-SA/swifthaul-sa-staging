@@ -1,0 +1,32 @@
+name: Validate Customer vehicle contract CI restoration
+
+on:
+  push:
+    branches:
+      - test/customer-vehicle-contract-ci-current-main-20261230
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "source/tests/customer-vehicle-class-static-check.cjs"
+      - "source/public/customer.html"
+      - "source/public/customer.js"
+      - "source/supabase/functions/dispatch-offers/index.ts"
+      - ".github/workflows/validate-customer-vehicle-contract-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-vehicle-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Customer booking JavaScript
+        run: node --input-type=module --check < source/public/customer.js
+      - name: Validate vehicle IDs, tariffs and legacy dispatch compatibility
+        working-directory: source
+        run: node tests/customer-vehicle-class-static-check.cjs
