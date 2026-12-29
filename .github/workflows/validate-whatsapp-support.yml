@@ -57,6 +57,7 @@ jobs:
 
 
             ['return only Meta-approved Utility templates', /status !== "APPROVED"[\s\S]*?category !== "UTILITY"/],
+            ['paginate Meta approved-template lookup beyond the first page', /for \(let page = 0; page < 20; page\+\+\)[\s\S]*?paging\?\.cursors\?\.after[\s\S]*?url\.searchParams\.set\("after", after\)/],
             ['restrict templates to BODY-only text components', /components.length !== 1[\s\S]*?type !== "BODY"/],
             ['revalidate template approval immediately before send', /async function sendWhatsAppSupportTemplate[\s\S]*?fetchApprovedUtilityTemplates/],
             ['protect template sends with idempotency and opt-out checks', /agent_send_template[\s\S]*?idempotencyKey[\s\S]*?opted_out === true[\s\S]*?ai_paused: true/],
