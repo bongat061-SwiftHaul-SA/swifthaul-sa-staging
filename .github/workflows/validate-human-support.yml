@@ -8,6 +8,9 @@ on:
       - "support/support-requests.js"
       - "supabase/functions/support-workspace/**"
       - "supabase/functions/support-agent-admin/**"
+      - "employee-onboarding.html"
+      - "employee-onboarding.js"
+      - "support-reset-password.js"
       - "supabase/functions/swift-support-inbox/**"
       - "supabase/schema/support-workspace-avatars-phase3.sql"
       - "supabase/schema/support-workspace-avatars-phase2.sql"
@@ -39,6 +42,9 @@ jobs:
           node --check support-inbox.js
           node --check support/support-requests.js
           node --check source/public/ai-support.js
+          node --check employee-onboarding.js
+          grep -Fq 'https://swifthaul-sa.co.za/employee-onboarding.html' supabase/functions/support-agent-admin/index.ts
+          grep -Fq 'https://swifthaul-sa.co.za/support-reset-password.html' support-reset-password.js
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
