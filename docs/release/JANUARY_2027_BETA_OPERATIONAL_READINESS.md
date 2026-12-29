@@ -642,3 +642,25 @@ The files were fetched from the PR #152 head. This establishes that a tracked ca
 6. Add offline tests for accepted-then-timeout, accepted-then-local-write-failure, verification temporarily unavailable, same-reference success, same-reference definitive failure, duplicate webhook, duplicate worker trigger, and attempted new attempt while an earlier reference is unresolved. Provider fakes must assert zero real network calls.
 
 **Status:** tracked candidate source recovered in PR #152; deployed parity and safe retry/recovery remain unproven. Payout release gate remains **HOLD**. This documentation update performs no migration, deployment, worker invocation, Paystack request or transfer.
+
+
+## 22. Exact deployed-to-candidate source parity check (read-only, 2026-12-29)
+
+The active Supabase function source was fetched directly from staging and compared as complete text against the corresponding tracked candidate files at PR #152 head `4c208ff69a684fdc65b02494a264dea78e44c5de`. The integration branch was also checked for the automatic worker path and manual payout file.
+
+| Function | Active staging version | Tracked candidate at PR #152 | Integration branch | Exact text match |
+|---|---:|---|---|---|
+| `driver-delivery-payout-worker` | v9; deployed source digest `b5c1df9fe268c88ab673e69221ab53112586ba70b811927a3cc0a4e122bedfb4` | Present; Git blob `1c5b62177232ce2c25dc147e1ca68cf18f9a67ab`; 10,743 characters | File absent at the checked path | No; deployed 9,313 characters |
+| `paystack-driver-payout` | v27; deployed source digest `feb9b8fc7ea6d21a3d9a09fe7f2b5dea4171c4aa498d29be92cc39ce627d3638` | Present; Git blob `bc62cfbe931599079892cbe4350a2668e381845e`; 16,198 characters | Present; Git blob `92773a33348f6701a267539349a1d3a50b12c371`; 13,924 characters | No; deployed 13,924 characters |
+
+The complete source strings were compared, not just filenames or version labels. Neither PR #152 candidate is byte-identical to the active deployed function. The manual integration-branch file is also not byte-identical to the deployed source. The automatic worker remains absent from the integration branch at the expected path. This confirms **source/deployed parity is not established** and that the PR #152 candidate must not be described as deployed code.
+
+### 22.1 Consequences and next safe action
+
+1. Do not deploy PR #152 candidates as a presumed parity restoration; they contain substantive changes and are longer than the live files.
+2. Recover the exact active deployed v9 and v27 source into a clearly labelled, provenance-recorded source snapshot or reconcile each difference against the PR #152 candidate. Keep the original deployed versions/digests in the review record.
+3. Before any runtime patch, review the diff for bank validation, cash authorization, payout reservation, retry/attempt creation, error handling, and signed webhook finality. Preserve the live behavior not explicitly changed by an approved remediation.
+4. The automatic worker's deployed v9 code still uses generic `/bank/resolve`; the candidate uses ZA `/bank/validate`. The manual deployed v27 and candidate differ in bank validation and payout state handling. These are material differences, not harmless formatting drift.
+5. Keep the payout gate **HOLD** until source parity is reconstructed, exact-zero cash authorization is atomic across manual and automatic paths, and accepted-then-timeout recovery is proven with offline provider fakes.
+
+**Safety:** read-only function retrieval and GitHub file comparison only. No Edge Function invocation, database write, provider request, deployment, migration, or payout occurred.
