@@ -35,7 +35,7 @@ write('index.html',html);
 let pages=read('section-pages.js');
 pages=replaceOnce(pages,
   "    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },",
-  "    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },\\n" +
+  "    'human-support': { title:'Human Support.', description:'Monitor live agent presence, support sessions, internal messages and assistance requests.', show:['human-support'] },\n" +
   "    'industry-briefing': { title:'Weekly Industry Briefing.', description:'Review logistics and transport developments, management implications and upcoming industry signals.', show:['industry-briefing'] },",
   'Briefing page definition');
 const briefingNode = '"industry-briefing": root.querySelector("#industry-briefing-admin")';
