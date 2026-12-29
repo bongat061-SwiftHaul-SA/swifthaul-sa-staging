@@ -2068,3 +2068,65 @@ Stage D is complete only when the full cash and payout writer/caller inventory i
 Stop if any caller is unknown, any path uses positive-only balance checks, any negative/non-zero/unknown balance can pass, any active exposure is ignored, any deposit is treated as cleared before bank verification, any fleet or legacy route can bypass the gate, lock ordering is inconsistent, or provider state is ambiguous. Keep payout and fleet-transfer operations on HOLD.
 
 **Disposition:** Section 44 is a design and integration matrix only. No SQL, migration, table, index, trigger, permission, Edge Function, payout worker, fleet transfer, provider call, bank verification, cash receipt, deposit, reconciliation, notification or runtime behavior was changed or executed. No APK build or release was run. All payout, fleet-transfer and dispatch-volume HOLD gates remain in force.
+
+
+## 45. Stage E — read-only cash-exposure backfill inventory
+
+### 45.1 Scope, source and safety
+
+A read-only aggregate inventory was run against the active SwiftHaul staging Supabase project on 2026-12-29. Queries were limited to public-schema metadata and aggregate counts/sums/groupings for bookings, cash receipts, cash clearing ledger, cash deposits, payout queue/requests/records, legacy driver payouts and fleet transfers. No customer, driver, bank-account, address, phone, signature, identity or payment credential values were selected. No rows were inserted, updated, deleted, locked for mutation, or exported. Production was not queried.
+
+This is a point-in-time staging snapshot, not a historical audit of every external bank statement, provider dashboard, prior database backup, deleted row, or external service-role client. It does not authorize or perform a backfill.
+
+### 45.2 Current aggregate snapshot
+
+The inspected public-schema inventory returned the following aggregate counts:
+
+| Area | Rows | Aggregate result |
+|---|---:|---|
+| customer_bookings | 5 | 1 delivered card/Paystack; 1 in-transit card/Paystack; 1 assigned dispatch with null payment_source; 2 pending dispatch with null payment_source |
+| Cash-method bookings | 0 | No rows with payment_method = cash |
+| driver_cash_receipts | 0 | R0.00 recorded; no receipt waybills |
+| driver_cash_clearing_ledger | 0 | R0.00 net; no event types |
+| driver_cash_deposits | 0 | R0.00 recorded; no deposit statuses |
+| driver_delivery_payout_queue | 0 | No queued delivery payouts |
+| driver_payout_requests | 0 | No manual payout requests |
+| paystack_driver_payout_records | 0 | No provider payout records |
+| driver_payouts (legacy) | 0 | No legacy payout rows |
+| fleet_payout_transfers | 0 | No fleet transfer rows |
+
+The five booking rows are all represented by either card/Paystack or dispatch with a null payment_source. The aggregate does not establish that dispatch means cash; it must not be reclassified as cash without source-contract evidence. In particular, do not infer cash collection, driver cash liability or a receipt from the dispatch payment label alone.
+
+The inspected public schema has no driver_cash_exposures relation. The read-only duplicate checks found zero duplicate receipt waybills, zero duplicate cash-ledger event keys and zero duplicate non-null deposit bank-statement references. These zero counts describe only the currently present rows; they do not prove the future constraints or external statement identities are complete.
+
+### 45.3 Backfill disposition
+
+There are no current cash-method booking rows, cash receipts, cash-ledger events, cash deposits or payout rows in this staging snapshot to backfill into a new exposure relation. Therefore the immediate candidate backfill set from the inspected tables is empty. Do not create placeholder exposure rows for the five non-cash/dispatch-labelled bookings, and do not treat an empty cash ledger as proof that every future payout is safe.
+
+The two dispatch-labelled bookings in pending/assigned states remain a classification question until the payment-method source contract and any legacy UI aliases are confirmed. Their null payment_source is not sufficient evidence to classify them as cash or non-cash. Resolve the source semantics before a future backfill script is designed.
+
+### 45.4 Required pre-backfill reconciliation sources
+
+Before any future backfill is approved, reconcile all of the following in a repeatable, read-only dry run:
+
+- Every active and historical cash booking and its payment-method change history, including bookings changed from card/dispatch to cash or restored after a pending provider result.
+- Driver cash receipts, unique waybill linkage, receipt evidence metadata and the exact customer-collected amount semantics.
+- Every cash-clearing ledger event, event key, reversal, adjustment, deposit allocation and residual balance.
+- Deposit submissions against independently verified bank-statement credits, including partial deposits, duplicate references, reversals and unallocated credits.
+- Booking pickup/custody milestones and failed/cancelled transitions, so post-pickup or ambiguous custody is not released as pre-pickup cancellation.
+- Delivery payout queue, payout requests, provider payout records, legacy driver_payouts and fleet payout transfers, including unknown/pending provider states and beneficiary overlap.
+- Deployed Edge Functions, database triggers, scheduled jobs and external service-role clients that can create or mutate any of those records.
+
+The dry-run output must classify each waybill as exactly one of: no cash obligation; active reserved exposure; cash received; deposit pending/partial; reconciled; released with verified pre-pickup no-custody proof; custody exception; or unresolved/manual review. It must include reason codes and source references without exporting sensitive personal or bank data. Conflicting sources, missing evidence, unknown provider status or amount-semantic ambiguity must be quarantined for human review, never auto-zeroed.
+
+### 45.5 Backfill controls and validation gates
+
+A future implementation must be idempotent and resumable, keyed by immutable waybill/source event identity, with source fingerprint, migration batch ID, row version and audit provenance. It must preserve original receipt, ledger, deposit, provider and booking records; corrections must be compensating events, not destructive rewrites. Backfill must run first in dry-run mode, produce per-class counts and exception samples with sensitive values redacted, and receive Finance/Operations signoff before any write-mode execution.
+
+Acceptance requires: source inventory completeness; exact reconciliation of receipt/ledger/deposit amounts; one active exposure for every unresolved cash obligation and none for verified non-cash bookings; no duplicate waybill/source event; residual liability retained after partial deposits; provider unknown states held; all custody exceptions held; zero unexplained variance; independent review of sample cases; and repeatable dry-run output. Only then may a separately reviewed migration/backfill PR be prepared. Any actual schema change or write-mode backfill requires explicit user approval and its own release gate.
+
+### 45.6 Limitations and disposition
+
+The snapshot is limited to the active staging public schema and current rows. It does not establish production state, prove that external bank credits are absent, prove that dispatch-labelled bookings are cash or non-cash, or certify payout safety. Empty payout and cash tables are not a substitute for the Stage D exact-zero plus no-active-exposure invariant; the exposure relation does not yet exist.
+
+**Disposition:** Stage E read-only inventory found no current cash rows to backfill in the inspected staging tables. No exposure table, SQL, migration, index, trigger, policy, grant, backfill script, data change or runtime behavior was created or changed. No payout, deposit, reconciliation, provider, notification, dispatch, APK build or release action was run. Payout, fleet-transfer and dispatch-volume HOLD gates remain in force.
