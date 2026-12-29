@@ -45,6 +45,9 @@ jobs:
           cp support/help-centre.js source/dist/support/help-centre.js
           cp support/support-requests.js source/dist/support/support-requests.js
           cp support/account-session.js source/dist/support/account-session.js
+          cp support/ai-chat.css source/dist/support/ai-chat.css
+          cp support/swift-haul-ai.js source/dist/support/swift-haul-ai.js
+          install -D support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
           cp source/dist/public/supabase-config.js source/dist/source/public/supabase-config.js
           cp landing/assets/favicon.svg source/dist/landing/assets/favicon.svg
           cp landing/assets/logo-horizontal.svg source/dist/landing/assets/logo-horizontal.svg
