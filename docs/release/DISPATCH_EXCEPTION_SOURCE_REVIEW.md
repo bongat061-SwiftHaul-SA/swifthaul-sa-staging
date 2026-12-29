@@ -97,3 +97,21 @@ Use mocked providers and a controlled notification sink only. No real email, SMS
 ## Release gate
 
 Keep dispatch volume on HOLD until these exception paths have source-level tests, staging acceptance evidence, and reviewed customer communications. No live implementation, migration, deployment, or real notification is authorized by this review.
+
+## Live staging verification (read-only, 2026-12-29)
+
+Retrieved deployed staging `dispatch-operations` version 84 directly and compared the exception path with the reviewed source:
+
+- The deployed driver `fail` action accepts statuses `accepted`, `picked_up`, and `in_transit`, requires a free-text reason, calls `setStatus("failed", reason)`, and returns. It does not call the customer milestone notification helper in that branch.
+- The endpoint has customer milestone notification helpers for other lifecycle events, including driver acceptance and in-transit. Those direct provider calls (notification dispatch, push, and email) are not a durable outbox and must not be copied into automated tests.
+- The completion path requires drop-off arrival, proof of delivery, and a four-digit recipient PIN; it records PIN verification on the proof record before the booking is completed. Preserve this ordering and its retry safety when implementing exceptions.
+- The deployed function is active at version 84. This confirms the review is not merely a stale source-tree observation, but it is not evidence of end-to-end delivery or device acceptance.
+
+### Additional test requirements
+
+11. A failure action from each allowed status writes the correct audit/status record but does not pretend a customer notification was delivered.
+12. A failure after pickup preserves a custody-required state and cannot be converted into a pre-pickup cancellation.
+13. The completion/POD path remains idempotent when proof PIN verification succeeds but a later completion write must be retried.
+14. Notification-outbox failure is simulated independently of status persistence; no real notification provider is called.
+
+This is a live-source evidence update only. No dispatch action was called, no customer/driver message was sent, and no booking or delivery record was changed.
