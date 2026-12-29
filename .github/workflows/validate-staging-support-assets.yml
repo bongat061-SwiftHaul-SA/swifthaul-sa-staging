@@ -1,6 +1,9 @@
 name: Validate staging Support Centre assets
 
 on:
+  push:
+    branches:
+      - fix/staging-support-account-session-asset-20261229
   pull_request:
     paths:
       - ".github/workflows/publish-staging-pages.yml"
