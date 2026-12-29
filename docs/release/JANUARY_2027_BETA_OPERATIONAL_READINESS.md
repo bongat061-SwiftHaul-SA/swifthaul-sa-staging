@@ -1796,3 +1796,115 @@ Stage A is accepted only when amount semantics and state model have written acco
 Unresolved before implementation: amount semantics; exact FK targets/types; final active-state set; whether receipt/deposit links are one-to-one or one-to-many; permitted over/underpayment variance; idempotency-key scope; function ownership and service-role execution boundary; whether history is one row per waybill or multiple versioned rows.
 
 **Disposition:** Stage A remains a specification, not an implementation. No SQL was written or executed, no database object or permission was changed, no backfill was performed, and no feature was enabled. The payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
+
+
+## 42. Stage B — canonical transaction and lock-order contract
+
+**Status:** transaction design and review checklist only. This section defines the contract that Stage B must implement after Stage A is approved. It is not executable SQL and does not authorize database functions, lock changes, migrations, Edge Function edits, or deployment.
+
+### 42.1 Transaction boundary and invariants
+
+Every operation that can create, transfer, release, receive, reconcile, or settle driver cash exposure must execute its database state changes in one transaction. The transaction must either commit the complete business transition and its audit/outbox records, or roll back all of them.
+
+The canonical contract must preserve these invariants:
+1. At most one active cash exposure exists for a waybill.
+2. A cash booking cannot become assigned to a driver without the matching exposure being reserved in the same transaction.
+3. A driver cannot receive a cash exposure transfer unless the old and new driver locks are both held and custody status permits transfer.
+4. A pre-pickup release requires authoritative evidence that pickup/cash custody did not begin. Post-pickup failure remains an open custody liability or exception; it is never released by ordinary reassignment.
+5. Receipt, deposit, reconciliation and closure transitions are idempotent, amount-bounded under the approved accounting model, and linked to immutable evidence.
+6. Every payout claim checks both the authoritative cash ledger and active exposure under the same canonical driver lock. Any non-zero, missing, NULL, malformed, stale, or unreadable liability result blocks the claim.
+7. No provider API call, email, WhatsApp, FCM send, or other network side effect occurs inside the database transaction.
+8. Audit and outbox records commit atomically with the business state. Outbox delivery is retried separately and idempotently.
+
+### 42.2 Canonical lock hierarchy
+
+The current source review found distinct advisory-lock families (dispatch seed `20261219` and cash/payout seed `0`). Stage B must not simply add another lock while leaving those families as competing authorities. The implementation must choose one documented canonical lock namespace and migrate every participating writer to it in a coordinated cutover.
+
+Proposed global acquisition order:
+
+1. **Driver advisory locks:** acquire all affected driver locks first, sorted by canonical immutable driver UUID/user ID ascending. For reassignment, lock both old and replacement drivers in the same sorted order. Never acquire a second driver lock after progressing to a later lock class.
+2. **Waybill/booking advisory locks:** acquire all affected waybill locks second, sorted by canonical waybill key. For multi-stop routes, sort the complete set before acquiring any.
+3. **Database rows:** lock rows in a documented table order, and within each table by primary key ascending. Candidate order: driver profile/eligibility rows; booking rows; offer rows; route and route-stop rows; exposure rows; receipt/deposit/ledger rows; payout request/queue/claim rows. Confirm actual FK and trigger interactions against a fresh schema before finalizing this order.
+4. **Write and commit:** perform conditional state transitions, financial ledger changes, audit insertion and outbox insertion only after all required locks and revalidation are complete.
+
+This hierarchy is a proposed contract, not a claim that existing functions already comply. Any trigger or called function that takes a lock outside this order must be identified and redesigned or proven safe before rollout. Do not mix advisory-lock and row-lock acquisition in different orders across callers.
+
+### 42.3 Lock identity and compatibility requirements
+
+- Use one namespaced lock-key derivation for each logical resource; document collision behavior and ensure driver and waybill namespaces cannot alias.
+- Use stable database identifiers, not display names, phone numbers, mutable vehicle IDs, or client-provided arbitrary lock keys.
+- For multiple resources, deduplicate and sort identifiers before acquisition. All callers must use the same ordering and key derivation.
+- Lock acquisition must occur inside the same transaction as the state change. Session-level locks or locks released before commit are not acceptable.
+- Define bounded lock-wait behavior. A timeout/deadlock must abort the whole transaction and return a retryable, non-success result; never continue with a partial lock set.
+- Inventory every existing advisory lock, row lock, trigger and nested function. Replace or bridge legacy seeds only in a coordinated migration after proving no caller can bypass the canonical lock.
+- PostgreSQL transaction-level advisory locks serialize cooperating callers only. They do not protect against unreviewed direct service-role writes; revoke or route those writes through the canonical functions.
+
+### 42.4 Canonical transaction operations
+
+The database API should expose narrowly scoped operations rather than a generic arbitrary-table mutation helper. Exact function names and argument signatures are implementation decisions, but the required semantics are:
+
+| Operation | Required atomic work | Fail-closed conditions |
+|---|---|---|
+| Reserve exposure / assign cash booking | Lock driver + waybill; revalidate driver eligibility, booking state, payment/refund status, capacity/stacking and offer/route ownership; assign booking and create exposure together; write audit/outbox | Existing active exposure, ineligible driver, stale offer, invalid payment state, capacity conflict, unresolved custody |
+| Convert payment method to cash | Lock driver + waybill; re-read current booking/payment state; reserve exposure and update payment method together | Payment already captured/ambiguous, assignment mismatch, no valid driver, amount semantics unresolved |
+| Transfer exposure / reassign | Lock old and new drivers in sorted order plus waybill; revalidate booking and custody; transfer exposure and assignment atomically with lineage/audit | Pickup/cash custody unresolved, missing old exposure, conflicting active exposure, replacement ineligible |
+| Release pre-pickup exposure | Lock driver + waybill; verify authoritative no-pickup/no-receipt evidence; release exposure and update booking/assignment consistently | Any pickup, receipt, custody exception, ambiguous state or missing evidence |
+| Record cash receipt | Lock driver + waybill; verify assigned booking and expected amount under approved accounting rule; insert receipt/ledger and advance exposure once | Duplicate receipt, mismatched amount/driver/waybill, stale exposure version |
+| Submit/reconcile deposit | Lock driver and all affected waybills in canonical order; bind deposit to unique bank-credit identity; record partial allocation and residual exposure; maker/checker separation | Duplicate bank credit, self-approval, mismatched account/currency/amount, ambiguous statement identity |
+| Close authorized variance | Lock driver + waybill; require explicit authorized reason, evidence and approval; retain full history | Missing checker/authority, unexplained variance, unresolved provider or custody state |
+| Claim payout | Lock driver; inspect exact cash ledger and all active exposure; atomically reserve payout claim and earnings; create durable provider outbox/claim record | Any non-zero liability, active exposure, missing/unreadable records, competing claim, stale balance |
+
+A function must return a stable outcome code and committed entity identifiers. Callers must not infer success from HTTP 200 alone; they must inspect the transaction result and persisted state.
+
+### 42.5 Revalidation and idempotency contract
+
+- Treat Edge Function prechecks as user-experience hints only. Re-read and revalidate every mutable eligibility, booking, offer, payment, refund, capacity, stacking, route and custody condition after locks are held.
+- Require an idempotency key for every externally retriable command. Scope it to actor/service + operation + stable business resource, with a unique database constraint and a stored request fingerprint.
+- Reuse of a key with the same fingerprint returns the original committed result. Reuse with a different fingerprint returns a conflict and performs no mutation.
+- Increment exposure version exactly once per successful transition; use expected-version checks where a caller has observed a prior state.
+- A retry after transaction rollback may safely re-run. A retry after commit must return the prior result without duplicating assignment, receipt, deposit allocation, ledger event, audit event, outbox event or payout claim.
+- Never use client timestamps or client-supplied actor IDs as authoritative evidence. Use server timestamps and authenticated/verified service identity.
+
+### 42.6 Audit, outbox and provider boundary
+
+The transaction must write:
+- A structured audit event with actor/service, operation, waybill, affected driver(s), prior and next state, reason code, idempotency key, transaction timestamp and correlation ID.
+- An outbox event with a stable event ID and allowlisted payload sufficient for downstream processing, without secrets or unnecessary personal data.
+- For payout, a durable claim/attempt record before any provider call; provider calls happen after commit, and accepted-then-timeout is resolved by querying the same provider reference before any retry.
+
+Outbox workers must claim work idempotently, use bounded retries, record provider acceptance separately from delivery/settlement, and never repeat the underlying assignment or financial ledger transition. Notification, email and WhatsApp delivery must use controlled sinks in tests. No real provider calls are part of Stage B verification.
+
+### 42.7 PostgreSQL concurrency and failure test matrix
+
+Stage B is not accepted by static assertions or in-memory mutex tests alone. Use a disposable PostgreSQL instance with independent connections and real transactions/advisory locks. At minimum prove:
+
+1. Two simultaneous cash assignments to the same driver cannot exceed capacity or create duplicate active exposure.
+2. Two drivers accepting the same offer produce exactly one assignment and one exposure.
+3. Concurrent multi-stop route creation and single-job assignment serialize capacity and waybill ownership correctly.
+4. Reassignment locks old/new drivers deterministically; opposing reassignment attempts do not deadlock or double-own exposure.
+5. Cash-method conversion racing payment capture or payout cannot create an unreserved cash liability or release a captured payment.
+6. Receipt submission racing pre-pickup cancellation produces one valid terminal ordering, never a released exposure plus a receipt.
+7. Partial deposit and payout claim serialize; residual liability blocks payout.
+8. Deposit reconciliation racing another deposit cannot claim the same bank credit twice.
+9. Post-pickup failure/reassignment preserves custody liability until authorized resolution.
+10. Refund/reversal racing payout claim cannot pay out reversed earnings or erase cash exposure.
+11. Duplicate command and webhook/outbox retries return the same result without duplicate ledger/audit/provider effects.
+12. Injected errors at every write boundary roll back all business, ledger, audit and outbox writes.
+13. Lock timeout, deadlock, missing row, NULL balance, malformed amount and permission failure all return non-success and leave state unchanged.
+14. Client roles cannot execute privileged transitions or mutate exposure directly; service-role entrypoints enforce caller scope and idempotency.
+
+Capture transaction timelines, lock waits, SQLSTATE/error outcomes, before/after row snapshots and invariant queries. Tests must assert both the winning result and absence of forbidden side effects.
+
+### 42.8 Stage B implementation acceptance checklist
+
+Stage B may be proposed for review only after:
+- Stage A schema and accounting semantics are approved and merged under separate approval.
+- A fresh schema/trigger/function inventory confirms the final lock hierarchy and no hidden lock-order inversion.
+- Every assignment, conversion, receipt, deposit, reconciliation, payout and fleet payout writer has an identified canonical caller.
+- Legacy lock seeds and direct service-role write paths are removed or safely bridged with proof that no bypass remains.
+- The transaction API is narrow, least-privilege, idempotent and audited.
+- Disposable PostgreSQL concurrency tests pass with multiple real connections, including deadlock and rollback injection.
+- Provider and notification adapters are mocked; no live side effects occur.
+- No staging database migration, function deployment, payout or dispatch behavior is changed without separate explicit approval.
+
+**Disposition:** Stage B remains a design specification. No SQL function, advisory-lock implementation, migration, Edge Function caller, database permission, outbox worker or runtime behavior was created or changed. The payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
