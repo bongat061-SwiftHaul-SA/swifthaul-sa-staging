@@ -12,7 +12,7 @@ on:
       - 'source/scripts/build-pages.cjs'
       - '.github/workflows/validate-shared-brand-theme.yml'
   push:
-    branches: [fix/shared-swifthaul-navy-silver-theme-20261229]
+    branches: [fix/shared-swifthaul-navy-silver-theme-current-main-20261230]
 
 permissions:
   contents: read
