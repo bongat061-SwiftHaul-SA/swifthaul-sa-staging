@@ -212,6 +212,18 @@ Deno.serve(async(req:Request)=>{
     }
 
     const agent=await supportUser(req);
+    if(action==="agent_copilot_audit"){
+      const caseId=String(input?.caseId||"");const session=String(input?.sessionId||"");const intent=String(input?.intent||"");
+      if(!uuid(caseId)||!uuid(session)||!["summary","draft","next_steps","procedure"].includes(intent))throw new Error("A valid case, session and Copilot action are required.");
+      const [activeSession,assignedCase]=await Promise.all([
+        db("support_agent_sessions?id=eq."+session+"&agent_user_id=eq."+agent.id+"&session_status=eq.online&select=id&limit=1"),
+        db("support_conversations?id=eq."+caseId+"&assigned_agent=eq."+agent.id+"&status=neq.closed&select=id&limit=1")
+      ]);
+      if(!activeSession?.length)throw new Error("Your support session has ended. Sign in again.");
+      if(!assignedCase?.length)throw new Error("You must be assigned to this active case to record Copilot activity.");
+      await db("support_agent_activity","POST",[{session_id:session,agent_user_id:agent.id,agent_email:agent.email,section_key:"customer-cases",event_type:"ai_copilot_"+intent,metadata:{case_id:caseId,model:"@cf/zai-org/glm-4.7-flash",draft_only:true}}]);
+      return json(200,{success:true},origin);
+    }
     if(action==="profile_get"){
       const rows=await db(`support_agents?user_id=eq.${agent.id}&is_active=eq.true&select=display_name,support_role&limit=1`);
       if(!rows?.length)throw new Error("Your support profile is not active.");
