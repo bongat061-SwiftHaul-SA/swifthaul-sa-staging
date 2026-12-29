@@ -325,3 +325,35 @@ The repository also contains an imported-source provenance record pointing to an
 6. Produce a reviewed baseline/reconciliation report and a dry-run plan before requesting separate approval for any migration.
 
 Until this gate is complete, the database migration lineage is **unreconciled** and the beta remains on HOLD for payout/cash-control changes. Existing draft PRs are documentation/source-review artifacts only; none authorizes database writes or deployment.
+
+## 14. Imported migration source recovered and compared (read-only, 2026-12-29)
+
+The provenance file `source/SOURCE-REVISION.md` identifies the original source repository `Bongat061-SwiftHaul-SA/swifthaul-sa`, branch `fix/mandatory-prdp-all-delivery-drivers-20261218`, exact commit `839722074891f9c0b543648fb19b8fceaf25925d`. The original migration directory at that exact commit was retrieved and compared with `source/supabase/migrations` on the integration branch.
+
+Results:
+- The original source snapshot contains 108 SQL migration files.
+- All 108 filenames exist in the imported staging migration directory and all 108 Git blob hashes match exactly. The imported baseline is therefore recoverable and the imported files have not drifted from that provenance commit.
+- The staging integration branch contains 13 additional migration files added after the imported snapshot.
+- Nine of those 13 later files have exact migration-name matches in the live Supabase ledger; four have no exact ledger-name match. The capacity-confirmation migration name appears twice in both the later source files and the ledger, with two different versions.
+- Of the 108 original source migration names, 89 have exact name matches in the live ledger and 19 do not. For 77 of those 89 name matches, the ledger version timestamp differs from the source filename timestamp.
+- The live ledger has 197 distinct names across 200 rows. Three names are duplicated under different version identifiers. One hundred distinct live-ledger names do not have an exact normalized filename in the current staging migration directory.
+
+The 19 original source migration names without exact ledger-name matches are:
+`add_auth_driver_dispatch_and_delivery_proof`, `lock_down_internal_definer_functions`, `secure_driver_portal_signup`, `capture_driver_signup_details`, `add_payfast_wallet_loan_repayments`, `award_premium_driver_delivery_rewards`, `verified_payfast_driver_membership_activation`, `serialize_premium_reward_funding`, `customer_settings_private_photos`, `driver_premium_insurance_benefits`, `driver_insurance_dispatch_claims`, `customer_booking_terms_acceptance`, `order_chat_and_driver_sos`, `delivery_ratings_performance`, `sars_tax_documents`, `paystack_refund_records`, `paystack_driver_payout_records`, `customer_dash_rewards`, and `harden_paystack_driver_payout_reversals`.
+
+### Cash and payout migration mapping examples
+
+The source-to-ledger name matches for several relevant migrations have different timestamps, including:
+- `harden_driver_payout_request_concurrency`: source filename version `20261104000600`, ledger version `20261106130220`.
+- `include_premium_rewards_in_driver_payout_balance`: source `20261104001100`, ledger `20261106130238`.
+- `driver_cash_collection_reconciliation`: source `20261108010000`, ledger `20261107235657`.
+- `harden_driver_cash_deposit_proof`: source `20261111160000`, ledger `20261111135006`.
+- `encrypt_driver_payout_request_accounts`: source `20261130010000`, ledger `20261119164844`.
+- `driver_cash_exact_balance`: source `20261129200000`, ledger `20261129020340`.
+- `get_driver_payout_available_balance`: source `20261130020000`, ledger `20261129230636`.
+
+The live ledger also contains payout/cash-related names that have no exact migration filename in the imported 108-file snapshot, including `driver_earnings_and_payouts`, `settle_driver_earnings_on_payment_confirmation`, `fleet_owner_portal_and_split_earnings`, `queue_verified_paystack_delivery_payouts`, `enqueue_cash_delivery_payouts_after_reconciliation`, `allow_delivery_payout_batches`, and `automatic_delivery_payout_batch_worker`. These may represent migrations from a different historical source lineage or migrations whose source was not included in the imported snapshot. Their effects must be verified against the current live schema and functions; the ledger name alone is not their SQL.
+
+**Interpretation:** we have established the exact imported source baseline, but not yet reconstructed the full SQL history that produced staging. The timestamp drift and ledger-only migrations remain unresolved. The 19 name mismatches must not be treated as unapplied without checking for renamed/squashed equivalents; likewise, ledger-only names must not be treated as safely reproducible without recovering their exact SQL.
+
+**Next read-only reconciliation step:** inspect the exact SQL definitions of the relevant live payout/cash functions, triggers, constraints and queue consumers, and compare them with the recovered source migration files and deployed Edge Function versions. Produce a per-object source/ledger/live-state matrix. No migration should be generated or applied until that matrix is reviewed and a baseline is approved.
