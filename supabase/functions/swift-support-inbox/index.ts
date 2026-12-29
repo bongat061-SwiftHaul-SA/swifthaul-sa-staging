@@ -382,6 +382,7 @@ Deno.serve(async (req: Request) => {
       const selected = approved.find((item: any) => item.name === name && item.language === language);
       if (!selected || selected.parameterCount !== parameters.length) return json({ success: false, message: "The selected template is no longer approved or its parameters do not match. Refresh the approved-template list." }, 409, origin);
       const preview = selected.bodyText.replace(/{{\s*(\d+)\s*}}/g, (_: string, index: string) => parameters[Number(index) - 1] || "");
+      await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id, last_message_at: new Date().toISOString() });
       const queued = await db("support_messages", "POST", [{
         conversation_id: id, sender_type: "agent", sender_user_id: agent.id,
         body: "[WhatsApp approved template] " + preview.slice(0, 3900),
