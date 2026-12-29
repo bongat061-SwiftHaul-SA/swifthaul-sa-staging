@@ -158,3 +158,33 @@ This document does not authorize or perform:
 - [ ] Migration lineage reconciled and rollback tested.
 - [ ] Staging rollout separately approved and verified.
 - [ ] Production rollout separately approved; no implicit promotion from staging.
+
+
+## 8. Follow-up deployed payout and migration-lineage audit (2026-12-30)
+
+The following points were verified against the active staging Edge Function source and live PostgreSQL function definitions after the baseline review above.
+
+### Deployed provider-outcome handling
+
+- `driver-delivery-payout-worker` is deployed at version 13. Its transfer submission is followed by a catch path that marks the transfer record and related payout queue rows `failed` for caught errors. Because the transfer request may have reached Paystack before a timeout, connection failure, or lost acknowledgement, this state transition is not safe for an ambiguous provider outcome. The worker needs a durable provider-unknown/verification path keyed by the already-persisted reference; no new transfer should be submitted until the existing reference is reconciled.
+- `paystack-driver-payout` is deployed at version 31. Its explicit verification action checks the existing transfer reference, amount, and ZAR currency, and leaves state unchanged when verification is unavailable or processing. However, the initial transfer submission path marks a non-success Paystack response failed. Review which provider response classes are definitive versus ambiguous, and route ambiguous responses to verification rather than definitive failure.
+- These are source-level findings. No Paystack request, transfer, webhook replay, or provider-side change was performed during this audit.
+
+### Legacy RPC caller status
+
+- The live `public.reserve_paystack_driver_payout(uuid,bigint,text)` is SECURITY DEFINER, with EXECUTE granted to `postgres` and `service_role` only. Its body reserves earnings and inserts a `driver_payouts` row but does not check cash liability.
+- A repository-wide search of the current default branch did not locate a caller. This does not prove that no caller exists: service-role code, scheduled jobs, external integrations, older deployed function versions, or out-of-repository callers still need to be ruled out. Keep the function and `driver_payouts` writer in scope until that inventory is complete.
+
+### Migration lineage clarification
+
+- Repository migration `20261130010000_harden_paystack_driver_payout_reversals.sql` defines the live `guard_driver_payout_cash_liability()` function body, including the reversal-reopen and confirmed-Paystack-success exceptions.
+- The staging migration ledger did not show that exact repository migration version/name in the previously inspected payout-related range. The live function body nevertheless matches the migration's function definition. This establishes that the function logic exists in staging, but does not establish whether it was applied under a different migration identity, applied manually, or introduced by another migration.
+- Do not reapply this migration merely to reconcile the ledger: first compare the live check constraint, complete migration ledger, function body and schema history to identify the actual provenance. A duplicate application may be harmless for this specific `CREATE OR REPLACE FUNCTION`, but the migration also changes a check constraint and should not be replayed without a complete compatibility review.
+
+### Additional acceptance criteria
+
+- [ ] A worker timeout after Paystack may have accepted a transfer results in a durable provider-unknown state, not `failed`.
+- [ ] Retry/recovery verifies the original reference and exact amount/currency before any resubmission.
+- [ ] Non-success provider responses are classified as definitive only where Paystack semantics prove no transfer was created.
+- [ ] All callers of `reserve_paystack_driver_payout` and all writers to `driver_payouts` are identified, or the legacy path is explicitly retired with verified access controls.
+- [ ] The provenance of `20261130010000_harden_paystack_driver_payout_reversals.sql` is reconciled without blindly replaying it.
