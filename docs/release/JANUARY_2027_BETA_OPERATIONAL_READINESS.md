@@ -664,3 +664,37 @@ The complete source strings were compared, not just filenames or version labels.
 5. Keep the payout gate **HOLD** until source parity is reconstructed, exact-zero cash authorization is atomic across manual and automatic paths, and accepted-then-timeout recovery is proven with offline provider fakes.
 
 **Safety:** read-only function retrieval and GitHub file comparison only. No Edge Function invocation, database write, provider request, deployment, migration, or payout occurred.
+
+
+## 23. Paystack candidate CI scope and remaining acceptance gap (read-only, 2026-12-29)
+
+PR #152 head `4c208ff69a684fdc65b02494a264dea78e44c5de` has one completed GitHub Actions run, **Validate Paystack staging security** (run `52263966435`), with its `static-security-checks` job and the step `Validate payout and webhook security guards` successful.
+
+The workflow runs `source/tests/paystack-security-static-check.cjs`. It checks candidate source text for:
+
+- ZA `/bank/validate`, enabled-for-verification bank listing, personal-account validation and account-holder/open/credit-capable assertions;
+- absence of generic `/bank/resolve` in both candidate payout functions;
+- encrypted identity failure guards and staging test-key/sandbox restrictions;
+- internal worker signature verification using the service-role client; and
+- webhook raw-body/signature/timestamp/domain guards.
+
+This is useful static evidence, but it does **not** exercise provider submission/recovery behavior. The test has no fake Paystack transport, no injected accepted-then-timeout case, no local persistence-failure case, no same-reference verification assertions, no duplicate-trigger concurrency simulation, and no manual-vs-automatic atomic cash-claim test. It also does not prove that the candidate files match deployed v9/v27 (Section 22 confirms they do not).
+
+### 23.1 Required additional offline test suite
+
+Before candidate runtime code can be considered payout-safe, add a separate provider-adapter test suite with a deterministic fake transport and fake database boundary. Required assertions:
+
+1. Provider definitively rejects before acceptance: terminal failure is allowed only when rejection semantics prove no transfer was accepted.
+2. Provider accepts then client times out: durable status remains `unknown`/reconciliation-required; same reference is verified; no second `/transfer` call.
+3. Provider accepts and local record update fails: state remains recoverable by reference; retry does not initiate another transfer.
+4. Verification endpoint times out or returns processing: remain held; do not mint another reference.
+5. Verification returns matching success/failed/reversed: reconcile through the established signed webhook path and verify amount, currency and reference matching.
+6. Verification returns mismatched reference, amount or currency: reject reconciliation and hold for manual review.
+7. Duplicate worker trigger and concurrent manual admin submissions: at most one claim, reservation and provider initiation per payout attempt.
+8. Cash balance cases of positive, negative, exact zero, empty ledger, NULL, malformed value and query error: only the approved authoritative exact-zero contract can claim; all other cases hold with zero provider calls.
+9. Cash receipt/deposit racing payout claim: both serialize on the same driver lock and the claim uses the post-serialization balance.
+10. Webhook replay and out-of-order callbacks: idempotent final ledger state; a later callback cannot undo a valid terminal state without the documented reversal transition.
+
+Use dependency injection or a local adapter seam; do not monkey-patch production globals in a way that changes deployed behavior. The tests must assert the fake transport is the only network boundary and that no real provider or Supabase endpoint is contacted.
+
+**Status:** PR #152 static security CI passed, but it is not a behavioral payout recovery suite and cannot close the cash or duplicate-transfer release gates. Payout remains **HOLD**.
