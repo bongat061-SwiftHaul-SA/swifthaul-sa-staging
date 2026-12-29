@@ -50,6 +50,12 @@
             <span class="account-eyebrow">SECURE ACCOUNT SESSION</span>
             <h3>Welcome, <span data-support-user></span></h3>
             <p data-support-role></p>
+            <div class="support-notification-bar" data-support-notifications>
+              <button type="button" data-support-notification-toggle aria-expanded="false">Notifications <span class="support-notification-count" data-support-unread-count hidden>0</span></button>
+              <button type="button" data-support-browser-alerts>Enable browser alerts</button>
+              <p class="support-notification-status" data-support-notification-status role="status" aria-live="polite">Reply alerts appear here while you are signed in.</p>
+              <div class="support-notification-list" data-support-notification-list hidden></div>
+            </div>
             <p>Your identity is verified. This area shows support conversations linked to this account. Guest conversations created before sign-in are not automatically linked.</p>
             <p class="support-auth-status" data-support-auth-status role="status" aria-live="polite"></p>
             <button type="button" class="account-secondary" data-support-signout>Sign out</button>
@@ -81,6 +87,23 @@
       </form>
       <p class="search-hint">Popular: <button type="button" data-search="track a delivery">Track a delivery</button><button type="button" data-search="driver documents">Driver documents</button><button type="button" data-search="payments">Payments</button></p>
       <div class="hero-links"><a class="primary-button" href="../customer/">Customer login <span>↗</span></a><a class="outline-button" href="../driver/">Driver login <span>↗</span></a></div>
+    </section>
+
+    <section class="section guest-support-section" id="guest-support" aria-label="Guest support requests">
+      <div class="section-heading"><div><div class="eyebrow"><i></i> GUEST HUMAN SUPPORT</div><h2>Open a request<br><span>and follow up.</span></h2></div><p>Guest support remains available without signing in. Use the same browser and device to follow replies to your request.</p></div>
+      <div class="guest-support-grid">
+      <div class="native-support-panel" id="contact-request">
+        <div class="eyebrow"><i></i> SWIFTHAUL HUMAN SUPPORT</div><h3>Open a support request</h3>
+        <p>Send your enquiry directly to SwiftHaul Support. Your request is saved in SwiftHaul's support system, and a human agent can reply here.</p>
+        <form id="native-support-form">
+          <div class="support-form-grid"><label>Your name<input name="name" maxlength="100" autocomplete="name" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
+          <label>What do you need help with?<select name="topic" required><option value="">Choose a topic</option><option>Customer booking</option><option>Delivery tracking</option><option>Payments and wallet</option><option>Driver application</option><option>Driver support</option><option>Account access</option><option>Complaint or feedback</option><option>Other</option></select></label>
+          <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Include your booking reference if relevant. Do not include passwords, PINs or full bank/card details."></textarea></label>
+          <button class="primary-button" type="submit" id="native-support-submit">Submit support request</button><p id="native-support-status" class="native-support-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="native-support-history" id="support-history"><div class="eyebrow"><i></i> YOUR SUPPORT ACTIVITY</div><h3>My support requests</h3><p>Requests created from this browser are listed here. Use the same browser to view replies and updates.</p><div id="native-support-history-list"><p>Loading your support requests…</p></div></div>
+      </div>
     </section>
 
     <section class="section help-section" id="help">
@@ -125,7 +148,7 @@
       <div class="knowledge-grid">
         <article class="knowledge-card searchable" data-keywords="driver application onboarding registration"><h3>Joining SwiftHaul</h3><p>Start from the Driver platform and complete the application steps shown in your account. Applications are subject to verification and approval.</p><a href="../driver/">Open Driver platform ↗</a></article>
         <article class="knowledge-card searchable" data-keywords="licence prdp vehicle certificate licence disc driver documents"><h3>Documents to prepare</h3><p>Have your valid driver's licence, PrDP, vehicle certificate and current vehicle licence disc ready for verification.</p><a href="../driver/">Manage driver application ↗</a></article>
-        <article class="knowledge-card searchable" data-keywords="driver earnings subscription deliveries help"><h3>Driver account and earnings</h3><p>Use the Driver platform for your delivery activity and available account information. Contact support if a specific record needs investigation.</p><a href="#contact-request" target="_blank" rel="noopener noreferrer">Ask driver support ↗</a></article>
+        <article class="knowledge-card searchable" data-keywords="driver earnings subscription deliveries help"><h3>Driver account and earnings</h3><p>Use the Driver platform for your delivery activity and available account information. Contact support if a specific record needs investigation.</p><a href="#contact-request">Ask driver support ↗</a></article>
       </div>
     </section>
 
@@ -165,17 +188,7 @@
     <section class="section contact-section" id="contact">
       <div><div class="eyebrow"><i></i> HUMAN HELP IS AVAILABLE</div><h2>Still need<br><span>a hand?</span></h2><p>Start a support request with the relevant details. Use the same browser and device to review replies to requests you have submitted.</p></div>
       <div class="contact-actions"><a class="contact-option" href="#contact-request" target="_blank" rel="noopener noreferrer"><span>01</span><b>Submit a new enquiry</b><small>Send your question to SwiftHaul Support.</small><strong>Open support form ↗</strong></a><a class="contact-option" href="#support-history"><span>02</span><b>Previous support requests</b><small>Sign in to review your support history.</small><strong>View my requests ↗</strong></a><a class="contact-option" href="../#contact"><span>03</span><b>General contact form</b><small>Reach the appropriate SwiftHaul team.</small><strong>Contact SwiftHaul ↗</strong></a><a class="contact-option whatsapp-option" href="https://wa.me/27615083880" target="_blank" rel="noopener noreferrer"><span>04 / WHATSAPP BUSINESS</span><b>Chat with SwiftHaul on WhatsApp</b><small>WhatsApp Business: <strong>061 508 3880</strong>. Message us about bookings, driver support or general enquiries.</small><strong>Start WhatsApp chat ↗</strong></a></div>
-      <div class="native-support-panel" id="contact-request">
-        <div class="eyebrow"><i></i> SWIFTHAUL HUMAN SUPPORT</div><h3>Open a support request</h3>
-        <p>Send your enquiry directly to SwiftHaul Support. Your request is saved in SwiftHaul's support system, and a human agent can reply here.</p>
-        <form id="native-support-form">
-          <div class="support-form-grid"><label>Your name<input name="name" maxlength="100" autocomplete="name" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
-          <label>What do you need help with?<select name="topic" required><option value="">Choose a topic</option><option>Customer booking</option><option>Delivery tracking</option><option>Payments and wallet</option><option>Driver application</option><option>Driver support</option><option>Account access</option><option>Complaint or feedback</option><option>Other</option></select></label>
-          <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Include your booking reference if relevant. Do not include passwords, PINs or full bank/card details."></textarea></label>
-          <button class="primary-button" type="submit" id="native-support-submit">Submit support request</button><p id="native-support-status" class="native-support-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-      <div class="native-support-history" id="support-history"><div class="eyebrow"><i></i> YOUR SUPPORT ACTIVITY</div><h3>My support requests</h3><p>Requests created from this browser are listed here. Use the same browser to view replies and updates.</p><div id="native-support-history-list"><p>Loading your support requests…</p></div></div>
+
     </section>
   </main>
 
@@ -188,6 +201,6 @@
   <script src="./support-requests.js?v=native-support-requests-20261226" defer></script>
   <script src="../public/cookie-preferences.js?v=support-first-visit-legal-cookie-20261224" defer></script>
   <script src="./support.js?v=support-centre-20261223" defer></script>
-  <script type="module" src="./account-session.js?v=account-support-replies-20261229-v2"></script>
+  <script type="module" src="./account-session.js?v=live-support-centre-20261229-v1"></script>
 </body>
 </html>
