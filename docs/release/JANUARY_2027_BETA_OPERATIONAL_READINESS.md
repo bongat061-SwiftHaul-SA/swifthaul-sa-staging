@@ -1683,3 +1683,116 @@ The implementation PR must include:
 Stop the rollout immediately on lock-order inversion/deadlock, duplicate or missing exposure, unexplained ledger variance, stale or ambiguous provider state, failed idempotency, unauthorized mutation, incomplete caller inventory, unexpected notification/provider traffic, or any mismatch between shadow results and the source ledger. Do not fall back to legacy direct writes or bypass guards to restore throughput. Preserve evidence, reconcile provider and database state, and use an approved forward-fix or recovery plan.
 
 **Disposition:** this is a docs-only dependency plan appended to the existing operational-readiness draft. No implementation PRs were opened, no code or database objects were changed, no migration/backfill was run, and no runtime flag was enabled. All financial and dispatch HOLDs remain in force.
+
+
+## 41. Stage A — additive cash-exposure schema specification
+
+**Status:** design and review checklist only. This section is the schema handoff for Stage A in Section 40. It is not executable SQL and does not authorize a migration, table creation, grants, backfill, trigger, or runtime change.
+
+### 41.1 Design objective and non-goals
+
+The additive model must record the cash liability created when a cash booking is assigned or converted to cash, and retain that liability through receipt, deposit, partial deposit, reconciliation, custody exception and authorized closure. It must give payout guards a durable, queryable view of active cash exposure that is independent of whether a cash receipt row has already been written.
+
+Stage A must not change booking, dispatch, receipt, deposit, ledger, payout or fleet-transfer behavior; reinterpret existing ledger event types; create assignment or cash-method triggers; backfill or mutate bookings; enable payout enforcement; or store customer/driver identity documents, payment credentials or unnecessary personal data.
+
+### 41.2 Proposed relation and field contract
+
+Proposed relation name: `public.driver_cash_exposures`. Confirm naming and existing schema conventions against a fresh schema snapshot before implementation.
+
+| Field | Proposed type / rule | Purpose |
+|---|---|---|
+| `id` | UUID primary key | Stable exposure identity |
+| `waybill_id` | Existing waybill key type; NOT NULL | Links exposure to one booking; exact FK target/type must be verified |
+| `driver_user_id` | Existing driver user key type; NOT NULL | Driver bearing the cash custody/liability |
+| `payment_method` | Constrained text/enum; initially cash only | Payment method at reservation |
+| `currency` | Constrained text; expected `ZAR` | Prevents mixing currencies |
+| `expected_amount_cents` | BIGINT, positive | Amount expected to be collected/cleared; accounting meaning requires sign-off |
+| `received_amount_cents` | BIGINT, non-negative, default 0 | Cumulative verified receipt amount |
+| `deposited_amount_cents` | BIGINT, non-negative, default 0 | Cumulative deposit amount supported by evidence |
+| `reconciled_amount_cents` | BIGINT, non-negative, default 0 | Amount matched to authoritative clearing ledger |
+| `state` | Constrained text/enum | Lifecycle state from Section 39 |
+| `version` | BIGINT, positive, default 1 | Optimistic transition/version check |
+| `idempotency_key` | Text/UUID, NOT NULL per transition command; scope to be decided | Prevents duplicate transitions |
+| `source` | Constrained text | Assignment, cash conversion, receipt, deposit or authorized correction |
+| `created_at`, `updated_at` | TIMESTAMPTZ NOT NULL | Lifecycle timestamps |
+| `reserved_at`, `cash_received_at`, `deposit_pending_at`, `reconciled_at`, `closed_at` | Nullable TIMESTAMPTZ | State-specific evidence timestamps |
+| `receipt_id`, `deposit_id`, `reconciliation_reference` | Nullable references using verified existing key types | Links to existing financial evidence |
+| `released_at`, `release_reason`, `released_by` | Nullable timestamp/text/actor | Auditable pre-pickup release |
+| `closed_reason`, `closed_by` | Nullable text/actor | Authorized variance or closure provenance |
+| `metadata` | JSONB, default empty object; allowlisted keys only | Non-sensitive source/version context |
+
+Inspect existing table definitions and key types before choosing foreign keys. Do not assume `waybill_id`, user IDs, receipt IDs or deposit IDs have a particular SQL type or referenced table. Avoid duplicating customer names, phone numbers, addresses or document data.
+
+### 41.3 Accounting decisions required before constraints are finalized
+
+The schema must not invent the amount being protected. Finance and product owners must document:
+
+1. Whether `expected_amount_cents` means the full cash amount collected from the customer, the driver-held amount after platform deductions, or another explicitly defined liability.
+2. Whether the R60 platform fee is included in customer cash collection and how it appears in existing booking and ledger records.
+3. The authoritative booking price snapshot and treatment of discounts, surcharges, tips, refunds, partial collections and price adjustments.
+4. How existing `driver_cash_receipts`, `driver_cash_deposits` and `driver_cash_clearing_ledger` amounts map to exposure amounts, including partial deposits and authorized variances.
+5. Whether a booking can change from cash to electronic payment after reservation, and the evidence required to release or replace the reservation.
+6. Whether more than one exposure record per waybill is needed for correction/history. Preferred design: retain history, but permit at most one active exposure per waybill.
+
+Until these are signed off, amount columns are proposed fields, not a final accounting formula.
+
+### 41.4 State and integrity constraints
+
+Use the lifecycle vocabulary from Section 39:
+- `reserved`: cash liability reserved atomically with assignment or cash-method conversion.
+- `cash_received`: receipt evidence recorded; liability remains open until cleared.
+- `deposit_pending`: deposit evidence submitted but not reconciled; residual liability remains open.
+- `custody_exception`: post-pickup failure, disputed collection, missing deposit or other unresolved custody issue.
+- `reconciled`: verified ledger/deposit evidence covers the exposure under the approved accounting rule.
+- `released_pre_pickup`: reservation released after evidence that pickup/cash custody never began.
+- `closed_authorized_variance`: explicitly approved variance closure with reason and actor.
+
+Candidate constraints, to be finalized against the accounting decisions:
+- Positive `expected_amount_cents`; non-negative received/deposited/reconciled amounts.
+- Amount bounds must follow approved accounting semantics; do not impose a simplistic deposited ≤ received rule until ledger semantics and partial-deposit handling are confirmed.
+- State-specific timestamps and closure/release provenance must be mutually consistent.
+- `version` must be positive and increment on every successful transition.
+- State changes must be performed through reviewed transaction functions; arbitrary state updates are prohibited.
+- Keep terminal rows for audit. A new reservation after authorized release must not erase prior exposure history.
+
+### 41.5 Index and uniqueness plan
+
+Validate query plans against real access patterns before choosing final index definitions:
+- Primary key on `id`.
+- Unique active exposure per waybill, implemented with a partial unique index over the agreed active-state set. Keep the state list synchronized with the transition model.
+- Index active exposures by `driver_user_id` and state for payout guards and driver reconciliation.
+- Index `waybill_id` for booking/receipt lookups.
+- Index non-null receipt/deposit references where lookup and duplicate prevention require them.
+- Unique idempotency scope on transition command identity, not a globally unique key unless the caller contract guarantees global uniqueness.
+- Avoid broad JSONB indexes without a demonstrated query requirement.
+
+A partial unique index alone is not a concurrency strategy. Assignment, conversion, reassignment and payout must still use the canonical transaction and lock order from Sections 38–40.
+
+### 41.6 RLS, grants and write boundary
+
+- Enable RLS and define no direct customer/driver policies for this internal financial liability relation.
+- Do not expose the table through public/client-facing API schemas or views.
+- Revoke direct table privileges from `anon` and `authenticated`; verify effective privileges and policies in tests.
+- Prefer narrowly scoped, reviewed database functions as the only write boundary. Grant EXECUTE only to the required service role; verify function ownership, SECURITY DEFINER search path and authorization checks.
+- Do not assume RLS alone protects against service-role access or privileged functions. Review service-role bypass behavior and every caller.
+- Do not grant broad table writes to a generic Edge Function helper. Any retained service-role direct access must be narrowly documented and tested.
+- Record actor/source and idempotency provenance for every transition; never accept arbitrary client-supplied actor identity as authoritative.
+
+### 41.7 Migration shape and Stage A acceptance checklist
+
+The eventual migration should be additive and ordered:
+1. Confirm fresh schema snapshot, referenced key types, table ownership, existing RLS/grants and naming conventions.
+2. Add the new relation and basic constraints without altering existing financial tables.
+3. Add indexes after reviewing active-state definition and expected query plans.
+4. Enable RLS and apply least-privilege grants/policies.
+5. Add schema-level tests for constraints, uniqueness, permissions and referential behavior.
+6. Document the relation and state vocabulary in the schema/ERD.
+7. Verify applying the migration to a disposable database and verify a clean rollback/forward-recovery plan. Do not test against the live staging database.
+
+Stage A is accepted only when amount semantics and state model have written accounting approval; referenced key types and FK targets are confirmed; the active-state set and partial uniqueness rule are explicit; RLS, grants and function permissions are verified with role-level tests; no existing booking, cash, payout, dispatch or fleet data has changed; the migration is additive and disposable-PostgreSQL tests pass; and no triggers or runtime callers are introduced in Stage A.
+
+### 41.8 Explicit unresolved items and HOLD
+
+Unresolved before implementation: amount semantics; exact FK targets/types; final active-state set; whether receipt/deposit links are one-to-one or one-to-many; permitted over/underpayment variance; idempotency-key scope; function ownership and service-role execution boundary; whether history is one row per waybill or multiple versioned rows.
+
+**Disposition:** Stage A remains a specification, not an implementation. No SQL was written or executed, no database object or permission was changed, no backfill was performed, and no feature was enabled. The payout, fleet-transfer and dispatch-volume HOLD remains unchanged.
