@@ -25,6 +25,64 @@ async function verifyTwilioSignature(url:string, params:URLSearchParams, signatu
   return mismatch===0;
 }
 
+
+async function sha256Hex(value:string) {
+  const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)));
+  return [...digest].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+
+async function mirrorWhatsAppSupportMessage(db:any, message:any) {
+  const senderPhone=String(message.sender_phone||"");
+  const senderDigits=senderPhone.replace(/[^0-9]/g,"");
+  const providerId=String(message.provider_message_id||"");
+  const body=String(message.message_text||"").trim().slice(0,4000);
+  if(!senderDigits||!providerId||!body)return;
+  const visitorHash=await sha256Hex("swifthaul-whatsapp:"+senderDigits);
+  const {data:conversations,error:lookupError}=await db.from("support_conversations")
+    .select("id,status,ai_paused,assigned_agent")
+    .eq("channel","whatsapp").eq("customer_phone",senderPhone)
+    .order("last_message_at",{ascending:false}).limit(1);
+  if(lookupError)throw lookupError;
+  let conversation=conversations?.[0];
+  if(!conversation) {
+    const {data:created,error:createError}=await db.from("support_conversations").insert({
+      visitor_token_hash:visitorHash,
+      customer_name:String(message.sender_name||"WhatsApp customer").slice(0,100),
+      status:"ai",channel:"whatsapp",customer_phone:senderPhone,
+      whatsapp_contact_id:senderDigits,
+      last_customer_message_at:message.provider_timestamp||new Date().toISOString(),
+      last_message_at:new Date().toISOString(),
+      channel_metadata:{provider:"meta_whatsapp_cloud_api"}
+    }).select("id,status,ai_paused,assigned_agent").single();
+    if(createError) {
+      if(createError.code!=="23505")throw createError;
+      const {data:existing,error:retryError}=await db.from("support_conversations")
+        .select("id,status,ai_paused,assigned_agent")
+        .eq("channel","whatsapp").eq("customer_phone",senderPhone)
+        .order("last_message_at",{ascending:false}).limit(1);
+      if(retryError||!existing?.[0])throw createError;
+      conversation=existing[0];
+    } else {
+      conversation=created;
+    }
+  } else {
+    const update={
+      customer_name:String(message.sender_name||"WhatsApp customer").slice(0,100),
+      last_customer_message_at:message.provider_timestamp||new Date().toISOString(),
+      last_message_at:new Date().toISOString(),
+      ...(conversation.status==="closed"?{status:"ai",ai_paused:false,assigned_agent:null}:{})
+    };
+    const {error:updateError}=await db.from("support_conversations").update(update).eq("id",conversation.id);
+    if(updateError)throw updateError;
+  }
+  const {error:messageError}=await db.from("support_messages").insert({
+    conversation_id:conversation.id,sender_type:"customer",body,
+    channel:"whatsapp",provider_message_id:providerId,
+    message_metadata:{provider:"meta_whatsapp_cloud_api",message_type:message.message_type||"unknown"}
+  });
+  if(messageError && messageError.code!=="23505")throw messageError;
+}
+
 async function notifyCompanyAdmins(db:any, message:{id:string;from:string;name:string}) {
   const url=Deno.env.get("SUPABASE_URL")||"";
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
@@ -126,6 +184,14 @@ Deno.serve(async(req:Request) => {
       if(insertError){console.error("WhatsApp inbound message save failed",insertError.message);continue;}
       if(!created?.length)continue;
       received++;
+      try {
+        await mirrorWhatsAppSupportMessage(db,{
+          provider_message_id:providerId,sender_phone:senderPhone,sender_name:senderName,
+          message_type:messageType,message_text:messageText,provider_timestamp:providerTimestamp
+        });
+      } catch(error) {
+        console.error("WhatsApp support conversation mirror failed",String(error).slice(0,180));
+      }
       try {
         const result=await notifyCompanyAdmins(db,{id:providerId,from:senderPhone,name:senderName});
         notified+=result.sent;notificationFailures+=result.failed;
