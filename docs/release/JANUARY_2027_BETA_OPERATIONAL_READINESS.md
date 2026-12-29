@@ -2874,3 +2874,39 @@ Static assertions are necessary but insufficient. WAT-01–WAT-22 require determ
 PR #175 contains meaningful opt-out and support reply safeguards, but it is not yet safe to characterize as exactly-once or concurrency-safe. The two highest-priority blockers are atomic agent ownership and ambiguous provider-outcome recovery. STOP/send linearization, inbound webhook deduplication, template eligibility and migration lineage also require closure.
 
 **Status:** read-only source review and documentation. No migrations, Edge Functions, Cloudflare Worker, provider settings, customer preferences, support conversations, messages or notifications were changed or invoked. No real WhatsApp/SMS/email was sent.
+
+
+## 53. Stage M — PR #175 CI failure diagnosis and narrow test correction
+
+### 53.1 Exact failed candidate evidence
+
+A later read-only check of PR #175 head `4f492937102c09da15e997372ec39e5629be23d0` found five completed workflows:
+- Human Support: success.
+- Customer/Driver delivery inbox: success.
+- Cloudflare AI assistant: success.
+- AI human-support entry points: failure.
+- Customer vehicle class selection: failure.
+
+The AI human-support job failed at the static assertion `fetch approved templates from Meta`. The candidate source does contain `fetchApprovedUtilityTemplates`, reads Meta's `message_templates` endpoint, filters `APPROVED` and `UTILITY`, and restricts the supported component shape. The workflow's two new template assertions used double-escaped character classes `[\\s\\S]`, which matched literal backslash/s/S characters rather than arbitrary content across lines. This was a test-pattern defect, not evidence that the source template lookup was absent.
+
+The vehicle workflow again failed with `MODULE_NOT_FOUND` for `source/tests/customer-vehicle-class-static-check.cjs`. This is the same known ancestry issue: PR #175 targets `main`, while the missing test file exists in the separate, still-unmerged PR #161. The source syntax check passed before the missing test invocation failed.
+
+### 53.2 Narrow correction made
+
+On PR #175 branch `feature/whatsapp-opt-out-controls`, only the two malformed workflow regex patterns were corrected to use the proper JavaScript multiline-any-character expression `[\s\S]`. No safeguard was removed, weakened or skipped, and no runtime source was changed by this CI correction.
+
+Correction commit: `33e93f06901f751cebf32681100d919afd1ad3a2`.
+
+The corrected workflow file was fetched again and verified to contain the proper patterns. Five new workflows were automatically queued by GitHub for that commit. Their results were pending at the time this section was written; do not claim the correction has passed until those exact-SHA runs complete.
+
+### 53.3 Remaining CI integration decision
+
+Do not copy the same vehicle test into PR #175 merely to hide the branch dependency, and do not remove the vehicle workflow assertion. PR #161 is the dedicated test-restoration change and should remain independently reviewable. Its own successful workflow is evidence that the test file works on its branch, but because it remains unmerged, it does not make the file available to PR #175's `main` base.
+
+The vehicle workflow can be considered resolved for PR #175 only after the test restoration is integrated into its base ancestry through an explicitly approved repository integration decision, followed by a green run on the resulting exact PR head. No merge, base-branch change or rebase was performed here.
+
+### 53.4 Disposition
+
+The WhatsApp static-test defect has a narrow correction committed and awaits its new workflow results. The vehicle test dependency remains unresolved and continues to fail independently. PR #175 remains open/draft/unmerged; the WhatsApp provider-unknown, atomic agent claim and concurrency gaps in Section 52 remain release blockers even if CI turns green.
+
+**Status:** read-only workflow/log review plus one test-only correction in the existing draft PR #175. No runtime function, migration, database, provider setting, customer preference, message, notification or deployment was changed or invoked.
