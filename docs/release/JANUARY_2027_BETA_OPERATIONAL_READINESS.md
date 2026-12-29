@@ -864,3 +864,12 @@ This is a deterministic JavaScript mutex model, **not PostgreSQL**. It does not 
 The PR #166 CI workflow has been expanded to run both offline suites. Results are pending for the updated head; do not carry forward the earlier 9-test result as validation of the new concurrency suite.
 
 **Required production design questions remain open:** identify every cash-liability writer and its transaction boundary; decide whether a payout reservation blocks new cash-job assignment; account for active/unsettled cash jobs before claim; and define what happens if an unavoidable cash event appears after claim but before Paystack initiation. No live SQL or dispatch code is changed by this model.
+
+
+### 28.1 Updated offline CI result
+
+The expanded PR #166 workflow completed successfully on head `7cc6d9a3b419a14c35ba18d409c50e53c47adc66`:
+- Run: [52551174753](https://github.com/Bongat061-SwiftHaul-SA/swifthaul-sa-staging/actions/runs/52551174753)
+- **15 tests passed, 0 failed** (9 payout-recovery decision tests + 6 in-memory claim/cash-exposure concurrency tests).
+
+This is still simulation-only evidence. It does not validate PostgreSQL row/advisory locks, transaction isolation, production dispatch gating, any Supabase RPC, Paystack transfer behavior, or fleet settlement. The production cash/payout concurrency issue remains unresolved and payout remains HOLD.
