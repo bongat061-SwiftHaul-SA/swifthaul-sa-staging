@@ -23,6 +23,53 @@ jobs:
       - name: Check Cloudflare contact Worker JavaScript
         run: node --check cloudflare/swifthaul-contact-api/worker.js
 
+      - name: Set up Deno for Supabase Edge Function checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check guarded WhatsApp support inbox function
+        run: deno check --no-lock supabase/functions/swift-support-inbox/index.ts
+
+      - name: Validate WhatsApp outbound consent and template safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const source = readFileSync("source/supabase/functions/notification-dispatch/shared.ts", "utf8");
+          const webhook = readFileSync("source/supabase/functions/messaging-webhook/index.ts", "utf8");
+          const inbox = readFileSync("supabase/functions/swift-support-inbox/index.ts", "utf8");
+          const inboxUi = readFileSync("support-inbox.js", "utf8");
+          const checks = [
+            ['template-only WhatsApp sends', /type:\s*"template"/],
+            ['opt-out lookup before send', /async function sendQueued[\s\S]*?whatsapp_contact_preferences[\s\S]*?sendWhatsApp\(/],
+            ['fail closed when preference lookup fails', /preferenceError[\s\S]*?whatsapp_preference_check_failed/],
+            ['do not SMS-fallback opted-out contacts', /async function fallbackToSms[\s\S]*?whatsapp_contact_preferences[\s\S]*?whatsapp_contact_opted_out[\s\S]*?sendSms\(/],
+            ['mirror Meta delivery receipts into support inbox', /support_messages[\s\S]*?provider_message_id[\s\S]*?delivery_status/],
+            ['STOP command takes precedence over human handoff', /if\(preferenceCommand\)[\s\S]*?else if\(isHumanSupportRequest/],
+            ['require human handoff before WhatsApp agent reply', /!\["waiting", "human"\]\.includes\(conversation\.status\)/],
+            ['enforce the 24-hour free-form reply window', /ageMs >= 24 \* 60 \* 60 \* 1000/],
+            ['block human replies to opted-out contacts', /whatsapp_contact_preferences[\s\S]*?optedOut\?\.\[0\]\?\.opted_out === true/],
+            ['pause automation before human WhatsApp replies', /ai_paused: true[\s\S]*?sendWhatsAppSupportText/],
+            ['persist idempotency before WhatsApp provider send', /idempotency_key: idempotencyKey[\s\S]*?sendWhatsAppSupportText/],
+            ['repeat opt-out check immediately before provider send', /latestPreference[\s\S]*?opted_out === true[\s\S]*?sendWhatsAppSupportText/],
+            ['recheck human assignment and AI pause before provider send', /latest\.status !== "human"[\s\S]*?latest\.assigned_agent !== agent\.id[\s\S]*?latest\.ai_paused !== true[\s\S]*?sendWhatsAppSupportText/],
+            ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
+
+
+            ['return only Meta-approved Utility templates', /status !== "APPROVED"[\s\S]*?category !== "UTILITY"/],
+            ['paginate Meta approved-template lookup beyond the first page', /for \(let page = 0; page < 20; page\+\+\)[\s\S]*?paging\?\.cursors\?\.after[\s\S]*?url\.searchParams\.set\("after", after\)/],
+            ['restrict templates to BODY-only text components', /components.length !== 1[\s\S]*?type !== "BODY"/],
+            ['revalidate template approval immediately before send', /async function sendWhatsAppSupportTemplate[\s\S]*?fetchApprovedUtilityTemplates/],
+            ['protect template sends with idempotency and opt-out checks', /agent_send_template[\s\S]*?idempotencyKey[\s\S]*?opted_out === true[\s\S]*?ai_paused: true/],
+            ['support inbox loads live templates and submits template parameters', /loadApprovedTemplates[\s\S]*?agent_templates[\s\S]*?agent_send_template/],
+          ];
+          for (const [name, pattern] of checks) {
+            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") || name.includes("support inbox loads") ? inboxUi : (name.includes("template") || name.includes("human replies") || name.includes("human handoff") || name.includes("24-hour") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
+            if (!pattern.test(target)) throw new Error("Missing safeguard: " + name);
+            console.log("PASS " + name);
+          }
+          NODE
+
       - name: Build all three browser apps
         working-directory: source
         run: node scripts/build-pages.cjs
