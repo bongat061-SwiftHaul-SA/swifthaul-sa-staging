@@ -1243,3 +1243,84 @@ Payout claim must check both: (a) authoritative ledger balance equals exactly ze
 7. Add isolated PostgreSQL concurrency and transition tests, then a reviewed staging migration/Edge Function PR. No production or staging mutation is authorized by this design note.
 
 **Disposition:** existing schema has no pre-pickup cash exposure reservation; distinct advisory-lock families permit dispatch/payout interleaving. The minimum safe change is a coordinated database contract plus durable exposure state, not a seed replacement or isolated trigger. Keep all payout paths, fleet transfers and dispatch-volume increase on **HOLD** pending implementation and database concurrency evidence. This section records catalog/source findings only; no DDL, data changes, function calls, deployment, provider request, notification, dispatch, payment, payout, APK build or workflow dispatch was performed.
+
+
+## 35. Remaining assignment/reassignment writer inventory (2026-12-29)
+
+This section extends the inventory beyond the single-booking dispatcher and offer paths. It combines read-only inspection of active Edge Function source and live PostgreSQL function definitions/ACLs. It is not a claim that every historical or external service-role caller has been exhaustively enumerated.
+
+### 35.1 Multi-stop route creation — `dispatch-routes` v29 and `create_dispatch_route`
+
+The active Edge Function:
+1. Validates the requested driver and route stop list.
+2. Reads driver profile/account and requires approved/active driver.
+3. Reads all requested bookings and checks pending, unassigned and not refunded.
+4. Calls `create_dispatch_route(p_driver_user_id,p_created_by,p_stops)`.
+
+The SQL function validates route stop shape, exactly one pickup/dropoff per waybill and pickup-before-dropoff ordering; validates active dispatcher and approved active driver; locks the selected booking rows in waybill order; checks all bookings remain pending/unassigned/not refunded; creates route and route-stop rows; updates every booking to assigned; and writes assignment audit events in one SQL transaction.
+
+**Gap:** the function does not acquire `lock_driver_dispatch_route`, does not lock the driver profile row, does not count/revalidate active bookings or vehicle capacity, does not enforce stacking preferences/route proof, and does not create cash exposure reservations. Its booking-row locks protect those bookings from duplicate assignment but do not serialize two multi-stop routes targeting the same driver or coordinate with payout claim.
+
+**Required:** move driver lock/profile/capacity and cash-exposure checks into the same SQL transaction, using the canonical cross-domain lock order. Revalidate each booking's payment/refund/counter-offer state and each route stop before writing. Do not rely on the Edge Function's earlier driver/booking reads as authority.
+
+### 35.2 Failed-delivery reassignment — `reassign_failed_delivery_atomic`
+
+This SQL function:
+- Authorizes active admin/dispatcher.
+- Acquires dispatch-route locks for old and replacement drivers in deterministic UUID order.
+- Locks/revalidates the replacement driver and failed booking.
+- Requires approved/active/eligible replacement driver, no refund, appropriate payment state and available capacity; stacked reassignment is currently disabled.
+- Changes booking ownership/status, moves/recreates route stops and writes an audit event atomically.
+
+**Gap:** it acquires only the dispatch-route lock family, not the cash/payout lock. It does not transfer an active-cash exposure reservation or inspect cash receipt/deposit/reconciliation state. Reassigning a post-pickup failed cash delivery must not silently erase the previous driver's custody/liability or create an untracked liability for the replacement driver. The current function's booking-state check accepts status `failed`; it does not itself prove whether pickup/cash custody occurred.
+
+**Required:** model custody/exposure owner explicitly before reassignment. If cash was not collected and pickup never occurred, release/transfer only with verified evidence. If cash was collected or custody is uncertain, require a controlled handover and atomic exposure transfer with actor, reason and proof; do not allow either driver's payout claim while liability is unresolved. Lock both drivers' canonical cash/payout records in deterministic UUID order, then lock booking/route rows consistently.
+
+### 35.3 Single-booking SQL assignment — `dispatch_assign_booking_atomic`
+
+The database contains `dispatch_assign_booking_atomic`, which locks the driver using the dispatch-route lock, locks driver and booking rows, checks payment/counter-offer/refund, staging eligibility, driver work clearance and capacity, then assigns booking, creates route stops and writes the audit event atomically.
+
+The active `dispatch-operations` v84 `assign` action inspected earlier does **not** call this RPC; it performs direct REST updates and separate route-stop/event writes. The RPC therefore cannot be treated as the sole live assignment path.
+
+The RPC also lacks cash exposure reservation and does not coordinate with the seed-0 payout/cash lock. Its staging-test exception is narrowly scoped through `staging_driver_test_job_eligible`; preserve it only with the same server-side allowlist and ownership checks.
+
+### 35.4 Database execution ACL
+
+Live ACL inspection shows the reviewed functions `create_dispatch_route`, `dispatch_assign_booking_atomic`, `reassign_failed_delivery_atomic` and `accept_driver_delivery_offer_with_route_proof` are executable by `service_role`, but not by `anon` or `authenticated`.
+
+This reduces direct client exposure but does not make the functions unreachable: active Edge Functions use service-role database clients. The Edge Function call graph and service-role REST writes must therefore be part of the control boundary. No conclusion is made about uninspected external service-role clients or scheduled jobs.
+
+### 35.5 Other reviewed paths and classification
+
+- `customer-portal` v75 creates customer bookings and can change an accepted booking's payment method to cash; it does not assign a driver in the inspected code. Cash-method conversion must remain compatible with reservation creation: if a booking is already assigned/accepted, the same transaction must create the driver's cash exposure reservation or reject the conversion.
+- `apply_paystack_payment` and `apply_payfast_payment` confirm payment and can call `create_next_driver_offer`; they do not directly assign a driver in their inspected definitions.
+- `dispatch-routes` v29 uses `create_dispatch_route` for multi-stop assignment; route start and stop-completion actions update route progress, not booking driver ownership.
+- `driver-admin` v51 changes onboarding/verification state and invokes eligibility checks; no booking assignment writer was found in the inspected source.
+- `driver-cash-operations` v19 invokes cash-operation RPCs, not booking assignment.
+- `driver-payouts` v41 and the two Paystack payout functions operate on payout requests/queues, not booking assignment.
+- `dispatch-operations` v84 direct assignment and `dispatch-offers` v59 offer creation/acceptance remain the primary inspected single-booking paths.
+
+### 35.6 Consolidated writer matrix
+
+| Path | Mutation boundary | Dispatch lock | Cash/payout lock | Cash exposure reservation |
+|---|---|---|---|---|
+| Offer acceptance | Atomic acceptance RPC | Yes, seed 20261219 | No | No |
+| Dispatcher single assign | Multiple REST writes in v84 | No shared transaction lock in that REST path | No | No |
+| Multi-stop route | Atomic `create_dispatch_route` RPC | No | No | No |
+| Failed-delivery reassignment | Atomic reassignment RPC | Yes, old/new drivers | No | No |
+| `dispatch_assign_booking_atomic` | Atomic SQL RPC; no active caller found in inspected Edge Functions | Yes | No | No |
+| Customer cash-method conversion | REST booking update in customer-portal v75 | No | No | No explicit reservation |
+| Payment confirmation / offer creation | Payment RPC then offer creation | Not assignment | No | No |
+
+### 35.7 Required closure checklist
+
+Before dispatch volume or payouts can be released:
+1. Inventory and route every active assignment writer through one canonical database-owned contract: offer acceptance, dispatcher assignment, multi-stop route creation and failed-delivery reassignment.
+2. Include customer cash-method conversion in the same exposure lifecycle; do not permit a post-assignment cash conversion without atomically creating or validating the reservation.
+3. Reconcile post-pickup failed-delivery custody before changing driver ownership.
+4. Add canonical lock coordination for both old and new drivers, with deterministic lock order and tests against payout claims.
+5. Reconcile `dispatch_assign_booking_atomic` reachability and either route it through the shared contract or explicitly retire/deny it through a reviewed migration; service-role ACL alone is not a retirement mechanism.
+6. Search all deployed Edge Functions, database triggers, scheduled jobs and external service-role integrations for additional direct `customer_bookings.driver_user_id` writes before finalizing the writer inventory.
+7. Test multi-stop concurrency, reassignment custody, cash-method conversion, offer-vs-dispatch races, and payout-vs-assignment races in isolated PostgreSQL.
+
+**Disposition:** the live assignment surface is broader than the two original single-booking paths. Multi-stop route creation and failed-delivery reassignment are atomic in their own domains but do not participate in cash/payout serialization. The dispatcher direct REST path remains non-atomic. Keep payout, fleet transfers and dispatch-volume expansion on **HOLD**. Documentation only; no runtime source, SQL, data, deployment, external message, dispatch, payment, payout, APK build or workflow was changed or invoked.
