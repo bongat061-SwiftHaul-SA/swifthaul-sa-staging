@@ -1627,3 +1627,59 @@ The implementation PR must include:
 10. Staging release plan with explicit stop conditions and a separate approval for any live migration or payout enforcement.
 
 **Disposition:** this section is an implementation/migration design only. No SQL migration, table, index, trigger, backfill, RLS policy, grant, feature flag or runtime function was created or changed. No payout or dispatch behavior was altered. The existing payout, fleet-transfer and dispatch-volume HOLD remains in force.
+
+
+## 40. Implementation PR breakdown and dependency order
+
+**Purpose:** convert Sections 29–39 into independently reviewable implementation stages without mixing schema, transaction logic, runtime callers, backfill, and enforcement into one change. This is a sequencing plan only. No implementation PR, migration, runtime code, feature flag or deployment is created by this section.
+
+### 40.1 Required ordering
+
+| Stage | Proposed PR scope | Depends on | Merge gate |
+|---|---|---|---|
+| A — additive data model | New exposure table, keys, checks, indexes, RLS/grants, audit fields; additive migration only | Fresh schema/ERD and accounting-approved state model | Schema review, least-privilege tests, migration applies cleanly to disposable PostgreSQL |
+| B — canonical transaction contract | Shared SQL functions for reserve/transfer/release/receipt/reconcile/close; deterministic driver + booking lock order; idempotency and transactional audit/outbox | A | Real PostgreSQL concurrency tests prove serialization, no duplicate exposure and fail-closed behavior |
+| C — assignment and payment-method writers | Integrate offer acceptance, dispatcher assignment, multi-stop route, failed-delivery reassignment, and cash-method conversion into B's transaction contract | B | Every active writer has source/call-site coverage; custody-aware reassignment; no REST multi-write partial assignment |
+| D — cash and payout enforcement | Receipt/deposit/reconciliation transitions; automatic/manual/admin/fleet payout claim and guard paths; exact-zero ledger plus no active exposure | B; C for assignment-created exposure | All payout entrypoints use same canonical lock/guard; NULL/missing/unreadable/error states block; fleet path included |
+| E — read-only backfill tooling | Inventory and report active cash bookings, receipts, deposits, ledger, payouts and candidate exposure rows; deterministic resumable dry-run only | A and approved state mapping | Per-driver/fleet totals reconcile; every ambiguous or unmatched record is surfaced; finance sign-off before any write mode |
+| F — isolated PostgreSQL verification | Transactional race, lock-order, rollback, idempotency, RLS/ACL, refund/custody and payout tests; provider and notification sinks mocked | B–E code available on test branch | Tests use real PostgreSQL transactions/advisory locks; no in-memory lock simulation presented as database proof |
+| G — shadow verification and controlled enforcement | Read-only shadow comparison, metrics/alerts, feature-gated enforcement and staged rollback/forward-recovery controls | A–F merged and all evidence signed | Shadow discrepancy window clean; separate written approval for migration execution, enforcement activation and any payout release |
+
+### 40.2 PR boundaries and suggested file ownership
+
+- **A — schema:** migration files, schema snapshot/ERD, RLS/grants, schema-only tests. No Edge Function edits and no backfill writes.
+- **B — transaction contract:** SQL functions and database tests only. Keep the lock-order specification next to the functions. Do not silently retain older direct-write paths as fallbacks.
+- **C — writers:** narrowly scoped changes to `dispatch-offers`, `dispatch-operations`, `dispatch-routes`, failed-delivery reassignment, and `customer-portal` cash conversion. Each caller must pass an idempotency key and consume the canonical transaction result. No payout-provider calls in the assignment transaction.
+- **D — financial guards:** cash operations, payout request/review/worker entrypoints and fleet payout path. Provider transfer remains outside the DB transaction; use a durable claim/outbox and provider-state recovery. No live transfer tests.
+- **E — backfill:** read-only report mode is the default and only mode in the initial PR. Any write-capable mode must be a separate, explicitly approved change with dry-run artifact, resumability, audit and reconciliation.
+- **F — tests:** disposable isolated PostgreSQL, fake Paystack/provider adapter, fake notification/email sink. No staging production credentials or real provider endpoints.
+- **G — rollout:** shadow-only first; feature gates default OFF. Include discrepancy thresholds, operator runbook, monitoring and a fail-closed stop switch. Enabling any gate is a separate approval.
+
+### 40.3 Cross-stage acceptance criteria
+
+1. All assignment and payment-method writers in Sections 35–38 are mapped to a canonical transaction; any newly discovered writer blocks rollout until integrated.
+2. One documented global lock order covers driver, booking/waybill, offer, exposure, cash ledger/deposit and payout claim. Old and replacement drivers are locked in deterministic order during reassignment.
+3. An active cash booking reserves exposure atomically with assignment or cash-method conversion. Pre-pickup cancellation releases it only with verified evidence; post-pickup failure remains a custody exception until reconciled.
+4. Partial deposits leave the residual exposure open. Reconciliation, payout claim and exposure closure are idempotent and auditable.
+5. Every payout path, including fleet, checks both exact cash-ledger liability and active exposure under the canonical lock. Missing, NULL, malformed, stale or unreadable data fails closed.
+6. The provider call is not inside a long-running database transaction. A durable claim and recovery path handles accepted-then-timeout, provider verification outage, local persistence failure, duplicate triggers and webhook replay.
+7. Client roles cannot write exposure or invoke privileged transitions. Service-role access is restricted to reviewed functions and audited callers.
+8. Tests prove actual PostgreSQL serialization and rollback. The existing 15/15 in-memory harness is useful unit coverage but is not acceptance evidence for database locking.
+9. Backfill has zero unexplained variance and explicit finance sign-off before any write or enforcement.
+10. No customer/driver communications, push sends, real payments, transfers, refunds, payouts or APK workflows are part of automated verification.
+
+### 40.4 Merge and rollout sequence
+
+- Review and merge A only after schema/security review.
+- Merge B only after isolated PostgreSQL lock tests pass.
+- Merge C and D only after their callers are covered by the canonical contract and tests; do not enable payout enforcement merely because code has merged.
+- Merge E in read-only mode; obtain finance sign-off before separately approving any backfill write.
+- Merge F after it certifies the integrated candidate against a disposable PostgreSQL instance.
+- Merge G in shadow mode with all enforcement flags OFF. Observe and reconcile discrepancies before any separately approved activation.
+- Keep the operational readiness HOLD on payout, fleet transfers and dispatch-volume expansion until every applicable gate is evidenced and explicitly released.
+
+### 40.5 Stop and recovery conditions
+
+Stop the rollout immediately on lock-order inversion/deadlock, duplicate or missing exposure, unexplained ledger variance, stale or ambiguous provider state, failed idempotency, unauthorized mutation, incomplete caller inventory, unexpected notification/provider traffic, or any mismatch between shadow results and the source ledger. Do not fall back to legacy direct writes or bypass guards to restore throughput. Preserve evidence, reconcile provider and database state, and use an approved forward-fix or recovery plan.
+
+**Disposition:** this is a docs-only dependency plan appended to the existing operational-readiness draft. No implementation PRs were opened, no code or database objects were changed, no migration/backfill was run, and no runtime flag was enabled. All financial and dispatch HOLDs remain in force.
