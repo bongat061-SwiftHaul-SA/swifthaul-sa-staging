@@ -37,6 +37,27 @@ async function loadAccountSupport(session) {
     }
   } catch (error) { status.textContent = error?.message || 'Support history is temporarily unavailable.'; }
 }
+const newRequestForm = signedIn.querySelector('[data-support-new-request]');
+newRequestForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = newRequestForm.querySelector('[data-support-request-submit]');
+  const requestStatus = newRequestForm.querySelector('[data-support-request-status]');
+  const sessionResult = await supabase.auth.getSession();
+  const session = sessionResult.data?.session;
+  if (!session) { requestStatus.textContent = 'Please sign in again before sending your request.'; return; }
+  const topic = newRequestForm.elements.topic.value;
+  const message = newRequestForm.elements.message.value.trim();
+  if (!topic || !message) return;
+  button.disabled = true; requestStatus.textContent = 'Sending your secure request…';
+  try {
+    const { data, error } = await supabase.functions.invoke('support-account-inbox', { body: { action: 'create', topic, message }, headers: { Authorization: 'Bearer ' + session.access_token } });
+    if (error) throw new Error(error.message || 'Unable to send your request.');
+    if (!data?.success) throw new Error(data?.message || 'Unable to send your request.');
+    newRequestForm.reset(); requestStatus.textContent = 'Request received. Reference: ' + data.conversationId.slice(0, 8).toUpperCase() + '. It is now linked to your verified SwiftHaul account.';
+    await loadAccountSupport(session);
+  } catch (error) { requestStatus.textContent = error?.message || 'Unable to send your request. Please try again.'; }
+  finally { button.disabled = false; }
+});
 function showSignedOut(message = '') {
   signedIn.hidden = true;
   signedOut.hidden = false;
