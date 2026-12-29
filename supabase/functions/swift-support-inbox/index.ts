@@ -292,6 +292,7 @@ Deno.serve(async (req: Request) => {
       const conversation = conversations[0];
 
       if (conversation.channel === "whatsapp") {
+        if (!["waiting", "human"].includes(conversation.status)) return json({ success: false, message: "A human agent must be requested before a WhatsApp support reply can be sent." }, 409, origin);
         const idempotencyKey = String(input?.idempotencyKey || "");
         if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return json({ success: false, message: "A valid message idempotency key is required. Please retry from the support inbox." }, 400, origin);
         if (!conversation.customer_phone || !/^\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This WhatsApp conversation has no valid customer phone number." }, 409, origin);
