@@ -937,3 +937,66 @@ A follow-up catalog query confirmed that `lock_driver_dispatch_route` uses `hash
 The source inventory query for public functions containing inserts/updates to `driver_cash_clearing_ledger` returned the two direct writers inspected here: `record_driver_cash_receipt` and `reconcile_driver_cash_deposit`. The reconciliation-trigger function reads the ledger and queues eligible work; it does not add a separate cash-liability event. This is a catalog/source inventory, not a proof that privileged SQL, external administrative paths, or functions outside the public schema cannot write the table.
 
 **Updated finding:** the lock mismatch is confirmed, not hypothetical. Any corrective design must choose and consistently apply one canonical lock key across dispatch acceptance, cash receipt, deposit reconciliation, payout claim and any other operation that reserves or creates cash exposure. Keep the runtime unchanged pending isolated PostgreSQL concurrency tests and explicit approval.
+
+
+## 30. Dispatch, active-cash-job and payout-entrypoint transition map (2026-12-29)
+
+A further read-only review inspected the live staging definitions of assignment, offer creation/acceptance, payout claims and payout-request entry points, plus relevant table triggers.
+
+### 30.1 Dispatch state transitions and locking
+
+| Path | Booking transition / effect | Driver lock | Cash/payout reservation check |
+|---|---|---|---|
+| `dispatch_assign_booking_atomic` | `pending/unassigned -> assigned`; inserts pickup/drop-off stops | `lock_driver_dispatch_route`, advisory seed `20261219` | None |
+| `create_next_driver_offer` | Creates 30-second offer for eligible online driver; booking remains pending | Waybill lock only | None |
+| `accept_driver_delivery_offer_with_route_proof` (5-arg implementation) | `pending/unassigned -> assigned`; marks chosen offer accepted and other offers cancelled | `lock_driver_dispatch_route`, seed `20261219` | None |
+| `record_driver_cash_receipt` | For assigned driver's accepted cash booking after pickup arrival; inserts receipt and positive ledger entry, marks booking paid | Driver cash lock seed `0`, plus waybill lock and booking row lock | No check for an active payout reservation before recording; it records the cash actually received |
+| `claim_driver_delivery_payout_batch` | Reserves eligible earning rows and marks payout queue rows `initiating` | Driver cash lock seed `0` | Checks current cash ledger and open payout requests, but not active cash bookings without a receipt |
+
+The normal assignment and offer acceptance paths use the separate dispatch lock and do not test for an open payout request, automatic payout reservation, or provider-pending payout. Cash bookings may be assigned/accepted while their cash liability is still future/unrecorded. The receipt RPC only records the cash after pickup arrival, so a ledger-only payout check cannot see that exposure beforehand.
+
+### 30.2 Active cash exposure states that need explicit treatment
+
+The active-booking query used by dispatch counts `assigned`, `accepted`, `picked_up` and `in_transit` bookings. The payout claim does not make an equivalent query filtered to `payment_method='cash'`.
+
+The corrective contract must distinguish:
+- **Assigned / accepted, cash not received:** future exposure exists; prevent a new payout claim or reserve a conservative expected cash amount.
+- **Picked up / in transit, cash not yet recorded:** high-priority exposure; payout must remain held.
+- **Cash receipt recorded:** positive ledger liability; exact-zero guard should hold.
+- **Cash job cancelled before pickup:** release exposure only after authoritative cancellation and no receipt.
+- **Cash job failed after pickup / recipient unavailable:** retain custody and cash liability until explicit resolution; do not treat failure as zero exposure.
+- **Cash deposit proof submitted but not reconciled:** liability remains outstanding.
+- **Deposit reconciled:** negative ledger event may reduce liability; use the serialized authoritative balance and preserve unique bank-credit claim.
+- **Payout initiating / pending / unknown:** keep a durable reservation; do not allow a new cash booking to create an unaccounted conflict until the provider outcome is terminal and the financial reservation is safely released or settled.
+
+The amount to reserve for an accepted cash booking must be defined from the authoritative confirmed customer cash total, with a rule for partial cash, refunds and cancelled jobs. Do not infer from estimated fare or a UI value.
+
+### 30.3 Payout entry points are not one uniform guarded path
+
+The inspected staging database exposes multiple payout-related SQL entry points:
+
+1. `claim_driver_delivery_payout_batch` (automatic delivery batch): takes seed-0 driver lock, checks current ledger using positive-only `> 0`, checks open `driver_payout_requests`, then creates an approved request and earning reservation. It does not check active cash bookings.
+2. `request_driver_payout` (manual request): takes seed-0 driver lock and creates a `driver_payout_requests` row. The table's BEFORE INSERT/UPDATE `guard_driver_payout_cash_liability` trigger also takes seed-0 lock and blocks only positive cash liability. It does not check future exposure from active cash bookings.
+3. `review_driver_payout` (admin approve/reject/paid): locks the request row; request updates fire the same cash-liability trigger. The trigger protects the request table's positive-only check, but no active cash-booking exposure check is present in the reviewed function.
+4. `reserve_paystack_driver_payout` (legacy `driver_payouts` path): takes seed-0 lock and reserves earnings in `driver_earnings_ledger`, but the inspected function contains no cash-clearing ledger check. The inspected trigger inventory shows the cash-liability guard is attached to `driver_payout_requests`, not `driver_payouts`.
+
+The legacy `reserve_paystack_driver_payout` function is therefore a separate bypass candidate requiring reachability/ACL review before any claim that every payout path is guarded. This review does not establish whether a live client or Edge Function still calls it; do not remove or alter it without call-graph and permission evidence.
+
+### 30.4 Corrective design must cover every transition
+
+- Use one canonical per-driver advisory lock key for both dispatch and financial operations; the current dispatch seed `20261219` differs from cash/payout seed `0`.
+- Apply the same lock to offer acceptance, admin assignment, cash receipt, deposit reconciliation, payout claims and any action that creates/releases cash-job exposure.
+- At claim time, reject or reserve all active cash bookings in exposure states; do not rely only on the cash-clearing ledger.
+- Persist a durable per-driver payout reservation state that dispatch can check after the SQL transaction commits and throughout provider `initiating`, `pending` or `unknown` states.
+- Ensure every payout entry point (automatic batch, manual request/admin review, legacy `driver_payouts`, and fleet transfer) passes through one reviewed financial claim contract or is demonstrably disabled/unreachable.
+- Keep all non-zero balances held; resolve empty-ledger semantics with the accounting owner. A legacy entry point with no cash guard cannot be treated as safe based on the guards on another table.
+- Build isolated PostgreSQL concurrency tests with independent sessions and barriers. The JavaScript mutex tests in PR #166 are not substitutes.
+- Before runtime implementation, inventory function ACLs, Edge Function call sites, client RPC references and triggers to establish whether legacy entry points are reachable.
+
+### 30.5 Release disposition
+
+This review found an additional potential cash-control bypass: `reserve_paystack_driver_payout` writes to `driver_payouts`, while the inspected cash-liability trigger is attached only to `driver_payout_requests`. It also confirmed that the standard dispatch paths do not account for payout reservations or unrecorded active cash jobs.
+
+These are source-level findings in the active staging database. They do not prove that the legacy function is currently invoked, nor that an unsafe payout has occurred.
+
+**Decision:** automatic, manual and legacy payout paths remain **HOLD**; cash dispatch expansion remains **HOLD** until reachability, common claim semantics, active-cash exposure reservation and isolated PostgreSQL concurrency tests are completed. Documentation/source inspection only; no database writes, migrations, Edge Function invocations/deployments, Paystack calls, transfers, payouts, dispatches, notifications, APK builds or workflow dispatches were performed.
