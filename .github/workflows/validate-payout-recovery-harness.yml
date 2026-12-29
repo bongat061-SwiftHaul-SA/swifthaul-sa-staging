@@ -1,0 +1,22 @@
+name: Validate offline payout recovery harness
+
+on:
+  pull_request:
+    paths:
+      - "source/tests/payout-recovery-decision.cjs"
+      - "source/tests/payout-recovery-decision.test.cjs"
+      - ".github/workflows/validate-payout-recovery-harness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-payout-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run deterministic offline tests
+        run: node --test source/tests/payout-recovery-decision.test.cjs
