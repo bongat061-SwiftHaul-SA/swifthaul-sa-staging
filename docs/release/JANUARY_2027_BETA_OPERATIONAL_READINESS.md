@@ -411,3 +411,17 @@ The source SQL and live definitions are not identical in every respect: the live
 The ledger entries are present, but the current source directory does not provide a complete, authoritative SQL chain for the later queue/worker migrations. Before implementation, recover the exact SQL for the ledger entries above from the original migration commits or another authenticated source snapshot, then compare each migration's effects with the live function definitions, trigger bindings, table constraints, and deployed worker versions. In particular, identify the intended fleet-transfer consumer and its provider idempotency/retry contract. Do not reconstruct missing migration SQL from current database definitions and present it as historical source.
 
 **Current release decision remains HOLD.** The exact-zero final-claim gaps remain confirmed; no database writes, migrations, worker invocations, provider calls, payouts, or deployments were performed in this review.
+
+
+## 17. Upstream Git-history recovery result (read-only, 2026-12-29)
+
+The original upstream repository tree at the provenance commit `839722074891f9c0b543648fb19b8fceaf25925d` was inspected directly. The exact source SQL for the following two migrations is present in that immutable tree and was retrieved by blob:
+
+- `20261104000600_harden_driver_payout_request_concurrency.sql` (blob `9262a2cc44f67cf114a84480ff1d3b6db62889bb`): per-driver advisory lock, one-open-request partial unique index, driver/amount/bank validation, earnings reservation, and service-role-only execution. No cash-clearing balance check is present in this source migration.
+- `20261112010000_fleet_owner_portal_and_split_earnings.sql` (blob `b9fceae153e6fc22d9fb88adbb886b138fcdec38`): creates fleet/contract/wallet/transfer tables and a delivery trigger that queues fleet-owner and driver transfer rows. No transfer claim function, payout worker, fleet-transfer trigger, or final cash-liability check is defined in this migration.
+
+The exact cash-balance RPC migration is also present at blob `022eeb825b1dab2c8950dd193775ae28c000bb4b`; it exposes the authenticated driver's exact cash-held balance and is not a payout claim guard.
+
+The upstream GitHub commit-history endpoint returned one commit for the manual payout-concurrency migration (`635f1b1f7fd1220d5362259fcc0641d49c910879`) and no path-history result for the fleet migration or the searched worker path. This does not invalidate the recovered tree/blob content, but it means the path-history endpoint did not provide a complete chain of later edits. Searches of the upstream default-branch code index also did not locate the ledger-only names `driver_earnings_and_payouts`, `settle_driver_earnings_on_payment_confirmation`, `queue_verified_paystack_delivery_payouts`, `enqueue_cash_delivery_payouts_after_reconciliation`, `automatic_delivery_payout_batch_worker`, or `allow_delivery_payout_batches`.
+
+**Evidence boundary:** the recovered files prove what the two named source migrations contain; they do not recover the exact SQL for the six ledger-only migration names above. Those six remain unresolved historical artifacts. Do not reconstruct their historical SQL from current database definitions or infer that a worker exists from a migration name. Continue with object-by-object live-definition and deployed-consumer evidence, and keep any corrective work as a reviewed new change rather than replaying reconstructed history. No database or provider action was performed.
