@@ -115,6 +115,15 @@ jobs:
           test -f support/support-requests.js
           cp support/help-centre.js source/dist/support/help-centre.js
           cp support/support-requests.js source/dist/support/support-requests.js
+          # The support page loads this account-session module as a relative ES module.
+          test -f support/account-session.js
+          cp support/account-session.js source/dist/support/account-session.js
+          test -s source/dist/support/account-session.js
+          # Preserve the module's existing ../source/public config import in the published layout.
+          test -f source/dist/public/supabase-config.js
+          mkdir -p source/dist/source/public
+          cp source/dist/public/supabase-config.js source/dist/source/public/supabase-config.js
+          test -s source/dist/source/public/supabase-config.js
           install -D support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
           test -s source/dist/support/data/help-centre-export.json
           test -f support/data/help-centre-export.json
