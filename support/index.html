@@ -54,6 +54,18 @@
             <p class="support-auth-status" data-support-auth-status role="status" aria-live="polite"></p>
             <button type="button" class="account-secondary" data-support-signout>Sign out</button>
             <section class="support-personal-history" data-support-history aria-live="polite">
+              <form data-support-new-request class="support-new-request">
+                <h4>Contact SwiftHaul Support</h4>
+                <label>What do you need help with?
+                  <select name="topic" required>
+                    <option value="">Choose a topic</option>
+                    <option>Booking or delivery</option><option>Payment or refund</option><option>Driver dispatch or earnings</option><option>Account or verification</option><option>Technical problem</option><option>Other</option>
+                  </select>
+                </label>
+                <label>Message<textarea name="message" rows="4" maxlength="3900" required placeholder="Describe how we can help…"></textarea></label>
+                <button class="account-primary" type="submit" data-support-request-submit>Send secure support request</button>
+                <p data-support-request-status role="status" aria-live="polite"></p>
+              </form>
               <h4>Your Support conversations</h4>
               <p data-support-history-status>Loading your account-linked support history…</p>
               <div data-support-history-list></div>
