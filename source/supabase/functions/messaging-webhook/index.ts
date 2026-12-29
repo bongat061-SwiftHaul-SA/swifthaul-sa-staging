@@ -101,7 +101,7 @@ function isHumanSupportRequest(message:any):boolean {
     type==="button"?message.button?.text:
     type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
   const text=String(raw||"").trim();
-  return /\\b(?:speak|talk|chat)\\s+(?:to|with)\\s+(?:a\\s+)?(?:human|person|agent|representative)\\b|\\b(?:human agent|live agent|real person|speak to someone|talk to someone|customer service agent)\\b/i.test(text);
+  return /(^|[^a-z])(speak|talk|chat)[ ]+(to|with)[ ]+(a[ ]+)?(human|person|agent|representative)([^a-z]|$)|(^|[^a-z])(human agent|live agent|real person|speak to someone|talk to someone|customer service agent)([^a-z]|$)/i.test(text);
 }
 
 async function applyHumanSupportHandoff(db:any,phone:string,providerId:string) {
