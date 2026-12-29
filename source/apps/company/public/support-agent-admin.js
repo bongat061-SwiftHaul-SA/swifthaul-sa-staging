@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const panel=$("support-agent-management");if(!panel)return;
-let loaded=false,opsLoaded=false,opsTimer=null,agentMap=new Map();
+let loaded=false,agentLoadPromise=null,opsTimer=null,agentMap=new Map();
 const status=message=>{const n=$("support-agent-status");if(n)n.textContent=message;};
 function client(){if(!window.swiftHaulSupabase)throw new Error("Company Admin connection is not ready. Sign in again.");return window.swiftHaulSupabase;}
 async function invoke(action,extra={}){const {data,error}=await client().functions.invoke("support-agent-admin",{body:{action,...extra}});if(error||!data?.success)throw new Error(data?.message||error?.message||"Support-agent request failed.");return data;}
@@ -12,9 +12,15 @@ const time=v=>{try{return v?new Date(v).toLocaleString("en-ZA",{timeZone:"Africa
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;}
 function render(agents){
  const list=$("support-agent-list");list.replaceChildren();
+ const rows=agents||[],active=rows.filter(a=>a.is_active&&a.support_role==="agent").length,inactive=rows.filter(a=>!a.is_active&&a.support_role==="agent").length,admins=rows.filter(a=>a.support_role==="support_admin").length;
+ let summary=$("support-agent-summary");
+ if(!summary){summary=el("div","support-agent-summary");summary.id="support-agent-summary";list.before(summary);}
+ summary.replaceChildren();
+ for(const [label,value] of [["Support agents",rows.filter(a=>a.support_role==="agent").length],["Active",active],["Inactive",inactive],["Protected administrators",admins]]){const tile=el("div","support-agent-stat");tile.append(el("span","",label),el("strong","",String(value)));summary.append(tile);}
+
  for(const agent of agents||[]){
-  const row=el("div","", "");row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap";
-  const info=el("div");const name=el("strong","",agent.display_name||agent.email);const emp=agent.employee;const meta=el("div","subtle",agent.email+" · "+(agent.support_role==="support_admin"?"Support administrator":"Support agent")+" · "+(agent.is_active?"Active":"Inactive")+(emp?" · "+emp.employee_number+" · "+emp.job_title+" · "+emp.department:""));info.append(name,meta);row.append(info);
+  const row=el("article","support-agent-row");
+  const info=el("div","support-agent-identity");const name=el("strong","",agent.display_name||agent.email);const emp=agent.employee;const meta=el("div","subtle",agent.email+(emp?" · "+emp.employee_number+" · "+emp.job_title+" · "+emp.department:""));const role=el("span","support-agent-state",agent.support_role==="support_admin"?"Protected administrator":(agent.is_active?"Active agent":"Inactive agent"));info.append(name,meta,role);row.append(info);
   if(agent.support_role==="agent"){const button=el("button","quiet",agent.is_active?"Remove access":"Restore access");button.type="button";button.addEventListener("click",async()=>{if(agent.is_active&&!confirm("Remove SwiftHaul Human Support access for "+agent.email+"?"))return;button.disabled=true;try{await invoke(agent.is_active?"remove":"add",{email:agent.email,displayName:agent.display_name||""});status(agent.is_active?"Access removed for "+agent.email+".":"Access restored for "+agent.email+".");await load();}catch(e){status(e.message);button.disabled=false;}});row.append(button);}
   list.append(row);
  }
@@ -56,7 +62,12 @@ async function loadOps(){
   s.textContent="Updated "+time(new Date().toISOString())+". Online status expires after 90 seconds without a workspace heartbeat.";
  }catch(e){s.textContent=e.message;}
 }
-async function load(){try{const d=await invoke("list");render(d.agents);loaded=true;status("Only active Company Admin accounts can change this list.");await loadHrAccess();}catch(e){status(e.message);}}
+async function load(force=false){
+ if(agentLoadPromise)return agentLoadPromise;
+ if(loaded&&!force)return;
+ agentLoadPromise=(async()=>{try{const d=await invoke("list");render(d.agents);loaded=true;status("Agent directory updated. Only active Company Admin accounts can change access.");await loadHrAccess();}catch(e){status(e.message);}})().finally(()=>{agentLoadPromise=null;});
+ return agentLoadPromise;
+}
 $("support-agent-add-form")?.addEventListener("submit",async event=>{event.preventDefault();const email=$("support-agent-email").value.trim();const displayName=$("support-agent-name").value.trim();const button=$("support-agent-add");button.disabled=true;status("Checking account and preparing secure invitation…");try{const employment={department:$("support-agent-department").value.trim(),jobTitle:$("support-agent-job-title").value.trim(),employmentType:$("support-agent-employment-type").value,workArrangement:$("support-agent-work-arrangement").value,startDate:$("support-agent-start-date").value,managerName:$("support-agent-manager").value.trim(),workLocation:$("support-agent-location").value.trim()};const result=await invoke("add",{email,displayName,employment});$("support-agent-add-form").reset();status((result.invited?"Invitation email sent to ":"Employee profile and support access updated for ")+email+". Employee number: "+(result.employee?.employee_number||"assigned")+". "+(result.invited?"They must open the invitation and create their own password.":"Existing account password remains unchanged."));await load();await loadHrAccess();}catch(e){status(e.message);}finally{button.disabled=false;}});
 async function loadHrAccess(){
  const statusNode=$("hr-staff-status"),list=$("hr-staff-list");
@@ -72,11 +83,32 @@ $("employee-invite-form")?.addEventListener("submit",async e=>{e.preventDefault(
 $("hr-staff-form")?.addEventListener("submit",async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const result=await employeeWorkspace("hr_staff_set",{email:$("hr-staff-email").value.trim(),role:$("hr-staff-role").value,active:true});$("hr-staff-status").textContent=result.message; $("hr-staff-form").reset();await loadHrAccess();}catch(err){$("hr-staff-status").textContent=err.message;}finally{button.disabled=false;}});
 $("hr-staff-remove")?.addEventListener("click",async()=>{const email=$("hr-staff-email").value.trim();if(!email){$("hr-staff-status").textContent="Enter the HR staff email to remove.";return;}if(!confirm("Remove HR access for "+email+"? This does not remove their employee or support account."))return;const button=$("hr-staff-remove");button.disabled=true;try{const result=await employeeWorkspace("hr_staff_set",{email,role:"hr_officer",active:false});$("hr-staff-status").textContent=result.message;await loadHrAccess();}catch(err){$("hr-staff-status").textContent=err.message;}finally{button.disabled=false;}});
 
-window.swiftHaulLoadSupportAgents=()=>{if(!loaded)load();};
+window.swiftHaulLoadSupportAgents=()=>{if(!panel.hidden)load();};
+document.addEventListener("account-ready",()=>{if(!panel.hidden)load(true);});
+document.addEventListener("account-cleared",()=>{loaded=false;$("support-agent-list")?.replaceChildren();$("support-agent-summary")?.remove();status("Sign in as an active Company Admin to view authorised support agents.");});
 window.swiftHaulLoadSupportOps=()=>{loadOps();if(!opsTimer)opsTimer=window.setInterval(()=>{const live=document.getElementById("human-support-admin");if(live&&!live.hidden)loadOps();},20000);};
 window.swiftHaulStopSupportOps=()=>{if(opsTimer){window.clearInterval(opsTimer);opsTimer=null;}};
 $("support-ops-refresh")?.addEventListener("click",loadOps);
 $("support-ops-send")?.addEventListener("click",async()=>{const select=$("support-ops-recipient"),id=select.value,email=select.selectedOptions[0]?.dataset.email,body=$("support-ops-message").value.trim(),s=$("support-ops-message-status"),button=$("support-ops-send");if(!id||!email||!body){s.textContent="Select an active agent and enter a message.";return;}button.disabled=true;try{await workspace("admin_message_send",{recipientUserId:id,recipientEmail:email,body});$("support-ops-message").value="";s.textContent="Message sent to "+email+".";await loadOps();}catch(e){s.textContent=e.message;}finally{button.disabled=false;}});
-if(new URLSearchParams(location.search).get("page")==="support-agents")window.setTimeout(()=>{if(!loaded)load();},900);
-if(new URLSearchParams(location.search).get("page")==="human-support")window.setTimeout(()=>window.swiftHaulLoadSupportOps?.(),900);
+function waitForWorkspace(page,callback){
+ if(new URLSearchParams(location.search).get("page")!==page)return;
+ const started=Date.now();
+ const check=()=>{if(new URLSearchParams(location.search).get("page")!==page)return;
+  if(window.swiftHaulSupabase&&document.body.dataset.authState==="authenticated"){callback();return;}
+  if(Date.now()-started<15000)window.setTimeout(check,400);
+  else if(page==="support-agents")status("Company Admin sign-in is taking longer than expected. Use Refresh or revisit this page after sign-in.");
+  else $("support-ops-status").textContent="Company Admin sign-in is still loading. Refresh support activity after the workspace is ready.";
+ };
+ check();
+}
+waitForWorkspace("support-agents",()=>load());
+waitForWorkspace("human-support",()=>window.swiftHaulLoadSupportOps?.());
+document.addEventListener("account-ready",()=>{if(!panel.hidden&&new URLSearchParams(location.search).get("page")==="human-support")window.swiftHaulLoadSupportOps?.();});
+function organiseSupportPanels(){
+ const root=$("human-support-admin")?.querySelector(".support-operations-admin");if(!root||root.dataset.organised==="true")return;root.dataset.organised="true";
+ const direct=Array.from(root.children).filter(n=>n.tagName==="H4");
+ for(const heading of direct){const details=document.createElement("details");details.className="support-ops-collapsible";const summary=document.createElement("summary");summary.textContent=heading.textContent;details.append(summary);let node=heading.nextElementSibling;while(node&&node.tagName!=="H4"&&!(node.matches("div[style*='margin-top']"))){const next=node.nextElementSibling;details.append(node);node=next;}heading.replaceWith(details);if(/Agents online/i.test(summary.textContent))details.open=true;}
+ root.querySelectorAll(":scope > div[style*='margin-top']").forEach(box=>{const heading=box.querySelector(":scope > h4");if(!heading)return;const details=document.createElement("details");details.className="support-ops-collapsible";const summary=document.createElement("summary");summary.textContent=heading.textContent;details.append(summary);Array.from(box.children).filter(n=>n!==heading).forEach(n=>details.append(n));box.replaceChildren(details);});
+}
+organiseSupportPanels();
 })();
