@@ -50,10 +50,12 @@ jobs:
             ['block human replies to opted-out contacts', /whatsapp_contact_preferences[\s\S]*?optedOut\?\.\[0\]\?\.opted_out === true/],
             ['pause automation before human WhatsApp replies', /ai_paused: true[\s\S]*?sendWhatsAppSupportText/],
             ['persist idempotency before WhatsApp provider send', /idempotency_key: idempotencyKey[\s\S]*?sendWhatsAppSupportText/],
+            ['repeat opt-out check immediately before provider send', /latestPreference[\s\S]*?opted_out === true[\s\S]*?sendWhatsAppSupportText/],
+            ['recheck human assignment and AI pause before provider send', /latest\.status !== "human"[\s\S]*?latest\.assigned_agent !== agent\.id[\s\S]*?latest\.ai_paused !== true[\s\S]*?sendWhatsAppSupportText/],
             ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
           ];
           for (const [name, pattern] of checks) {
-            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("24-hour") || name.includes("opted-out contacts") || name.includes("pause automation") || name.includes("idempotency before") ? inbox : source));
+            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") ? inboxUi : (name.includes("24-hour") || name.includes("opted-out contacts") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
             if (!pattern.test(target)) throw new Error("Missing safeguard: " + name);
             console.log("PASS " + name);
           }
