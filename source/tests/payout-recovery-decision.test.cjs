@@ -8,10 +8,13 @@ function fakeAdapters() {
   const calls = { submit: [], verify: [] };
   const records = new Map();
   let failNextSave = false;
+  let saveCount = 0;
+  let failOnSaveNumber = null;
 
   const persistence = {
     async save(attempt) {
-      if (failNextSave) {
+      saveCount += 1;
+      if (failNextSave || saveCount === failOnSaveNumber) {
         failNextSave = false;
         throw new Error("synthetic persistence failure");
       }
@@ -40,6 +43,7 @@ function fakeAdapters() {
   return {
     calls, records, persistence, provider,
     failNextSave() { failNextSave = true; },
+    failSaveOn(number) { failOnSaveNumber = number; },
     setProviderResult(reference, result) { records.set("provider:" + reference, result); }
   };
 }
@@ -93,7 +97,7 @@ test("accepted-then-timeout recovers by verifying the same reference, never resu
 
 test("provider acceptance followed by local persistence failure does not submit twice", async () => {
   const f = fakeAdapters();
-  f.failNextSave(); // Fail the pending-state write after the durable initiating intent.
+  f.failSaveOn(2); // Fail the pending-state write after the durable initiating intent.
   const first = await recoverPayoutAttempt({ attempt: fresh(), provider: f.provider, persistence: f.persistence });
   assert.equal(first.reason, "provider_accepted_persistence_failed");
   assert.equal(f.calls.submit.length, 1);
