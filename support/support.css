@@ -79,3 +79,12 @@
 .support-new-request textarea{resize:vertical}
 .support-new-request button:disabled{opacity:.55;cursor:wait}
 .support-new-request [role=status]{min-height:1em;margin:0;font-size:.85rem}
+
+/* Account-linked conversation replies */
+.support-account-reply{display:grid;gap:9px;margin-top:14px;padding-top:13px;border-top:1px solid rgba(180,195,210,.16)}
+.support-account-reply label{display:grid;gap:7px;color:#cbd5df;font-size:12px}
+.support-account-reply textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:76px;padding:11px 12px;border:1px solid rgba(180,195,210,.3);border-radius:8px;background:#0d141d;color:#eef3f8;font:inherit}
+.support-account-reply textarea:focus{outline:2px solid rgba(190,205,220,.4);outline-offset:1px}
+.support-account-reply textarea:disabled{opacity:.55}
+.support-account-reply-actions{display:flex;justify-content:flex-end}
+.support-account-reply-status{min-height:16px;margin:0;color:#b9c5d1;font-size:11px}
