@@ -18,7 +18,7 @@ const cors = (origin: string | null) => ({
 const reply = (status: number, body: Record<string, unknown>, headers: Record<string, string>) =>
   new Response(JSON.stringify(body), { status, headers });
 
-async function countRows(db: ReturnType<typeof createClient>, table: string, column: string, apply?: (query: any) => any) {
+async function countRows(db: any, table: string, column: string, apply?: (query: any) => any) {
   let query: any = db.from(table).select(column, { count: "exact", head: true });
   if (apply) query = apply(query);
   const { count, error } = await query;
