@@ -152,8 +152,8 @@ fs.appendFileSync(path.join(root, 'company/company-section-pages.css'), css);
 let companyHtml = read('company/index.html');
 for (const [before,after] of [
   ['operations.js?v=company-new-booking-alerts-20261218-v1','operations.js?v=company-dispatch-mobile-simple-20261213-v2'],
-  ['company-section-pages.css?v=company-support-centre-link-20261224-v1','company-section-pages.css?v=company-active-nav-overview-guide-20261229-v1'],
-  ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-admin-overview-map-nav-20261229-v1'],
+  ['company-section-pages.css?v=company-support-centre-link-20261224-v1','company-section-pages.css?v=company-admin-live-overview-20261229-v1'],
+  ['section-pages.js?v=company-navigation-capture-20261213-v3','section-pages.js?v=company-admin-live-overview-20261229-v1'],
   ['workspace-courier-nav.js?v=company-bottom-navigation-20261213-v1','workspace-courier-nav.js?v=company-bottom-navigation-20261213-v2']
 ]) {
   companyHtml = replaceOnce(companyHtml,before,after,'Company Admin cache-bust ' + before);
