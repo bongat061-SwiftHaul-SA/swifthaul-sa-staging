@@ -51,6 +51,31 @@ async function db(path: string, method = "GET", body?: unknown) {
   return data;
 }
 
+async function sendWhatsAppSupportText(phone: string, message: string) {
+  const token = env("WHATSAPP_ACCESS_TOKEN");
+  const phoneId = env("WHATSAPP_PHONE_NUMBER_ID");
+  if (!token || !phoneId) throw new Error("WhatsApp support sending is not configured.");
+  const response = await fetch("https://graph.facebook.com/v22.0/" + phoneId + "/messages", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: phone.replace(/^\\+/, ""),
+      type: "text",
+      text: { preview_url: false, body: message },
+    }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code = String(result?.error?.code || response.status).slice(0, 40);
+    throw new Error("WhatsApp provider rejected the support reply (" + code + ").");
+  }
+  const providerMessageId = String(result?.messages?.[0]?.id || "");
+  if (!providerMessageId) throw new Error("WhatsApp provider did not return a message ID.");
+  return providerMessageId;
+}
+
 async function requireAgent(req: Request) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ") || !publicKey) throw new Error("Support agent sign-in is required.");
@@ -262,8 +287,74 @@ Deno.serve(async (req: Request) => {
       const id = String(input?.conversationId || "");
       const message = typeof input?.message === "string" ? input.message.trim() : "";
       if (!/^[0-9a-f-]{36}$/i.test(id) || !message || message.length > 2000) return json({ success: false, message: "A conversation and a message of up to 2,000 characters are required." }, 400, origin);
-      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status&limit=1`);
+      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,last_customer_message_at,ai_paused,assigned_agent&limit=1`);
       if (!conversations?.length || conversations[0].status === "closed") return json({ success: false, message: "This conversation is unavailable or closed." }, 409, origin);
+      const conversation = conversations[0];
+
+      if (conversation.channel === "whatsapp") {
+        const idempotencyKey = String(input?.idempotencyKey || "");
+        if (!/^[0-9a-f-]{36}$/i.test(idempotencyKey)) return json({ success: false, message: "A valid message idempotency key is required. Please retry from the support inbox." }, 400, origin);
+        if (!conversation.customer_phone || !/^\\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This WhatsApp conversation has no valid customer phone number." }, 409, origin);
+        if (conversation.assigned_agent && conversation.assigned_agent !== agent.id) return json({ success: false, message: "This conversation is assigned to another support agent." }, 409, origin);
+
+        const previous = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
+        if (previous?.length) {
+          return json({ success: true, duplicate: true, deliveryStatus: previous[0].delivery_status || "queued", providerMessageId: previous[0].provider_message_id || null }, 200, origin);
+        }
+
+        const optedOut = await db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`);
+        if (optedOut?.[0]?.opted_out === true) return json({ success: false, message: "This customer has opted out of WhatsApp messages. No reply was sent." }, 409, origin);
+
+        const lastCustomerMessageAt = conversation.last_customer_message_at ? Date.parse(conversation.last_customer_message_at) : NaN;
+        const ageMs = Date.now() - lastCustomerMessageAt;
+        if (!Number.isFinite(lastCustomerMessageAt) || ageMs < 0 || ageMs >= 24 * 60 * 60 * 1000) {
+          return json({ success: false, code: "whatsapp_service_window_closed", message: "The 24-hour WhatsApp customer-service window has expired. A customer must message again, or an approved WhatsApp template must be used. This free-form reply was not sent." }, 409, origin);
+        }
+
+        // Pause automation and claim the conversation before any human reply is sent.
+        await db(`support_conversations?id=eq.${id}`, "PATCH", {
+          status: "human", ai_paused: true, assigned_agent: agent.id,
+          last_message_at: new Date().toISOString(),
+        });
+
+        let queued: any[];
+        try {
+          queued = await db("support_messages", "POST", [{
+            conversation_id: id, sender_type: "agent", sender_user_id: agent.id,
+            body: message, channel: "whatsapp", delivery_status: "queued",
+            idempotency_key: idempotencyKey,
+            message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound" },
+          }]);
+        } catch (error) {
+          const duplicate = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
+          if (duplicate?.length) return json({ success: true, duplicate: true, deliveryStatus: duplicate[0].delivery_status || "queued", providerMessageId: duplicate[0].provider_message_id || null }, 200, origin);
+          throw error;
+        }
+        const queuedMessage = queued?.[0];
+        if (!queuedMessage?.id) throw new Error("Could not safely queue the WhatsApp support reply.");
+
+        let providerMessageId: string;
+        try {
+          providerMessageId = await sendWhatsAppSupportText(conversation.customer_phone, message);
+        } catch (error) {
+          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
+            delivery_status: "failed",
+            message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: String(error instanceof Error ? error.message : "provider_send_failed").slice(0, 300) },
+          });
+          return json({ success: false, deliveryStatus: "failed", message: error instanceof Error ? error.message : "WhatsApp support reply failed." }, 502, origin);
+        }
+        try {
+          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
+            provider_message_id: providerMessageId, delivery_status: "sent",
+          });
+        } catch {
+          // The provider accepted the message. Keep the idempotency row queued;
+          // never re-send merely because persistence of the receipt ID failed.
+          return json({ success: true, deliveryStatus: "queued", providerMessageId, persistencePending: true }, 202, origin);
+        }
+        return json({ success: true, deliveryStatus: "sent", providerMessageId }, 200, origin);
+      }
+
       await db("support_messages", "POST", [{ conversation_id: id, sender_type: "agent", sender_user_id: agent.id, body: message }]);
       await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", assigned_agent: agent.id, last_message_at: new Date().toISOString() });
       return json({ success: true }, 200, origin);
