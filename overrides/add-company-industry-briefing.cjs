@@ -30,7 +30,7 @@ const mainClose=html.indexOf('</main>',html.indexOf('<div id="workspace"'));
 if(mainClose<0) throw new Error('Could not locate Company Admin workspace end');
 html=html.slice(0,mainClose)+panel+html.slice(mainClose);
 html=replaceOnce(html,'<link rel="stylesheet" href="company-section-pages.css?v=company-active-nav-support-workspaces-20261229-v2">','<link rel="stylesheet" href="company-section-pages.css?v=company-active-nav-support-workspaces-20261229-v2"><link rel="stylesheet" href="industry-briefing.css?v=industry-briefing-letterhead-20261213-v1">','Briefing CSS link');
-html=replaceOnce(html,'<script defer src="section-pages.js?v=company-admin-live-overview-20261229-v1"></script>','<script defer src="section-pages.js?v=company-admin-live-overview-20261229-v1"></script><script defer src="industry-briefing.js?v=industry-briefing-letterhead-20261213-v1"></script>','Briefing script link');
+html=replaceOnce(html,'<script defer src="section-pages.js?v=company-admin-support-page-dom-20261229-v2"></script>','<script defer src="section-pages.js?v=company-admin-support-page-dom-20261229-v2"></script><script defer src="industry-briefing.js?v=industry-briefing-letterhead-20261213-v1"></script>','Briefing script link');
 write('index.html',html);
 let pages=read('section-pages.js');
 pages=replaceOnce(pages,
