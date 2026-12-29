@@ -51,6 +51,34 @@ async function db(path: string, method = "GET", body?: unknown) {
   return data;
 }
 
+
+async function sendSupportReplyPush(userId: string | null, conversationId: string) {
+  if (!userId || !serviceKey || !supabaseUrl) return;
+  try {
+    const response = await fetch(`${supabaseUrl}/functions/v1/push-notifications`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        action: "send",
+        user_id: userId,
+        title: "New SwiftHaul Support reply",
+        body: "You have a new reply from SwiftHaul Support. Sign in to view it.",
+        url: "/support/#support-account-title",
+        tag: `support-reply-${conversationId}`,
+        type: "support_reply",
+        category: "support",
+      }),
+    });
+    if (!response.ok) console.error("Support push dispatch failed", response.status);
+  } catch (error) {
+    console.error("Support push dispatch error", String(error).slice(0, 160));
+  }
+}
+
 async function sendWhatsAppSupportText(phone: string, message: string) {
   const token = env("WHATSAPP_ACCESS_TOKEN");
   const phoneId = env("WHATSAPP_PHONE_NUMBER_ID");
@@ -436,7 +464,7 @@ Deno.serve(async (req: Request) => {
       const id = String(input?.conversationId || "");
       const message = typeof input?.message === "string" ? input.message.trim() : "";
       if (!/^[0-9a-f-]{36}$/i.test(id) || !message || message.length > 2000) return json({ success: false, message: "A conversation and a message of up to 2,000 characters are required." }, 400, origin);
-      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,last_customer_message_at,ai_paused,assigned_agent&limit=1`);
+      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,last_customer_message_at,ai_paused,assigned_agent,customer_user_id&limit=1`);
       if (!conversations?.length || conversations[0].status === "closed") return json({ success: false, message: "This conversation is unavailable or closed." }, 409, origin);
       const conversation = conversations[0];
 
@@ -537,6 +565,7 @@ Deno.serve(async (req: Request) => {
 
       await db("support_messages", "POST", [{ conversation_id: id, sender_type: "agent", sender_user_id: agent.id, body: message }]);
       await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", assigned_agent: agent.id, last_message_at: new Date().toISOString() });
+      await sendSupportReplyPush(conversation.customer_user_id || null, id);
       return json({ success: true }, 200, origin);
     }
     if (action === "agent_close") {
