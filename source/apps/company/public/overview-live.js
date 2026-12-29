@@ -30,7 +30,7 @@
     ["Pending driver applications", "pending_driver_applications", "Awaiting verification or onboarding review", "drivers"],
     ["Active customer accounts", "active_customer_accounts", "Currently active customer accounts", "customers"],
     ["New customers this month", "new_customers_month_to_date", "Active customer accounts created this month", "customers"],
-    ["Unresolved operations alerts", "open_operations_alerts", "New or acknowledged events", "notifications"],
+    ["Unresolved operations alerts", "open_operations_alerts", "New or acknowledged events", "operations-alerts"],
     ["Failed notification attempts", "failed_notifications_7d", "Last 7 days · delivery attempts", "notifications"]
   ];
 
@@ -70,7 +70,7 @@
     }
     const list = make("div", "overview-alert-list");
     alerts.forEach(alert => {
-      const page = alert.related_waybill ? "dispatch" : "notifications";
+      const page = alert.related_waybill ? "dispatch" : "operations-alerts";
       const item = make("a", "overview-alert-item");
       item.href = "?page=" + page;
       item.dataset.page = page;
