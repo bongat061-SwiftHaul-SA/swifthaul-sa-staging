@@ -1,0 +1,160 @@
+# Cash exposure and payout safety gates — January 2027 beta
+
+**Status:** design/review artifact only. This document does not implement a database migration, change a function, configure a provider, or authorize live money movement.
+
+**Baseline:** current `main` at `f0c8d206e5c8535c9471287206efc43d94ef8989` (2026-12-30 review). Findings below are based on the read-only staging review and source inspections recorded in the January beta readiness work. Re-run all source and schema checks against the exact release candidate before implementation.
+
+## Release decision
+
+Do not enable real cash dispatch, cash reconciliation, or cash-funded driver payouts until the invariants and acceptance tests below are implemented and proven against PostgreSQL concurrency. A static source check or in-memory lock simulation is not sufficient evidence.
+
+The staging snapshot reviewed on 2026-12-29 contained no cash bookings, receipts, ledger entries, deposits, payout queue items, payout requests, driver payout records, fleet transfers, or `driver_cash_exposures` relation. This is an empty staging baseline, not proof that production has no exposure. Do not backfill synthetic balances or infer cash status from a null payment source.
+
+## 1. Canonical accounting model
+
+Create one authoritative, auditable exposure model per driver and currency. The database transaction—not an Edge Function read followed by REST writes—must own the state transition.
+
+At minimum, distinguish these amounts rather than collapsing them into one balance:
+
+- **Cash collected:** verified customer cash received by the driver for a specific waybill.
+- **Cash deposited:** funds independently confirmed as credited to the company account and allocated to specific receipt/waybill records.
+- **Cash still due:** collected cash less verified, allocated deposits and approved reversals.
+- **Cash payout held:** delivery earnings that cannot be released while the driver's cash due, deposit discrepancy, unresolved custody, or reconciliation exception is non-zero.
+- **Payout reserved / submitting / provider-unknown / paid:** distinct payout lifecycle states. A request or provider timeout is not proof of payment.
+
+Use integer minor units (ZAR cents), immutable ledger events, stable event keys, and explicit provenance. Never use floating-point arithmetic for money. Ledger corrections must be compensating events; do not rewrite or delete historical entries.
+
+A driver's exposure must be calculated from the canonical ledger and reservation records under a consistent lock. Cached totals may accelerate reads but must be reconciled against the ledger before money-moving transitions. Define the treatment of refunds, chargebacks, partial deposits, reversals, fees, and adjustments before rollout.
+
+## 2. Required transaction invariants
+
+### CEX-01 — single serialization boundary
+
+Every operation that can create, transfer, reduce, or settle driver cash exposure must acquire the same canonical driver-level advisory/row lock in a consistent order. The lock key and ordering must be shared by dispatch, cash receipt, deposit allocation, reassignment, delivery completion, and payout reservation. Existing split lock namespaces (dispatch seed `20261219` versus cash/payout seed `0`) are not a common serialization boundary.
+
+Lock all affected drivers in stable sorted order for reassignment or cross-driver transfers. Lock the booking/waybill and relevant deposit/payout rows in a documented global order to avoid deadlocks. Enforce uniqueness at the database level as the final idempotency barrier.
+
+### CEX-02 — reserve exposure before dispatch acceptance
+
+A cash booking must reserve its maximum collectible exposure against the assigned driver's available cash-exposure capacity in the same transaction that assigns/accepts the booking. The configured exposure limit must be an explicit business policy, not a hard-coded guess. If the limit is absent, invalid, exceeded, or cannot be read, fail closed for cash dispatch.
+
+Concurrent offers and manual assignment must use the same reservation transaction. Stacking must account for all open cash reservations, not just active-delivery count or vehicle capacity.
+
+### CEX-03 — payment-method changes are atomic
+
+Changing a booking between cash and electronic payment must atomically release or create the appropriate exposure reservation and update the booking payment state. The operation must reject races with Paystack, PayFast, EFT, webhook callbacks, offer acceptance, pickup, and manual assignment. Unknown provider outcomes must not restore cash eligibility.
+
+### CEX-04 — pickup receipt is idempotent and exact
+
+Cash collection is permitted only for the assigned, eligible driver and the correct waybill, after the required arrival/pickup state. The receipt amount must equal the booking's authorized cash amount and currency. Require a stable client operation ID/idempotency key bound server-side to driver, booking, amount, and payload digest. Repeating the same request returns the original result; reusing the key with different data is rejected and audited.
+
+The transaction must create the receipt and ledger event, mark the booking paid by cash, and transition the reservation/exposure exactly once. A partial write must roll back completely.
+
+### CEX-05 — custody and reassignment are explicit
+
+A failed, cancelled, or reassigned delivery does not prove that cash was never collected or that custody ended. Reassignment must transfer an uncollected reservation or preserve a collected-cash liability according to verified custody evidence, within one transaction and with both drivers locked. Never clear a driver's exposure merely because a booking status changed.
+
+### CEX-06 — deposits require independent bank-credit evidence
+
+A driver-uploaded proof image or a supplied bank reference is not bank-credit verification. Reconciliation must require a trusted bank statement/import or independently verified transaction record, unique external credit identity, exact amount/currency, credited account, timestamp, and allocation to one or more identified receipts. Prevent double allocation of one credit and over-allocation of a receipt.
+
+Support partial deposits only with explicit allocation rows and remaining balances. Record maker, checker, evidence source, decision, and reason. Where maker-checker is required, the depositor/submitter cannot approve their own reconciliation. Reversals must be separate audited events with linked original allocations.
+
+### CEX-07 — exposure and ledger must reconcile before release
+
+A payout eligibility transaction must verify the driver's ledger balance, deposit allocations, open reservations, unresolved discrepancies, custody exceptions, refunds/reversals, and all payout reservations. Missing ledger rows, duplicate keys, negative/inconsistent totals, unavailable schema, or failed reconciliation must block release. A test such as `sum(amount_cents) > 0` is not a safe completeness check.
+
+For the beta's conservative policy, any unresolved cash due or reconciliation exception blocks cash-funded driver payout. Do not allow unrelated positive and negative entries to offset without event-level allocation and provenance.
+
+### CEX-08 — payout reservation is atomic and unique
+
+Create a durable payout intent and reserve the exact eligible amount under the same canonical driver lock. Enforce one active intent per source earning/waybill and prevent the same earning from being reserved through delivery payout, manual payout, weekly batch, legacy `driver_payouts`, or fleet-transfer paths. Every payout writer and callback must consult the same guard.
+
+### CEX-09 — provider outcomes are not binary on timeout
+
+Use durable states such as `queued`, `submitting`, `provider_unknown`, `succeeded`, `failed_definitive`, and `manual_review`. Persist the provider idempotency/reference before submission where supported. A timeout, connection reset, malformed response, or lost acknowledgement after request submission is `provider_unknown`, not definitive failure. Reconcile by the same provider reference before any retry. Never create a new transfer blindly after an ambiguous outcome.
+
+### CEX-10 — webhook and callback transitions are monotonic
+
+Persist provider event identity and payload digest under a unique constraint. Duplicate identical events are acknowledged idempotently; reused event IDs with different payloads are quarantined. State transitions must be atomic and monotonic; stale or contradictory callbacks cannot regress a successful transfer or refund. Refund/reversal transitions need their own event ledger and must not silently mutate original cash receipts.
+
+## 3. Existing source-level gaps to close
+
+The reviewed source showed the following areas requiring a single canonical design and regression coverage:
+
+- `dispatch-offers` acceptance uses an atomic route-proof RPC, but no cash-exposure reservation check was found.
+- `dispatch-operations` manual assignment uses multiple REST writes and lacks a common driver dispatch/cash lock; partial route/event writes are possible.
+- `dispatch-routes` route creation is atomic, but the reviewed flow lacked a shared driver cash-exposure/capacity/stacking guard.
+- Failed-delivery reassignment has sorted driver locks but does not transfer or validate cash exposure/custody.
+- `customer-portal` payment-method selection and Paystack/PayFast/EFT initialization include read-then-write paths; payment callbacks are additional competing writers.
+- `record_driver_cash_receipt` validates important booking/driver/pickup/amount conditions and writes a receipt plus ledger event, but lacks a stable caller idempotency key/fingerprint and exposure reservation.
+- Deposit proof submission establishes storage ownership, not actual bank credit. Reconciliation accepts admin action but does not independently verify bank credit or preserve full allocation provenance.
+- The reconciliation trigger that enqueues cash delivery payouts checks a ledger sum but does not enforce the complete exposure model.
+- `claim_driver_delivery_payout_batch` has a positive-only ledger check; missing or negative/inconsistent ledger states can pass.
+- Manual payout request/review and legacy reservation paths do not consistently use a canonical cash-exposure guard.
+- Guard coverage must include `driver_payouts`, `fleet_payout_transfers`, payout callbacks, refund/reversal callbacks, and any legacy or externally callable RPC path—not only the current Edge Function entry points.
+- The current staging database review found no `driver_cash_exposures` relation. Existing migrations and the applied migration ledger were not one-to-one; do not invent a migration number or apply a guessed migration until lineage is reconciled.
+
+These are review findings, not a claim that all paths are reachable in production. Reconfirm active callers, grants, RLS, function versions, and deployed source before remediation.
+
+## 4. Minimum PostgreSQL acceptance test matrix
+
+Tests must run against a disposable PostgreSQL/Supabase environment with the actual schema, constraints, RPCs, and transaction semantics. In-memory mocks are supplementary only.
+
+| ID | Concurrent / failure scenario | Required outcome |
+|---|---|---|
+| PG-CEX-01 | Two cash offers accepted concurrently for one driver, together exceeding configured exposure limit | At most one commits; other receives safe capacity rejection |
+| PG-CEX-02 | Manual assignment races with offer acceptance for same driver | Same lock/reservation boundary; no overbooking |
+| PG-CEX-03 | Cash-to-card change races with cash receipt and payment initialization | Exactly one valid payment state; no duplicate exposure or receipt |
+| PG-CEX-04 | Duplicate receipt request with same key and same payload | One receipt/ledger event; stable original response |
+| PG-CEX-05 | Same idempotency key reused with different amount/waybill | Reject, audit, no ledger mutation |
+| PG-CEX-06 | Receipt transaction fails between receipt, ledger, booking, and reservation writes | Full rollback |
+| PG-CEX-07 | Driver reassignment races with receipt or deposit reconciliation | Consistent custody and exposure; no loss/double transfer |
+| PG-CEX-08 | Deposit proof uploaded without matching bank-credit evidence | Remains pending; no exposure reduction |
+| PG-CEX-09 | Same bank credit imported twice or allocated beyond its value | Unique credit and allocation constraints reject duplicate/over-allocation |
+| PG-CEX-10 | Partial deposit followed by second deposit and reversal | Correct per-receipt outstanding balance with immutable provenance |
+| PG-CEX-11 | Missing ledger, negative ledger, duplicate event, or inconsistent cached total at payout claim | Payout blocked and exception surfaced |
+| PG-CEX-12 | Two payout paths reserve the same earning concurrently | One unique reservation; no double payout |
+| PG-CEX-13 | Payout provider accepts request but response times out | Durable `provider_unknown`; no blind second transfer |
+| PG-CEX-14 | Duplicate, stale, out-of-order, or conflicting provider callbacks | Idempotent monotonic transition; conflict quarantined |
+| PG-CEX-15 | Refund/reversal races with payout reservation | Serialization prevents release of reversed/ineligible earning |
+| PG-CEX-16 | Driver has unresolved cash due while non-cash earnings are available | Conservative beta policy blocks payout pending reconciliation |
+| PG-CEX-17 | Lock acquisition in opposite-driver reassignment order | Stable sorted locking; no deadlock or partial reassignment |
+| PG-CEX-18 | Every legacy RPC, fleet payout and callback entry point invoked directly | Same exposure and idempotency controls apply or invocation is denied |
+
+For each test capture transaction result, resulting booking state, reservation rows, immutable ledger events, payout intent, provider reference state, and audit event. Assert invariants after both successful and rejected transactions.
+
+## 5. Rollout gates
+
+1. Reconcile migration history and schema lineage; identify the authoritative current migration head.
+2. Inventory every deployed writer, RPC grant, trigger, callback, scheduled worker, and legacy payout path against live source snapshots.
+3. Agree and document exposure limit, currency, deposit allocation policy, maker-checker roles, refund treatment, and exception handling. Do not infer these business policies.
+4. Implement one canonical database transaction/RPC and shared lock strategy; migrate all writers to it.
+5. Add unique constraints and durable provider-outcome/idempotency records. Prove migration compatibility and rollback strategy on disposable staging clone.
+6. Run the PostgreSQL concurrency matrix above, including fault injection and provider sandbox simulations with controlled sinks.
+7. Reconcile staging data read-only before and after tests; test data must be synthetic and isolated.
+8. Obtain explicit approval for applying staging migrations and deploying staging functions. Production remains separately gated.
+9. Perform a controlled cash lifecycle rehearsal with no real money first. Only separately approved real-money tests may proceed after all preceding gates pass.
+
+## 6. Explicitly out of scope
+
+This document does not authorize or perform:
+- database writes, schema migrations, grants, RLS changes, or backfills;
+- Supabase function deployment or provider dashboard changes;
+- Paystack recipient creation, bank validation requests, transfers, payouts, refunds, or webhook replays;
+- driver/customer notifications, dispatches, or real cash collection;
+- changes to published tariffs, exposure limits, or legal terms.
+
+## 7. Beta go/no-go checklist
+
+- [ ] Canonical exposure ledger and reservation model reviewed and approved.
+- [ ] All dispatch, payment, cash, deposit, reassignment, payout, refund, and callback writers inventoried.
+- [ ] One shared transaction/lock boundary implemented and verified.
+- [ ] Deposit credits independently verified and allocated exactly once.
+- [ ] Missing/negative/inconsistent ledger states fail closed.
+- [ ] All payout paths and legacy entry points covered by the same guard.
+- [ ] Durable provider-unknown recovery and webhook deduplication implemented.
+- [ ] PostgreSQL concurrency and failure matrix passes on disposable staging clone.
+- [ ] Migration lineage reconciled and rollback tested.
+- [ ] Staging rollout separately approved and verified.
+- [ ] Production rollout separately approved; no implicit promotion from staging.
