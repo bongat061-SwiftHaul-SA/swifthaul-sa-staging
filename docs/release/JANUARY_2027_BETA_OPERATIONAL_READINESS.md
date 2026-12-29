@@ -1132,3 +1132,61 @@ One database-owned contract should be the sole authority for all ways a driver a
 Required mock-only PostgreSQL concurrency tests include: two dispatchers assigning different bookings to the same last-capacity driver; two offers accepted concurrently; offer acceptance racing dispatcher assignment; cash assignment racing automatic/manual payout claim; cash assignment racing cash receipt/deposit/reconciliation; duplicate HTTP retries; audit/outbox insert failure; route-stop uniqueness; and staging allowlist expiry/owner mismatch. Assert that no interleaving can create both a new cash exposure and a payout reservation beyond the driver's available liability policy.
 
 **Disposition:** source review confirms the current dispatcher assignment path is a multi-request REST sequence and the offer-creation path is also non-atomic. Driver offer acceptance has an RPC mutation boundary but requires inspection of the RPC's full internal checks and transaction writes. Keep dispatch-volume increase and all payouts on **HOLD** until one canonical DB contract and isolated PostgreSQL concurrency evidence exist. Documentation only; no Edge Function invocation/deployment, SQL migration, database write, provider call, customer/driver message, notification, dispatch, payment, transfer, payout, APK build or workflow dispatch was performed.
+
+
+## 33. Database implementation of driver offer acceptance — exact RPC inspection (2026-12-29)
+
+Read-only PostgreSQL catalog inspection retrieved the complete definitions of:
+- `public.accept_driver_delivery_offer(p_driver_user_id uuid, p_waybill text, p_offer_id uuid)`.
+- Its five-argument implementation `public.accept_driver_delivery_offer_with_route_proof(p_driver_user_id uuid, p_waybill text, p_offer_id uuid, p_route_verification_id uuid, p_cargo_verification_id uuid)`.
+- `public.driver_can_accept_work(p_driver_user_id uuid)`.
+
+The three-argument RPC called by `dispatch-offers` delegates to the five-argument implementation with null route/cargo proof IDs.
+
+### 33.1 What the acceptance transaction already protects
+
+The five-argument function performs one database transaction and, in order:
+
+1. Acquires `lock_driver_dispatch_route(p_driver_user_id)`.
+2. Locks the driver profile row `FOR UPDATE`, requiring online status.
+3. Rechecks active driver account.
+4. Locks the offer row `FOR UPDATE`, verifying driver ownership, waybill, offered status and expiry.
+5. Locks the booking row `FOR UPDATE`, verifying pending/unassigned/not refunded, counter-offer resolved and payment confirmed unless cash.
+6. Rechecks staging-test allowlist/customer ownership or `driver_can_accept_work`.
+7. Counts active bookings and reads vehicle-class capacity; enforces capacity and stacking rules.
+8. For stacked work, validates and consumes the route proof, current driver location, route snapshot, cargo verification, vehicle capacity and parcel measurements.
+9. Updates booking assignment/status.
+10. Inserts pickup/drop-off route stops.
+11. Marks the selected offer accepted and cancels other still-offered rows for the waybill.
+12. Inserts the `delivery_status_events` audit event.
+
+Unlike the Edge Function's prechecks, these database checks and writes execute within the RPC transaction. A failure in the transaction rolls back the booking, offer, route-stop and event writes together. The separate Edge Function audit insert after the RPC is therefore redundant for the acceptance event and is not the authoritative event write.
+
+### 33.2 Remaining cash/payout concurrency gap
+
+The acceptance RPC calls `lock_driver_dispatch_route`, which is the dispatch-route lock family previously identified with advisory-lock seed `20261219`. Cash receipt/deposit and automatic payout claim use the separate per-driver advisory-lock family with seed `0`.
+
+The inspected acceptance function does not:
+- Acquire the seed-0 cash/payout lock.
+- Read or validate the authoritative cash-clearing liability.
+- Create a durable active-cash-booking exposure reservation before the assignment commits.
+- Coordinate with the payout claim's exact-zero decision.
+
+Consequently, its existing transaction protects offer acceptance against other operations using the dispatch lock and row locks, but it does not by itself serialize cash assignment against payout claim/cash receipt/deposit. A cash booking can become assigned without a cash-ledger receipt row or other exposure record visible to payout claim.
+
+**Important refinement:** do not replace the proven offer-acceptance transaction with a weaker sequence. Extend or wrap the database-owned acceptance/assignment contract so that it acquires the canonical cash/payout lock in a globally consistent lock order and records active cash exposure atomically. The direct dispatcher assignment path should call that same contract rather than directly updating `customer_bookings`.
+
+### 33.3 Eligibility nuance
+
+`driver_can_accept_work` calls `refresh_driver_online_eligibility`, reads the driver profile, and allows the narrow staging-test-driver exception when onboarding is pending review and verification is pending/pending_review; otherwise it returns `can_go_online`. The acceptance RPC separately checks active account and online status, and applies the staging customer allowlist. Preserve these existing, deliberately narrow staging rules; they are not general permission to bypass production PrDP/approval requirements.
+
+### 33.4 Revised implementation direction
+
+- Keep the current offer-acceptance RPC's row locks, route/cargo proof validation, booking/offer/route-stop/event atomicity and idempotent conflict behavior.
+- Introduce a documented lock order that serializes dispatch assignment/acceptance, cash exposure changes and payout claims without deadlocks.
+- Add a durable exposure record for an assigned/accepted cash booking before a cash receipt exists; transition/release it only through explicit cancellation-before-pickup, cash receipt, custody exception, deposit and reconciliation states.
+- Make payout claim evaluate both the exact-zero authoritative ledger and all active/unresolved exposure reservations under that same lock. Missing/unreadable exposure evidence must hold.
+- Refactor `dispatch-operations` direct assignment to call the shared database contract and move customer/driver notifications to a durable transactional outbox.
+- Add isolated PostgreSQL tests for the acceptance RPC racing payout claim, direct assignment racing payout claim, cash receipt/deposit and concurrent dispatch requests; test lock ordering and deadlock retries.
+
+**Disposition:** offer acceptance is transactionally sound for its current dispatch/route domain, but not yet integrated with cash exposure/payout liability. Direct dispatcher assignment remains a separate multi-request REST path. Payout and dispatch-volume HOLD remain unchanged. Read-only catalog inspection only; no function execution, data mutation, migration, deployment, payment, payout, notification, dispatch, APK build or workflow dispatch was performed.
