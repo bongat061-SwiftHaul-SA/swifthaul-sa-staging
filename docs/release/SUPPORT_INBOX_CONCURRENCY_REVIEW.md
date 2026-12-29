@@ -36,3 +36,24 @@ Checked `supabase/functions/swift-support-inbox/index.ts` on the main branch on 
 ## Release gate
 
 Do not deploy this handler or apply a database migration as part of the review. Keep human support operational changes behind a draft PR until atomic claim, assignment policy, auditability, and concurrency tests are demonstrated.
+
+## Additional source verification (2026-12-29)
+
+A fresh read of `supabase/functions/swift-support-inbox/index.ts` on `main` confirms the findings and identifies two further details:
+
+- `agent_claim` PATCHes by conversation ID alone and sets both `status=human` and `assigned_agent`; there is no conditional predicate protecting an existing assignee or closed status.
+- `agent_send` selects only `id,status`, inserts the message, then unconditionally PATCHes the conversation to `status=human` and assigns it to the sending agent. Thus a reply can overwrite a different agent's assignment as well as create a message/state partial-failure window.
+- `agent_close` PATCHes the conversation by ID alone to `status=closed`; it does not check current assignment or status before closing. Confirm whether any active agent is permitted to close any conversation, or whether close must follow the same ownership/supervisor policy.
+- Customer-side `request_human` and `send` also update conversation state and insert messages in separate requests. These are separate consistency/idempotency concerns, not proof of a malicious action.
+
+### Expanded mock-only acceptance cases
+
+1. Two agents claim one unassigned conversation concurrently: exactly one wins; the other receives a stable conflict.
+2. Agent A owns a conversation; Agent B attempts claim, send, and close: each result follows the explicitly chosen pooled-team or owner-only policy without silent reassignment.
+3. A stale claim or close races with a conversation already closed: closed state remains terminal.
+4. Message insert succeeds but conversation update fails: retry does not duplicate the message and the queue remains recoverable.
+5. Conversation update succeeds but message insert fails: transactional behavior or a durable recovery path prevents a silent state/message mismatch.
+6. Repeated request-human/send submissions with the same idempotency key produce one durable message/event.
+7. Supervisor reassignment is separately authorized, reasoned, and audited.
+
+These additions are source-review findings and test requirements only. No live support endpoint was invoked and no runtime or database change was made.
