@@ -2268,3 +2268,106 @@ Acceptance requires all mandatory races and failure injections to pass repeatedl
 Stage F remains a specification until a separately approved implementation PR introduces the canonical schema/functions and a disposable PostgreSQL harness. The current in-memory recovery harness remains supplemental evidence only. No live or staging database mutation, migration, Edge Function deployment, payout, deposit, reconciliation, provider call, customer/driver communication, dispatch, APK build or release was performed for this section.
 
 **Release disposition:** payout, fleet-transfer and dispatch-volume expansion remain HOLD until Stages A–F have implementation evidence, accounting/operations signoff and explicit release approval.
+
+
+## 47. Stage G — current deployed source-level implementation gap review
+
+### 47.1 Snapshot scope and refreshed deployed versions
+
+A read-only review was performed against the active staging Supabase project on 2026-12-29. It inspected the current active Edge Function inventory, selected PostgreSQL function definitions, function execution grants and enabled triggers. No function was invoked, no provider request was made, and no database object or row was changed.
+
+The currently listed relevant active Edge Function versions are:
+
+| Edge Function | Current active version | Earlier review version |
+|---|---:|---:|
+| driver-cash-operations | 20 | 19 |
+| driver-delivery-payout-worker | 10 | 9 |
+| paystack-driver-payout | 28 | 27 |
+| driver-payouts | 42 | 41 |
+| paystack-payouts | 27 | 26 |
+| customer-portal | 76 | 75 |
+| paystack-payment-initialize | 33 | 33 |
+| paystack-webhook | 43 | 43 |
+| dispatch-offers | 60 | 59 |
+| dispatch-operations | 85 | 84 |
+| dispatch-routes | 30 | 29 |
+
+The deployed source digests for driver-delivery-payout-worker v10 and paystack-driver-payout v28 match the exact source digests archived in PR #165 for the previously inspected v9 and v27 snapshots respectively. The version increments do not represent a source-content change for those two functions. This is a digest match, not a general assumption that other version increments are no-ops. The other listed functions require their own current-source comparison before any candidate is described as parity-complete.
+
+### 47.2 Confirmed cash receipt implementation
+
+The active record_driver_cash_receipt SQL function is security-definer, owned by postgres, and has an empty search_path. It takes a driver advisory transaction lock using hash seed 0, then a waybill advisory lock using seed 0, locks the booking row, verifies the authenticated driver owns the booking, requires payment_method='cash', status='accepted', and arrived_pickup_at to be set, and requires a positive amount equal to customer_total_cents (falling back to rounded price * 100). It inserts a receipt and cash_received_from_customer ledger event, then marks the booking paid with payment_source='cash'.
+
+This confirms useful protections: assigned-driver ownership, pickup-arrival gate, exact booking-total match, signature-object ownership, and a database uniqueness constraint on receipt waybill (as previously inventoried). It does not implement the Stage A–C exposure relation, a canonical lock namespace shared with dispatch, or a client-supplied stable idempotency key/payload fingerprint. The receipt reference is generated server-side; a retry after an ambiguous client response needs a defined way to recover the existing receipt instead of treating the unique-waybill conflict as an unexplained failure. The driver/waybill lock pair also needs to be reconciled with the final global lock order rather than considered canonical by itself.
+
+### 47.3 Confirmed deposit submission and reconciliation implementation
+
+The active create_driver_cash_deposit SQL function is security-definer, owned by postgres, empty search_path. It takes the driver seed-0 advisory lock, permits eft or participating_store, rejects another deposit in awaiting_deposit or proof_submitted, sums the driver's cash ledger, rejects a requested deposit larger than that balance, and creates a deposit instruction with a generated reference. submit_driver_cash_deposit_proof verifies the authenticated driver's ownership of a storage object and changes the instruction to proof_submitted.
+
+These are submission/evidence controls, not independent confirmation of bank credit. The deposit creation path does not bind an independently verified bank-statement credit identity, and the proof-submission path does not reconcile ledger liability. No active cash-exposure rows exist in the inspected schema.
+
+The active reconcile_driver_cash_deposit function requires an active admin and a deposit in proof_submitted. It first locks the deposit ID using seed 0, then locks the driver using seed 0, checks that the submitted deposit amount does not exceed the current ledger balance, marks the deposit reconciled with a supplied bank statement reference, and inserts a negative cash_deposit_reconciled ledger event. Partial deposits are therefore possible, with residual ledger liability remaining. However, the supplied statement reference is not itself proof of an independently verified bank credit. The current lock order (deposit, then driver) differs from the Stage B proposed driver, waybill, then deposit/ledger order. Maker-checker separation, unique external bank-credit identity, allocation-level provenance, and compensating reversal workflow remain unproven or absent from the inspected function.
+
+### 47.4 Reconciliation trigger and automatic queue behavior
+
+An enabled trigger enqueue_cash_delivery_payouts_after_reconciliation runs after insertion of a cash_deposit_reconciled ledger event. Its function takes the driver seed-0 advisory lock, sums the cash ledger with coalesce(sum(...),0), and returns without enqueueing if the aggregate is not exactly zero. At exact zero it selects delivered, paid, non-refunded cash bookings with verified recipient PIN and positive earning-ledger entries, then inserts queue rows with ON CONFLICT (waybill) DO NOTHING.
+
+This is a useful exact-zero check at the enqueue boundary and idempotency on waybill. It still lacks the proposed exposure check, does not establish that every source item has been reconciled rather than offset by unrelated entries, and uses a trigger as a scheduling side effect rather than a fully specified durable outbox contract. The queue trigger subsequently invokes the payout worker; that provider path must independently revalidate under the canonical lock.
+
+### 47.5 Confirmed automatic payout claim gap
+
+The current claim_driver_delivery_payout_batch function is security-definer, owned by postgres, empty search_path, and takes the driver seed-0 advisory transaction lock. It verifies queue ownership/status, active driver account, approved profile, valid approved PrDP, bank details and eligible delivered bookings. Its cash gate calculates coalesce(sum(amount_cents),0) from the cash clearing ledger and blocks only when the result is greater than zero.
+
+Therefore a negative non-zero balance passes this specific cash gate. A missing ledger row is converted to zero, and no active exposure table is checked. A pending or partial deposit is represented only indirectly through ledger balance; an accepted cash booking with no receipt has no ledger liability to detect. The exact deployed worker source digest matches the archived worker snapshot, so PR #152's different candidate source does not remediate this deployed claim path. This remains a confirmed HOLD blocker.
+
+### 47.6 Confirmed manual payout request and approval gaps
+
+Both request_driver_payout and request_driver_payout_secure take the driver seed-0 advisory lock, verify active/approved driver state, prevent an existing pending/approved request, calculate available earnings and create a payout request plus earnings reservation. Neither function checks the cash ledger or a cash-exposure relation in its own body. The enabled guard_driver_payout_cash_liability trigger on driver_payout_requests takes the same seed-0 driver lock and blocks only when v_outstanding > 0. A negative non-zero cash balance is not blocked by that condition; a missing ledger row becomes zero through coalesce.
+
+The trigger is attached to driver_payout_requests only. It does not protect writes to driver_payouts or fleet_payout_transfers. The current review_driver_payout function locks the payout request row and changes it to approved/rejected/paid; the trigger runs on the request table update, but its cash test remains positive-only and there is no active exposure check. The review function does not itself acquire the common canonical driver lock before the request-row lock, so the final global lock order needs to be applied consistently across review, request, cash receipt and deposit reconciliation.
+
+The reserve_paystack_driver_payout function remains present, security-definer, owned by postgres, and configured with search_path=public. It takes the driver seed-0 lock, checks earnings and inserts into legacy driver_payouts plus an earnings reservation. It does not check cash liability or active exposure. Prior source review found no callsite in the reviewed active Edge Functions and its EXECUTE grant is restricted to service_role/postgres (anon/authenticated cannot execute). It is not proven to be a reachable live bypass, but its external service-role reachability and retirement/containment still require verification. The search_path=public on security-definer routines should also be reviewed for safe object resolution and schema CREATE privileges in the dedicated security pass.
+
+### 47.7 Current execution grants and enabled trigger coverage
+
+The inspected function grants show anon cannot execute the selected cash, payout or dispatch acceptance RPCs. Authenticated can execute the driver-facing cash receipt, cash deposit creation, deposit proof submission and deposit reconciliation functions; authenticated cannot execute the selected payout claim, payout request, secure payout request, payout review, legacy payout reservation or dispatch offer acceptance RPCs. Service_role has EXECUTE on all selected functions.
+
+The enabled payout cash guard trigger is on driver_payout_requests only. The reconciliation enqueue trigger is on driver_cash_clearing_ledger for cash_deposit_reconciled; the payout worker hook and admin event trigger are on driver_delivery_payout_queue. No equivalent cash guard trigger was found on driver_payouts or fleet_payout_transfers. This does not alone prove a bypass, but confirms those tables need explicit writer and beneficiary inventory and must not be assumed protected by the request-table trigger.
+
+### 47.8 Source-to-requirement disposition
+
+| Stage F requirement | Current source evidence | Gap/disposition |
+|---|---|---|
+| Shared canonical driver/waybill lock | Dispatch acceptance uses the dispatch lock namespace; cash receipt/deposit/payout use seed 0; reconciliation locks deposit before driver | Not implemented as one shared lock contract |
+| Active cash exposure reservation | No driver_cash_exposures table exists; receipt creates liability only after pickup collection | Pre-receipt active cash bookings are not represented in payout gate |
+| Cash receipt idempotency | Unique waybill/receipt and server-generated receipt reference; no caller idempotency fingerprint | Duplicate retry recovery contract missing |
+| Deposit evidence | Driver-owned proof object and admin-supplied bank reference | Proof upload does not independently verify bank credit |
+| Partial deposit | Ledger debit permits partial amount; residual balance remains | Useful behavior; no allocation-level exposure lineage or verified-credit uniqueness |
+| Reconciliation locking | Deposit lock then driver seed-0 lock | Does not follow proposed global lock order |
+| Enqueue exact zero | Trigger blocks when ledger aggregate is not exactly zero | Useful control; no exposure or per-source-item reconciliation gate |
+| Automatic payout exact zero | Worker claim blocks only balance > 0; coalesces missing ledger to zero | Confirmed blocker: negative/missing state can pass |
+| Manual payout exact zero | Request-table trigger blocks only balance > 0; coalesces missing ledger to zero | Confirmed blocker: negative/missing state can pass |
+| Manual payout exposure gate | No exposure relation/check in request, secure request or review definitions | Not implemented |
+| Legacy payout protection | Legacy RPC writes driver_payouts, no cash guard trigger; service_role-only and no reviewed active callsite | Reachability/containment unresolved; do not call it a proven live bypass |
+| Fleet payout protection | No equivalent guard confirmed on fleet transfer table | Current fleet writer inventory required; HOLD |
+| Independent PostgreSQL concurrency proof | Existing harness is in-memory; no disposable PostgreSQL race evidence attached to these live definitions | Not yet tested |
+| Provider timeout recovery | Candidate harness covers mocked recovery scenarios; deployed source parity differs for the automatic worker | Not certified in deployed runtime |
+
+### 47.9 Required implementation sequence after this review
+
+1. Freeze Finance amount semantics and the distinction between customer cash collected, driver earnings, platform commission and platform fee.
+2. Design and separately approve the additive exposure schema and audited read-only backfill; current staging snapshot has no cash rows to backfill, but dispatch-labelled bookings remain unclassified until source semantics are confirmed.
+3. Implement one canonical lock helper and transaction contract; migrate cash receipt, deposit reconciliation, dispatch assignment/acceptance, cash-method conversion, reassignment and every payout claim to it.
+4. Add exact-zero plus no-active-exposure enforcement to automatic, manual, legacy and fleet paths. Fail closed on missing, NULL, negative, malformed or unreadable state.
+5. Make bank-credit verification and partial allocation independently auditable; retain residual exposure and reversals.
+6. Build the disposable PostgreSQL harness and pass all Stage F races with independent sessions and least-privilege roles.
+7. Compare each updated Edge Function version's full source against the candidate branch, then use mocked provider/notification sinks only. No candidate source is deployed by this review.
+8. Require Engineering, Finance and Operations signoff plus explicit user approval before any schema write, migration, deployment, payout, dispatch expansion or APK release.
+
+### 47.10 Disposition
+
+The current deployed SQL definitions confirm that cash receipt, deposit submission, reconciliation, enqueue, payout request, payout review and automatic claim are separate paths with different lock behavior and incomplete shared exposure protection. The most direct confirmed payout blockers are the positive-only cash gates in automatic claim and manual request-table guard, missing-ledger-as-zero behavior, absent exposure checks, and the unprotected legacy/fleet tables pending reachability and writer review.
+
+This section is a read-only source review. No function was called, no RPC was executed, no trigger fired by a test, no row was changed, and no SQL, migration, permission, Edge Function or provider configuration was modified. No payment, deposit, reconciliation, dispatch, notification, APK build or release action was run.
+
+**Disposition:** automatic driver payouts, manual driver payouts, legacy payouts, fleet transfers and dispatch-volume expansion remain HOLD pending the Stage A–F implementation and independent evidence gates.
