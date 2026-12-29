@@ -22,7 +22,7 @@ function showSignedIn(user) {
   signedIn.hidden = false;
   signedIn.querySelector('[data-support-user]').textContent = user.name || user.email || 'SwiftHaul account';
   signedIn.querySelector('[data-support-role]').textContent = user.role === 'customer' ? 'Customer account verified' : 'Driver account verified';
-  status.textContent = 'Your SwiftHaul identity is verified. Personal activity and support records will appear here once their secure account-linked service is enabled.';
+  signedIn.querySelector('[data-support-auth-status]').textContent = 'Your SwiftHaul identity is verified. Personal activity and support records will appear here once their secure account-linked service is enabled.';
 }
 async function validateSession(session) {
   if (!session?.access_token) return showSignedOut();
