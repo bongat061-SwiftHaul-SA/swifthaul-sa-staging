@@ -88,3 +88,19 @@
 .support-account-reply textarea:disabled{opacity:.55}
 .support-account-reply-actions{display:flex;justify-content:flex-end}
 .support-account-reply-status{min-height:16px;margin:0;color:#b9c5d1;font-size:11px}
+
+
+/* Guest support request forms are intentionally placed near the top, after account support. */
+.guest-support-section{padding-top:58px;padding-bottom:58px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.guest-support-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.guest-support-grid .native-support-panel,.guest-support-grid .native-support-history{margin-top:0;min-width:0}
+@media(max-width:760px){.guest-support-grid{grid-template-columns:1fr}.guest-support-section{padding-top:44px;padding-bottom:44px}}
+
+/* Support reply notification bell */
+.support-notification-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px;border:1px solid #3b4c60;border-radius:10px;background:#111b27}
+.support-notification-bar button{min-height:34px;padding:7px 11px;border:1px solid #607187;border-radius:7px;background:#243548;color:#f1f5f9;font-size:11px;font-weight:700;cursor:pointer}
+.support-notification-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:5px;padding:0 5px;border-radius:20px;background:#e5edf5;color:#17212c;font-size:10px}
+.support-notification-list{display:grid;gap:7px;width:100%}
+.support-notification-item{display:block;width:100%;text-align:left;padding:10px;border:1px solid #3c4c60;border-radius:8px;background:#182536;color:#eaf0f6;font-size:11px;cursor:pointer}
+.support-notification-item small{display:block;margin-top:4px;color:#aebdca;font-size:10px}
+.support-notification-status{margin:0;color:#aebdca;font-size:10px}
