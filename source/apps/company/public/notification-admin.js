@@ -23,7 +23,7 @@
       if(seq!==signupRequest)return;
       signupList.replaceChildren();
       const rows=data?.notifications||[];
-      metric('activity-customer-count',rows.filter(row=>row.type==='customer_signup').length);
+      metric('activity-customer-count',rows.filter(row=>row.type!=='driver_application').length);
       metric('activity-driver-count',rows.filter(row=>row.type==='driver_application').length);
       if(!rows.length){signupStatus.textContent='No customer sign-ups or driver application notifications have been recorded yet.';return;}
       rows.forEach(row=>{
