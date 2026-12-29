@@ -1365,3 +1365,34 @@ The trigger and cron cross-check did not reveal another direct booking assignmen
 3. Check external automation and service-role clients not represented in Supabase Edge Function or pg_cron catalogs. These cannot be ruled out by database catalog inspection alone.
 
 **Disposition:** no additional assignment writer was identified in the inspected triggers or cron commands. The inventory remains provisionally complete only for the inspected active Edge Functions, public SQL functions, relevant triggers and current pg_cron catalog. Keep payout, fleet transfers and dispatch-volume expansion on **HOLD** until the remaining evidence gaps and shared atomic cash-exposure contract are closed. Documentation only; no scheduled job, trigger, notification, Edge Function, database write, deployment or external action was executed.
+
+
+## 37. Scheduled-function bodies and table access boundary (2026-12-29)
+
+### 37.1 Scheduled function body review
+
+Read-only inspection of all four active pg_cron function bodies confirms:
+
+- `generate_daily_admin_operations_digest()` and `generate_weekly_admin_operations_digest()` aggregate booking, failed/delivered, cash-liability and payout-queue metrics, then insert an idempotent `admin_operations_events` digest. They do not assign bookings or invoke dispatch.
+- `process_driver_document_expiry()` updates expired driver-document status, refreshes driver online eligibility, and inserts audit/notification/operations events. It does not mutate booking driver ownership.
+- `enforce_staging_driver_test_access()` expires temporary staging eligibility by updating driver profile verification/onboarding/online flags. It does not mutate bookings or assign work.
+
+The scheduled function bodies were inspected only; none was executed. The document-expiry job can create onboarding notifications and the digest jobs can create admin operations events, so they are not safe to use as test fixtures or dry-run triggers.
+
+### 37.2 Table access and RLS
+
+For `customer_bookings`, `dispatch_routes`, `dispatch_route_stops`, `driver_route_stops` and `driver_delivery_offers`, live catalog checks show:
+- RLS is enabled on all five tables.
+- No table policies were returned for these tables in the inspected `pg_policies` catalog query.
+- `anon` and `authenticated` have no direct SELECT, INSERT or UPDATE table privilege in the inspected checks.
+- `service_role` has direct INSERT and UPDATE privilege.
+
+This is consistent with Edge Function/service-role mediation for these tables, but it makes service-role source coverage essential. It does not prove that every service-role client has been identified, and it does not rule out SECURITY DEFINER functions or external service-role credentials.
+
+### 37.3 Scope qualification
+
+The attempt to fetch and scan every active Edge Function source in one bulk pass exceeded the connector's tool-call budget, so that broad scan did not complete. The known assignment-related functions and the other named candidate functions in sections 32–36 were inspected individually; no claim is made that every deployed Edge Function has been exhaustively source-scanned.
+
+Before marking the assignment-writer inventory closed, complete a paginated or batched source audit of all active Edge Functions, then compare against GitHub integration-branch source and any external service-role consumers. Search patterns must include direct `customer_bookings` update/insert/upsert, `driver_user_id`, `assigned_driver`, dispatch RPC calls, and indirect helper/RPC calls. Treat dynamic table names and generic admin mutation helpers as manual-review candidates.
+
+**Disposition:** the four active scheduled functions are not booking assignment writers. The inspected table privileges/RLS reduce direct client writes but concentrate the security boundary in service-role code. The exhaustive Edge Function scan remains open. Payout, fleet transfers and dispatch-volume expansion remain **HOLD**. Documentation only; no jobs, triggers, database writes, notifications, dispatches, payments, payouts, deployments or APK workflows were executed.
