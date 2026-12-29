@@ -2925,3 +2925,58 @@ A second test-only correction replaced all remaining double-escaped `\\s`/`\\S` 
 This follow-up does not change runtime behavior or remove safeguards. It corrects only the workflow's static pattern matching. Final disposition must use the completed results for commit `26e33c8178e8b3af9c8b0c90f306c1d1053a6944`, not the earlier failed run.
 
 **Status:** test-only correction in the existing draft PR #175; CI pending. No runtime code, database, migration, provider, message, notification or deployment action was performed.
+
+
+## 55. Stage O — current Support Copilot integration candidate #184 review
+
+### 55.1 Candidate and CI snapshot
+
+PR #175 explicitly identifies itself as superseded for integration and directs reviewers to PR #184, branch `integration/whatsapp-support-controls`. PR #184 is based directly on current `main`, is open, non-draft and mergeable at the latest metadata snapshot. Its reviewed head is `afe2fca6a6afdcc44ea50e160b203cb09d93d8fd`. PR #175 remains open but is behind current main and not mergeable; it must not be treated as the active integration candidate.
+
+Five workflows completed on PR #184's reviewed head:
+- Customer/Driver delivery inbox: success.
+- Cloudflare AI assistant: success.
+- SwiftHaul Human Support: success.
+- AI human-support entry points: success.
+- Customer vehicle class selection: failure because `source/tests/customer-vehicle-class-static-check.cjs` is absent from the base ancestry.
+
+PR #161 is the separate test-only restoration of that exact missing file. Its latest reviewed head `25e469884f6a38d7f9cb5c572669ffe3ff21f06a` has its vehicle-class workflow and the other three associated workflows successful; GitHub currently reports it open, draft and mergeable. No merge has been performed. PR #184 remains dependent on the test file being integrated into its base ancestry or another approved, non-duplicative integration solution.
+
+### 55.2 Source review: controls present
+
+The #184 integration candidate preserves the current Support Copilot workspace and contains:
+- STOP/START parsing for supported inbound WhatsApp message forms.
+- A private preference table with RLS enabled and direct anon/authenticated table privileges revoked.
+- Transactional notification suppression and SMS fallback suppression when opted out or when preference lookup errors.
+- Human handoff and automation pause.
+- Free-form reply 24-hour-window checks, approved Utility template discovery, bounded Meta pagination and template approval revalidation.
+- Durable support-message idempotency keys and provider message ID / delivery status mirroring.
+- Deno type-check steps for both the support inbox function and messaging webhook in the integration workflow.
+
+These controls are useful, but static checks and successful builds do not prove transactional or provider-level exactly-once behavior.
+
+### 55.3 Confirmed release blockers remain in #184
+
+The current source still has the following issues:
+1. **Agent claim is not atomic.** `agent_claim` PATCHes a conversation by ID and overwrites `assigned_agent` without a conditional predicate or compare-and-set RPC. Two agents can both believe they claimed the same conversation.
+2. **Send ownership is read-then-write.** Human free-form and template reply handlers read conversation/ownership, then separately PATCH assignment and insert an outbound message. The later pre-send read narrows but does not close the race.
+3. **Provider ambiguity is marked failed.** Both free-form and template send catches mark the queued message `failed` after a thrown provider request or missing response. A timeout or connection reset can occur after Meta accepted the message; this state can falsely imply a definitive rejection.
+4. **No durable provider-attempt lease/state machine.** The idempotency row prevents a repeated request from automatically resending, but there is no distinct `submitting` / `provider_unknown` state, lease owner, or same-reference recovery workflow.
+5. **Idempotency identity is not payload-bound.** The key is supplied by the UI and the unique index is global to `support_messages`; no server-side payload hash or conflict check proves the same key is not reused for a different conversation/body/recipient.
+6. **Inbound command handling is not independently deduplicated.** Existing webhook message dedupe may suppress replayed inbound IDs in the surrounding flow, but preference updates and handoff notes are separate writes. Add explicit test proof that duplicate and concurrent webhook deliveries cannot create repeated state transitions or notes.
+7. **STOP has no atomic barrier with provider submission.** The final preference read is separate from the external Meta call. Define the durable submission boundary and ensure no new provider attempt can start after the committed STOP barrier; a message already submitted externally cannot be recalled.
+8. **Template path needs an independent policy check.** Approved Utility category is not a substitute for consent/opt-in. Ensure the same fail-closed preference and final ownership/submission contract applies to both free-form and template paths.
+
+### 55.4 Migration and runtime gate
+
+The two migrations in #184 create the private preference table and add the support-message idempotency column/index. They do not implement atomic claim, a provider-attempt state machine, payload binding, a transactional outbox, or recovery. Do not treat them as sufficient to close the blockers above. Before staging migration, reconcile migration lineage and validate the complete effective grants/RLS posture against a disposable database. No migration or Edge Function deployment was performed during this review.
+
+### 55.5 Disposition and next safe sequence
+
+- Keep #175 superseded and do not merge it.
+- Keep #161 as a separate test-only PR; its merge requires explicit approval.
+- Keep #184 as the current integration candidate for review, but do not merge or deploy it merely because four workflows pass and GitHub reports it mergeable.
+- Next implementation work should be a separate, isolated database contract and fake-provider test proposal for atomic agent claims, outbound reservation, provider-unknown recovery and STOP/send ordering. Use disposable PostgreSQL and a fake Meta endpoint; no real WhatsApp account or customer phone.
+- Re-run all workflows against the exact final candidate head after any changes and require the vehicle-class dependency to be resolved.
+
+**Status:** source and CI review only. No database writes, migrations, Edge Function deployment, Worker configuration changes, real messages, notifications or merges were performed.
