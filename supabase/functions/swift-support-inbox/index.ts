@@ -339,10 +339,19 @@ Deno.serve(async (req: Request) => {
 
         // Re-check all send gates immediately before contacting Meta. This
         // narrows races with a STOP command, agent reassignment or window expiry.
-        const [latestConversation, latestPreference] = await Promise.all([
-          db(`support_conversations?id=eq.${id}&select=status,assigned_agent,ai_paused,last_customer_message_at&limit=1`),
-          db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`),
-        ]);
+        let latestConversation: any[], latestPreference: any[];
+        try {
+          [latestConversation, latestPreference] = await Promise.all([
+            db(`support_conversations?id=eq.${id}&select=status,assigned_agent,ai_paused,last_customer_message_at&limit=1`),
+            db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`),
+          ]);
+        } catch {
+          await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", {
+            delivery_status: "failed",
+            message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: "pre_send_guard_lookup_failed" },
+          });
+          return json({ success: false, deliveryStatus: "failed", message: "The final WhatsApp safety check could not be completed. No reply was sent." }, 503, origin);
+        }
         const latest = latestConversation?.[0];
         const latestCustomerAt = latest?.last_customer_message_at ? Date.parse(latest.last_customer_message_at) : NaN;
         const latestAgeMs = Date.now() - latestCustomerAt;
