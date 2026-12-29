@@ -57,3 +57,15 @@ A fresh read of `supabase/functions/swift-support-inbox/index.ts` on `main` conf
 7. Supervisor reassignment is separately authorized, reasoned, and audited.
 
 These additions are source-review findings and test requirements only. No live support endpoint was invoked and no runtime or database change was made.
+
+## Live staging verification (read-only, 2026-12-29)
+
+Retrieved the deployed staging Edge Function source directly:
+
+- `swift-support-inbox` is active at version 14. Its deployed `agent_claim` handler still PATCHes by conversation ID alone and overwrites `assigned_agent`; `agent_send` reads only ID/status, inserts a message, then assigns the conversation to the sender; `agent_close` PATCHes by ID alone to closed. The race, ownership, partial-failure, and stale-close concerns therefore apply to the deployed staging handler, not only to a repository snapshot.
+- A separate `support-workspace` Edge Function is active at version 6. Its inspected actions include admin presence, internal messages, and access-request handling; it does not contain the `agent_claim` or `agent_send` chat actions. It is not evidence that the deployed chat claim/reply path has been replaced or made atomic.
+- No support endpoint was invoked. These findings come from retrieved function source only.
+
+### Release interpretation
+
+The deployed human-chat claim/reply/close path remains a release gate. Keep the support concurrency remediation in a draft PR until an atomic claim/close policy, explicit pooled-reply versus owner-only rule, transactional message/audit behavior, and deterministic two-agent mock tests are available. Do not infer that the newer support workspace endpoint resolves the legacy chat race.
