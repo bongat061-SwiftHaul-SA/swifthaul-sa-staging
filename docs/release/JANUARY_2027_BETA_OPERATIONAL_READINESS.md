@@ -457,3 +457,93 @@ A read-only pass mapped the payout-related migration ledger entries to current P
 5. Mock-only tests must prove positive/negative/zero/missing/unreadable balances, concurrent cash receipt/deposit vs claim, duplicate/replayed queue events, provider initiation failure, callback replay, and fleet beneficiary claims. Assert that held cases never call Paystack.
 
 **Release decision:** the ordinary automatic queue has an identifiable worker but an incomplete final cash guard; the manual transfer path also uses positive-only cash logic outside the claim lock; the fleet transfer queue has no verified worker/claim consumer. These are confirmed beta blockers. No live SQL was changed, no function or worker was invoked, and no provider call or payout was initiated.
+
+
+## 19. Corrective payout design and mock-only acceptance plan (proposed, 2026-12-29)
+
+This section converts the confirmed payout gaps into an implementation contract. It is a design/test specification only. It does not add runtime code, create a migration, alter staging data, call Paystack, or authorize deployment.
+
+### 19.1 Non-negotiable invariants
+
+1. **One serialization boundary per driver.** Every payout claim (manual/admin ordinary, automatic delivery, and any future fleet transfer) must acquire the same canonical per-driver transaction lock before reading cash liability or reserving/claiming earnings. Reuse the existing lock key and ordering; do not introduce a second lock scheme.
+2. **Exact zero, not positive-only.** A claim proceeds only when a successful, authoritative ledger read returns a numeric balance exactly equal to zero cents. Positive and negative non-zero balances both hold.
+3. **Unknown is not zero.** Missing balance evidence, NULL, malformed/non-numeric values, query errors, timeout, or unavailable ledger data must fail closed. A successful aggregate over no ledger rows must not silently become zero unless the approved accounting contract explicitly establishes that an empty ledger is a valid zero balance; until then, classify it as missing evidence and hold.
+4. **Check and claim are atomic.** The lock, cash-ledger read, eligibility checks, idempotency check, earnings reservation/transfer claim and state transition must occur in one database transaction. No Edge Function preflight read may be treated as the final guard.
+5. **No provider side effect before a successful claim.** Paystack recipient/transfer calls occur only after the transaction returns a uniquely claimed, durable payout attempt. Held, conflicted, retried, or ambiguous claims must not reach the provider.
+6. **Preserve the existing payout accounting.** Reuse the current payout request, earning reservation, queue, provider reference, signed callback and reversal/reconciliation records. Do not create a parallel balance or payout ledger.
+7. **Idempotent retries.** A retry returns or resumes the existing attempt for the same business key; it must not create a second reservation, provider reference or transfer. A provider timeout after request submission is ambiguous, not proof of failure; verify by the same reference before retrying.
+8. **Fleet is a separate contract.** Do not process `fleet_payout_transfers` through the ordinary driver queue. First define beneficiary identity, recipient ownership, split/rental semantics, cash-liability attribution, provider reference, retry/reversal and callback ownership. Until then, fleet rows remain held and no transfer is attempted.
+
+### 19.2 Proposed transaction boundaries
+
+**Ordinary automatic delivery payout**
+
+- Keep the existing queue as the source of eligible completed delivery earnings.
+- The worker requests a claim; the database function takes the canonical driver lock and validates the queue row, current driver/PrDP/bank eligibility, delivery/payment/refund/PIN evidence, existing payout attempts, and cash liability.
+- The cash read must return an explicit, successfully computed integer-cent balance of exactly zero. The function must distinguish a real zero from no ledger evidence, NULL, or a failed read.
+- In the same transaction, reserve the earning amount and move only the selected queue row(s) into the existing claimed/initiating state with a stable idempotency key.
+- Only after commit may the worker call Paystack. If the claim is held or conflicted, return a typed non-retryable/hold result and make no provider call. If the claim result is uncertain, query the durable claim by its idempotency key; do not guess or issue another transfer.
+
+**Manual/admin ordinary payout**
+
+- Remove the Edge Function's cash-ledger preflight as an authorization decision. It may display a balance for information, but it cannot authorize transfer.
+- The approved payout request must be claimed/reserved through a database transaction using the same per-driver lock and exact-zero cash check as the automatic path.
+- Validate request ownership, approval state, amount, bank-detail version, and prior transfer attempts inside that claim transaction. Reserve once and return a durable attempt/reference.
+- The Edge Function may call Paystack only with the returned claim token/attempt. It must not independently insert a second reservation or bypass the claim after a timeout.
+- A stale approval, duplicate request, already-pending/successful attempt, or failed cash read must produce no provider call.
+
+**Fleet transfer queue**
+
+- Keep fleet transfers on HOLD pending a separate reviewed worker/claim specification.
+- Before implementation, map each queued transfer to the actual payable beneficiary, driver user ID (where applicable), fleet owner, approved recipient/bank record, source earning split, cash-liability owner and reconciliation rules.
+- The eventual claim must lock every relevant driver liability in a deterministic order, prove the applicable liability is exactly zero, claim the specific existing transfer row idempotently, and persist a provider reference before any provider call.
+- If a fleet transfer can involve more than one driver or liability owner, the transaction must lock/check all of them; checking only the fleet owner or only the driver is insufficient.
+- No worker, trigger, scheduled job or manual admin path may initiate a transfer from an unclaimed or held row.
+
+### 19.3 Mock-only test architecture
+
+- Unit-test the claim decision with a deterministic fake ledger reader and fake provider client. The fake provider records calls in memory and never uses network access.
+- Exercise SQL transaction behavior in an isolated disposable local database/test schema or an approved Supabase development branch only after cost and branch approval. Do not point integration tests at the shared staging database.
+- Use synthetic driver, payout request, queue and fleet-transfer identifiers. Use no real bank details, credentials, customer/driver contact details or Paystack references.
+- Inject read errors and transaction conflicts at the database boundary. Assert rollback leaves no reservation, claimed row, payout record or provider call.
+- Keep tests independent of real FCM, email, WhatsApp, Paystack and live webhook endpoints. Provider callbacks are fixture payloads passed to local handler logic.
+
+### 19.4 Required acceptance matrix
+
+| Case | Starting condition / injected event | Expected database result | Expected provider calls |
+|---|---|---|---:|
+| Ordinary positive liability | Cash balance +1 cent | Claim held; no reservation | 0 |
+| Ordinary negative liability | Cash balance -1 cent | Claim held; no reservation | 0 |
+| Ordinary exact zero | Ledger has valid, balanced entries totaling 0 | One durable claim and one reservation | At most 1 |
+| Missing liability evidence | No ledger rows / no authoritative balance row | Held pending accounting decision | 0 |
+| NULL or malformed balance | Balance result is NULL or not an integer-cent value | Claim held; transaction rolled back | 0 |
+| Cash read error | Ledger query raises/returns error | Claim held; transaction rolled back | 0 |
+| Concurrent cash receipt | Cash receipt commits while payout claim competes for the same driver lock | One serial order; payout may proceed only if final locked balance is exactly zero | 0 or 1 |
+| Concurrent cash deposit/reconciliation | Reconciliation competes with payout claim under the same lock | No stale-balance claim; final balance governs | 0 or 1 |
+| Duplicate queue event | Same queue/business idempotency key delivered twice | One claim/reservation/attempt | At most 1 |
+| Worker retry after timeout | Existing attempt is initiating/pending and provider result is unknown | Reuse/verify same reference; no second attempt | No more than one transfer initiation |
+| Provider initiation fails definitively | Claim exists; fake provider returns definitive rejection | Existing attempt transitions through current failure/release policy exactly once; no duplicate reservation | 1 |
+| Provider initiation times out | Claim exists; fake provider outcome is ambiguous | Keep attempt pending/uncertain; verify same reference before retry | No second initiation until resolved |
+| Callback replay | Same signed success/failure/reversal fixture delivered repeatedly | One final ledger/state effect; replay acknowledged idempotently | 0 additional |
+| Out-of-order callback | Failure/reversal arrives after a terminal success, or success after a terminal failure | Apply existing transition policy; never downgrade a terminal success or double-credit | 0 additional |
+| Manual/admin positive or negative liability | Approved request but balance is non-zero | Request remains approved/held; no reservation or transfer attempt | 0 |
+| Manual/admin exact zero | Approved request, valid evidence, no prior active attempt | One atomic claim/reservation; durable reference | At most 1 |
+| Manual/admin race | Two admins/workers claim same request concurrently | Exactly one winner; loser receives conflict/existing attempt | At most 1 |
+| Fleet positive/negative/missing liability | Any fleet transfer row with non-zero or unknown applicable driver liability | Row remains queued/held; no claim | 0 |
+| Fleet exact zero, unresolved beneficiary | Cash is zero but beneficiary/recipient contract is incomplete | Held for configuration; no claim | 0 |
+| Fleet duplicate claim | Same fleet transfer is claimed twice concurrently | One claim only after fleet contract is approved | At most 1 |
+
+For the concurrent receipt/deposit tests, the assertion is not that payout always loses. The assertion is that both operations serialize on the same canonical lock and the payout decision uses the balance after whichever operation commits first. A stale pre-lock or Edge Function balance must never authorize the claim.
+
+### 19.5 Implementation sequencing and release gates
+
+1. Recover and review the authoritative SQL for the current live claim function and the manual payout request/reservation path. Record exact function signatures, lock key, row locks, grants, trigger dependencies and rollback behavior before changing them.
+2. Write isolated tests for the exact-zero helper/decision and transaction rollback. Prove positive, negative, zero, missing, NULL and read-error behavior before wiring any provider worker.
+3. Implement the ordinary automatic final-claim guard first, preserving its queue, reservation and worker contracts. Add concurrency and idempotency tests.
+4. Refactor manual/admin ordinary payouts to call the same atomic claim boundary; remove the Edge Function's positive-only check as an authorization mechanism. Preserve existing signed webhook finality and reversal behavior.
+5. Separately document and test fleet beneficiary/liability semantics. Do not implement a fleet worker until this contract is approved and its own claim/idempotency/provider lifecycle is testable.
+6. Run static checks and mock-only tests on a dedicated feature branch. Review migration provenance and grants; then prepare a draft PR. A migration or Edge Function deployment requires separate explicit approval.
+7. Re-run read-only staging verification after an approved deployment, then use synthetic sandbox-only test accounts and a controlled provider sink. Device/live payout testing is a separate approval gate.
+
+**Exit criteria:** every ordinary claim path proves a successful exact-zero read under the canonical driver lock; held/unknown cases leave no reservation and make zero provider calls; concurrent/replayed operations are idempotent; fleet transfers remain blocked until their independent claim contract and consumer are proven. Until those conditions are met and reviewed, the payout/cash release gate remains **HOLD**.
+
