@@ -33,7 +33,28 @@ async function loadAccountSupport(session) {
       const thread = document.createElement('div'); thread.className = 'support-account-thread';
       for (const message of grouped.get(conversation.id) || []) { const item = document.createElement('p'); const who = message.sender_type === 'agent' ? 'SwiftHaul Support' : message.sender_type === 'customer' ? 'You' : 'SwiftHaul'; item.textContent = who + ': ' + message.body + (message.created_at ? ' · ' + new Date(message.created_at).toLocaleString('en-ZA') : ''); thread.append(item); }
       if (!thread.childElementCount) thread.textContent = 'No messages are available in this conversation yet.';
-      card.append(heading, meta, thread); list.append(card);
+      const replyForm = document.createElement('form'); replyForm.className = 'support-account-reply';
+      const replyLabel = document.createElement('label'); replyLabel.textContent = conversation.status === 'closed' ? 'This conversation is closed.' : 'Reply to SwiftHaul Support';
+      const replyInput = document.createElement('textarea'); replyInput.name = 'message'; replyInput.rows = 3; replyInput.maxLength = 3900; replyInput.required = true; replyInput.placeholder = 'Add information or respond to your support agent…'; replyInput.disabled = conversation.status === 'closed';
+      const replyActions = document.createElement('div'); replyActions.className = 'support-account-reply-actions';
+      const replyButton = document.createElement('button'); replyButton.type = 'submit'; replyButton.className = 'account-primary'; replyButton.textContent = 'Send reply'; replyButton.disabled = conversation.status === 'closed';
+      const replyStatus = document.createElement('p'); replyStatus.className = 'support-account-reply-status'; replyStatus.setAttribute('role', 'status'); replyStatus.setAttribute('aria-live', 'polite');
+      replyLabel.append(replyInput); replyActions.append(replyButton); replyForm.append(replyLabel, replyActions, replyStatus);
+      if (conversation.status !== 'closed') replyForm.addEventListener('submit', async event => {
+        event.preventDefault(); const message = replyInput.value.trim(); if (!message) return;
+        const current = await supabase.auth.getSession(); const activeSession = current.data?.session;
+        if (!activeSession) { replyStatus.textContent = 'Please sign in again before replying.'; return; }
+        replyButton.disabled = true; replyStatus.textContent = 'Sending your reply…';
+        try {
+          const { data: replyData, error: replyError } = await supabase.functions.invoke('support-account-inbox', { body: { action: 'reply', conversationId: conversation.id, message }, headers: { Authorization: 'Bearer ' + activeSession.access_token } });
+          if (replyError) throw new Error(replyError.message || 'Unable to send your reply.');
+          if (!replyData?.success) throw new Error(replyData?.message || 'Unable to send your reply.');
+          replyInput.value = ''; replyStatus.textContent = 'Reply sent. Your conversation has been updated.';
+          await loadAccountSupport(activeSession);
+        } catch (error) { replyStatus.textContent = error?.message || 'Unable to send your reply. Please try again.'; }
+        finally { replyButton.disabled = false; }
+      });
+      card.append(heading, meta, thread, replyForm); list.append(card);
     }
   } catch (error) { status.textContent = error?.message || 'Support history is temporarily unavailable.'; }
 }
@@ -68,7 +89,7 @@ function showSignedIn(user) {
   signedIn.hidden = false;
   signedIn.querySelector('[data-support-user]').textContent = user.name || user.email || 'SwiftHaul account';
   signedIn.querySelector('[data-support-role]').textContent = user.role === 'customer' ? 'Customer account verified' : 'Driver account verified';
-  signedIn.querySelector('[data-support-auth-status]').textContent = 'Your SwiftHaul identity is verified. Personal activity and support records will appear here once their secure account-linked service is enabled.';
+  signedIn.querySelector('[data-support-auth-status]').textContent = 'Your SwiftHaul identity is verified. You can view and reply to support conversations linked to this account.';
 }
 async function validateSession(session) {
   if (!session?.access_token) return showSignedOut();
