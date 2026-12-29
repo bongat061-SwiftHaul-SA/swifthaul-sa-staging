@@ -2462,3 +2462,116 @@ This source map is based on active staging function source retrieval and Postgre
 No schema, row, permission, trigger, Edge Function or provider configuration was changed. No dispatch, notification, email, refund, payout, bank transfer, payment, APK build or release action was run.
 
 **Disposition:** all cash-bearing manual assignment, cash conversion, automatic/manual/legacy/fleet payout and dispatch-volume expansion remain HOLD. The next engineering artifact should be a proposed canonical transaction design and writer-by-writer migration plan only; implementation requires a separate approved PR and disposable PostgreSQL concurrency harness.
+
+## 49. Stage I — proposed canonical transaction and lock contract (design only)
+
+### 49.1 Objective
+
+Replace the split advisory-lock domains and multi-request financial/dispatch mutations with one database-owned transaction contract. Every writer that can create, transfer, release or settle cash custody, booking assignment, driver earnings, payout liability or fleet transfer must serialize against the same driver/waybill scope.
+
+This is a proposal for engineering review only. It is not SQL, a migration, deployment authorization or permission to change the staging database. Existing functions remain unchanged.
+
+### 49.2 Canonical lock namespace and deterministic order
+
+Adopt one versioned lock namespace, such as swifthaul-financial-dispatch:v1, with typed keys for driver, waybill, payment, deposit and route scopes. Each key includes its type. Hash collisions may cause harmless extra serialization but must never weaken correctness.
+
+Every transaction follows this order:
+
+1. Resolve immutable ownership references with non-locking reads only where necessary to discover scope (for example, deposit ID to driver ID or payout request ID to driver ID).
+2. Acquire every affected driver lock in ascending canonical UUID text order.
+3. Acquire every affected waybill lock in ascending normalized waybill order.
+4. Acquire payment, deposit and route-scope locks in their respective ascending canonical key order.
+5. Lock rows in one documented table order: bookings; cash exposures; cash receipts/ledger; deposits/allocations; payout claims/requests/queues; earnings/fleet transfers; route/offer rows; audit/outbox rows.
+6. Re-read and verify every ownership, status and reference used during scope discovery. Abort and retry if any changed.
+7. Commit business writes, audit records and outbox inserts in the same transaction.
+
+No path may lock a deposit or payout-request row and then acquire the driver lock. No path may acquire the dispatch lock and later acquire the cash lock. Existing dispatch seed 20261219 and seed-0 cash/payout advisory locks are transitional legacy mechanisms; after migration all callers use the same typed lock helper and order.
+
+For multi-driver reassignment or multi-stop routes, acquire the complete sorted driver set first, then the complete sorted waybill set. Never lock in caller-supplied order.
+
+### 49.3 Exposure lifecycle and ledger relationship
+
+Create a durable, unique-per-waybill cash exposure record (exact schema and constraints require separate review). Minimum lifecycle:
+
+- reserved: cash selected and expected customer amount reserved before pickup.
+- cash_received: signed receipt and matching positive clearing-ledger event committed.
+- deposit_pending: some or all liability assigned to a deposit instruction but not independently verified.
+- custody_exception: pickup/custody may have occurred but receipt, deposit or delivery state is disputed; payout-blocking.
+- reconciled: verified deposit allocations cleared the liability represented by the exposure.
+- released_pre_pickup: valid cancellation or payment-method change before pickup/custody, with evidence no cash was collected.
+- closed_authorized_variance: separately authorized and audited variance resolution; never an automatic zeroing operation.
+
+A failed/cancelled booking after pickup is not eligible for released_pre_pickup. It moves to custody_exception until custody and funds are resolved. Reassignment after pickup preserves the original cash custodian and liability history; it must not silently move exposure to the replacement driver.
+
+The exposure row is the forward-looking liability record; the clearing ledger remains immutable accounting history. A deposit-allocation relation links one verified bank-credit identity to one or more exposures, preserves partial residuals and prevents the same external credit from being applied twice. Corrections use compensating uniquely keyed events with actor, reason and source reference; never edit the ledger to force zero.
+
+### 49.4 Writer-by-writer transaction requirements
+
+| Writer | Required atomic transaction |
+|---|---|
+| Customer cash selection | Lock driver + waybill; validate accepted booking, cash eligibility, no payment in progress/completed/refund and no payout claim; reserve exposure and switch method together |
+| Card/EFT initialization | Lock waybill/payment scope; reserve one payment attempt and enforce method exclusivity against cash selection |
+| Manual dispatch assignment | Lock driver + waybill; revalidate booking, account, eligibility, capacity, stacking, payment and exposure; update booking, route stops, status event, audit and outbox together |
+| Offer generation/acceptance | Lock driver + waybill using common helper; preserve expiry, route proof, cargo proof, capacity and stacking in the acceptance transaction |
+| Route creation/reassignment | Lock sorted driver set then waybills; validate every stop and custody state; atomically update route, booking ownership, stops, audit and outbox |
+| Cash receipt | Lock driver + waybill; require reserved exposure, exact amount and owned signature evidence; insert receipt and immutable ledger event; transition exposure; return existing receipt for the same idempotency key/fingerprint |
+| Deposit creation/proof/reconciliation | Lock driver, affected waybills and deposit in canonical order; distinguish uploaded proof from verified bank credit; allocate only verified unique credits; preserve partial residuals |
+| Delivery completion/refund | Lock driver + waybill + payment scope; atomically commit proof verification, booking state, earnings/reversal entries, route stops, audit and outbox |
+| Earnings/fleet settlement | Lock every beneficiary driver and waybill; compute contractual split once; insert earning and fleet transfer intents with stable unique keys; apply payout clearance to cash-bearing beneficiaries |
+| Automatic/manual/legacy/fleet payout | Lock beneficiary drivers and affected exposures; create durable payout claim only when ledger is exactly zero and no blocking exposure exists; retain claim through provider timeout/retry/final callback |
+| Provider callback | Reconcile the same provider reference idempotently; never create a second transfer or release a claim on timeout/unknown status |
+
+### 49.5 Payout clearance and cash-selection exclusion
+
+One database-owned clearance routine is the source of truth for every payout surface. It fails closed unless:
+
+- The clearing ledger is readable and exactly zero. Positive, negative, NULL, malformed or unavailable state is not clear.
+- No exposure remains reserved, cash_received, deposit_pending or custody_exception.
+- Every exposure expected to have ledger evidence has the required receipt/deposit/allocation events; missing rows are not equivalent to zero.
+- No unresolved refund, reversal, custody exception or duplicate provider reference remains.
+- Driver and payout-beneficiary mapping is verified and stable.
+- No other payout claim is in progress for the driver/beneficiary.
+
+The inverse rule is equally important: cash selection/reservation is rejected while a payout claim is pending, approved, submitted, provider-unknown, retrying or otherwise reserved. A provider timeout is not a failed transfer. Reuse the same reference until a definitive terminal provider state is reconciled. Only an explicit terminal failure/rejection with a compensating event may release the claim under the state machine.
+
+Install database-level guards on every payout writer/table, including driver_payout_requests, driver_payouts and fleet_payout_transfers. A guard on the request table alone is insufficient. Webhook finalization must record the outcome of an already-valid claim without opening a second claim or bypassing its idempotency identity.
+
+### 49.6 Audit, outbox and external side effects
+
+Business-state changes, audit events and outbox rows commit or roll back together. External actions happen after commit through a controlled dispatcher: SMS, WhatsApp, email, web/native push, Paystack/PayFast transfers and verification, refunds, and tax/remittance documents.
+
+Outbox events need stable unique IDs, aggregate identity, event type/schema version, creation time, retry count, delivery status and sanitized failure detail. Consumers must be idempotent. Tests use fake providers and controlled sinks only. Never use live dispatch handlers as a test harness because current paths can send real customer/driver notifications after partial writes.
+
+### 49.7 Privilege requirements
+
+Prefer SECURITY INVOKER. Where SECURITY DEFINER is necessary, keep the routine in a non-exposed schema where practical, set an empty search_path, schema-qualify objects, validate the authenticated actor, revoke default PUBLIC execution, and grant EXECUTE only to exact required roles. Review schema CREATE privileges and every service_role caller. Re-run Supabase security checks after implementation. A service-role caller is not proof that business authorization or beneficiary ownership was validated.
+
+### 49.8 Migration and rollout sequence
+
+1. Approve lifecycle, amount semantics, custody responsibility and lock order with Engineering, Finance and Operations.
+2. Design an additive schema and disposable PostgreSQL migration test; do not write to shared staging.
+3. Build pure state-machine and PostgreSQL function tests with synthetic fixtures.
+4. Implement common locks and exposure/allocation primitives behind non-live test adapters.
+5. Migrate cash selection/receipt, then assignment, offer acceptance, route/reassignment, deposit reconciliation and payment/refund paths.
+6. Migrate automatic/manual/legacy/fleet payout claim and callback paths; guard every payout table and verify every service-role writer.
+7. Run independent-session Stage F races, rollback, duplicate, deadlock, lock-timeout, permission and provider accepted-then-timeout tests.
+8. Compare complete candidate source with every current deployed Edge Function and prove no live path still uses a legacy sequence.
+9. Any staging migration/deployment requires separate approval. Start with read-only/shadow checks and fake providers; no real customer/driver dispatch or funds.
+10. Production rollout and APK release remain separate explicit approvals after beta safety signoff.
+
+### 49.9 Open decisions before implementation
+
+- Whether reservation occurs at booking creation for preselected cash or at post-acceptance cash selection; both must converge on one idempotent RPC.
+- Evidence needed to prove no custody when a cash booking fails before versus after pickup.
+- Bank statement import/verification source and maker-checker separation.
+- Partial-deposit allocation policy for multi-waybill credits.
+- Fleet contract liability ownership when a fleet driver collects customer cash.
+- Refunds, chargebacks, reversed bank credits and late provider success after admin rejection.
+- Outbox retention and reconciliation SLAs.
+- Whether legacy driver_payouts can be made unreachable to all external callers before retirement; no destructive retirement until caller inventory is proven.
+
+### 49.10 Disposition
+
+The design unifies dispatch and cash under one transaction boundary. It avoids a partial fix that protects the payout-request table while leaving manual assignment, cash selection, fleet settlement or webhook writers outside the lock/exposure model.
+
+**Status:** design proposal only. No SQL, migration, function, trigger, permission, Edge Function, provider setting or row was changed. Implementation and staging rollout require separate explicit approval, a dedicated PR and independent PostgreSQL evidence under Stage F.
