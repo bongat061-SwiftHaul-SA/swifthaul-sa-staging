@@ -28,14 +28,18 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
           const source = readFileSync("source/supabase/functions/notification-dispatch/shared.ts", "utf8");
+          const webhook = readFileSync("source/supabase/functions/messaging-webhook/index.ts", "utf8");
           const checks = [
             ['template-only WhatsApp sends', /type:\s*"template"/],
             ['opt-out lookup before send', /async function sendQueued[\s\S]*?whatsapp_contact_preferences[\s\S]*?sendWhatsApp\(/],
             ['fail closed when preference lookup fails', /preferenceError[\s\S]*?whatsapp_preference_check_failed/],
             ['do not SMS-fallback opted-out contacts', /async function fallbackToSms[\s\S]*?whatsapp_contact_preferences[\s\S]*?whatsapp_contact_opted_out[\s\S]*?sendSms\(/],
+            ['mirror Meta delivery receipts into support inbox', /support_messages[\s\S]*?provider_message_id[\s\S]*?delivery_status/],
+            ['STOP command takes precedence over human handoff', /if\(preferenceCommand\)[\s\S]*?else if\(isHumanSupportRequest/],
           ];
           for (const [name, pattern] of checks) {
-            if (!pattern.test(source)) throw new Error("Missing safeguard: " + name);
+            const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : source;
+            if (!pattern.test(target)) throw new Error("Missing safeguard: " + name);
             console.log("PASS " + name);
           }
           NODE
