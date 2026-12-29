@@ -288,7 +288,6 @@ Deno.serve(async(req:Request) => {
     const state=String(status.status || "");
     const mapped=state==="delivered"?"delivered":state==="read"?"read":state==="failed"?"failed":state==="sent"?"sent":null;
     if (!mapped) continue;
-    const now=new Date().toISOString();
     // Meta delivery receipts can belong to a support-agent reply as well as a
     // queued transactional notification. Keep the support inbox delivery state
     // current without allowing delayed receipts to downgrade a read/delivered row.
