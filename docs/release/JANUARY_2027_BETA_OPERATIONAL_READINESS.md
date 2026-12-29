@@ -1190,3 +1190,56 @@ Consequently, its existing transaction protects offer acceptance against other o
 - Add isolated PostgreSQL tests for the acceptance RPC racing payout claim, direct assignment racing payout claim, cash receipt/deposit and concurrent dispatch requests; test lock ordering and deadlock retries.
 
 **Disposition:** offer acceptance is transactionally sound for its current dispatch/route domain, but not yet integrated with cash exposure/payout liability. Direct dispatcher assignment remains a separate multi-request REST path. Payout and dispatch-volume HOLD remain unchanged. Read-only catalog inspection only; no function execution, data mutation, migration, deployment, payment, payout, notification, dispatch, APK build or workflow dispatch was performed.
+
+
+## 34. Cash schema and lock-family inventory — exposure reservation design boundary (2026-12-29)
+
+Read-only catalog inspection confirmed the following live structures and constraints.
+
+### 34.1 Existing cash and payout records
+
+- `driver_cash_receipts` records a signed customer receipt; `waybill` is unique, so one receipt per booking is enforced.
+- `driver_cash_clearing_ledger` records signed non-zero entries. `event_key` is unique; `amount_cents` cannot be zero. It has driver/time, waybill, receipt and deposit indexes.
+- `driver_cash_deposits` records deposit instructions and reconciliation/proof metadata. No active exposure-reservation columns are present.
+- `driver_delivery_payout_queue` has one row per waybill, a driver/status index and request link; it is a payout queue, not a pre-pickup cash exposure register.
+- `driver_payout_requests` enforces one pending/approved request per driver with a partial unique index.
+- `fleet_payout_transfers` has per-waybill/beneficiary-type uniqueness and queued/failed index; it has no cash liability guard/claim marker in its inspected schema.
+- `customer_bookings` has a driver/status index and waybill primary key. No active-cash exposure reservation relation was found in the inspected public tables.
+- `driver_route_stops` has a unique (order_id, stop_type) index and driver/sequence index.
+
+The current public schema search across cash, payout, exposure and reservation table/column names found no dedicated active-cash-booking exposure table. The cash ledger starts recording a booking only when `record_driver_cash_receipt` runs at pickup. Therefore an assigned/accepted cash booking before pickup is not represented as a cash-ledger liability.
+
+### 34.2 Lock families and lock order
+
+- `lock_driver_dispatch_route(uuid)` acquires `pg_advisory_xact_lock(hashtextextended(driver_uuid::text, 20261219))`.
+- `record_driver_cash_receipt`, `create_driver_cash_deposit`, `reconcile_driver_cash_deposit`, `enqueue_reconciled_cash_delivery_payouts`, `guard_driver_payout_cash_liability` and `claim_driver_delivery_payout_batch` acquire the per-driver key with seed `0`.
+- Cash receipt then takes a waybill advisory lock and booking row lock.
+- Deposit reconciliation takes a deposit-ID advisory lock and deposit row lock before acquiring the driver seed-0 lock.
+- Dispatch offer acceptance takes the route seed-20261219 lock, then driver/offer/booking row locks. It does not take the cash seed-0 lock.
+- Automatic payout claim takes the seed-0 lock, then queue/profile/request/ledger rows; it does not inspect active assigned cash bookings or take the dispatch-route lock.
+
+The two driver advisory keys are distinct. Existing code does not provide a common serialization point for cash assignment and payout claim. A proposed unification must specify one global order and migrate every participating entrypoint together; adding a second lock to only one side leaves a race and may introduce deadlocks if lock order differs.
+
+### 34.3 Proposed exposure ledger contract (design only)
+
+A dedicated durable relation is the clearer model than inferring pre-pickup exposure from a receipt that does not yet exist. Proposed conceptual fields (not a migration specification):
+- Stable primary key and unique `waybill`; driver owner; payment method; expected cash amount in integer ZAR cents.
+- State such as `reserved`, `cash_received`, `deposit_pending`, `reconciled`, `released_pre_pickup`, `custody_exception`, `closed`.
+- Creation/update timestamps, transition actor/source, reason code and idempotency/event key.
+- Optional references to cash receipt, deposit and final reconciliation; do not duplicate or replace the authoritative signed clearing ledger.
+
+The row must be created in the same transaction that assigns a cash booking to a driver. Reassignment transfers ownership under both drivers' canonical locks in deterministic UUID order. Pre-pickup cancellation may release the reservation only after authoritative proof that pickup/custody did not occur. After pickup, failure/cancellation must retain exposure until cash is returned/deposited and reconciled or an authorized, auditable variance resolution is recorded. A partial deposit must not clear the remaining reservation.
+
+Payout claim must check both: (a) authoritative ledger balance equals exactly zero, with missing/unreadable/NULL/error held; and (b) no active or unresolved exposure reservation exists. An empty ledger must not be interpreted as proof that there is no assigned cash work. Fleet transfer claims require their own beneficiary-aware contract and cannot be assumed covered by ordinary driver payout guards.
+
+### 34.4 Required implementation sequence before any runtime change
+
+1. Map every live booking assignment and reassignment writer, including Edge Function direct REST paths, SQL functions, admin tools and scheduled jobs.
+2. Agree one canonical advisory-lock helper/key and lock order across assignment, cash receipt, deposit/reconciliation, manual payout claim, automatic payout claim and payout approval.
+3. Specify exposure state transitions and ownership changes, including pre-pickup cancellation versus post-pickup custody exceptions.
+4. Design one database-owned assignment/acceptance transaction used by offer acceptance and dispatcher assignment; insert/update exposure and transactional audit/outbox records atomically.
+5. Change every payout claim/approval path to inspect exact-zero ledger and unresolved exposure under the same lock, with fail-closed handling for absent evidence.
+6. Backfill or explicitly reconcile existing active cash bookings before enabling the new guard; do not silently assume zero exposure during rollout.
+7. Add isolated PostgreSQL concurrency and transition tests, then a reviewed staging migration/Edge Function PR. No production or staging mutation is authorized by this design note.
+
+**Disposition:** existing schema has no pre-pickup cash exposure reservation; distinct advisory-lock families permit dispatch/payout interleaving. The minimum safe change is a coordinated database contract plus durable exposure state, not a seed replacement or isolated trigger. Keep all payout paths, fleet transfers and dispatch-volume increase on **HOLD** pending implementation and database concurrency evidence. This section records catalog/source findings only; no DDL, data changes, function calls, deployment, provider request, notification, dispatch, payment, payout, APK build or workflow dispatch was performed.
