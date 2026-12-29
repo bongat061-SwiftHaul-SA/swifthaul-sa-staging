@@ -289,9 +289,22 @@ Deno.serve(async(req:Request) => {
     const state=String(status.status || "");
     const mapped=state==="delivered"?"delivered":state==="read"?"read":state==="failed"?"failed":state==="sent"?"sent":null;
     if (!mapped) continue;
+    const now=new Date().toISOString();
+    // Meta delivery receipts can belong to a support-agent reply as well as a
+    // queued transactional notification. Keep the support inbox delivery state
+    // current without allowing delayed receipts to downgrade a read/delivered row.
+    const supportPatch:any={delivery_status:mapped};
+    if(mapped==="delivered" || mapped==="read") supportPatch.delivered_at=now;
+    if(mapped==="read") supportPatch.read_at=now;
+    if(mapped==="failed") supportPatch.message_metadata={provider:"meta_whatsapp_cloud_api",delivery_error:JSON.stringify(status.errors || []).slice(0,500)};
+    let supportUpdate=db.from("support_messages").update(supportPatch).eq("provider_message_id",providerId);
+    if(mapped==="sent") supportUpdate=supportUpdate.eq("delivery_status","queued");
+    else if(mapped==="delivered") supportUpdate=supportUpdate.neq("delivery_status","read");
+    else if(mapped==="failed") supportUpdate=supportUpdate.not("delivery_status","in","(delivered,read)");
+    const {error:supportReceiptError}=await supportUpdate;
+    if(supportReceiptError) console.error("WhatsApp support delivery receipt update failed",String(supportReceiptError.message||"").slice(0,160));
     const {data:row}=await db.from("notification_logs").select("*").eq("provider_message_id",providerId).maybeSingle();
     if (!row) continue;
-    const now=new Date().toISOString();
     const patch:any={status:mapped,updated_at:now};
     if(mapped==="delivered" || mapped==="read") patch.delivered_at=row.delivered_at || now;
     if(mapped==="read") patch.read_at=now;
