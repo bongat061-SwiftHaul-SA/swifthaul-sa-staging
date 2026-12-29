@@ -56,11 +56,11 @@ jobs:
             ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
 
 
-            ['return only Meta-approved Utility templates', /status !== "APPROVED"[\\s\\S]*?category !== "UTILITY"/],
-            ['restrict templates to BODY-only text components', /components.length !== 1[\\s\\S]*?type !== "BODY"/],
-            ['revalidate template approval immediately before send', /async function sendWhatsAppSupportTemplate[\\s\\S]*?fetchApprovedUtilityTemplates/],
-            ['protect template sends with idempotency and opt-out checks', /agent_send_template[\\s\\S]*?idempotencyKey[\\s\\S]*?opted_out === true[\\s\\S]*?ai_paused: true/],
-            ['support inbox loads live templates and submits template parameters', /loadApprovedTemplates[\\s\\S]*?agent_templates[\\s\\S]*?agent_send_template/],
+            ['return only Meta-approved Utility templates', /status !== "APPROVED"[\s\S]*?category !== "UTILITY"/],
+            ['restrict templates to BODY-only text components', /components.length !== 1[\s\S]*?type !== "BODY"/],
+            ['revalidate template approval immediately before send', /async function sendWhatsAppSupportTemplate[\s\S]*?fetchApprovedUtilityTemplates/],
+            ['protect template sends with idempotency and opt-out checks', /agent_send_template[\s\S]*?idempotencyKey[\s\S]*?opted_out === true[\s\S]*?ai_paused: true/],
+            ['support inbox loads live templates and submits template parameters', /loadApprovedTemplates[\s\S]*?agent_templates[\s\S]*?agent_send_template/],
           ];
           for (const [name, pattern] of checks) {
             const target = name.includes("delivery receipts") || name.includes("STOP command") ? webhook : (name.includes("support inbox UI") || name.includes("support inbox loads") ? inboxUi : (name.includes("template") || name.includes("human replies") || name.includes("human handoff") || name.includes("24-hour") || name.includes("pause automation") || name.includes("idempotency before") || name.includes("immediately before") || name.includes("recheck human assignment") ? inbox : source));
