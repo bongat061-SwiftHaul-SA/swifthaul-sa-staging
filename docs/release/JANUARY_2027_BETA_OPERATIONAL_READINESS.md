@@ -928,3 +928,12 @@ This is a source-derived race scenario, not a claim that a real transfer or inci
 The inspection covered the named live function definitions and relevant trigger inventory, not every database write path in every schema or an exhaustive proof of all transaction interleavings. The result is sufficient to identify a concrete dispatch/payout exposure that the in-memory PR #166 model cannot certify.
 
 **Decision:** payout and increased dispatch volume remain **HOLD** until the active-cash-job exposure and dispatch/payout reservation contract is designed, tested in isolated PostgreSQL, reviewed, and separately approved. Documentation/source inspection only; no live SQL writes, migrations, Edge Function calls/deployments, Paystack requests, transfers, payouts, dispatches, notifications, APK builds or workflow dispatches were performed.
+
+
+### 29.6 Lock-key confirmation and cash-ledger writer inventory
+
+A follow-up catalog query confirmed that `lock_driver_dispatch_route` uses `hashtextextended(driver_user_id::text, 20261219)`, whereas the inspected cash/payout paths use `hashtextextended(driver_user_id::text, 0)`. These are distinct advisory-lock keys. Dispatch acceptance therefore does not serialize with the cash/payout lock merely because both functions use a per-driver advisory lock.
+
+The source inventory query for public functions containing inserts/updates to `driver_cash_clearing_ledger` returned the two direct writers inspected here: `record_driver_cash_receipt` and `reconcile_driver_cash_deposit`. The reconciliation-trigger function reads the ledger and queues eligible work; it does not add a separate cash-liability event. This is a catalog/source inventory, not a proof that privileged SQL, external administrative paths, or functions outside the public schema cannot write the table.
+
+**Updated finding:** the lock mismatch is confirmed, not hypothetical. Any corrective design must choose and consistently apply one canonical lock key across dispatch acceptance, cash receipt, deposit reconciliation, payout claim and any other operation that reserves or creates cash exposure. Keep the runtime unchanged pending isolated PostgreSQL concurrency tests and explicit approval.
