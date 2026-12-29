@@ -283,3 +283,19 @@ Device acceptance must still cover game availability, 60-second session behavior
 3. Offer delivery/refresh must be proven on device within the 30-second offer window.
 4. The current staging document register is not evidence of compliant driver/vehicle readiness.
 5. Notification tests must distinguish inbox persistence, provider acceptance and actual device receipt.
+
+
+## 12. Legal acceptance register review (read-only, 2026-12-29)
+
+The staging `legal_acceptance_register` contains a small set of records, not a complete three-app acceptance population:
+
+- Customer privacy: one checkbox record at version `1.0-2026-12-10`, plus one signup-metadata backfill record.
+- Customer terms: three legacy signup-metadata backfills at `2026-10-30-wallet`; six booking acceptances across two customers at `2026-11-14-gauteng-vehicle-tariffs`; two booking acceptances by one customer at `2026-12-15-approved-commercial-tariffs-v1`; one customer signup record at `2026-12-13-customer-eula-v1` (stored as document type `terms`).
+- Driver terms: one legacy signup-metadata backfill at `2026-10-30-wallet`.
+- Customer Dash reward terms: one `voucher_claim` acceptance at `2026-11-28-v2`.
+- No Company Admin legal acceptance record and no driver privacy/EULA record appeared in this register query.
+- The inspected email marketing consent event table returned no events.
+
+These counts are limited to the current staging register and do not prove that no other client-side or source-system acceptance exists. They do show that the register alone cannot demonstrate current, version-specific Terms, EULA and POPIA acceptance for all three app roles.
+
+**Legal gate:** reconcile the live legal documents and their version identifiers with the signup/booking acceptance flow, ensure Customer, Driver and Company Admin records are captured distinctly, distinguish true checkbox/scroll acceptance from metadata backfill, and test export/audit retrieval. Do not backfill or alter legal records without a reviewed migration and explicit approval. Marketing consent must remain separate, optional and demonstrably affirmative; a missing event is not consent.
