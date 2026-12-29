@@ -1047,3 +1047,88 @@ Both still require the shared cash-liability and active-cash-exposure fixes iden
 The reviewed atomic SQL assignment/offer-acceptance RPCs are service-role-only, but the active `dispatch-operations` and `dispatch-offers` Edge Functions perform assignment/offer work using service-role table operations. Therefore fixing only the SQL RPC lock would not close dispatch exposure: the Edge Function paths must also participate in the same database-level atomic contract, preferably by calling one canonical guarded RPC rather than duplicating assignment logic in REST sequences.
 
 **Decision:** keep the legacy SQL RPC under review, but do not label it a confirmed live bypass. Treat active dispatch Edge Function REST assignment/offer paths as additional required remediation scope. Source/ACL inspection only; no function invocation, database write, migration, deployment, provider request, transfer, payout, dispatch, notification, APK build or workflow dispatch was performed.
+
+
+## 32. Exact active dispatch Edge Function REST sequence review (2026-12-29)
+
+Read-only source retrieval of the active staging Edge Functions confirmed:
+- `dispatch-offers` version **59**.
+- `dispatch-operations` version **84**.
+
+No function was invoked. The following sequences are source-order observations, not runtime traces.
+
+### 32.1 Driver offer creation — `dispatch-offers` v59, `next_offer`
+
+The function performs these operations in order:
+
+1. Reads the booking and checks pending/unassigned/refund/counter-offer/payment conditions.
+2. Expires old offered rows for the waybill with a separate REST update.
+3. Reads offer history and checks whether an accepted offer already exists.
+4. Reads online approved drivers, vehicle capacity, active bookings and route stops.
+5. Runs `driver_can_accept_work` RPC checks for candidate drivers.
+6. Reads memberships and offer history, ranks candidates, then inserts the selected offer in a separate REST insert.
+
+The eligibility, exclusion, capacity and route checks are therefore not serialized with the final offer insert. Two concurrent `next_offer` requests can both make decisions from stale snapshots unless a database constraint/transaction independently prevents duplicate or conflicting offers. The inspected source does not make the offer insert part of a single transaction with the booking-state check, driver capacity check, cash exposure reservation or payout eligibility check.
+
+**Required:** make offer creation a database-owned transaction that re-reads and locks the booking and selected driver's workload, validates offer uniqueness/expiry and capacity, and reserves any relevant active-cash exposure before committing. Candidate ranking may remain outside the transaction, but the final selected-driver eligibility must be revalidated inside it.
+
+### 32.2 Driver offer acceptance — `dispatch-offers` v59, `respond_offer`
+
+The acceptance sequence is:
+
+1. Reads active driver account status.
+2. Calls `driver_can_accept_work`.
+3. Reads the offer and checks offered status/expiry.
+4. Reads the booking and checks pending/unassigned/refund/counter-offer/payment state.
+5. Calls `accept_driver_delivery_offer` RPC.
+6. Separately inserts a `delivery_status_events` audit row.
+
+The RPC is the database mutation boundary for acceptance, but the preceding checks are snapshots outside that RPC. The exact body of this RPC must be reviewed to establish which of those checks it repeats under lock and whether it reserves cash exposure. The audit event is a separate REST insert and can fail after the acceptance transaction has committed; this creates an accepted booking with a missing audit row unless the database transaction itself writes the event.
+
+**Required:** acceptance RPC must revalidate offer ownership/status/expiry, booking status/payment/refund/counter-offer, driver active/approved/PrDP/work eligibility and capacity under the canonical per-driver lock. It must atomically assign the booking, mark the offer accepted, reserve active cash exposure where applicable, and write the audit/outbox records. Treat client-side prechecks as user-friendly early rejection only, never as the authority.
+
+### 32.3 Dispatcher assignment — `dispatch-operations` v84, `assign`
+
+The direct assignment sequence is:
+
+1. Uses the previously loaded booking snapshot and checks open status, driver ID and counter-offer state.
+2. Reads driver profile and staging-test eligibility; checks account status and, for ordinary drivers, `driver_can_accept_work`.
+3. Separately reads active order count and vehicle-class capacity; checks stacking preference.
+4. Directly updates `customer_bookings` from pending/unassigned to assigned using conditional filters.
+5. Separately inserts `delivery_status_events`.
+6. Separately reads the driver's last route-stop sequence.
+7. Separately upserts pickup/drop-off route stops.
+8. Reads sender/driver contact details and sends external dispatch notifications and push notifications.
+
+The conditional booking update prevents a simple duplicate assignment to the same pending/unassigned booking, but it does not serialize the earlier driver-capacity/eligibility reads with another assignment to that driver. The route-stop and audit writes are also not atomic with the booking update. Notification calls happen after these writes and are external side effects, not transaction participants.
+
+The reviewed branch contains a staging-test eligibility exception that can bypass ordinary approval/eligibility/capacity checks for explicitly allowlisted staging test jobs. Preserve that narrowly scoped staging-only policy only if the database-owned transaction revalidates its allowlist, expiry and customer ownership; do not widen it to ordinary beta traffic.
+
+**Required:** replace the direct assignment REST sequence with the same canonical database-owned assignment contract used by offer acceptance. That transaction must lock/revalidate the booking and driver, enforce the appropriate production or explicitly allowlisted staging eligibility policy, enforce capacity/stacking, create route stops, record the state event and reserve cash exposure atomically. It should enqueue durable notification outbox events in the transaction; a separate worker may deliver them idempotently after commit.
+
+### 32.4 Delivery status changes and exception paths — `dispatch-operations` v84
+
+The shared `setStatus` helper conditionally updates the booking status, then separately inserts the status event. Event insertion failure is logged but does not roll back the booking transition. Failed-delivery reassignment uses a dedicated `reassign_failed_delivery_atomic` RPC after its preliminary eligibility/capacity reads; that RPC is a stronger transaction boundary, but its internal contract still needs to be checked for the same cash-exposure lock and route-stop/outbox invariants.
+
+**Required:** state transition, cash custody/exposure changes, route-stop updates, audit event and notification outbox intent should commit together. External notifications must not be sent inside a database transaction and must not be treated as evidence that the underlying state change committed.
+
+### 32.5 Availability side effects — `dispatch-offers` v59, `set_online`
+
+The source updates `driver_profiles` first. When switching offline, it separately deletes `driver_online_locations`. When the state changed, it can then call Resend and WhatsApp APIs for availability alerts. This confirms that invoking `set_online` in tests is not a harmless dry run. It was not invoked during this review.
+
+### 32.6 Canonical transaction contract and acceptance tests
+
+One database-owned contract should be the sole authority for all ways a driver acquires work: offer acceptance, dispatcher assignment, and any future automated assignment path. The transaction should:
+
+- Lock the booking and the driver using one documented lock ordering and the same canonical per-driver lock used by cash receipt/deposit and payout claim paths.
+- Re-read all mutable facts inside the transaction; never rely on earlier Edge Function REST snapshots for final authorization.
+- Enforce driver account, approved status, current PrDP, work clearance, capacity, stacking, vehicle compatibility and staging-test allowlist constraints.
+- Prevent duplicate active assignments/offers and enforce offer expiry/ownership atomically.
+- Create or update booking assignment, offer status, route stops, audit event, active cash exposure reservation and notification outbox records in the same transaction.
+- Preserve cash exposure from assignment/acceptance of a cash booking through pickup, custody, receipt, deposit proof, reconciliation and any post-pickup exception. A payout claim must see that exposure even before a cash receipt ledger row exists.
+- Coordinate with payout claim using the same per-driver lock or a durable reservation scheme; exact-zero cash ledger alone is insufficient if an accepted cash job is not yet represented in that ledger.
+- Return a stable idempotent result for retries; a repeated request must not create a second assignment, exposure reservation, route sequence or outbox event.
+
+Required mock-only PostgreSQL concurrency tests include: two dispatchers assigning different bookings to the same last-capacity driver; two offers accepted concurrently; offer acceptance racing dispatcher assignment; cash assignment racing automatic/manual payout claim; cash assignment racing cash receipt/deposit/reconciliation; duplicate HTTP retries; audit/outbox insert failure; route-stop uniqueness; and staging allowlist expiry/owner mismatch. Assert that no interleaving can create both a new cash exposure and a payout reservation beyond the driver's available liability policy.
+
+**Disposition:** source review confirms the current dispatcher assignment path is a multi-request REST sequence and the offer-creation path is also non-atomic. Driver offer acceptance has an RPC mutation boundary but requires inspection of the RPC's full internal checks and transaction writes. Keep dispatch-volume increase and all payouts on **HOLD** until one canonical DB contract and isolated PostgreSQL concurrency evidence exist. Documentation only; no Edge Function invocation/deployment, SQL migration, database write, provider call, customer/driver message, notification, dispatch, payment, transfer, payout, APK build or workflow dispatch was performed.
