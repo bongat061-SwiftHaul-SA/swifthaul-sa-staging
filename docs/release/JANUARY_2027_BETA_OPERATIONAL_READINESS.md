@@ -1477,3 +1477,153 @@ The implementation should expose one database-owned transaction boundary with ex
 - Every read/lock/ledger/exposure error fails closed and leaves booking ownership and money state unchanged.
 
 **Disposition:** the 77-function active-source inventory pass is complete for the deployed Supabase project snapshot. The known writer set is now classified; external service-role clients, dynamic REST helpers and other projects remain outside that inventory. No runtime code or migration was written. The transaction contract and PostgreSQL tests remain design work, not implementation. Payout, fleet transfers and dispatch-volume expansion remain **HOLD**.
+
+
+## 39. Cash-exposure schema migration, backfill, rollout and rollback plan (design only)
+
+### 39.1 Migration objective and non-negotiable invariants
+
+Introduce a durable, auditable representation of cash still in a driver's custody or operational responsibility. The exposure record is not a second cash ledger and must not be treated as revenue, a receipt, a deposit, a payout or proof of payment. It prevents payout while an assigned cash job may still create a liability that has not yet been cleared.
+
+The migration must preserve these invariants:
+- A cash booking assigned to a driver creates an exposure reservation in the same database transaction as the assignment.
+- A change from card to cash on an already assigned booking creates the reservation in the same transaction as the payment-method change; if it cannot, reject the conversion.
+- Reassignment transfers exposure atomically between old and new drivers while retaining a complete audit trail. Post-pickup custody cannot be silently released or transferred without an explicit custody handover.
+- A cash receipt, deposit, reconciliation, cancellation, refund or authorized variance changes exposure only through an idempotent, state-checked database operation.
+- Payout claim and approval require both authoritative cash-ledger clearance and absence of blocking exposure. Unknown, missing, malformed, stale or unreadable evidence means HOLD.
+- The legacy cash ledger remains the accounting source of truth for cash movements. Exposure is an operational liability/reservation control linked to that ledger.
+- No migration may infer that a cash booking is settled merely because a ledger row is absent.
+
+### 39.2 Proposed relation — logical schema, not executable DDL
+
+Proposed relation name: `driver_cash_exposures`. Final naming and field types must be reconciled against the current live schema and naming conventions before a migration is authored.
+
+Required logical fields:
+- Stable primary key.
+- `waybill`: non-null FK/reference to the canonical booking; unique for the active exposure lifecycle.
+- `driver_user_id`: non-null current responsible driver.
+- `payment_method`: constrained to the supported payment method vocabulary; exposure applies to cash only.
+- `expected_amount_cents`: non-negative integer amount expected to be collected; must be sourced from the canonical booking total and fee rules, not client input.
+- `state`: constrained lifecycle state.
+- `custody_started_at`, `cash_received_at`, `deposit_submitted_at`, `reconciled_at`, `released_at`: nullable lifecycle timestamps with state-consistency checks.
+- `receipt_id`, `deposit_id`, `reconciliation_reference`: nullable references to existing cash accounting records where applicable.
+- `idempotency_key`: non-null operation key, unique within the intended scope.
+- `created_at`, `updated_at`, `created_by`, `updated_by`, `source_operation`, `reason_code`: provenance and audit fields.
+- `version` or equivalent optimistic-concurrency counter for guarded state transitions.
+- Optional `supersedes_exposure_id` / `transferred_from_exposure_id` to preserve transfer lineage without overwriting historical responsibility.
+
+Suggested states:
+- `reserved`: assigned cash job; collection/custody not yet proven.
+- `cash_received`: receipt recorded; driver remains liable to deposit/reconcile.
+- `deposit_pending`: deposit submitted but not reconciled.
+- `custody_exception`: post-pickup failure, disputed amount, lost contact or incomplete handover; blocks payout.
+- `reconciled`: linked accounting evidence confirms the required amount is cleared.
+- `released_pre_pickup`: verified cancellation before custody began; no cash collected.
+- `closed_authorized_variance`: explicit, authorized accounting adjustment with reason and audit evidence.
+
+Do not model `reconciled`, `released_pre_pickup` or `closed_authorized_variance` as deletions. Retain terminal records for audit and idempotency. A partial deposit must leave the residual liability represented; either store a reconciled amount and remaining amount with strict bounds, or keep a blocking state until the residual is resolved. Never mark the entire exposure reconciled after a partial deposit.
+
+### 39.3 Constraints and indexes to validate before implementation
+
+Candidate constraints:
+- Unique active exposure per waybill (use a partial unique index only after terminal-state semantics and re-open/retry rules are finalized).
+- Foreign keys to booking, driver, receipt and deposit tables with deletion restricted for financial/audit history.
+- `expected_amount_cents >= 0`; if partial settlement is represented, `0 <= settled_amount_cents <= expected_amount_cents`.
+- State/timestamp consistency checks; no `reconciled` state without matching reconciliation evidence.
+- Unique idempotency key scoped to operation and waybill.
+- Indexes for active exposure by driver/state, active exposure by waybill, receipt/deposit linkage and time-based reconciliation queues.
+- Explicit handling for booking amount changes after reservation: either immutable snapshot plus approved adjustment event, or a controlled recalculation operation. Never silently overwrite the original expected amount.
+
+Index design must be validated against production-like row counts and query plans. Avoid an unbounded table scan in payout claims or assignment transactions. Any index creation on a live populated table must use the supported low-lock strategy and be separately approved.
+
+### 39.4 Migration phases and gating
+
+**Phase 0 — Freeze assumptions and reconcile vocabulary**
+- Reconfirm live table columns, enum/check constraints, FK targets, booking status vocabulary, payment-method vocabulary, cash receipt/deposit amount semantics, payout claim entrypoints and all assignment writers.
+- Define precisely when pickup/custody begins; current status labels alone may not be sufficient proof.
+- Decide treatment of partial deposits, refunds after collection, customer short-pay/over-pay, disputed cash, driver replacement and fleet beneficiaries.
+- Approve accounting ownership and authorized variance roles.
+- No DDL until these decisions are signed off.
+
+**Phase 1 — Additive schema**
+- Create exposure relation, audit/transition history and any required indexes/constraints as additive objects.
+- Add RLS and grants deliberately: deny anon/authenticated direct mutation; allow only narrowly scoped service-role transaction functions. Avoid broad table grants.
+- Add no trigger that guesses business state from an incomplete row update.
+- Verify migration on a disposable copy and confirm down/forward recovery behavior before staging.
+- Do not backfill or enforce payout blocking in this phase.
+
+**Phase 2 — Read-only backfill inventory**
+- Snapshot all non-terminal cash bookings and compare with cash receipts, deposits, reconciliation ledger, failed/cancelled statuses, refunds, driver assignment and payout state.
+- Classify each waybill into: assigned/pre-pickup, picked-up/in-transit, receipt recorded, deposit pending, reconciled, pre-pickup cancelled, post-pickup exception, ambiguous/missing evidence.
+- Produce counts and cents totals by driver and state, plus unmatched/orphan receipt/deposit rows and duplicate references.
+- Do not automatically create a cleared exposure from absence of ledger evidence.
+- Ambiguous records go to a human-reviewed exception queue and remain payout-blocking.
+- Backfill should be deterministic, resumable, idempotent and separately approved. Preserve source row IDs and source timestamps.
+
+**Phase 3 — Shadow verification**
+- Populate candidate exposure records in a non-enforcing staging copy or controlled shadow mode.
+- Compare exposure totals and states with booking, receipt, deposit and ledger records.
+- Re-run the backfill from the same snapshot and prove idempotency.
+- Reconcile every discrepancy; obtain finance/operations sign-off on total liability by driver and fleet.
+- Shadow reads must not affect payout eligibility or dispatch.
+
+**Phase 4 — Atomic writer cutover**
+- Introduce one canonical database transaction API and route every identified assignment/payment-method/custody transition through it.
+- Update `dispatch-operations`, `dispatch-offers`, `dispatch-routes`, `customer-portal`, payment initialization/webhook paths and cash operations to call the transaction API rather than direct ownership/exposure mutations.
+- Keep old paths disabled or rejected after cutover; do not allow mixed old/new writers.
+- Add transactional audit and outbox records. Deliver external notifications only after commit.
+- Deploy writer support before enabling payout enforcement; verify every active Edge Function version and caller is on the compatible contract.
+
+**Phase 5 — Enforce payout hold**
+- Update automatic worker, manual request, admin review, fleet payout and legacy reservation paths only after their reachability and ACL have been exhaustively established.
+- Under the canonical driver lock, verify exact ledger balance and absence of blocking exposure; treat query errors and missing data as HOLD.
+- Do not enable fleet payout using an individual-driver exposure check; fleet has its own beneficiary/liability contract.
+- Start with a manually supervised staging cohort and compare decisions against finance-reviewed expected outcomes.
+
+**Phase 6 — Observe and expand**
+- Monitor exposure creation/closure parity, blocked payout reasons, unresolved custody age, ledger mismatches, deadlocks, transaction retries and outbox delivery.
+- Reconcile daily during the beta. Any unexplained difference, duplicate exposure, missed writer, lock timeout or payout bypass returns the system to HOLD.
+- Increase dispatch volume only after sustained reconciliation and concurrency evidence, not merely successful deployment.
+
+### 39.5 Backfill and reconciliation acceptance criteria
+
+Before enforcement:
+- Every active cash booking with a responsible driver has exactly one active exposure.
+- Every active exposure references an existing booking, valid driver and cash payment method.
+- No active exposure is marked reconciled without matching receipt/deposit/reconciliation evidence for the full amount or an explicitly approved variance.
+- Every receipt/deposit maps to the correct waybill and responsible driver; unmatched and duplicate rows are resolved or held.
+- All pre-pickup cancellations are supported by evidence that pickup/custody never began.
+- Every post-pickup failed delivery has a documented custody outcome and remains blocking until resolved.
+- Per-driver exposure totals reconcile to the cash ledger and finance-reviewed operational liability report; differences are zero or individually documented and approved.
+- Backfill is repeatable without duplicate records or changed historical facts.
+- A sample and all high-value/exceptions are independently reviewed by finance/operations.
+
+### 39.6 Rollback and recovery strategy
+
+Prefer a forward-fix/feature-flag rollback over destructive schema rollback once financial exposure records exist.
+
+- Before writer cutover: additive schema may be disabled; retain the empty schema for diagnosis or remove it only if no records, dependencies or grants exist and a separately approved cleanup is safe.
+- During shadow mode: stop shadow writers and preserve the generated evidence for reconciliation; no payout behavior should change.
+- During writer cutover: disable new dispatch/cash conversion paths or return controlled retryable errors. Do not fall back to the old unsafe direct-write path.
+- During payout enforcement: keep payout HOLD if exposure reads fail. Never bypass the guard to restore availability.
+- If exposure write fails after a transaction starts, the whole assignment/payment-method/custody transaction must roll back.
+- If outbox delivery fails after commit, retain the committed business transaction and retry the outbox idempotently; do not repeat assignment or money movement.
+- Never delete exposure, receipt, deposit, ledger, audit or payout records as a rollback technique.
+- Any correction to a mistaken exposure must be a compensating, authorized, idempotent transition with before/after evidence.
+- Restore from backup only under a separately approved recovery plan that reconciles bookings, cash ledger, deposits and payout provider state before reopening operations.
+
+### 39.7 Required pre-migration evidence pack
+
+The implementation PR must include:
+1. Fresh schema snapshot and reviewed ERD/relationship map.
+2. Final state-transition table and accounting sign-off.
+3. Enumerated writer/caller matrix, including all 77 active functions, SQL functions, triggers, cron jobs and known external service-role clients.
+4. Migration SQL with lock strategy, grants/RLS, constraints and index plan.
+5. Deterministic backfill script, dry-run report and resumability proof.
+6. Rollback/forward-recovery runbook and feature-flag behavior.
+7. Isolated PostgreSQL tests for all Section 38 concurrency cases, including real transaction/advisory-lock behavior (not in-memory simulation).
+8. Security tests proving client roles cannot mutate exposure and only approved service-role functions can transition it.
+9. Reconciliation report with per-driver and fleet totals and exception sign-off.
+10. Staging release plan with explicit stop conditions and a separate approval for any live migration or payout enforcement.
+
+**Disposition:** this section is an implementation/migration design only. No SQL migration, table, index, trigger, backfill, RLS policy, grant, feature flag or runtime function was created or changed. No payout or dispatch behavior was altered. The existing payout, fleet-transfer and dispatch-volume HOLD remains in force.
