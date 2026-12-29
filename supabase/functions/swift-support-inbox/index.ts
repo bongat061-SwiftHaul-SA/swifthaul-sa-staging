@@ -76,6 +76,67 @@ async function sendWhatsAppSupportText(phone: string, message: string) {
   return providerMessageId;
 }
 
+
+async function fetchApprovedUtilityTemplates() {
+  const token = env("WHATSAPP_ACCESS_TOKEN");
+  const businessAccountId = env("WHATSAPP_BUSINESS_ACCOUNT_ID");
+  if (!token || !businessAccountId) throw new Error("Approved WhatsApp templates are not configured for this account.");
+  const url = new URL("https://graph.facebook.com/v22.0/" + encodeURIComponent(businessAccountId) + "/message_templates");
+  url.searchParams.set("fields", "name,status,language,category,components");
+  url.searchParams.set("limit", "100");
+  const response = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(result?.data)) throw new Error("Could not verify approved WhatsApp templates with Meta.");
+  return result.data.flatMap((item: any) => {
+    if (item?.status !== "APPROVED" || item?.category !== "UTILITY" || typeof item?.name !== "string" || typeof item?.language !== "string") return [];
+    const components = Array.isArray(item.components) ? item.components : [];
+    // Initial release deliberately supports BODY-only utility templates. This
+    // excludes marketing, authentication, media headers and interactive buttons.
+    if (components.length !== 1 || components[0]?.type !== "BODY" || typeof components[0]?.text !== "string") return [];
+    const matches = [...components[0].text.matchAll(/{{\s*(\d+)\s*}}/g)];
+    const indexes = matches.map((match: any) => Number(match[1]));
+    const parameterCount = indexes.length ? Math.max(...indexes) : 0;
+    if (parameterCount > 10 || new Set(indexes).size !== parameterCount || indexes.some((value: number) => value < 1 || value > parameterCount)) return [];
+    return [{ name: item.name, language: item.language, category: item.category, bodyText: components[0].text, parameterCount }];
+  });
+}
+
+async function sendWhatsAppSupportTemplate(phone: string, name: string, language: string, parameters: string[]) {
+  const approved = await fetchApprovedUtilityTemplates();
+  const template = approved.find((item: any) => item.name === name && item.language === language);
+  if (!template) throw new Error("This template is not currently verified as an approved Utility template. No message was sent.");
+  if (parameters.length !== template.parameterCount || parameters.some(value => typeof value !== "string" || !value.trim() || value.length > 1024)) {
+    throw new Error("The approved template requires exactly " + template.parameterCount + " non-empty text parameter(s).");
+  }
+  const token = env("WHATSAPP_ACCESS_TOKEN");
+  const phoneId = env("WHATSAPP_PHONE_NUMBER_ID");
+  if (!token || !phoneId) throw new Error("WhatsApp support sending is not configured.");
+  const body: any = {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    to: phone.replace(/^\+/, ""),
+    type: "template",
+    template: { name, language: { code: language } },
+  };
+  if (parameters.length) body.template.components = [{
+    type: "body",
+    parameters: parameters.map(text => ({ type: "text", text })),
+  }];
+  const response = await fetch("https://graph.facebook.com/v22.0/" + phoneId + "/messages", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const code = String(result?.error?.code || response.status).slice(0, 40);
+    throw new Error("WhatsApp provider rejected the approved-template reply (" + code + ").");
+  }
+  const providerMessageId = String(result?.messages?.[0]?.id || "");
+  if (!providerMessageId) throw new Error("WhatsApp provider did not return a message ID.");
+  return { providerMessageId, preview: template.bodyText.replace(/{{\s*(\d+)\s*}}/g, (_: string, index: string) => parameters[Number(index) - 1] || "") };
+}
+
 async function requireAgent(req: Request) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ") || !publicKey) throw new Error("Support agent sign-in is required.");
@@ -283,6 +344,83 @@ Deno.serve(async (req: Request) => {
       if (!updated?.length) return json({ success: false, message: "Conversation not found." }, 404, origin);
       return json({ success: true, conversation: updated[0] }, 200, origin);
     }
+
+    if (action === "agent_templates") {
+      const id = String(input?.conversationId || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
+      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,assigned_agent&limit=1`);
+      const conversation = conversations?.[0];
+      if (!conversation || conversation.status === "closed" || conversation.channel !== "whatsapp") return json({ success: false, message: "Approved templates are available only for open WhatsApp conversations." }, 409, origin);
+      if (!["waiting", "human"].includes(conversation.status) || (conversation.assigned_agent && conversation.assigned_agent !== agent.id)) return json({ success: false, message: "Claim this conversation before selecting a WhatsApp template." }, 409, origin);
+      const preference = await db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone || "")}&select=opted_out&limit=1`);
+      if (preference?.[0]?.opted_out === true) return json({ success: false, message: "This customer has opted out of WhatsApp messages." }, 409, origin);
+      const templates = await fetchApprovedUtilityTemplates();
+      return json({ success: true, templates }, 200, origin);
+    }
+    if (action === "agent_send_template") {
+      const id = String(input?.conversationId || "");
+      const name = String(input?.templateName || "");
+      const language = String(input?.language || "");
+      const parameters = Array.isArray(input?.parameters) ? input.parameters : [];
+      const idempotencyKey = String(input?.idempotencyKey || "");
+      if (!/^[0-9a-f-]{36}$/i.test(id) || !/^[A-Za-z0-9_]{1,512}$/.test(name) || !/^[A-Za-z0-9_-]{2,16}$/.test(language) || !/^[0-9a-f-]{36}$/i.test(idempotencyKey) || parameters.length > 10 || parameters.some((value: unknown) => typeof value !== "string" || !value.trim() || value.length > 1024)) {
+        return json({ success: false, message: "A valid conversation, approved template, language, idempotency key and template parameters are required." }, 400, origin);
+      }
+      const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,assigned_agent,ai_paused&limit=1`);
+      const conversation = conversations?.[0];
+      if (!conversation || conversation.status === "closed" || conversation.channel !== "whatsapp") return json({ success: false, message: "This WhatsApp conversation is unavailable or closed." }, 409, origin);
+      if (!["waiting", "human"].includes(conversation.status) || (conversation.assigned_agent && conversation.assigned_agent !== agent.id)) return json({ success: false, message: "A human agent must claim this conversation before sending a template." }, 409, origin);
+      if (!conversation.customer_phone || !/^\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This conversation has no valid WhatsApp customer number." }, 409, origin);
+      const previous = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
+      if (previous?.length) {
+        if (previous[0].delivery_status === "failed") return json({ success: false, duplicate: true, deliveryStatus: "failed", message: "A previous attempt failed and was not resent. Check its provider status before creating a new reply." }, 409, origin);
+        return json({ success: true, duplicate: true, deliveryStatus: previous[0].delivery_status || "queued", providerMessageId: previous[0].provider_message_id || null }, 200, origin);
+      }
+      const preference = await db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`);
+      if (preference?.[0]?.opted_out === true) return json({ success: false, message: "This customer has opted out of WhatsApp messages. No template was sent." }, 409, origin);
+      const approved = await fetchApprovedUtilityTemplates();
+      const selected = approved.find((item: any) => item.name === name && item.language === language);
+      if (!selected || selected.parameterCount !== parameters.length) return json({ success: false, message: "The selected template is no longer approved or its parameters do not match. Refresh the approved-template list." }, 409, origin);
+      const preview = selected.bodyText.replace(/{{\s*(\d+)\s*}}/g, (_: string, index: string) => parameters[Number(index) - 1] || "");
+      const queued = await db("support_messages", "POST", [{
+        conversation_id: id, sender_type: "agent", sender_user_id: agent.id,
+        body: "[WhatsApp approved template] " + preview.slice(0, 3900),
+        channel: "whatsapp", delivery_status: "queued", idempotency_key: idempotencyKey,
+        message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", type: "template", template_name: name, template_language: language, template_category: "UTILITY" },
+      }]);
+      const queuedMessage = queued?.[0];
+      if (!queuedMessage?.id) throw new Error("Could not safely queue the approved-template reply.");
+      await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id, last_message_at: new Date().toISOString() });
+      let latest: any[], latestPreference: any[];
+      try {
+        [latest, latestPreference] = await Promise.all([
+          db(`support_conversations?id=eq.${id}&select=status,assigned_agent,ai_paused&limit=1`),
+          db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone)}&select=opted_out&limit=1`),
+        ]);
+      } catch {
+        await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", { delivery_status: "failed", message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: "pre_send_guard_lookup_failed" } });
+        return json({ success: false, deliveryStatus: "failed", message: "The final WhatsApp safety check failed. No template was sent." }, 503, origin);
+      }
+      const current = latest?.[0];
+      if (!current || current.status !== "human" || current.assigned_agent !== agent.id || current.ai_paused !== true || latestPreference?.[0]?.opted_out === true) {
+        await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", { delivery_status: "failed", message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: "send_guard_changed_before_provider_call" } });
+        return json({ success: false, deliveryStatus: "failed", message: "The opt-out, assignment or human-takeover state changed. No template was sent." }, 409, origin);
+      }
+      let sent: { providerMessageId: string; preview: string };
+      try {
+        sent = await sendWhatsAppSupportTemplate(conversation.customer_phone, name, language, parameters);
+      } catch (error) {
+        await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", { delivery_status: "failed", message_metadata: { provider: "meta_whatsapp_cloud_api", direction: "outbound", send_error: String(error instanceof Error ? error.message : "template_send_failed").slice(0, 300) } });
+        return json({ success: false, deliveryStatus: "failed", message: error instanceof Error ? error.message : "Approved-template send failed." }, 502, origin);
+      }
+      try {
+        await db(`support_messages?id=eq.${queuedMessage.id}`, "PATCH", { provider_message_id: sent.providerMessageId, delivery_status: "sent" });
+      } catch {
+        return json({ success: true, deliveryStatus: "queued", providerMessageId: sent.providerMessageId, persistencePending: true }, 202, origin);
+      }
+      return json({ success: true, deliveryStatus: "sent", providerMessageId: sent.providerMessageId }, 200, origin);
+    }
+
     if (action === "agent_send") {
       const id = String(input?.conversationId || "");
       const message = typeof input?.message === "string" ? input.message.trim() : "";
