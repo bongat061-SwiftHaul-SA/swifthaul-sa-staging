@@ -299,6 +299,7 @@ Deno.serve(async (req: Request) => {
 
         const previous = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
         if (previous?.length) {
+          if (previous[0].delivery_status === "failed") return json({ success: false, duplicate: true, deliveryStatus: "failed", message: "A previous attempt is recorded as failed and was not resent to avoid duplicate customer messages. Check provider delivery status before creating a new reply." }, 409, origin);
           return json({ success: true, duplicate: true, deliveryStatus: previous[0].delivery_status || "queued", providerMessageId: previous[0].provider_message_id || null }, 200, origin);
         }
 
@@ -327,7 +328,10 @@ Deno.serve(async (req: Request) => {
           }]);
         } catch (error) {
           const duplicate = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
-          if (duplicate?.length) return json({ success: true, duplicate: true, deliveryStatus: duplicate[0].delivery_status || "queued", providerMessageId: duplicate[0].provider_message_id || null }, 200, origin);
+          if (duplicate?.length) {
+            if (duplicate[0].delivery_status === "failed") return json({ success: false, duplicate: true, deliveryStatus: "failed", message: "A previous attempt is recorded as failed and was not resent to avoid duplicate customer messages. Check provider delivery status before creating a new reply." }, 409, origin);
+            return json({ success: true, duplicate: true, deliveryStatus: duplicate[0].delivery_status || "queued", providerMessageId: duplicate[0].provider_message_id || null }, 200, origin);
+          }
           throw error;
         }
         const queuedMessage = queued?.[0];
