@@ -1,5 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.105.0';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../source/public/supabase-config.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../public/supabase-config.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
