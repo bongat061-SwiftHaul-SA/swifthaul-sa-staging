@@ -62,3 +62,12 @@
 .support-account-session .account-secondary{background:#26384a;color:#f0f4f8}
 .support-auth-status{grid-column:1/-1}
 @media(max-width:620px){.support-account-session form{grid-template-columns:1fr}.support-account-session form button{width:100%}}
+
+.support-personal-history{margin-top:1.25rem;padding:1rem;border:1px solid rgba(180,190,200,.22);border-radius:14px;background:rgba(255,255,255,.025)}
+.support-personal-history h4{margin:0 0 .5rem;color:var(--silver,#c5cbd1)}
+.support-personal-history>p{color:var(--muted,#aab1b9);font-size:.9rem}
+.support-account-conversation{margin-top:.85rem;padding:.85rem;border:1px solid rgba(180,190,200,.16);border-radius:10px}
+.support-account-conversation h5{margin:0 0 .35rem}
+.support-account-conversation>p,.support-account-thread p{font-size:.85rem;line-height:1.5;color:var(--muted,#aab1b9);overflow-wrap:anywhere}
+.support-account-thread{max-height:240px;overflow:auto;padding:.5rem .7rem;border-radius:8px;background:rgba(0,0,0,.12)}
+.support-account-thread p{margin:.45rem 0}
