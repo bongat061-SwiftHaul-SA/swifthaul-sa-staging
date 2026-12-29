@@ -2371,3 +2371,94 @@ The current deployed SQL definitions confirm that cash receipt, deposit submissi
 This section is a read-only source review. No function was called, no RPC was executed, no trigger fired by a test, no row was changed, and no SQL, migration, permission, Edge Function or provider configuration was modified. No payment, deposit, reconciliation, dispatch, notification, APK build or release action was run.
 
 **Disposition:** automatic driver payouts, manual driver payouts, legacy payouts, fleet transfers and dispatch-volume expansion remain HOLD pending the Stage A–F implementation and independent evidence gates.
+
+
+## 48. Stage H — cross-service cash, dispatch and payout writer map
+
+### 48.1 Scope and method
+
+This map connects the active staging Edge Function entrypoints retrieved on 2026-12-29 with the live PostgreSQL function and trigger inventory. It is a source-level call graph, not a runtime trace. The current Edge Function versions below were retrieved from Supabase, and the relevant source files were read without invoking their HTTP handlers. The map includes the principal identified writers and their database transaction boundaries. It does not prove the absence of external service-role clients, scheduled jobs outside the inspected project, dynamically constructed REST writes, or other projects using the same database.
+
+### 48.2 Cash selection and receipt writers
+
+| Entry point | Write path | Transaction/lock behavior | Stage H assessment |
+|---|---|---|---|
+| Customer Portal v76 — select_cash | Reads payment_transactions, then directly updates customer_bookings.payment_method/payment_source to cash | Separate REST read and conditional REST update; no shared advisory lock or exposure reservation | Identified conversion race boundary. Pending-payment lookup and booking update are not one DB transaction. Needs atomic method-switch RPC with canonical locks and exposure reservation |
+| Customer app direct RPC — record_driver_cash_receipt | Inserts driver_cash_receipts and cash_received_from_customer ledger event; marks booking paid/source cash | One SQL transaction; driver seed-0 lock, waybill seed-0 lock, booking row lock | Pickup/amount/signature controls exist; no active exposure pre-reservation or stable client idempotency fingerprint |
+| Driver Cash Operations v20 | Reads cash receipt/deposit/ledger data and invokes balance-read RPCs in inspected source | No direct table mutations found in this Edge Function source | Not itself the receipt/deposit ledger writer; do not confuse its admin dashboard/read path with the RPC writers |
+| Driver direct RPC — create_driver_cash_deposit | Inserts deposit instruction | One SQL transaction; driver seed-0 lock | Checks ledger total and open deposit state; no independently verified bank-credit identity |
+| Driver direct RPC — submit_driver_cash_deposit_proof | Updates deposit proof/status | One SQL update transaction; no advisory lock | Ownership of storage object is checked; proof is not proof of settled bank credit |
+| Admin direct RPC — reconcile_driver_cash_deposit | Updates deposit and inserts negative clearing-ledger event | Deposit-ID seed-0 lock first, then driver seed-0 lock | Partial deposits supported; lock order differs from canonical proposal; statement reference remains an asserted input rather than independently verified bank evidence |
+
+### 48.3 Dispatch assignment, offer, route and reassignment writers
+
+| Entry point | Write path | Transaction/lock behavior | Stage H assessment |
+|---|---|---|---|
+| Dispatch Operations v85 — manual assign | Direct REST update to customer_bookings, then separate status-event insert and driver_route_stops upsert | Multi-request sequence; capacity/stacking checks occur before booking update; no lock_driver_dispatch_route call in this path | Primary manual assignment gap. Booking assignment may commit even if later route-stop/event writes fail. Driver capacity can race. Does not use dispatch_assign_booking_atomic |
+| dispatch_assign_booking_atomic SQL | Atomic booking assignment and route-stop work; checks cash/payment eligibility | Uses lock_driver_dispatch_route and row locks | Safer existing SQL candidate, but no active caller was found in the reviewed active Edge Function sources. Must not be treated as the current manual assignment path |
+| Dispatch Offers v60 — accept offer | Updates offer state/events and calls accept_driver_delivery_offer | Acceptance delegates to five-argument accept_driver_delivery_offer_with_route_proof wrapper; underlying function takes the dispatch route lock and row locks | Offer acceptance is more atomic than manual assignment. It still has no cash-exposure check/reservation |
+| create_next_driver_offer SQL | Creates a driver offer for a pending booking | Locks booking row and takes a waybill seed-0 advisory lock; does not take the driver dispatch route lock | Offer creation and driver-capacity/acceptance locking are not one shared transaction contract |
+| Dispatch Routes v30 — create route | Calls create_dispatch_route SQL RPC | Atomic SQL function and booking row locks; no canonical driver dispatch advisory lock found | Atomic route creation, but may race with driver offer/assignment paths that use the driver lock |
+| Dispatch Routes v30 — reorder route | Calls reorder_dispatch_route SQL RPC | Route/stop row locks; no driver dispatch lock found | Route-local serialization only |
+| Dispatch Routes v30 — start route | Direct conditional REST update to dispatch_routes | Single conditional row update; no shared driver lock | Route state writer is separate from assignment/acceptance lock domain |
+| Dispatch Operations v85 — failed-delivery reassignment | Calls reassign_failed_delivery_atomic | SQL function locks old and replacement drivers through lock_driver_dispatch_route and locks relevant booking/route rows | Atomic reassignment, but no cash exposure transfer/clearance; failed status alone does not prove parcel was never collected or custody ended |
+
+The helper lock_driver_dispatch_route is the dispatch-side lock namespace. Its key is intentionally distinct from the seed-0 cash/payout advisory locks. The acceptance and reassignment paths use the dispatch helper, while cash receipt, deposit, payout request, payout claim and payout guard use driver seed-0 locks. A single driver can therefore be concurrently modified by code paths that do not mutually serialize.
+
+### 48.4 Payment confirmation and booking-state writers
+
+| Entry point | Write path | Transaction/lock behavior | Stage H assessment |
+|---|---|---|---|
+| Paystack Payment Initialize v33 | Creates/updates payment_transactions and booking payment selection/state | Multiple REST operations plus apply_paystack_payment RPC on confirmation | Must be tested against Customer Portal select_cash; no shared method-switch lock contract established |
+| Paystack Webhook v43 | Calls apply_paystack_payment and payout/refund functions; updates payment, payout and refund records | SQL RPCs for payment/payout events, plus direct REST updates for some payout records | Provider callbacks are independent writers and must share idempotency/reference rules with manual/admin paths |
+| PayFast ITN v25 | Calls apply_payfast_payment for booking confirmation | SQL function locks payment and booking rows | Booking payment confirmation path; no cash exposure reservation |
+| PayFast Checkout v25 | Inserts/updates payment_transactions | REST operations | Must be included in payment-initialize versus cash-selection race tests |
+| Customer EFT Admin v26 | Calls review_customer_eft_payment | SQL RPC | EFT confirmation can update booking paid state; no cash exposure reservation required for card/EFT itself, but method exclusivity must remain atomic |
+| Booking delivery completion — Dispatch Operations v85 | Updates proof_of_delivery PIN verification, then updates customer_bookings to delivered; inserts status event and completes route stop separately | Several REST operations, not one DB transaction | Delivery completion is not an atomic outbox/state transition. Earning settlement triggers must tolerate partial retries and duplicate events |
+
+### 48.5 Earnings, legacy payout, fleet payout and refund writers
+
+| Entry point | Write path | Transaction/lock behavior | Stage H assessment |
+|---|---|---|---|
+| settle_driver_delivery_earning SQL and booking triggers | Inserts driver earnings and fleet wallet/transfer records; creates fleet_payout_transfers for eligible beneficiaries | Trigger/function transaction; booking row lock and uniqueness/idempotency keys; no shared cash exposure check | Fleet transfer creation is a real database writer. Must be gated on exact-zero plus no active cash exposure where the beneficiary/waybill is cash-funded |
+| Driver Payouts v42 | Calls request_driver_payout; admin review calls review_driver_payout | SQL request RPC takes driver seed-0 lock; review locks request row; request-table trigger checks cash liability | Request guard only; positive-only check; review lock ordering is not the canonical global order |
+| Paystack Driver Payout v28 | Reads approved request, creates Paystack transfer record, calls provider, updates transfer status and earnings records | Provider call and database writes are separate operations; recovery uses the existing reference/transfer record | Same-reference recovery is important; deployed source digest matches archived v27 snapshot. The provider workflow does not replace the database cash/exposure guard |
+| Driver Delivery Payout Worker v10 | Calls claim_driver_delivery_payout_batch, then creates/updates Paystack transfer records and queue status | Atomic database claim followed by external provider call and later REST status updates | Deployed source digest matches archived v9 snapshot. Claim's positive-only cash gate remains a confirmed blocker |
+| Legacy reserve_paystack_driver_payout SQL | Inserts driver_payouts and earnings reservation | Driver seed-0 lock; service_role/postgres EXECUTE only | No reviewed active Edge Function caller found; external service-role reachability remains unproven. No cash/exposure gate |
+| Paystack Webhook v43 — legacy payout callback | Calls apply_paystack_payout_event, which updates driver_payouts and inserts payout reversal ledger entries on failure | SQL RPC; row lock on legacy payout | Callback remains a writer even though paystack-payouts v27 returns 410 for new legacy direct payout/batch paths. Preserve legacy callback/reversal history during containment |
+| Paystack Webhook v43 — fleet callback | If the driver legacy payout RPC does not match, directly updates fleet_payout_transfers by reference | Separate REST lookup and update; no fleet beneficiary/driver cash lock | Fleet status update path has no equivalent cash-liability guard; it is a callback writer, not a new transfer creator |
+| Refund Admin v31 / Paystack Refund Admin v23 / Paystack Webhook v43 | Calls review_booking_refund and updates provider refund records/booking refund state | SQL RPC and separate provider-record updates | Refund/reversal paths must be included in earnings reservation, payout eligibility and duplicate-webhook tests; they do not constitute a substitute cash-deposit reconciliation |
+
+### 48.6 Canonical transaction ownership matrix
+
+The future shared transaction contract must explicitly cover all of these operations, not merely the cash receipt and payout worker:
+
+1. Booking cash-method conversion: lock driver and waybill; verify accepted state, distance eligibility, no paid/refunded booking and no pending/complete card/EFT transaction; atomically reserve exposure and switch payment method.
+2. Manual assignment: lock driver and waybill; re-check booking state, cash method/exposure, account eligibility, capacity and stacking; atomically write assignment, route stops, audit and outbox.
+3. Offer creation/acceptance: lock booking/waybill and driver in the same deterministic order; preserve offer expiry, route proof, cargo proof, capacity and stacking rules.
+4. Multi-stop route creation/reassignment: lock all driver IDs in sorted order, then all waybills in sorted order, then route/stop/exposure rows in the documented order; preserve custody and cash liability through reassignment.
+5. Cash receipt/deposit/reconciliation: use the same driver/waybill lock domain; keep receipt, ledger, deposit allocation, exposure state, audit and outbox changes in one transaction.
+6. Payment confirmation/refund: lock payment transaction and waybill consistently; prevent cash/card method races and duplicate financial settlement.
+7. Earnings/fleet settlement: lock beneficiary drivers and waybills; preserve 75/25 economics and any fleet contractual split; create durable transfer intent only after the exposure gate passes.
+8. Automatic/manual/legacy/fleet payout claim and review: lock every affected driver and waybill; enforce exact-zero ledger and no active exposure at request, approval, claim, provider retry and finalization.
+9. Webhook/callback handling: idempotently reconcile the same provider reference; never create a second transfer because the first provider response timed out; use a transactional outbox for follow-up notifications and tax/remittance documents.
+
+The lock hierarchy must be written once and implemented by every path. Current code mixes driver seed-0 locks, waybill seed-0 locks, dispatch lock keys, deposit-ID locks and row locks. It is not safe to simply add one extra lock to a single function; all paths must adopt the same sorted, deterministic ordering or deadlocks/races will remain.
+
+### 48.7 Newly confirmed priority gaps
+
+- **P0 — Manual assignment bypasses the existing atomic assignment RPC.** Dispatch Operations v85 directly updates the booking, then writes event and route stops in separate requests. Replace only through a separately approved implementation and parity-tested migration to a single transaction.
+- **P0 — Cash selection is a read-check-write sequence.** Customer Portal v76 checks for existing payment transactions, then updates payment_method/payment_source in a separate request. Paystack initialization and cash selection need an independent-session race test and a single atomic method-switch transaction.
+- **P0 — Driver and waybill lock domains are split.** Dispatch lock helper and seed-0 cash/payout locks do not mutually serialize; route creation and offer generation have additional lock patterns.
+- **P0 — Fleet transfers are a payout surface.** settle_driver_delivery_earning creates fleet transfer rows, and Paystack Webhook v43 updates them. A driver-payout-request trigger cannot protect this table.
+- **P1 — Delivery completion spans multiple REST writes.** PIN proof, delivered booking, event and route-stop updates can partially succeed. Tests must prove idempotent repair and settlement trigger behavior.
+- **P1 — Refund and webhook callbacks are financial writers.** Include duplicate, out-of-order and provider-timeout cases in the same reference/idempotency model.
+- **P1 — Current manual assignment path can send external notifications after a partial write.** All tests must replace SMS/push/email/WhatsApp and provider calls with controlled sinks; never use live handlers as a test harness.
+
+### 48.8 Verification boundary and disposition
+
+This source map is based on active staging function source retrieval and PostgreSQL function/trigger inspection. It does not execute handlers, RPCs, SQL mutations, webhook deliveries or provider calls. The current active Edge Function sources for the listed critical paths were retrieved; the payout worker and manual Paystack driver-payout source digests match the archived snapshots. The reviewed source map does not claim exhaustive proof against external service-role callers or dynamic writes from clients outside the inspected Edge Functions.
+
+No schema, row, permission, trigger, Edge Function or provider configuration was changed. No dispatch, notification, email, refund, payout, bank transfer, payment, APK build or release action was run.
+
+**Disposition:** all cash-bearing manual assignment, cash conversion, automatic/manual/legacy/fleet payout and dispatch-volume expansion remain HOLD. The next engineering artifact should be a proposed canonical transaction design and writer-by-writer migration plan only; implementation requires a separate approved PR and disposable PostgreSQL concurrency harness.
