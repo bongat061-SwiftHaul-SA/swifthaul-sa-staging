@@ -35,7 +35,26 @@
           <article class="support-account-card"><span class="support-account-symbol" aria-hidden="true">▣</span><div><h3>Customer Support</h3><p>Bookings, delivery tracking, payments and customer account assistance.</p></div><div class="support-account-actions"><a class="account-primary" href="../customer/">Customer sign in ↗</a><a href="../customer/">Create a Customer account ↗</a></div></article>
           <article class="support-account-card"><span class="support-account-symbol" aria-hidden="true">⌁</span><div><h3>Driver Support</h3><p>Dispatches, delivery activity, earnings, payouts and driver account assistance.</p></div><div class="support-account-actions"><a class="account-primary" href="../driver/">Driver sign in ↗</a><a href="../driver/">Register as a Driver ↗</a></div></article>
         </div>
-        <p class="support-account-security">Use your existing SwiftHaul login. Support will only show personal account information after secure account verification is connected. Guest support remains available below.</p>
+        <div class="support-account-session" id="support-account-session">
+          <div data-support-signed-out>
+            <h3>Sign in to your personal Support area</h3>
+            <p>Use the same email and password as your existing SwiftHaul Customer or Driver account.</p>
+            <form data-support-login>
+              <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+              <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+              <button class="account-primary" type="submit">Verify and sign in</button>
+            </form>
+            <p class="support-auth-status" data-support-auth-status role="status" aria-live="polite"></p>
+          </div>
+          <div data-support-signed-in hidden>
+            <span class="account-eyebrow">SECURE ACCOUNT SESSION</span>
+            <h3>Welcome, <span data-support-user></span></h3>
+            <p data-support-role></p>
+            <p>Your identity has been verified. Account-specific bookings, dispatches, payments and support history will be connected through protected services in the next phase.</p>
+            <button type="button" class="account-secondary" data-support-signout>Sign out</button>
+          </div>
+        </div>
+        <p class="support-account-security">Use your existing SwiftHaul login. Personal information is not displayed until the relevant secure account service is enabled. Guest support remains available below.</p>
       </section>
       <form class="search" id="help-search" role="search">
         <span aria-hidden="true">⌕</span><label class="sr-only" for="search-input">Search support topics</label>
@@ -151,5 +170,6 @@
   <script src="./support-requests.js?v=native-support-requests-20261226" defer></script>
   <script src="../public/cookie-preferences.js?v=support-first-visit-legal-cookie-20261224" defer></script>
   <script src="./support.js?v=support-centre-20261223" defer></script>
+  <script type="module" src="./account-session.js?v=account-session-20261229-v1"></script>
 </body>
 </html>
