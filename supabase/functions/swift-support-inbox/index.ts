@@ -84,10 +84,22 @@ async function fetchApprovedUtilityTemplates() {
   const url = new URL("https://graph.facebook.com/v22.0/" + encodeURIComponent(businessAccountId) + "/message_templates");
   url.searchParams.set("fields", "name,status,language,category,components");
   url.searchParams.set("limit", "100");
-  const response = await fetch(url, { headers: { Authorization: "Bearer " + token } });
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || !Array.isArray(result?.data)) throw new Error("Could not verify approved WhatsApp templates with Meta.");
-  return result.data.flatMap((item: any) => {
+  const items: any[] = [];
+  // Follow Meta's cursor pagination so valid approved templates are not hidden
+  // merely because the Business Account has more than 100 templates. Bound the
+  // number of pages and fail closed if Meta returns an invalid cursor response.
+  for (let page = 0; page < 20; page++) {
+    const response = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !Array.isArray(result?.data)) throw new Error("Could not verify approved WhatsApp templates with Meta.");
+    items.push(...result.data);
+    const after = result?.paging?.cursors?.after;
+    if (!result?.paging?.next || !after) break;
+    if (typeof after !== "string" || after.length > 2048) throw new Error("Meta returned an invalid WhatsApp template pagination cursor.");
+    url.searchParams.set("after", after);
+    if (page === 19) throw new Error("The WhatsApp template list exceeds the safe pagination limit. Narrow the template catalogue before sending.");
+  }
+  return items.flatMap((item: any) => {
     if (item?.status !== "APPROVED" || item?.category !== "UTILITY" || typeof item?.name !== "string" || typeof item?.language !== "string") return [];
     const components = Array.isArray(item.components) ? item.components : [];
     // Initial release deliberately supports BODY-only utility templates. This
