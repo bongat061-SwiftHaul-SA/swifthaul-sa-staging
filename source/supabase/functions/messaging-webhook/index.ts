@@ -294,9 +294,6 @@ Deno.serve(async(req:Request) => {
     // queued transactional notification. Keep the support inbox delivery state
     // current without allowing delayed receipts to downgrade a read/delivered row.
     const supportPatch:any={delivery_status:mapped};
-    if(mapped==="delivered" || mapped==="read") supportPatch.delivered_at=now;
-    if(mapped==="read") supportPatch.read_at=now;
-    if(mapped==="failed") supportPatch.message_metadata={provider:"meta_whatsapp_cloud_api",delivery_error:JSON.stringify(status.errors || []).slice(0,500)};
     let supportUpdate=db.from("support_messages").update(supportPatch).eq("provider_message_id",providerId);
     if(mapped==="sent") supportUpdate=supportUpdate.eq("delivery_status","queued");
     else if(mapped==="delivered") supportUpdate=supportUpdate.neq("delivery_status","read");
