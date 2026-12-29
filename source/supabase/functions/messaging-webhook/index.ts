@@ -95,6 +95,34 @@ function getWhatsAppPreferenceCommand(message:any):"STOP"|"START"|null {
   return null;
 }
 
+function isHumanSupportRequest(message:any):boolean {
+  const type=String(message?.type||"");
+  const raw=type==="text"?message.text?.body:
+    type==="button"?message.button?.text:
+    type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
+  const text=String(raw||"").trim();
+  return /\\b(?:speak|talk|chat)\\s+(?:to|with)\\s+(?:a\\s+)?(?:human|person|agent|representative)\\b|\\b(?:human agent|live agent|real person|speak to someone|talk to someone|customer service agent)\\b/i.test(text);
+}
+
+async function applyHumanSupportHandoff(db:any,phone:string,providerId:string) {
+  const {data:conversations,error:lookupError}=await db.from("support_conversations")
+    .select("id,status,ai_paused").eq("channel","whatsapp").eq("customer_phone",phone)
+    .order("last_message_at",{ascending:false}).limit(1);
+  if(lookupError)throw lookupError;
+  const conversation=conversations?.[0];
+  if(!conversation)return;
+  if(conversation.status==="closed")return;
+  const {error:updateError}=await db.from("support_conversations")
+    .update({status:"human",ai_paused:true}).eq("id",conversation.id);
+  if(updateError)throw updateError;
+  const {error:noteError}=await db.from("support_messages").insert({
+    conversation_id:conversation.id,sender_type:"system",
+    body:"Customer requested a human support agent. Automated replies are paused; an authorised agent must take over.",
+    channel:"whatsapp",message_metadata:{event:"human_handoff_requested",provider_message_id:providerId}
+  });
+  if(noteError)throw noteError;
+}
+
 async function applyWhatsAppPreferenceCommand(db:any, phone:string, command:"STOP"|"START", providerId:string) {
   const now=new Date().toISOString();
   const optedOut=command==="STOP";
@@ -238,6 +266,12 @@ Deno.serve(async(req:Request) => {
           await applyWhatsAppPreferenceCommand(db,senderPhone,preferenceCommand,providerId);
         } catch(error) {
           console.error("WhatsApp preference update failed",String(error).slice(0,180));
+        }
+      } else if(isHumanSupportRequest(message)) {
+        try {
+          await applyHumanSupportHandoff(db,senderPhone,providerId);
+        } catch(error) {
+          console.error("WhatsApp human handoff update failed",String(error).slice(0,180));
         }
       }
       try {
