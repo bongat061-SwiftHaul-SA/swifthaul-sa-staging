@@ -873,3 +873,58 @@ The expanded PR #166 workflow completed successfully on head `7cc6d9a3b419a14c35
 - **15 tests passed, 0 failed** (9 payout-recovery decision tests + 6 in-memory claim/cash-exposure concurrency tests).
 
 This is still simulation-only evidence. It does not validate PostgreSQL row/advisory locks, transaction isolation, production dispatch gating, any Supabase RPC, Paystack transfer behavior, or fleet settlement. The production cash/payout concurrency issue remains unresolved and payout remains HOLD.
+
+
+## 29. Cash-liability lock and dispatch acceptance source review (2026-12-29)
+
+A read-only catalog/source inspection was performed against active staging project `tagkbropgzthsbjlhyvz`. The complete definitions of the cash receipt, deposit, reconciliation, automatic payout claim and dispatch offer-acceptance functions were inspected. No function was invoked and no rows were changed.
+
+### 29.1 Cash operations that do share the per-driver advisory lock
+
+The following database paths acquire `pg_advisory_xact_lock(hashtextextended(driver_user_id::text, 0))`:
+
+- `record_driver_cash_receipt`: acquires the driver lock before booking/receipt/ledger writes. It also takes a waybill lock and booking row lock.
+- `create_driver_cash_deposit`: acquires the driver lock before checking outstanding cash and creating the deposit instruction.
+- `reconcile_driver_cash_deposit`: locks the deposit, then acquires the associated driver's lock before checking liability and inserting the negative cash-deposit ledger entry.
+- `claim_driver_delivery_payout_batch`: acquires the same driver lock before reading cash liability and reserving queued earnings.
+- `enqueue_reconciled_cash_delivery_payouts`: the ledger trigger acquires the same driver lock before checking the resulting balance and queuing eligible reconciled cash-delivery earnings.
+- `guard_driver_payout_cash_liability`: acquires the same driver lock when a manual payout request is inserted/updated.
+
+This establishes a shared transaction-scoped lock for these inspected cash-ledger and payout-request paths. It is stronger than the earlier simulation-only evidence, but it does not prove every possible writer or every provider-side effect is serialized.
+
+### 29.2 Dispatch acceptance does not use the cash/payout lock
+
+The active `accept_driver_delivery_offer_with_route_proof` definition was inspected. It calls `lock_driver_dispatch_route(p_driver_user_id)`, locks the driver profile, offer and booking rows, checks that the booking is pending/unassigned and that payment is confirmed for non-cash bookings, then assigns the driver and marks the offer accepted.
+
+The inspected function does **not** acquire the cash/payout advisory lock and does not check for an active payout reservation or a payout in `initiating`/`pending` state. It permits a cash booking to be accepted before cash has been received; cash is recorded later by `record_driver_cash_receipt` after pickup arrival.
+
+The automatic payout claim, meanwhile, checks the current cash-clearing ledger and open payout requests, but does not check for already accepted/assigned/picked-up/in-transit cash bookings whose cash receipt has not yet been recorded.
+
+### 29.3 Concrete race / exposure
+
+The source-level sequence is therefore possible in principle:
+
+1. A driver's payout claim obtains the per-driver cash lock, sees the current ledger at zero, reserves earnings and commits.
+2. The transaction-scoped lock is released.
+3. Dispatch acceptance, which uses a separate route lock and has no payout-reservation guard, accepts a new cash booking for that driver.
+4. The driver reaches pickup and records the cash receipt; the cash receipt path then records positive cash liability.
+5. The already-reserved payout may have moved into an external Paystack initiation path. The database cash lock cannot be held across that external provider call.
+
+This is a source-derived race scenario, not a claim that a real transfer or incident occurred. The inspected code does not establish an atomic reservation of future cash exposure across dispatch and payout initiation.
+
+### 29.4 Required corrective design before payout release
+
+1. Define one canonical per-driver financial/dispatch serialization contract. Do not assume `lock_driver_dispatch_route` is equivalent to the cash/payout advisory lock without verifying its exact key and lock lifetime.
+2. At payout claim, account for active cash bookings (at minimum assigned, accepted, picked-up and in-transit cash jobs) that can still create future cash liability. Define treatment of each state, cancellations and already-received cash.
+3. Prevent new cash-job acceptance/assignment while a payout reservation is in the provider-initiation/unknown/pending window, or reserve the expected cash exposure atomically under the same canonical lock.
+4. Recheck the financial reservation immediately before provider initiation, while recognizing that a preflight alone cannot eliminate a race after the transaction commits.
+5. Define how a cash receipt that becomes valid after payout reservation is handled: hold/cancel a not-yet-submitted payout, or maintain a durable exposure reservation that prevents conflicting dispatch. Never attempt to hold a database transaction open across a network call.
+6. Keep exact-zero evidence fail-closed. Positive, negative, NULL, missing, malformed, unreadable and query-error balances remain HOLD; empty-ledger semantics still require accounting-owner approval.
+7. Add database-level concurrency tests using isolated PostgreSQL transactions and barriers for: payout claim versus cash offer acceptance; payout claim versus receipt; accepted cash job versus payout claim; cash deposit reconciliation versus payout claim; and provider initiation versus newly reserved exposure. Keep provider transport fake-only.
+8. Preserve the existing shared lock in the inspected cash receipt/deposit/reconciliation and automatic claim paths while a reviewed migration design is prepared. Do not patch the live database directly.
+
+### 29.5 Scope and disposition
+
+The inspection covered the named live function definitions and relevant trigger inventory, not every database write path in every schema or an exhaustive proof of all transaction interleavings. The result is sufficient to identify a concrete dispatch/payout exposure that the in-memory PR #166 model cannot certify.
+
+**Decision:** payout and increased dispatch volume remain **HOLD** until the active-cash-job exposure and dispatch/payout reservation contract is designed, tested in isolated PostgreSQL, reviewed, and separately approved. Documentation/source inspection only; no live SQL writes, migrations, Edge Function calls/deployments, Paystack requests, transfers, payouts, dispatches, notifications, APK builds or workflow dispatches were performed.
