@@ -2130,3 +2130,141 @@ Acceptance requires: source inventory completeness; exact reconciliation of rece
 The snapshot is limited to the active staging public schema and current rows. It does not establish production state, prove that external bank credits are absent, prove that dispatch-labelled bookings are cash or non-cash, or certify payout safety. Empty payout and cash tables are not a substitute for the Stage D exact-zero plus no-active-exposure invariant; the exposure relation does not yet exist.
 
 **Disposition:** Stage E read-only inventory found no current cash rows to backfill in the inspected staging tables. No exposure table, SQL, migration, index, trigger, policy, grant, backfill script, data change or runtime behavior was created or changed. No payout, deposit, reconciliation, provider, notification, dispatch, APK build or release action was run. Payout, fleet-transfer and dispatch-volume HOLD gates remain in force.
+
+
+## 46. Stage F — isolated PostgreSQL concurrency and failure-test specification
+
+### 46.1 Purpose and boundary
+
+Stage F defines the evidence required to prove the future cash-exposure transaction contract against PostgreSQL itself. The existing provider-independent in-memory recovery harness (PR #166) is useful for payout state-machine and retry behavior, but cannot prove transaction isolation, advisory-lock compatibility, row-lock ordering, trigger effects, rollback, uniqueness constraints, RLS or grants. Those require a disposable PostgreSQL instance with independent database connections.
+
+This section is a test specification only. No database container was started, no schema or migration was applied, no test credentials were created, and no live Supabase or provider endpoint was contacted. A future implementation must use a dedicated ephemeral database created from reviewed migrations and deterministic fixtures. It must not copy production or staging customer/driver records, secrets, bank details, provider tokens or personal information.
+
+### 46.2 Required test layers
+
+Run four separately reported layers; a pass in one layer cannot substitute for another:
+
+1. **Pure state-machine tests:** retain the existing fake provider and persistence adapters for accepted/timeout/recovery, idempotency, duplicate delivery and invalid provider responses.
+2. **PostgreSQL function tests:** execute the candidate SQL functions and triggers against disposable schema, with assertions on persisted rows, audit and outbox state.
+3. **Independent-session concurrency tests:** use two or more real PostgreSQL connections coordinated by explicit barriers, not sequential simulations or a single transaction. Capture SQLSTATE, lock waits/timeouts, final rows and transaction outcomes.
+4. **Privilege and integration tests:** inspect effective roles, grants, RLS policies and service-role-only entrypoints; call candidate Edge Function adapters with mocked database/provider boundaries and controlled notification sinks.
+
+Record PostgreSQL version, migration commit, schema fingerprint, test command, test seed, isolation level, lock timeout, number of independent sessions and complete pass/fail totals. Do not claim a PostgreSQL concurrency pass from unit tests, mocked locks or static source assertions.
+
+### 46.3 Disposable fixture model
+
+Use synthetic identifiers and amounts only. The fixture set must include:
+
+- Two synthetic drivers with different immutable IDs; one driver with two independent active waybills; and two drivers competing for the same waybill.
+- Cash and non-cash bookings in pending, assigned, accepted, pickup-arrived, picked-up, in-transit, delivered, failed and cancelled states.
+- Exposure states reserved, cash_received, deposit_pending, custody_exception, reconciled, released_pre_pickup and closed_authorized_variance.
+- Positive, negative, zero, NULL, missing, malformed and deliberately unreadable ledger cases, represented through valid schema fixtures or controlled database faults rather than corrupting production-like data.
+- Full, partial, duplicate, over-allocated, reversed and unverified deposit fixtures.
+- Payout requests and queue rows in pending, claimed, initiating, unknown, succeeded, failed and reversed states.
+- Mock provider responses for definitive rejection, accepted, accepted-but-timeout, lookup-unavailable, mismatched amount/beneficiary, delayed success, reversal and duplicate webhook.
+- Audit and outbox fixtures that can be asserted for atomicity and duplicate suppression.
+
+Fixtures must be reset between test cases. Use fixed synthetic values, deterministic clocks and provider response scripts. No real phone numbers, emails, bank accounts, user IDs, tokens or Paystack references.
+
+### 46.4 Canonical lock-order tests
+
+Before testing business outcomes, encode the agreed Stage B lock hierarchy as a single test helper and assert every candidate writer follows it: sorted immutable driver advisory locks; sorted waybill locks; booking/offer/route rows in a fixed table and primary-key order; then deposit, ledger, payout-claim, audit and outbox rows. The exact advisory-lock namespace and key derivation must be documented in the implementation PR and shared by every writer. Do not mix the existing dispatch seed 20261219 and cash/payout seed 0 as separate authorities.
+
+Required lock tests:
+
+- Two transactions acquire the same driver and waybill in reversed input order; both complete without deadlock and produce one valid state transition.
+- Two transactions acquire two drivers for a reassignment in opposite input order; sorted locking prevents a cycle.
+- Receipt, deposit reconciliation, cash conversion, dispatch acceptance, reassignment and payout claim each use the same canonical hierarchy.
+- A deliberately inverted lock-order test demonstrates the test harness detects a deadlock/lock-timeout; this is a harness self-check, not an acceptable product behavior.
+- Lock timeout or serialization failure rolls back every write and is safely retryable with the same idempotency key.
+- No network/provider call occurs while a database transaction or advisory lock is held.
+
+Test both the configured production isolation level and any stronger isolation required by the design. Do not assume that advisory locks alone protect against code paths that fail to take them; assert the actual lock call and final state for every writer.
+
+### 46.5 Independent-session race matrix
+
+Each race must use separate database connections and a barrier so both transactions reach the intended contested boundary before either proceeds. Verify both return values and the final persisted state.
+
+| Race | Required invariant |
+|---|---|
+| Two drivers accept the same offer/waybill | One owner and one accepted offer only |
+| One driver accepts two capacity-conflicting bookings | Capacity never exceeded |
+| Offer acceptance vs dispatcher assignment | One assignment path wins; no duplicate route stops or audit/outbox events |
+| Single booking assignment vs multi-stop route creation | One consistent owner and route membership |
+| Failed-delivery reassignment vs payout claim | Custody/exposure and earnings cannot be transferred or paid twice |
+| Cash payment-method conversion vs payment initialization/restore | No unreserved cash booking; unknown provider state cannot silently restore cash |
+| Cash conversion vs dispatch acceptance | Booking and exposure commit together or both roll back |
+| Receipt vs duplicate receipt | One receipt and one ledger event |
+| Receipt vs pre-pickup cancellation | Exactly one authoritative transition; no false release after cash collection |
+| Deposit reconciliation vs receipt/reversal | No lost update; allocations and residual liability remain exact |
+| Partial deposit vs payout claim | Residual exposure blocks payout |
+| Two automatic workers claim same driver/waybill | One durable claim and one provider initiation |
+| Manual approval vs automatic claim | One claim authority; no duplicate transfer |
+| Fleet payout vs driver cash exposure | Driver-benefiting transfer cannot bypass cash hold |
+| Refund/reversal vs payout claim | Refunded/reversed amount is not paid |
+| Duplicate trigger/outbox delivery/webhook | Idempotent result; no duplicate receipt, allocation or transfer |
+
+For each race, assert exactly which transaction committed, which was rejected/retried, and why. A test that merely observes “no duplicate rows” without checking exposure, booking owner, ledger, payout claim, audit and outbox is incomplete.
+
+### 46.6 Exact-zero and cash-exposure gate matrix
+
+The payout gate must be tested as a single authoritative decision under the canonical lock. Expected outcomes:
+
+- Ledger exactly zero and no active exposure, unresolved deposit, custody exception, reversal or variance: eligible for further payout checks.
+- Positive or negative non-zero ledger: blocked.
+- NULL, missing row, malformed amount, duplicate/ambiguous aggregate, query error, timeout or unreadable source: blocked.
+- Any reserved, cash_received, deposit_pending, partial, custody_exception or otherwise active exposure: blocked.
+- Fully reconciled deposit with all source allocations verified and residual liability exactly zero: cash gate may pass, subject to other payout eligibility.
+- Pre-pickup release: gate may pass only with authoritative no-custody evidence and an audited terminal release.
+- Post-pickup cancellation/failure or uncertain custody: blocked until explicit reviewed resolution.
+- A zero aggregate produced by offsetting positive and negative unresolved items is not enough; every source item and exposure must be reconciled, with no open exception.
+
+Exercise the gate at payout request, approval, automatic claim, manual claim and fleet-beneficiary classification. Prove that a previously eligible result cannot be reused after a concurrent booking, receipt, deposit reversal, refund or exposure transfer changes the underlying state.
+
+### 46.7 Transaction rollback and outbox atomicity
+
+Inject a failure after each candidate write boundary: exposure reservation, booking assignment, route-stop creation, receipt insertion, ledger insertion, deposit allocation, exposure transition, payout claim, audit event and outbox insert. The transaction must leave either the complete intended state or no partial state. If audit/outbox is committed in a separate system, prove the durable outbox record exists in the same database transaction as the state transition and that delivery is independently retryable.
+
+Test duplicate outbox delivery and worker restarts. A failed notification sink must not roll back a valid booking or financial state, and a notification retry must not repeat a financial transition. No real email, WhatsApp, push notification or customer/driver message may be emitted; use a controlled sink that records only synthetic payloads.
+
+### 46.8 Provider boundary and unknown-outcome tests
+
+The provider adapter must be a fake implementation in every automated test. It should record requests and return scripted results without network access. Test:
+
+- Definitive rejection before acceptance: persist a safe failed state and allow a controlled retry only under the same idempotency policy.
+- Provider accepted, response lost: state becomes unknown; lookup the same provider reference before any retry.
+- Provider accepted, local database persistence fails: recovery discovers the same transfer and repairs local state without a second transfer.
+- Provider lookup unavailable: keep payout on hold; do not issue a new reference.
+- Provider reports success with amount, currency or beneficiary mismatch: quarantine for review; do not mark paid.
+- Duplicate or out-of-order webhooks: deduplicate by provider event identity and monotonic state transition rules.
+- Reversal after success: append compensating state and restore the relevant liability/hold where applicable; do not erase original transfer evidence.
+
+Assert that each logical payout has at most one provider initiation reference and one successful transfer. A provider mock pass does not certify bank validation or live Paystack behavior.
+
+### 46.9 Security, ACL and data-isolation checks
+
+For every security-definer function and service-role Edge Function entrypoint, assert the intended owner, search_path, EXECUTE grants and caller identity. Verify anon/authenticated cannot call service-role-only assignment, cash, reconciliation or payout claim functions. Confirm RLS policies do not expose another driver's receipts, deposits, exposures, ledger or payout state. Check that service-role REST code is not used to bypass the canonical database transaction.
+
+Run tests using least-privilege roles as well as the privileged integration role. Ensure no test logs or artifacts contain secrets or personal data. Confirm the test harness cannot reach live Supabase, Paystack, bank endpoints, FCM, Resend or WhatsApp: use blocked egress or an allowlist limited to the disposable database and local controlled sinks.
+
+### 46.10 Evidence pack and release gate
+
+The Stage F evidence pack must include:
+
+- Migration and function commit hashes plus schema fingerprint.
+- A map of every writer and its canonical lock helper.
+- Test inventory with independent connection count and barrier methodology.
+- Full test totals, failed cases, SQLSTATEs and lock-timeout/deadlock diagnostics.
+- Before/after row-count and invariant assertions for booking, route, exposure, receipt, ledger, deposit, payout claim, audit and outbox.
+- ACL/RLS/grant assertions and least-privilege results.
+- Mock-provider request counts proving no duplicate initiation.
+- A statement confirming network egress was blocked or restricted to the disposable environment.
+- Independent review by engineering and Finance for amount semantics, plus Operations review for custody and cancellation rules.
+
+Acceptance requires all mandatory races and failure injections to pass repeatedly from a clean database, no unexplained deadlocks, no duplicate financial transitions, no bypassing writer, no unhandled unknown provider state and no sensitive data in fixtures or logs. Flaky tests are failures until understood and corrected. A single successful run is not sufficient for concurrency-sensitive cases; repeat race suites under varied scheduling and record deterministic seeds.
+
+### 46.11 Disposition
+
+Stage F remains a specification until a separately approved implementation PR introduces the canonical schema/functions and a disposable PostgreSQL harness. The current in-memory recovery harness remains supplemental evidence only. No live or staging database mutation, migration, Edge Function deployment, payout, deposit, reconciliation, provider call, customer/driver communication, dispatch, APK build or release was performed for this section.
+
+**Release disposition:** payout, fleet-transfer and dispatch-volume expansion remain HOLD until Stages A–F have implementation evidence, accounting/operations signoff and explicit release approval.
