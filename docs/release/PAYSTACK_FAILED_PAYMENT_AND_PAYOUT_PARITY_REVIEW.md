@@ -92,3 +92,36 @@ All provider calls must be mocked or routed to a controlled test sink. No real p
 ## Release status
 
 No database changes, Edge Function deployments, provider calls, transactions, refunds, payouts, notifications, or migrations were performed for this review. Keep all payout and payment release paths blocked until the above controls are proven. Do not run live transfers or use production credentials in staging.
+
+## Live staging verification (read-only, 2026-12-29)
+
+The staging project `swift-haul-sa-staging` is active and its live migration ledger was inspected read-only. The deployed Edge Function versions and database definitions were retrieved directly; no endpoint was invoked and no write was performed.
+
+### Deployed provider handlers
+
+- `paystack-webhook` is deployed at version 42. Its `charge.success` path validates the verified transaction, amount and currency, then calls `apply_paystack_payment` RPC. The RPC locks the payment and booking rows, checks pending state, amount, prior payment/refund/terminal booking state, writes the completed payment and paid booking state in one database transaction, records a delivery event, and creates the next driver offer. Replayed completed references return success only for the same provider reference.
+- The inspected version 42 source has no explicit `charge.failed` event branch. A first-class failed-charge receipt/state transition remains outstanding.
+- `driver-delivery-payout-worker` is deployed at version 9. Its current bank path calls Paystack `/bank` to match the bank name and then `/bank/resolve` for account-name resolution. It does not include the PR #152 South African bank-account validation change. Do not describe that change as active in staging.
+- `claim_driver_delivery_payout_batch` uses a per-driver advisory transaction lock, checks active/approved driver status, current approved PrDP, encrypted bank details, eligible delivered/paid/non-refunded bookings, earning evidence, and existing payout requests. It currently blocks only when the signed cash-ledger balance is **greater than zero**. It does not block a negative non-zero balance; the required release invariant is exact zero. The database claim and worker version 9 therefore remain unsafe for payout release until corrected and verified.
+- The claim reserves earnings and marks queue rows initiating before the worker calls Paystack. Preserve this reservation/idempotency sequence when designing remediation; do not create a parallel payout path.
+
+### Fleet payout separation
+
+- The live `settle_driver_delivery_earning` function verifies delivery, payment, refund state and recipient PIN evidence, then creates driver/fleet earning ledger rows and queued `fleet_payout_transfers`.
+- That settlement function does not check the driver's `driver_cash_clearing_ledger` balance before creating fleet payout transfers.
+- The live Edge Function inventory contains no dedicated fleet payout worker/consumer. The webhook can update a matching fleet transfer after a Paystack transfer event, but that is not evidence that queued fleet transfers are safely claimed or initiated.
+- The existing `guard_driver_payout_cash_liability` trigger applies to `driver_payout_requests`; the inspected trigger inventory does not show an equivalent guard on `fleet_payout_transfers`. Fleet payout must remain disabled/held until its consumer and final atomic exact-zero cash guard are identified and proven.
+
+### Cash reconciliation
+
+The live `reconcile_driver_cash_deposit` RPC serializes deposit reconciliation with a per-driver advisory lock, checks the submitted deposit does not exceed outstanding cash liability, and posts the corresponding negative ledger entry. The cash ledger enqueue trigger is present. This is useful evidence for deposit reconciliation, but does not close the separate fleet payout guard gap or the negative-balance issue in automatic delivery payouts.
+
+### Required release invariants from the live definitions
+
+1. Ordinary and fleet payout final claims must require a signed cash-ledger balance exactly equal to zero; positive, negative, malformed, missing, and failed reads all hold.
+2. The balance check and payout claim must be atomic under the same per-driver serialization boundary, with no race between eligibility and transfer initiation.
+3. Fleet payout queue creation/consumption must have an identified, idempotent worker and the same final cash guard; no direct transfer from an unguarded queued row.
+4. Failed charge events need durable, replay-safe state handling that cannot downgrade a completed payment.
+5. Preserve the existing verified-payment RPC and payout reservation design while adding tested failure-event handling; do not bypass the ledger.
+
+This section is an evidence update only. No payout queue was claimed, no bank/Paystack endpoint was called, and no migration, deployment, refund, transfer, or payment action was performed.
