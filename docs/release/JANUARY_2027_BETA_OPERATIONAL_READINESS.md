@@ -605,3 +605,40 @@ Live signature: `public.claim_driver_delivery_payout_batch(p_driver_user_id uuid
 | Empty/missing/error balance source | Reader returns no row, NULL, malformed amount or error | Fail closed with zero provider calls |
 
 **Release decision remains HOLD.** The automatic SQL claim and manual SQL/Edge Function paths both have positive-only cash checks. The manual check is outside the atomic claim boundary. The automatic worker also needs explicit accepted-then-timeout recovery tests. No live database writes, provider calls, worker invocations or deployments were performed in this review.
+
+
+## 21. Tracked payout-worker source recovery and timeout-path review (2026-12-29)
+
+The previously unresolved tracked-source location has now been identified. PR #152, branch `chore/paystack-runtime-remediation-20261229` (inspect its current head before relying on it), contains:
+
+- `source/supabase/functions/driver-delivery-payout-worker/index.ts`
+- `source/supabase/functions/paystack-driver-payout/index.ts`
+- `source/tests/paystack-security-static-check.cjs`
+
+The files were fetched from the PR #152 head. This establishes that a tracked candidate source exists in the remediation branch; it does **not** establish that it is merged into the integration branch or byte-for-byte identical to the active deployed functions. The PR #152 worker source has the ZA `/bank/validate` path and security checks, whereas the earlier live v9 review observed the generic `/bank/resolve` account-resolution path. Treat the branch as a proposed remediation, not deployed parity.
+
+### 21.1 Newly confirmed automatic worker behavior in tracked candidate source
+
+- The worker verifies its internal trigger signature and obtains the automatic payout claim before provider work.
+- It requires a Paystack test key and sandbox mode, decrypts the account and verified identity material, checks the bank supports personal-account verification, calls `/bank/validate`, and requires explicit verified/account-holder/open/credit-capable results before recipient creation.
+- It creates a payout record with a stable request-derived reference ending in `_1`, then submits the transfer.
+- On any caught error, `failBatch` updates the payout record from either `initiating` **or `pending`** to `failed`, and likewise changes queue rows from `initiating` or `pending` to `failed`.
+- Consequently, an accepted transfer followed by a lost response, or a local persistence error after provider acceptance, can be represented as failed even though the provider outcome is unknown. The fixed reference alone does not prevent a later duplicate if a retry creates another transfer attempt without first verifying that exact reference.
+
+### 21.2 Newly confirmed manual worker behavior in tracked candidate source
+
+- The manual Edge Function authenticates an active administrator, checks staging Paystack mode, and validates the South African personal bank account before recipient/transfer creation.
+- Its cash preflight reads `driver_cash_clearing_ledger` through the service-role client outside the SQL request/approval claim transaction and rejects only when the sum is greater than zero. Negative non-zero totals therefore pass this preflight; the preflight is not a substitute for the shared atomic SQL guard.
+- The manual transfer path writes an `initiating` record and earnings reservation before calling Paystack. It uses a new attempt-number suffix when no prior active/success record blocks the action. A transport exception from the provider call is not handled as a durable unknown outcome with a same-reference verification/recovery state.
+- Its explicit `verify` action can query an existing reference and forward a locally signed reconciliation event to the webhook. That is useful recovery functionality, but the submission error path must preserve the attempt as uncertain and route it through verification rather than marking it failed or permitting a fresh attempt.
+
+### 21.3 Required follow-up before runtime implementation
+
+1. Compare the PR #152 candidate files against the current integration-branch files and the deployed function versions. Record exact commit/blob hashes and a line-level parity result for each function; do not infer deployment from PR presence.
+2. Change automatic and manual provider submission state machines so transport timeout, connection reset, or local persistence failure after submission becomes an explicit `unknown`/reconciliation-required state. Do not mark it failed solely because the client did not receive a response.
+3. Keep the same attempt reference immutable. A recovery worker/admin action must verify that reference with Paystack before any new attempt can be created. A verified not-found result must have a documented safe retry policy; temporary verification failure remains held.
+4. Make terminal failure depend on authoritative provider evidence or a documented provider rejection that proves no transfer was accepted. Signed webhook reconciliation remains final authority for terminal success/failure/reversal.
+5. Move manual payout authorization into the same per-driver atomic SQL claim/reservation boundary as automatic payouts. Require an authoritative exact-zero cash liability read under the canonical lock; positive, negative, NULL, missing/unavailable evidence and read errors all hold until accounting semantics are approved.
+6. Add offline tests for accepted-then-timeout, accepted-then-local-write-failure, verification temporarily unavailable, same-reference success, same-reference definitive failure, duplicate webhook, duplicate worker trigger, and attempted new attempt while an earlier reference is unresolved. Provider fakes must assert zero real network calls.
+
+**Status:** tracked candidate source recovered in PR #152; deployed parity and safe retry/recovery remain unproven. Payout release gate remains **HOLD**. This documentation update performs no migration, deployment, worker invocation, Paystack request or transfer.
