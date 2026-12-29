@@ -279,7 +279,7 @@ Deno.serve(async (req: Request) => {
     if (action === "agent_claim") {
       const id = String(input?.conversationId || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
-      const updated = await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", assigned_agent: agent.id });
+      const updated = await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id });
       if (!updated?.length) return json({ success: false, message: "Conversation not found." }, 404, origin);
       return json({ success: true, conversation: updated[0] }, 200, origin);
     }
