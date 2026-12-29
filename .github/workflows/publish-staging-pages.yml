@@ -119,6 +119,11 @@ jobs:
           test -f support/account-session.js
           cp support/account-session.js source/dist/support/account-session.js
           test -s source/dist/support/account-session.js
+          # Preserve the module's existing ../source/public config import in the published layout.
+          test -f source/dist/public/supabase-config.js
+          mkdir -p source/dist/source/public
+          cp source/dist/public/supabase-config.js source/dist/source/public/supabase-config.js
+          test -s source/dist/source/public/supabase-config.js
           install -D support/data/help-centre-export.json source/dist/support/data/help-centre-export.json
           test -s source/dist/support/data/help-centre-export.json
           test -f support/data/help-centre-export.json
