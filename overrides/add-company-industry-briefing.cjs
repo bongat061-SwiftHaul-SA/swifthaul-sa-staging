@@ -29,8 +29,8 @@ const panel = `<section class="panel" id="industry-briefing-admin" hidden style=
 const mainClose=html.indexOf('</main>',html.indexOf('<div id="workspace"'));
 if(mainClose<0) throw new Error('Could not locate Company Admin workspace end');
 html=html.slice(0,mainClose)+panel+html.slice(mainClose);
-html=replaceOnce(html,'<link rel="stylesheet" href="company-section-pages.css?v=company-dispatch-mobile-simple-20261213-v2">','<link rel="stylesheet" href="company-section-pages.css?v=company-dispatch-mobile-simple-20261213-v2"><link rel="stylesheet" href="industry-briefing.css?v=industry-briefing-letterhead-20261213-v1">','Briefing CSS link');
-html=replaceOnce(html,'<script defer src="section-pages.js?v=company-section-navigation-fix-20261213-v1"></script>','<script defer src="section-pages.js?v=company-section-navigation-fix-20261213-v1"></script><script defer src="industry-briefing.js?v=industry-briefing-letterhead-20261213-v1"></script>','Briefing script link');
+html=replaceOnce(html,'<link rel="stylesheet" href="company-section-pages.css?v=company-active-nav-overview-guide-20261229-v1">','<link rel="stylesheet" href="company-section-pages.css?v=company-active-nav-overview-guide-20261229-v1"><link rel="stylesheet" href="industry-briefing.css?v=industry-briefing-letterhead-20261213-v1">','Briefing CSS link');
+html=replaceOnce(html,'<script defer src="section-pages.js?v=company-admin-overview-map-nav-20261229-v1"></script>','<script defer src="section-pages.js?v=company-admin-overview-map-nav-20261229-v1"></script><script defer src="industry-briefing.js?v=industry-briefing-letterhead-20261213-v1"></script>','Briefing script link');
 write('index.html',html);
 let pages=read('section-pages.js');
 pages=replaceOnce(pages,
