@@ -547,3 +547,61 @@ For the concurrent receipt/deposit tests, the assertion is not that payout alway
 
 **Exit criteria:** every ordinary claim path proves a successful exact-zero read under the canonical driver lock; held/unknown cases leave no reservation and make zero provider calls; concurrent/replayed operations are idempotent; fleet transfers remain blocked until their independent claim contract and consumer are proven. Until those conditions are met and reviewed, the payout/cash release gate remains **HOLD**.
 
+
+
+## 20. Exact live payout claim and provider-path review (read-only, 2026-12-29)
+
+The current staging database function definitions and active Edge Function source were retrieved directly. This section records the exact live behavior found; it does not change functions, invoke workers, or call providers.
+
+### 20.1 Automatic delivery claim — live SQL
+
+Live signature: `public.claim_driver_delivery_payout_batch(p_driver_user_id uuid, p_trigger_queue_id uuid) returns jsonb`.
+
+- The function is `SECURITY DEFINER`, uses an empty search path with schema-qualified references, and its current ACL grants execution to `service_role` (and owner `postgres`), not `anon` or `authenticated`.
+- It acquires `pg_advisory_xact_lock(hashtextextended(driver_uuid::text, 0))`, checks the trigger queue row, driver account/profile, approved unexpired PrDP, and encrypted bank details.
+- It reads cash liability using `coalesce(sum(amount_cents),0)` and blocks only when `v_cash_balance > 0`. A negative balance therefore passes. No cash-ledger rows also become zero; a successful query returning no rows is not distinguished from an authoritative zero.
+- It then locks eligible queue rows with `FOR UPDATE SKIP LOCKED`, creates an approved `delivery_auto` payout request, inserts the payout reservation, marks queue rows `initiating`, and returns `ready`.
+- These claim and reservation operations are in one SQL function/transaction. The exact-zero policy and missing-evidence distinction are the gaps; the existing lock and atomic reservation are valuable controls to preserve.
+
+### 20.2 Manual/admin request and approval — live SQL
+
+- Live `request_driver_payout` signature is the encrypted-account variant with `p_account_number_aesgcm` and `p_account_number_last4`. It takes the same per-driver advisory transaction lock, validates the driver and request fields, checks for another open request, reserves earnings, and inserts the payout request.
+- The request function itself does not read `driver_cash_clearing_ledger`. The attached `guard_driver_payout_cash_liability` trigger acquires the per-driver advisory lock and reads the ledger, but uses `coalesce(sum(...),0)` and blocks only when the result is positive. Negative and absent-ledger cases pass.
+- Live `review_driver_payout` locks the payout-request row. Approval and manual-paid status changes cause the trigger to execute, but the trigger remains positive-only. The function does not independently implement an exact-zero check.
+- The manual Edge Function `paystack-driver-payout` v27 reads cash-ledger rows outside the SQL claim transaction, fails closed on query error, and blocks only `outstandingCash > 0`. It then creates a Paystack recipient/attempt, writes a payout reservation if needed, and initiates the transfer. Thus a negative balance passes, and the read is not serialized atomically with cash receipt/deposit or request claim.
+- The manual Edge Function verifies transfer state against Paystack and forwards a locally signed event to the webhook for reconciliation. Preserve this existing finality path; the corrective change should move authorization/reservation into the atomic claim, not bypass the signed webhook.
+
+### 20.3 Automatic worker — live deployed v9
+
+- The active `driver-delivery-payout-worker` v9 verifies an internal signature and calls the automatic claim RPC before reading bank details or calling Paystack. It requires a `sk_test_` key.
+- After claim, it validates/decrypts bank details, resolves the South African bank/account name, creates a recipient, inserts an `initiating` payout record, and calls Paystack transfer.
+- The worker uses a stable reference derived from the payout request and a fixed attempt suffix. It does not visibly verify an ambiguous transfer outcome by that reference before retrying.
+- Its catch/failure handler marks initiating/pending payout records and queue rows failed. A timeout or connection loss after Paystack accepted a transfer can be ambiguous; marking it failed without a same-reference verification/recovery step risks a later duplicate initiation or an inconsistent local/provider state.
+- The worker's current deployed source was available from the live Edge Function inventory; a corresponding source file was not found at the previously checked `source/supabase/functions/driver-delivery-payout-worker/index.ts` path in the integration branch. Treat source/deployed parity as unresolved until the authoritative tracked source path is identified.
+
+### 20.4 Corrective design refinements
+
+1. Preserve the automatic claim's canonical advisory lock, queue-row locks, eligibility checks, atomic request creation and earning reservation. Change only the liability decision initially: exact numeric zero from an authoritative read is the sole pass state; negative, positive, NULL, missing evidence and query failure hold.
+2. Confirm whether an empty cash ledger is a legitimate accounting zero or missing evidence. Do not encode `coalesce(sum(...),0)` as a fail-closed zero until the accounting owner explicitly approves that semantic. Prefer a dedicated authoritative balance/ledger contract that can distinguish no activity from unavailable evidence.
+3. Add the same exact-zero read to the manual request/approval claim boundary under the canonical driver lock. The Edge Function's REST read must become informational only and must never authorize a transfer.
+4. The manual claim must own the attempt idempotency key and reservation before any recipient/transfer provider side effect. Two concurrent admin requests must yield one claim and one provider initiation at most.
+5. For both workers, treat transport timeout after transfer submission as **unknown**, not failed. Persist/retain the same reference and attempt as uncertain/pending; verify that exact reference before deciding whether a retry is safe. Never mint a new reference merely because the client timed out.
+6. Keep current Paystack test-key staging restriction and signed webhook as final status authority. Provider fakes must record calls and simulate accepted-then-timeout, definitive rejection, delayed verification, callback replay and out-of-order callback without network access.
+7. Recover/track the deployed automatic worker source in the main staging repository before implementation. Do not edit a guessed path or treat the deployed v9 code as source-controlled parity.
+
+### 20.5 Additional mock acceptance cases
+
+| Case | Injected behavior | Required outcome |
+|---|---|---|
+| Automatic claim: negative cash | Ledger sums to -1 cent | SQL claim returns held; no payout request/reservation; worker makes 0 provider calls |
+| Automatic claim: empty ledger | No cash-ledger rows | Hold until empty-ledger zero semantics are approved; 0 provider calls |
+| Automatic claim: real zero | Valid ledger evidence sums to exactly 0 | Existing atomic queue/request/reservation path may return ready |
+| Manual request with negative cash | Request attempts while ledger is -1 cent | Trigger/claim rejects or holds; no payout request/reservation |
+| Manual claim vs cash receipt | Receipt and claim contend on same driver lock | Claim uses serialized post-commit balance; no stale preflight approval |
+| Automatic provider accepts then times out | Fake Paystack accepts reference but client receives timeout | Attempt remains unknown/pending; verify same reference; no second transfer initiation |
+| Manual provider accepts then times out | Same as above for manual transfer | Same reference verification; no second attempt or reservation |
+| Duplicate automatic worker trigger | Same queue ID and request replayed | One durable attempt; no second provider transfer |
+| Worker record/queue persistence failure after provider acceptance | Fake provider accepts, local status update fails | Mark outcome uncertain; verify same provider reference; do not initiate again |
+| Empty/missing/error balance source | Reader returns no row, NULL, malformed amount or error | Fail closed with zero provider calls |
+
+**Release decision remains HOLD.** The automatic SQL claim and manual SQL/Edge Function paths both have positive-only cash checks. The manual check is outside the atomic claim boundary. The automatic worker also needs explicit accepted-then-timeout recovery tests. No live database writes, provider calls, worker invocations or deployments were performed in this review.
