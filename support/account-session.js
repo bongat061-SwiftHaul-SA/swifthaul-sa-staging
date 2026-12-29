@@ -12,6 +12,31 @@ const signedIn = panel.querySelector('[data-support-signed-in]');
 const signedOut = panel.querySelector('[data-support-signed-out]');
 const submit = form.querySelector('button[type="submit"]');
 
+async function loadAccountSupport(session) {
+  const status = signedIn.querySelector('[data-support-history-status]');
+  const list = signedIn.querySelector('[data-support-history-list]');
+  if (!status || !list) return;
+  status.textContent = 'Loading your account-linked support history…';
+  list.replaceChildren();
+  try {
+    const { data, error } = await supabase.functions.invoke('support-account-inbox', { headers: { Authorization: 'Bearer ' + session.access_token } });
+    if (error) throw new Error(error.message || 'Support history is temporarily unavailable.');
+    if (!data?.success) throw new Error(data?.message || 'Support history is temporarily unavailable.');
+    if (!data.conversations?.length) { status.textContent = 'No support conversations are linked to this signed-in account yet. Guest support remains available below.'; return; }
+    status.textContent = data.conversations.length + ' conversation(s) linked to this account.';
+    const grouped = new Map();
+    for (const message of data.messages || []) { if (!grouped.has(message.conversation_id)) grouped.set(message.conversation_id, []); grouped.get(message.conversation_id).push(message); }
+    for (const conversation of data.conversations) {
+      const card = document.createElement('article'); card.className = 'support-account-conversation';
+      const heading = document.createElement('h5'); heading.textContent = 'Support request ' + conversation.id.slice(0, 8).toUpperCase();
+      const meta = document.createElement('p'); meta.textContent = 'Status: ' + (conversation.status || 'open') + ' · Updated ' + (conversation.last_message_at ? new Date(conversation.last_message_at).toLocaleString('en-ZA') : '—');
+      const thread = document.createElement('div'); thread.className = 'support-account-thread';
+      for (const message of grouped.get(conversation.id) || []) { const item = document.createElement('p'); const who = message.sender_type === 'agent' ? 'SwiftHaul Support' : message.sender_type === 'customer' ? 'You' : 'SwiftHaul'; item.textContent = who + ': ' + message.body + (message.created_at ? ' · ' + new Date(message.created_at).toLocaleString('en-ZA') : ''); thread.append(item); }
+      if (!thread.childElementCount) thread.textContent = 'No messages are available in this conversation yet.';
+      card.append(heading, meta, thread); list.append(card);
+    }
+  } catch (error) { status.textContent = error?.message || 'Support history is temporarily unavailable.'; }
+}
 function showSignedOut(message = '') {
   signedIn.hidden = true;
   signedOut.hidden = false;
@@ -39,6 +64,7 @@ async function validateSession(session) {
     throw new Error('Your SwiftHaul account is not active. Please contact Support for assistance.');
   }
   showSignedIn(user);
+  await loadAccountSupport(session);
 }
 form.addEventListener('submit', async event => {
   event.preventDefault();
