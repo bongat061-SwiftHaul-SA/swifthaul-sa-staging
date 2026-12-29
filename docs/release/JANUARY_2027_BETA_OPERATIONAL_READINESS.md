@@ -2575,3 +2575,109 @@ Prefer SECURITY INVOKER. Where SECURITY DEFINER is necessary, keep the routine i
 The design unifies dispatch and cash under one transaction boundary. It avoids a partial fix that protects the payout-request table while leaving manual assignment, cash selection, fleet settlement or webhook writers outside the lock/exposure model.
 
 **Status:** design proposal only. No SQL, migration, function, trigger, permission, Edge Function, provider setting or row was changed. Implementation and staging rollout require separate explicit approval, a dedicated PR and independent PostgreSQL evidence under Stage F.
+
+
+## 50. Stage J — implementation acceptance criteria and writer-by-writer test matrix
+
+### 50.1 Purpose and test boundary
+
+This section converts the Stage I design into measurable acceptance criteria for a future, separately approved implementation. It is a test specification, not implementation authorization. No SQL, schema, application code, Edge Function, trigger, permission, provider configuration or live data is changed by this section.
+
+All database race tests must run against a disposable, isolated PostgreSQL instance created for the test suite. Use synthetic UUIDs, waybills, driver profiles, booking/payment records, ledger events and bank-credit references. Disable network egress at the test environment boundary. Payment, payout, refund, notification, email, WhatsApp, SMS and push integrations must be replaced by deterministic fakes or controlled sinks. Never copy real customer, driver, bank or provider data into fixtures.
+
+### 50.2 Release-blocking acceptance criteria
+
+An implementation is not accepted unless every applicable gate below has reproducible automated evidence and a reviewer can trace each active writer to the tested transaction contract.
+
+| Gate | Acceptance criteria | Required evidence |
+|---|---|---|
+| A — canonical lock helper | One versioned, typed lock namespace is used by all affected writers. Driver IDs and waybills are normalized, deduplicated and acquired in sorted order. Ownership is re-read after locks. No writer acquires a lower-order lock after a higher-order lock. | Unit tests for key normalization/order, PostgreSQL lock tests, source/call-site inventory and deadlock test |
+| B — cash exposure | One active exposure per waybill is enforced by database constraint. Every transition is legal and audited. Post-pickup failure/reassignment retains the original custodian/liability until explicitly resolved. No silent deletion, zeroing or release after custody. | Constraint tests, state-machine transition coverage, rollback tests and exposure-to-ledger reconciliation |
+| C — payment method exclusivity | Cash selection and Paystack/PayFast/EFT initialization serialize on the same waybill/payment scope. Only one method/attempt can become authoritative. Pending or unknown provider state cannot be converted to cash. | Independent-session cash-vs-card/EFT races, duplicate initialization tests and unknown-provider recovery |
+| D — manual assignment | Manual assignment uses one atomic database transaction, rechecks eligibility/capacity/stacking/payment/exposure after locks, and commits booking, route stops, event, audit and outbox together. | Assignment-vs-assignment and assignment-vs-offer races; forced failure at each write boundary; no partial state |
+| E — offer acceptance | Existing route proof, offer expiry, cargo proof, driver eligibility, capacity and stacking semantics remain intact while the common lock/exposure checks are added. Exactly one driver can win. | Two-driver acceptance race, expired offer, invalid proof, capacity boundary and source parity tests |
+| F — route and reassignment | Multi-stop creation/reorder/start and failed-delivery reassignment use the same lock order. All affected drivers are locked in sorted order before waybills. Cash custody is never implicitly transferred. | Multi-driver route races, reassignment before/after pickup, overlapping stop sets and custody-provenance tests |
+| G — receipt | Receipt requires a valid reserved exposure, correct driver/booking ownership, pickup/custody evidence and exact customer amount. Stable idempotency key/fingerprint returns the original receipt on retry; it cannot create a second receipt or ledger event. | Duplicate/retry tests, wrong amount/driver tests, simultaneous receipt tests and immutable ledger assertions |
+| H — deposit and reconciliation | Uploaded proof is not treated as bank-credit verification. External credit identity is unique and atomically claimed. Maker/checker separation, allocation provenance, partial deposits, residual liability, reversals and abandoned instruction handling are explicit. | Duplicate bank-credit race, maker=checker denial, partial allocation, proof-only hold, reversal and expiry tests |
+| I — delivery and refund | PIN/proof validation, booking completion, route stop, earnings, refund/reversal state, audit and outbox are transactionally consistent or recover through a documented idempotent state machine. Duplicate/out-of-order events cannot settle twice. | Completion fault injection, refund-vs-payout race, duplicate webhook tests and accounting reconciliation |
+| J — earnings and fleet transfer | Earning split is calculated once from authoritative inputs. Driver and fleet transfer intents have stable unique keys and beneficiary ownership. Fleet payout has the same cash/exposure gate as every driver payout surface. | Duplicate settlement, beneficiary mismatch, fleet-vs-cash exposure and 75/25 split regression tests |
+| K — payout claims | Request, approval, automatic claim, manual transfer, legacy reservation and fleet claim all invoke the same database-owned clearance rule at the appropriate final claim boundary. Ledger must be readable and exactly zero; no blocking exposure, unresolved reversal/refund or competing claim may exist. | Positive, negative, NULL, missing-ledger, unreadable-ledger, active-exposure and two-claim race tests for every payout table |
+| L — provider callbacks/recovery | Provider reference and idempotency identity are stable across retries. Accepted-then-timeout remains unknown until same-reference verification. Late success, duplicate callback and out-of-order callback cannot create a second transfer or release a valid claim incorrectly. | Fake provider accepted/timeout/recovery matrix; duplicate/out-of-order callback tests; no-egress assertion |
+| M — audit and outbox | Business mutation, audit and outbox insert commit or roll back together. Consumers are idempotent; retries are bounded and observable. Provider acceptance is not misreported as final delivery. | Transaction rollback tests, duplicate consumer delivery, retry exhaustion and controlled-sink event counts |
+| N — privileges and RLS | Exact roles can execute only intended entrypoints. SECURITY DEFINER routines have safe search_path, qualified objects, actor/ownership checks and no unintended PUBLIC/schema CREATE grants. Direct table paths cannot bypass the invariant. | Effective-role/ACL/RLS tests, negative privilege tests and security review output |
+| O — deployed-source parity | Every active Edge Function, SQL RPC, trigger, webhook, client REST writer, scheduled task and service-role integration is inventoried. No production-bound writer can retain a legacy path that bypasses the contract. | Versioned source hashes, call-site inventory, static assertions and reviewer-signed parity matrix |
+
+**Global fail condition:** a test fails if it produces the expected business result but also permits duplicate assignment, over-capacity, missing audit/outbox evidence, a phantom notification, duplicate payment/transfer/refund, or any payout clearance while the ledger is non-zero/unreadable or a blocking exposure exists.
+
+### 50.3 Independent-session PostgreSQL concurrency matrix
+
+Each race below must use two or more genuinely independent database sessions and explicit barriers so the competing operations overlap deterministically. Record transaction start, lock acquisition, result, final rows and ledger/exposure invariants. Run each race repeatedly with varied session ordering and injected delays.
+
+| ID | Competing operations | Required outcome |
+|---|---|---|
+| CC-01 | Two manual assignments for the same booking and/or driver | One valid assignment only; no duplicate active route stop and no capacity overrun |
+| CC-02 | Manual assignment versus offer acceptance for the same booking | Exactly one winner; loser receives a safe conflict; one authoritative assignment/event |
+| CC-03 | Cash selection versus Paystack initialization | Exactly one payment method wins; no cash exposure plus active card attempt |
+| CC-04 | Cash selection versus PayFast/EFT initialization | Same exclusivity and recovery behavior as CC-03 |
+| CC-05 | Receipt versus cancellation before pickup | Either cancellation releases a provably pre-pickup reservation, or receipt commits; never both |
+| CC-06 | Receipt versus reassignment after pickup | Original custodian and exposure remain attributable; reassignment cannot erase or silently transfer liability |
+| CC-07 | Two identical receipt submissions and retry after lost response | One receipt and one ledger event; retry returns the same result |
+| CC-08 | Deposit reconciliation versus automatic payout claim | Reconciliation and payout serialize; payout cannot pass on stale/pre-commit zero |
+| CC-09 | Partial deposit allocation versus payout claim | Residual exposure blocks payout until fully cleared or explicitly authorized variance is recorded |
+| CC-10 | Two simultaneous automatic/manual payout claims for one beneficiary | At most one claim obtains the exclusive claim state/reference |
+| CC-11 | Payout claim versus new cash reservation | One operation wins; no interval exists in which both a new cash liability and an incompatible payout claim are committed |
+| CC-12 | Fleet settlement/transfer claim versus driver cash exposure | Fleet transfer is held when its responsible beneficiary has any blocking exposure |
+| CC-13 | Refund/reversal versus payout request, approval or final claim | Refund/reversal reserves or blocks the affected earnings; no overpayment or stale clearance |
+| CC-14 | Duplicate and out-of-order payment, payout and refund webhooks | One authoritative transition per provider reference; stale events cannot regress terminal state |
+| CC-15 | Provider accepts transfer but response times out; local status persistence also fails | Claim/reference remains recoverable; retry queries/reuses same reference; never issues a second transfer |
+| CC-16 | Transaction fails after booking write but before route/event/audit/outbox write | Entire business transaction rolls back; no partial assignment or phantom outbox event |
+| CC-17 | Outbox delivery succeeds remotely but acknowledgement is lost | Retry is idempotent at the controlled sink; one logical message/event, bounded attempts |
+| CC-18 | Multi-driver reassignment and multi-stop route operations acquire overlapping driver/waybill sets in opposite caller order | Canonical sorting prevents lock-order inversion; no deadlock or lost custody |
+| CC-19 | Lock timeout, transaction retry and serialization failure | Whole transaction retries safely with the same idempotency identity; no duplicate side effect |
+| CC-20 | Authenticated, anon, service_role and unauthorized actor attempts against RPCs/direct tables | Only intended roles and owners succeed; direct paths cannot bypass database invariants |
+
+### 50.4 State and invariant assertions after every race
+
+The harness must evaluate these assertions against committed database state, not merely the RPC response:
+
+1. A booking has no more than one active authoritative driver assignment; route stops and assignment history agree.
+2. Driver active workload never exceeds the applicable capacity/stacking rule, including simultaneous acceptance.
+3. A cash exposure cannot disappear after pickup/custody. Reassignment preserves original custody provenance until an explicit, audited resolution.
+4. Each cash receipt, deposit allocation, payment settlement, earning settlement, payout claim and provider reference is unique under its documented idempotency identity.
+5. Payout clearance is impossible unless the ledger query succeeded and returned exactly zero, all expected evidence is present, no blocking exposure exists and no competing claim exists.
+6. Cash reservation is impossible while a payout claim is pending, approved, submitted, provider-unknown, retrying or otherwise reserved.
+7. A timeout or missing provider response is unknown—not success and not terminal failure. Same-reference recovery must be used.
+8. Business state, audit and outbox rows either all commit or all roll back.
+9. No network request leaves the test environment. Fake-provider and controlled-sink call counts are asserted explicitly.
+10. No test mutates shared staging or production, and no test sends a real message or moves real funds.
+
+### 50.5 Fault injection and negative-path coverage
+
+For every transaction boundary, inject failure before the first write, between each material write, immediately before commit, immediately after commit but before response, and during downstream fake-provider acknowledgement. Include deadlock, lock timeout, serialization failure, duplicate request, stale ownership, missing ledger row, malformed amount, negative amount, NULL amount, wrong currency, wrong beneficiary, missing PRDP/eligibility, expired offer, unavailable bank verification and unknown provider state.
+
+Expected behavior is fail-closed and recoverable: no partial business mutation; no silent exposure release; no duplicate side effect; no payout on incomplete evidence; and a stable retry path using the original idempotency key/reference. Where a transaction has committed but its response was lost, the retry must return or reconcile the committed result rather than create a second one.
+
+### 50.6 Test execution sequence and evidence pack
+
+1. Pure state-machine tests and lock-key/order unit tests.
+2. Disposable PostgreSQL schema/constraint/function/trigger tests.
+3. Independent-session concurrency and fault-injection matrix CC-01–CC-20.
+4. Effective-role, RLS, ACL and direct-write bypass tests.
+5. Fake-provider accepted/timeout/late-success/duplicate-callback recovery tests with network egress blocked.
+6. Controlled outbox sink retry/idempotency tests.
+7. Full active-writer inventory and deployed-source parity review.
+8. Read-only staging shadow comparison only after a separate approval; no staging mutation is implied by this plan.
+
+The evidence pack must include commit and schema revision, test image/PostgreSQL version, fixture seed, exact test command, session/race trace, pass/fail output, final invariant query output, fake-provider/sink call counts, ACL results, source hashes and a list of untested writers. Redact credentials, tokens, bank details and personal data. A green unit suite alone is not sufficient.
+
+### 50.7 Rollout gates and approval boundary
+
+Implementation must be split into reviewable PRs with no unrelated UI changes: (1) disposable schema and state machine, (2) common lock/exposure primitives, (3) cash selection/receipt/deposit, (4) assignment/offers/routes, (5) payment/refund/completion/earnings, (6) all payout/fleet claims and callbacks, and (7) outbox, privilege and source-parity closure. Each PR must state the invariants it owns and the writers still outside its scope.
+
+No shared-staging migration, Edge Function deployment, provider configuration change, real notification, dispatch, payment, refund, payout, APK build or release follows automatically from passing these tests. Each requires its own explicit approval. PRs remain draft/unmerged until separately reviewed and approved. Dispatch-volume expansion remains HOLD until all operational and technical gates in this document are evidenced.
+
+### 50.8 Disposition
+
+Stage J provides measurable implementation and test acceptance criteria for the Stage I contract. It does not claim that any race has been run or that the current implementation passes. The known manual-assignment, payment-method, lock-domain, fleet-payout, delivery-completion and callback gaps remain open until code is implemented and independently tested.
+
+**Status:** documentation-only specification. No runtime code, database object, permission, provider, notification, dispatch, payment, payout, refund, APK or release action was changed or run.
