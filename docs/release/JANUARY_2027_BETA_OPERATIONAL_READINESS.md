@@ -357,3 +357,31 @@ The live ledger also contains payout/cash-related names that have no exact migra
 **Interpretation:** we have established the exact imported source baseline, but not yet reconstructed the full SQL history that produced staging. The timestamp drift and ledger-only migrations remain unresolved. The 19 name mismatches must not be treated as unapplied without checking for renamed/squashed equivalents; likewise, ledger-only names must not be treated as safely reproducible without recovering their exact SQL.
 
 **Next read-only reconciliation step:** inspect the exact SQL definitions of the relevant live payout/cash functions, triggers, constraints and queue consumers, and compare them with the recovered source migration files and deployed Edge Function versions. Produce a per-object source/ledger/live-state matrix. No migration should be generated or applied until that matrix is reviewed and a baseline is approved.
+
+## 15. Live payout and cash-control object matrix (read-only, 2026-12-29)
+
+The live staging PostgreSQL function, trigger and table definitions were queried directly. This is a read-only source-of-truth check; no function, trigger, table or row was changed.
+
+### Ordinary delivery payout queue
+
+- `enqueue_reconciled_cash_delivery_payouts()` is triggered by insertion of a `cash_deposit_reconciled` row in `driver_cash_clearing_ledger`. It takes the per-driver advisory transaction lock and enqueues eligible cash deliveries only when the calculated balance is exactly zero (`v_outstanding <> 0` returns without enqueueing). This is a useful enqueue-time guard.
+- `claim_driver_delivery_payout_batch(driver, queue_id)` takes the same per-driver advisory transaction lock and rechecks driver status, onboarding, current approved PrDP, bank details, eligible delivered/paid/non-refunded bookings, proof-of-delivery PIN and open payout requests.
+- However, the final claim currently holds only when `v_cash_balance > 0`. A negative non-zero balance therefore passes this cash check. A missing/read-failure balance cannot be treated as zero safely. This does not satisfy the required exact-zero fail-closed invariant.
+- The queue worker hook is attached to `driver_delivery_payout_queue` and invokes the deployed `driver-delivery-payout-worker` Edge Function. The claim creates an approved payout request, reserves the earnings ledger amount and moves queue rows to `initiating`; the worker subsequently handles the provider transfer. Do not test by invoking the trigger or worker against live staging records.
+
+### Fleet payout path
+
+- `settle_driver_delivery_earning(waybill)` verifies delivered/paid/non-refunded booking state and recipient PIN proof, then creates driver/fleet earning ledger records and queued `fleet_payout_transfers` for contracted fleet arrangements.
+- The live trigger inventory for `fleet_payout_transfers` returned no cash-liability guard or payout-worker trigger. The existing `guard_driver_payout_cash_liability()` trigger is attached only to `driver_payout_requests`; it is not attached to `fleet_payout_transfers`.
+- The manual payout-request guard also blocks only when cash liability is positive (`v_outstanding > 0`), rather than any non-zero balance.
+- No dedicated fleet payout consumer/worker was found in the inspected deployed Edge Function inventory. The fleet transfer queue therefore has no verified final-claim control in the inspected live implementation.
+
+### Required corrective design (not implemented)
+
+1. Keep the per-driver lock and make the final claim calculate cash liability under that same lock. Permit payout only when the ledger balance is successfully read and is exactly zero; positive, negative, NULL/unavailable or query failure must hold.
+2. Apply that exact-zero check to every ordinary payout path, including manual/admin and automatic delivery payouts, without introducing a parallel payout reservation or transfer path.
+3. Identify and verify the intended fleet transfer consumer. Its final claim must atomically lock the driver, recheck exact-zero cash liability, validate transfer eligibility/idempotency, and only then reserve/claim the existing fleet transfer.
+4. Ensure queue enqueue, claim, retry and provider callback paths cannot bypass or weaken the final guard. Preserve existing payout reservations, provider idempotency and replay-safe status handling.
+5. Add mock-only tests for positive, negative, zero, missing/unreadable cash balance; concurrent receipt/deposit vs payout claim; retry/replay; and fleet/ordinary paths. Assert no provider call occurs for any held case.
+
+**Release decision:** ordinary automatic payout has an enqueue-time exact-zero check but an incomplete final claim check; the fleet payout path lacks a verified final-claim cash guard and consumer. Both remain beta blockers. This section is a read-only finding and design requirement, not an implementation or approval to migrate/deploy.
