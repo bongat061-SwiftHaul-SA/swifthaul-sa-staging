@@ -192,3 +192,30 @@ body[data-app="company"] .operations-alert-admin-actions button,body[data-app="c
 body[data-app="company"] .operations-alert-admin-actions button.resolve{border-color:#8a7460}
 body[data-app="company"] .operations-alert-admin-actions button:disabled{opacity:.5}
 @media(max-width:650px){body[data-app="company"] .operations-alert-admin-card{grid-template-columns:1fr}body[data-app="company"] .operations-alert-admin-actions{justify-content:start}}
+
+/* SwiftHaul Company Admin support workspaces: clear hierarchy and compact operations. */
+body[data-app="company"] #support-agent-management .support-agent-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+body[data-app="company"] #support-agent-management .support-agent-stat{display:grid;gap:6px;padding:13px;border:1px solid #3b4857;border-radius:12px;background:#17212c}
+body[data-app="company"] #support-agent-management .support-agent-stat span{color:#b8c3cf;font-size:10px}
+body[data-app="company"] #support-agent-management .support-agent-stat strong{color:#f4f6f8;font-size:24px;font-variant-numeric:tabular-nums}
+body[data-app="company"] #support-agent-management .support-agent-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;margin:8px 0;border:1px solid #394656;border-radius:12px;background:#141d27}
+body[data-app="company"] #support-agent-management .support-agent-identity{display:grid;gap:5px;min-width:0}
+body[data-app="company"] #support-agent-management .support-agent-identity strong{color:#f1f4f7;overflow-wrap:anywhere}
+body[data-app="company"] #support-agent-management .support-agent-identity .subtle{overflow-wrap:anywhere;font-size:11px}
+body[data-app="company"] #support-agent-management .support-agent-state{width:max-content;max-width:100%;padding:4px 8px;border:1px solid #748292;border-radius:999px;color:#d9e1e9;font-size:9px;font-weight:800}
+body[data-app="company"] #support-agent-management .support-hr-admin{margin-top:18px;padding:15px;border:1px solid #394656;border-radius:14px;background:#111923}
+body[data-app="company"] #support-agent-management .support-hr-admin>h3{margin-top:0}
+body[data-app="company"] #human-support-admin .support-operations-admin{display:grid;gap:12px}
+body[data-app="company"] #human-support-admin .support-ops-collapsible{min-width:0;padding:13px 15px;border:1px solid #394656;border-radius:12px;background:#141d27}
+body[data-app="company"] #human-support-admin .support-ops-collapsible>summary{cursor:pointer;color:#edf1f5;font-size:12px;font-weight:800;list-style:none}
+body[data-app="company"] #human-support-admin .support-ops-collapsible>summary::-webkit-details-marker{display:none}
+body[data-app="company"] #human-support-admin .support-ops-collapsible>summary:after{content:"+";float:right;color:#c5ced8;font-size:15px}
+body[data-app="company"] #human-support-admin .support-ops-collapsible[open]>summary:after{content:"−"}
+body[data-app="company"] #human-support-admin .support-ops-collapsible[open]>summary{padding-bottom:12px;border-bottom:1px solid #344150;margin-bottom:10px}
+body[data-app="company"] #human-support-admin .support-ops-collapsible table{min-width:620px}
+body[data-app="company"] #human-support-admin .support-ops-collapsible .support-agent-list{max-height:320px;overflow:auto}
+body[data-app="company"] #human-support-admin .support-operations-admin h3{margin:6px 0 0;color:#f0f4f7}
+body[data-app="company"] #human-support-admin .support-operations-admin>p.subtle{margin:0;line-height:1.6}
+body[data-app="company"] #whatsapp-activity .notification-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+body[data-app="company"] #whatsapp-activity .notification-list{display:grid;gap:10px;margin-top:14px}
+@media(max-width:700px){body[data-app="company"] #support-agent-management .support-agent-summary{grid-template-columns:repeat(2,minmax(0,1fr))}body[data-app="company"] #support-agent-management .support-agent-row{align-items:flex-start;flex-direction:column}body[data-app="company"] #human-support-admin .support-ops-collapsible{padding:12px}}
