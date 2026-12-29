@@ -89,7 +89,7 @@ function getWhatsAppPreferenceCommand(message:any):"STOP"|"START"|null {
   const raw=type==="text"?message.text?.body:
     type==="button"?message.button?.text:
     type==="interactive"?(message.interactive?.button_reply?.title||message.interactive?.list_reply?.title):"";
-  const text=String(raw||"").trim().toUpperCase().replace(/[.!\\s]+$/g,"");
+  const text=String(raw||"").trim().toUpperCase().replace(/[.!]+$/g,"");
   if(/^(STOP|STOP ALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/.test(text))return "STOP";
   if(text==="START")return "START";
   return null;
