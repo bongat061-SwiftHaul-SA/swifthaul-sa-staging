@@ -310,7 +310,7 @@ jobs:
           test -f dist/employee-onboarding.html
           test -f dist/employee-onboarding.js
           node --input-type=module --check < dist/employee-onboarding.js
-          grep -Fq 'https://swifthaul-sa.co.za/employee-onboarding.html' supabase/functions/support-agent-admin/index.ts
+          grep -Fq 'https://swifthaul-sa.co.za/employee-onboarding.html' ../supabase/functions/support-agent-admin/index.ts
           test -f dist/employee-workspace.html
           test -f dist/employee-workspace.js
           node --check dist/employee-workspace.js
