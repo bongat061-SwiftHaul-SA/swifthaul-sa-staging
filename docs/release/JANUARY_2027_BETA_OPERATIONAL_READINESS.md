@@ -757,3 +757,66 @@ Both snapshot files were re-fetched from the active staging Edge Function invent
 This closes the **source recovery** task and provides a stable deployed baseline for line-level comparison. It does not mean PR #152 candidates match deployment, nor does it close the payout safety gate. The exact-zero cash liability, shared atomic manual/automatic claim, ambiguous provider outcome recovery and fleet payout controls remain unresolved.
 
 **Safety:** source retrieval, content comparison and archival Git commits only. No Edge Function was invoked or deployed; no database, provider, payout, notification, APK or live configuration was changed.
+
+
+## 26. Exact deployed v9/v27 versus PR #152 candidate comparison (2026-12-29)
+
+Compared the complete archived source strings from PR #165 against the two candidate Edge Function files on PR #152 head `4c208ff69a684fdc65b02494a264dea78e44c5de`. The comparisons were performed against the PR #152 head branch, not the integration branch. Neither pair is byte-identical.
+
+| Function | Deployed staging source | PR #152 candidate | Result |
+|---|---:|---:|---|
+| `driver-delivery-payout-worker` | v9, 9,313 characters, 134 lines | 10,743 characters, 138 lines | Not identical |
+| `paystack-driver-payout` | v27, 13,924 characters, 113 lines | 16,198 characters, 119 lines | Not identical |
+
+### 26.1 Automatic worker differences
+
+The deployed v9 worker:
+- Creates a Supabase verifier client with the anon key for `verify_swifthaul_delivery_payout_signature`; the PR #152 candidate calls the RPC through the service-role client.
+- Decrypts the payout bank account, obtains the Paystack bank list, then calls generic `/bank/resolve` and compares the returned account name with the requested holder.
+- Requires a `sk_test_` key, but does not additionally reject a contradictory configured `PAYSTACK_MODE`.
+
+The PR #152 candidate:
+- Removes the anon verifier client and uses the service-role client for signature verification.
+- Adds `PAYSTACK_MODE=sandbox` consistency enforcement when that variable is set.
+- Loads the driver's identity type and encrypted SA ID/passport value, decrypts it in memory, checks that the bank supports personal-account validation, and calls `/bank/validate`.
+- Requires Paystack's validation response to confirm verification, account-holder match, open account and credit acceptance before recipient creation.
+
+The worker still relies on `claim_driver_delivery_payout_batch` for its atomic queue/earning reservation. The candidate does not itself repair that live RPC's positive-only cash check, its treatment of negative balances, or the unresolved empty-ledger semantics. The worker's stable request-derived reference and provider initiation path also still require explicit accepted-then-timeout and local-write-failure recovery tests; the source comparison does not prove those scenarios safe.
+
+### 26.2 Manual payout differences
+
+The deployed v27 manual function:
+- Decrypts the request's encrypted bank account and checks the driver's profile exists.
+- Maps the requested bank against the Paystack South African bank list and creates/reuses a recipient for the payout request.
+- Reads `driver_cash_clearing_ledger` before transfer and returns an error if the read fails, but blocks only when the computed outstanding cash is greater than zero.
+
+The PR #152 candidate:
+- Adds the same sandbox-mode consistency check and encrypted identity-document lookup/decryption.
+- Requires a supported personal-account bank and successful `/bank/validate` result, including holder match, open-account and credit-acceptance assertions, before recipient creation.
+- Revalidates before each attempt while retaining same-request recipient reuse.
+
+The cash-liability preflight remains materially unchanged: both deployed and candidate manual functions use the positive-only `outstandingCash > 0` condition. The check is an Edge Function REST read outside the canonical per-driver SQL claim/reservation transaction. Therefore negative non-zero balances can pass, and the preflight is not serialized with concurrent cash receipt/deposit or payout claims. A read error is held, but a successful read of negative or malformed/coerced data is not a sufficient exact-zero authorization contract.
+
+### 26.3 What this comparison establishes—and does not
+
+Established:
+1. PR #152 introduces substantive bank-validation and identity checks that are absent from the exact deployed v9/v27 snapshots.
+2. PR #152 changes automatic signature-verifier credentials from anon to service role.
+3. PR #152 adds optional `PAYSTACK_MODE` consistency checks to both candidate payout functions.
+4. PR #152 does **not** close the manual cash-liability race or positive-only check; the automatic path still delegates to the existing claim RPC whose live cash guard also blocks only positive balances.
+5. PR #152 candidate static checks are not behavioral tests for provider acceptance ambiguity, persistence failure, same-reference verification, duplicate initiation, or concurrent cash claims.
+
+Not established:
+- No conclusion about the live webhook's complete source parity is made in this section; the two archived function snapshots compared here are the automatic worker and manual payout function.
+- Candidate source changes do not prove Paystack bank-validation API compatibility or live runtime behavior.
+- Passing static CI does not certify deployment, database ACLs, provider configuration, or payout safety.
+
+### 26.4 Required disposition
+
+- Keep PR #152 draft and undeployed pending reviewed source parity and behavioral acceptance tests.
+- Preserve the exact deployed snapshots in PR #165 as the baseline; do not overwrite them with candidate files.
+- Resolve the shared exact-zero cash-liability contract under the canonical per-driver lock for manual and automatic claims. Positive, negative, NULL, missing, malformed, unreadable and query-error states remain HOLD until the accounting owner approves the empty-ledger semantics.
+- Test provider accepted-then-timeout, accepted-then-local-write-failure, verification unavailable, duplicate triggers and same-reference retry with fake provider/persistence adapters only.
+- Keep fleet transfers separately held pending a dedicated beneficiary, liability, claim, idempotency and worker contract.
+
+**Decision:** payout remains **HOLD**. This is a source comparison and documentation update only; no Edge Function invocation/deployment, database write/migration, Paystack request, recipient creation, transfer, payout, notification, APK build or workflow dispatch was performed.
