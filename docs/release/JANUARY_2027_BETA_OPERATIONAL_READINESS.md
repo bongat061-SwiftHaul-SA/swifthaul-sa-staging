@@ -740,3 +740,20 @@ The next implementation slice is deliberately **test-only**. It must not import 
 6. No live schema, migration, Edge Function, secret, Paystack setting, webhook, payout, or APK is changed.
 
 **Current decision:** test-harness design is specified; implementation is not yet started. Payout remains **HOLD** pending exact deployed-source recovery, approved empty-ledger semantics, shared atomic cash claim, and reviewed runtime recovery integration.
+
+
+## 25. Exact deployed payout source snapshots recovered (2026-12-29)
+
+The active staging source for both payout functions has now been archived in draft PR #165, branch `chore/recover-deployed-payout-source-snapshots-20261229`:
+
+- `docs/release/source-snapshots/2026-12-29-staging-payout-source/driver-delivery-payout-worker-v9.index.ts.txt`
+- `docs/release/source-snapshots/2026-12-29-staging-payout-source/paystack-driver-payout-v27.index.ts.txt`
+- Adjacent `README.md` records source provenance, active version, Supabase-reported SHA-256 digest, JWT setting and safety boundary.
+
+Both snapshot files were re-fetched from the active staging Edge Function inventory after commit and compared as complete source strings. Both comparisons matched exactly:
+- Automatic worker v9: 9,313 characters; reported digest `b5c1df9fe268c88ab673e69221ab53112586ba70b811927a3cc0a4e122bedfb4`; committed blob `3cbb17b725bae7b616234e43c6d77bdb3409f758`.
+- Manual payout v27: 13,924 characters; reported digest `feb9b8fc7ea6d21a3d9a09fe7f2b5dea4171c4aa498d29be92cc39ce627d3638`; committed blob `92773a33348f6701a267539349a1d3a50b12c371`.
+
+This closes the **source recovery** task and provides a stable deployed baseline for line-level comparison. It does not mean PR #152 candidates match deployment, nor does it close the payout safety gate. The exact-zero cash liability, shared atomic manual/automatic claim, ambiguous provider outcome recovery and fleet payout controls remain unresolved.
+
+**Safety:** source retrieval, content comparison and archival Git commits only. No Edge Function was invoked or deployed; no database, provider, payout, notification, APK or live configuration was changed.
