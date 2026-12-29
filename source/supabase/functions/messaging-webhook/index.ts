@@ -54,8 +54,17 @@ async function mirrorWhatsAppSupportMessage(db:any, message:any) {
       last_message_at:new Date().toISOString(),
       channel_metadata:{provider:"meta_whatsapp_cloud_api"}
     }).select("id,status,ai_paused,assigned_agent").single();
-    if(createError)throw createError;
-    conversation=created;
+    if(createError) {
+      if(createError.code!=="23505")throw createError;
+      const {data:existing,error:retryError}=await db.from("support_conversations")
+        .select("id,status,ai_paused,assigned_agent")
+        .eq("channel","whatsapp").eq("customer_phone",senderPhone)
+        .order("last_message_at",{ascending:false}).limit(1);
+      if(retryError||!existing?.[0])throw createError;
+      conversation=existing[0];
+    } else {
+      conversation=created;
+    }
   } else {
     const update={
       customer_name:String(message.sender_name||"WhatsApp customer").slice(0,100),
