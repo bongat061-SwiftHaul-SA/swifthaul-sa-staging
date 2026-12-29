@@ -30,3 +30,21 @@
 .support-chat-message-body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;color:inherit}
 .support-chat-message-body time{display:block;margin-top:5px;color:#9baabd;font-size:9px}
 .support-chat-message.customer .support-chat-message-body time{color:#647386}
+
+
+/* Customer and Driver account entry on the public Support Centre */
+.support-account-entry{width:min(1160px,calc(100% - 56px));margin:0 auto 28px;padding:22px;border:1px solid #536276;border-radius:16px;background:linear-gradient(135deg,#172330,#111923);display:grid;grid-template-columns:.8fr 1.2fr;gap:18px;align-items:center;text-align:left}
+.support-account-heading .account-eyebrow{font:9px 'DM Mono',monospace;letter-spacing:.13em;color:#aebdce}
+.support-account-heading h2{font-size:clamp(19px,2.2vw,27px);line-height:1.2;margin:10px 0;color:#f2f6fa}
+.support-account-heading p,.support-account-security{font-size:10px;line-height:1.7;color:#aab7c6}
+.support-account-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.support-account-card{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:16px;border:1px solid #405166;border-radius:12px;background:#111923}
+.support-account-symbol{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#dce4ed;color:#182330;font-size:16px}
+.support-account-card h3{margin:0 0 5px;color:#f3f6fa;font-size:12px}
+.support-account-card p{margin:0;color:#aab7c6;font-size:9px;line-height:1.6}
+.support-account-actions{grid-column:1/-1;display:grid;gap:8px;margin-top:5px}
+.support-account-actions a{font-size:9px;font-weight:700;color:#c6d3e1;text-decoration:underline;text-underline-offset:3px}
+.support-account-actions a.account-primary{display:inline-flex;justify-content:center;padding:10px 12px;border-radius:7px;background:#e6edf4;color:#17212c;text-decoration:none}
+.support-account-security{grid-column:1/-1;margin:0;padding-top:12px;border-top:1px solid #334255}
+@media(max-width:900px){.support-account-entry{grid-template-columns:1fr}.support-account-options{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.support-account-entry{width:calc(100% - 34px);padding:16px;margin-bottom:12px}.support-account-options{grid-template-columns:1fr}.support-account-card{padding:14px}}
