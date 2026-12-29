@@ -2980,3 +2980,33 @@ The two migrations in #184 create the private preference table and add the suppo
 - Re-run all workflows against the exact final candidate head after any changes and require the vehicle-class dependency to be resolved.
 
 **Status:** source and CI review only. No database writes, migrations, Edge Function deployment, Worker configuration changes, real messages, notifications or merges were performed.
+
+
+## 56. Stage P — externally observed PR #184 merge and staging publisher state
+
+### 56.1 Repository state changed after the previous snapshot
+
+A fresh repository read found that PR #184 was merged into `main` at `2026-12-29T18:38:17Z`, merge commit `4879375bc0e73e15a8068f2933085cbb1b4723a3`. This merge occurred outside the actions taken in this review; no merge action was issued here.
+
+The merge changes the status recorded in Section 55: PR #184 is no longer an open candidate. PR #175 remains superseded. The merged source was re-read from `main` and still contains the unconditional `agent_claim` PATCH and does not contain a `provider_unknown` state. The previously identified atomic-claim and ambiguous-provider-outcome blockers therefore remain present after the merge.
+
+### 56.2 Automatically triggered staging workflow
+
+The merge triggered GitHub Actions workflow run `52587705953`, **Publish SwiftHaul staging browser apps**, against the merge commit. At the latest read:
+- Job `build` was in progress.
+- Consolidated application/Supabase source verification had passed.
+- Node setup had passed.
+- Workforce Edge Function TypeScript validation was in progress.
+- Browser builds, landing-page overlays, navigation fixes, staging isolation checks and GitHub Pages artifact/configuration steps were still pending.
+
+This workflow is a staging publisher. Its existence and in-progress status do not prove a successful build or completed deployment. Do not state that staging is live or updated until the exact run completes successfully and the resulting published revision is verified. No workflow was started, cancelled or modified in this review.
+
+### 56.3 Readiness PR consequences
+
+PR #156 and PR #161 were re-read after the merge. GitHub currently reports both as open and unmerged, but not mergeable against their existing base snapshots. Their mergeability must be recalculated/reconciled against the new main ancestry before any integration decision. PR #156 remains documentation-only and must not be merged without explicit approval. PR #161 remains the separate vehicle-test restoration candidate; its earlier passing checks do not eliminate the need to reconcile its now-stale base.
+
+### 56.4 Immediate safety disposition
+
+The merged #184 code must not be treated as production-ready or as a complete WhatsApp exactly-once implementation. The merged PR does not close the atomic agent claim, provider-unknown recovery, payload-bound idempotency or STOP/submission linearization gaps. Do not send real WhatsApp messages or enable live support sending until those controls have been implemented and verified with isolated database concurrency tests and a fake provider.
+
+**Status:** externally observed merge and read-only workflow/source inspection. No merge, deployment, cancellation, migration, database write, Edge Function invocation, provider call or customer message was initiated by this review.
