@@ -1000,3 +1000,50 @@ This review found an additional potential cash-control bypass: `reserve_paystack
 These are source-level findings in the active staging database. They do not prove that the legacy function is currently invoked, nor that an unsafe payout has occurred.
 
 **Decision:** automatic, manual and legacy payout paths remain **HOLD**; cash dispatch expansion remains **HOLD** until reachability, common claim semantics, active-cash exposure reservation and isolated PostgreSQL concurrency tests are completed. Documentation/source inspection only; no database writes, migrations, Edge Function invocations/deployments, Paystack calls, transfers, payouts, dispatches, notifications, APK builds or workflow dispatches were performed.
+
+
+## 31. Payout RPC reachability and service-role ACL review (2026-12-29)
+
+A read-only follow-up checked PostgreSQL function ACLs and the active staging Edge Function inventory/source. This narrows the earlier legacy-path concern.
+
+### 31.1 Database execution permissions
+
+The inspected payout/dispatch RPCs have explicit execution grants to `service_role` and `postgres`; `anon` and `authenticated` do not have EXECUTE on these exact signatures:
+
+- `reserve_paystack_driver_payout(uuid,bigint,text)`
+- `claim_driver_delivery_payout_batch(uuid,uuid)`
+- `request_driver_payout(...)`
+- `request_driver_payout_secure(...)`
+- `review_driver_payout(...)`
+- `dispatch_assign_booking_atomic(...)`
+- `accept_driver_delivery_offer_with_route_proof(...)` (both inspected overloads)
+
+This means a normal client role cannot invoke the legacy reserve RPC directly through these grants. It remains callable by service-role code, so call-site inventory is still necessary.
+
+### 31.2 Active Edge Function call-site inventory
+
+The active staging Edge Function list was inspected, and relevant deployed source was fetched read-only:
+
+- `driver-payouts` v41 calls `request_driver_payout` for driver requests and `review_driver_payout` for admin decisions.
+- `driver-delivery-payout-worker` v9 calls `claim_driver_delivery_payout_batch` for automatic delivery payout batches.
+- `paystack-driver-payout` v27 operates on the approved `driver_payout_requests` flow; no `reserve_paystack_driver_payout` call was found.
+- `paystack-payouts` v26 explicitly returns HTTP 410 for new legacy direct payout/weekly batch transfers and retains history reads only.
+- `dispatch-operations` v84 and `dispatch-offers` v59 were inspected. No direct SQL RPC call to the two reviewed atomic assignment/acceptance functions was found in those Edge Function sources; they use their own service-role table operations for their respective actions.
+
+The literal `reserve_paystack_driver_payout` was not found in the source of the relevant active Edge Functions fetched in this review. The repository default-branch code search returned no indexed matches for the legacy RPC, but that search is not authoritative for non-default branches or unindexed files.
+
+### 31.3 Refined legacy-path disposition
+
+The earlier finding should be treated as a **service-role-only legacy SQL entry point with no call site found in the relevant active Edge Functions**, not as a proven currently reachable payout bypass. The 410 response in `paystack-payouts` is a useful application-level deactivation signal. However, the database function itself still exists and remains executable by service_role/postgres. Before removing it or declaring it unreachable, complete a whole-repository branch-aware search, inspect scheduled jobs/database triggers and verify there are no external service-role callers.
+
+The standard current payout paths remain:
+- Manual: `driver-payouts` -> `request_driver_payout` / `review_driver_payout` -> `paystack-driver-payout`.
+- Automatic: `driver-delivery-payout-worker` -> `claim_driver_delivery_payout_batch`.
+
+Both still require the shared cash-liability and active-cash-exposure fixes identified in Sections 29–30. The legacy RPC reachability refinement does not change the payout HOLD decision.
+
+### 31.4 Assignment implementation caveat
+
+The reviewed atomic SQL assignment/offer-acceptance RPCs are service-role-only, but the active `dispatch-operations` and `dispatch-offers` Edge Functions perform assignment/offer work using service-role table operations. Therefore fixing only the SQL RPC lock would not close dispatch exposure: the Edge Function paths must also participate in the same database-level atomic contract, preferably by calling one canonical guarded RPC rather than duplicating assignment logic in REST sequences.
+
+**Decision:** keep the legacy SQL RPC under review, but do not label it a confirmed live bypass. Treat active dispatch Edge Function REST assignment/offer paths as additional required remediation scope. Source/ACL inspection only; no function invocation, database write, migration, deployment, provider request, transfer, payout, dispatch, notification, APK build or workflow dispatch was performed.
