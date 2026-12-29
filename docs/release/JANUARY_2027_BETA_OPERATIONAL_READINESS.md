@@ -2910,3 +2910,18 @@ The vehicle workflow can be considered resolved for PR #175 only after the test 
 The WhatsApp static-test defect has a narrow correction committed and awaits its new workflow results. The vehicle test dependency remains unresolved and continues to fail independently. PR #175 remains open/draft/unmerged; the WhatsApp provider-unknown, atomic agent claim and concurrency gaps in Section 52 remain release blockers even if CI turns green.
 
 **Status:** read-only workflow/log review plus one test-only correction in the existing draft PR #175. No runtime function, migration, database, provider setting, customer preference, message, notification or deployment was changed or invoked.
+
+
+## 54. Stage N — follow-up correction of all WhatsApp multiline test patterns
+
+A subsequent exact-head CI run on PR #175 showed that the first narrow correction did not cover every duplicate template assertion in the same workflow. The remaining assertion `verify template approval again before send` still used a double-escaped multiline character class and failed even though the source function and its template-list revalidation call were present.
+
+A second test-only correction replaced all remaining double-escaped `\\s`/`\\S` pattern sequences in `.github/workflows/validate-whatsapp-support.yml` with their intended single-escaped JavaScript regex forms. The workflow was fetched again and the relevant assertions were verified in the branch file.
+
+- Follow-up correction commit: `26e33c8178e8b3af9c8b0c90f306c1d1053a6944`.
+- Five workflows were automatically queued for that exact commit; at the latest read, three were in progress and two remained queued.
+- The separate vehicle-class workflow remains expected to fail until the missing test file from PR #161 is present in PR #175's base ancestry. Do not count this as resolved by the regex correction.
+
+This follow-up does not change runtime behavior or remove safeguards. It corrects only the workflow's static pattern matching. Final disposition must use the completed results for commit `26e33c8178e8b3af9c8b0c90f306c1d1053a6944`, not the earlier failed run.
+
+**Status:** test-only correction in the existing draft PR #175; CI pending. No runtime code, database, migration, provider, message, notification or deployment action was performed.
