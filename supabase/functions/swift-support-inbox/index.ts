@@ -94,8 +94,8 @@ async function fetchApprovedUtilityTemplates() {
     if (!response.ok || !Array.isArray(result?.data)) throw new Error("Could not verify approved WhatsApp templates with Meta.");
     items.push(...result.data);
     const after = result?.paging?.cursors?.after;
-    if (!result?.paging?.next || !after) break;
-    if (typeof after !== "string" || after.length > 2048) throw new Error("Meta returned an invalid WhatsApp template pagination cursor.");
+    if (!result?.paging?.next) break;
+    if (typeof after !== "string" || !after || after.length > 2048) throw new Error("Meta returned an invalid WhatsApp template pagination cursor.");
     url.searchParams.set("after", after);
     if (page === 19) throw new Error("The WhatsApp template list exceeds the safe pagination limit. Narrow the template catalogue before sending.");
   }
