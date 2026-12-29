@@ -232,3 +232,54 @@ Separate explicit approval is required before:
 6. Changing beta dispatch limits or enabling additional drivers/vehicles.
 
 Until then, this document and related PRs remain draft/read-only planning work.
+
+
+## 11. Additional static source review (2026-12-29)
+
+### Dispatch offer lifecycle
+
+The deployed `dispatch-offers` function (v59) contains useful safeguards:
+- Driver offer listing is scoped to the authenticated driver and returns only unexpired offered records.
+- Offer response checks ownership, open status and expiry; acceptance delegates to the atomic `accept_driver_delivery_offer` RPC.
+- New offers require a pending, unassigned, non-refunded booking; non-cash bookings require payment confirmation.
+- Candidate selection requires online, approved, active drivers, checks active-order capacity, stacked-order preference and route corridor, then calls `driver_can_accept_work`.
+- New offer expiry is 30 seconds.
+
+Remaining checks:
+- Confirm the app reliably refreshes/polls and surfaces new offers before the 30-second expiry; source review alone does not prove prompt delivery.
+- Verify offer-expiry cleanup and concurrent acceptance under controlled synthetic tests.
+- The function's vehicle normalization maps bakkie/panel-van/van values to one combined class and truck/ton values to one combined class. This does not support the requested separate Bakkie and Van category analytics or separate 4-ton and 8-ton metrics. Introduce and test a canonical vehicle-category mapping before relying on category-specific dispatch or economics.
+- The offer function's `set_online` action can send Resend email and WhatsApp availability alerts to configured recipients. Do not invoke this action during automated tests unless the recipient is a controlled sink and a separate messaging test is approved.
+
+### Driver document upload
+
+The deployed `driver-secure-documents` function requires future expiry dates for PRDP, licence, vehicle licence disc, insurance and other expiry-controlled documents; upload tickets are single-use and expire after five minutes; document records start pending; admin preview uses a short-lived signed URL and writes a document-access audit record.
+
+This is a useful control, but the current staging records still lack expiry evidence and vehicle identity/capacity evidence. Test expired, missing, malformed and near-expiry documents, replacement uploads, and admin review before treating the compliance milestone as complete.
+
+### Human support inbox
+
+The deployed `swift-support-inbox` function authenticates support agents against an active support-agent record and active SwiftHaul account. Customer/driver chat sessions use a visitor-token hash and allow a human-agent request.
+
+A concurrency concern remains in `agent_claim`: the current handler patches a conversation by ID without a compare-and-set condition on its prior status or assignment. Two agents may claim the same conversation concurrently and the later write may overwrite the earlier assignment. The handler should use an atomic claim RPC or conditional update and return a conflict when already claimed by another agent. The `agent_send` path also does not require the conversation to remain assigned to that agent; define whether pooled support is intentional, and enforce/audit assignment ownership consistently. Validate these behaviors with two concurrent staging support-agent sessions.
+
+### Notifications and FCM
+
+The deployed `push-notifications` function keeps registration and unregistration scoped to the authenticated user, app ID and token. Its internal `send` action requires the service-role bearer. However:
+- The `test` action sends a real FCM or Web Push test message to the signed-in user's registered devices. It is not a dry run; only invoke it with an explicitly approved test account/device.
+- The internal send action mirrors a notification into the in-app inbox and then attempts Web Push/FCM delivery. Inbox insert failure is logged but does not prevent provider send, so test and monitor inbox/push consistency separately.
+- Registration-side consent gating and durable unregister handling remain part of the draft integration PR chain; deployed function behavior alone does not prove the native client lifecycle is correct.
+
+### Rewards and Driver Dash
+
+The deployed reward source includes a three-per-day rewarded-ad session limit and a 300-point reward. The AdMob SSV endpoint verifies Google's callback signature and checks the expected reward amount/item before crediting through a database RPC. This is a static source finding, not proof that the feature appears and works on physical Customer devices.
+
+Device acceptance must still cover game availability, 60-second session behavior, score presentation, daily cap, duplicate/replayed SSV callback rejection, cashout/voucher claim review and terms acceptance. Keep all redemption/payout tests in non-monetary or mocked mode; no real payout is authorized by this plan.
+
+### Additional beta blockers
+
+1. Canonical vehicle taxonomy is required before category metrics or category-specific dispatch rules can be trusted.
+2. Support-agent assignment must be concurrency-safe and auditable.
+3. Offer delivery/refresh must be proven on device within the 30-second offer window.
+4. The current staging document register is not evidence of compliant driver/vehicle readiness.
+5. Notification tests must distinguish inbox persistence, provider acceptance and actual device receipt.
