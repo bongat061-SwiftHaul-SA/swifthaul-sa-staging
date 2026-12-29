@@ -64,7 +64,7 @@ async function sendApprovedTemplate(){
  $("send-template").disabled=true;$("template-status").textContent="Sending approved Utility template…";
  try{
   const result=await call("agent_send_template",{conversationId:currentId,templateName:selected.name,language:selected.language,parameters,idempotencyKey:pendingTemplateKey});
-  pendingTemplateKey="";pendingTemplateSignature="";
+  pendingTemplateKey="";pendingTemplateSignature="";templateSent=true;
   $("template-status").textContent=result.deliveryStatus==="queued"?"Template accepted; delivery receipt pending.":"Approved template sent.";
   await loadConversation();await loadList();
  }catch(e){$("template-status").textContent=e.message+" Retry without changing the template or parameters to avoid duplicate sends.";}
