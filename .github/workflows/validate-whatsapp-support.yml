@@ -55,10 +55,6 @@ jobs:
             ['recheck human assignment and AI pause before provider send', /latest\.status !== "human"[\s\S]*?latest\.assigned_agent !== agent\.id[\s\S]*?latest\.ai_paused !== true[\s\S]*?sendWhatsAppSupportText/],
             ['retain retry idempotency key in support inbox UI', /pendingReplyKey=crypto\.randomUUID\(\)[\s\S]*?idempotencyKey:pendingReplyKey/],
 
-            ['fetch approved templates from Meta', /message_templates[\s\S]*?status !== "APPROVED"/],
-            ['restrict templates to approved Utility BODY-only format', /category !== "UTILITY"[\s\S]*?components.length !== 1[\s\S]*?type !== "BODY"/],
-            ['verify template approval again before send', /async function sendWhatsAppSupportTemplate[\\s\\S]*?fetchApprovedUtilityTemplates/],
-            ['require opt-out and agent handoff guards for template sends', /agent_send_template[\\s\\S]*?opted_out === true[\\s\\S]*?ai_paused: true/],
 
             ['return only Meta-approved Utility templates', /status !== "APPROVED"[\\s\\S]*?category !== "UTILITY"/],
             ['restrict templates to BODY-only text components', /components.length !== 1[\\s\\S]*?type !== "BODY"/],
