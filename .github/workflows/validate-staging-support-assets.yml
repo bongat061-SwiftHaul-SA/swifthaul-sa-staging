@@ -57,14 +57,14 @@ jobs:
           const root = path.resolve('source/dist');
           const htmlFile = path.join(root, 'support/index.html');
           const html = fs.readFileSync(htmlFile, 'utf8');
-          const moduleRef = html.match(/<script\\b[^>]*type=["']module["'][^>]*src=["']([^"']*account-session\\.js[^"']*)["']/i);
+          const moduleRef = html.match(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']*account-session\.js[^"']*)["']/i);
           if (!moduleRef) throw new Error('Support page does not load its account-session module.');
           const modulePath = path.resolve(path.dirname(htmlFile), moduleRef[1].split(/[?#]/, 1)[0]);
           if (!modulePath.startsWith(root + path.sep) || !fs.existsSync(modulePath)) {
             throw new Error('Missing Support account-session module at ' + path.relative(root, modulePath));
           }
           const moduleSource = fs.readFileSync(modulePath, 'utf8');
-          const importRef = moduleSource.match(/from\\s+['"]([^'"]*supabase-config\\.js)['"]/);
+          const importRef = moduleSource.match(/from\s+['"]([^'"]*supabase-config\.js)['"]/);
           if (!importRef) throw new Error('Support account-session module has no Supabase config import.');
           const configPath = path.resolve(path.dirname(modulePath), importRef[1]);
           if (!configPath.startsWith(root + path.sep) || !fs.existsSync(configPath)) {
@@ -74,9 +74,9 @@ jobs:
           if (!config.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
             throw new Error('Support module config does not contain the staging Supabase project URL.');
           }
-          for (const match of html.matchAll(/\\b(?:src|href)\\s*=\\s*["']([^"']+)["']/gi)) {
+          for (const match of html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)) {
             const value = match[1].trim();
-            if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#|\\?)/i.test(value)) continue;
+            if (!value || value.startsWith('/') || /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(value)) continue;
             const pathname = decodeURIComponent(value.split(/[?#]/, 1)[0]);
             const target = path.resolve(path.dirname(htmlFile), pathname);
             const exists = target.startsWith(root + path.sep) &&
