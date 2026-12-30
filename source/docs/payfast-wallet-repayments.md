@@ -1,3 +1,5 @@
+> **Retired for SwiftHaul:** This document records a historical PayFast wallet-repayment design. It is not an approved or supported payment flow. Do not deploy or re-enable PayFast wallet checkout. Online loan repayment remains unavailable until a complete Paystack implementation is separately reviewed and approved. Preserve legacy records for audit/reconciliation.
+
 # PayFast wallet repayment design
 
 ## Scope
