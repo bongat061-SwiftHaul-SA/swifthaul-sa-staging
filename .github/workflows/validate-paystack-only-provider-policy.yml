@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Run Paystack-only provider regression tests
-        run: node --test source/tests/paystack-only-provider-policy.mjs
+        run: node --test source/tests/paystack-only-provider-policy.mjs source/tests/driver-premium-paystack-recovery.mjs
       - name: Check edited browser JavaScript syntax
         run: |
           node --check source/public/customer.js

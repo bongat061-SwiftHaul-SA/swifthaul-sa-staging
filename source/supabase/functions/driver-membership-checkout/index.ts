@@ -17,7 +17,7 @@ Deno.serve(async(req:Request)=>{
  const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await auth.auth.getUser(token);
  if(authError||!authData.user)return reply(401,{error:"invalid_or_expired_session"});
- const user=authData.user;if(!user.email)return reply(400,{error:"verified_email_required"});
+ const user=authData.user;if(!user.email||!user.email_confirmed_at)return reply(400,{error:"verified_email_required"});
  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:profile,error:profileError}=await db.from("user_profiles").select("role,account_status").eq("id",user.id).maybeSingle();
  if(profileError)return reply(503,{error:"profile_lookup_failed"});
@@ -33,7 +33,7 @@ Deno.serve(async(req:Request)=>{
  const {data:active,error:activeError}=await db.from("driver_memberships").select("id").eq("driver_user_id",user.id).eq("status","active").gt("ends_at",now).limit(1).maybeSingle();
  if(activeError)return reply(503,{error:"active_membership_lookup_failed"});
  if(active)return reply(409,{error:"premium_membership_already_active"});
- const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at,provider_reference").eq("driver_user_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at,provider_reference,provider_checkout_url,plan,amount_cents").eq("driver_user_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
  if(pendingError)return reply(503,{error:"pending_membership_lookup_failed"});
  if(pending){
   if(!pending.provider_reference)return reply(409,{error:"existing_membership_attempt_requires_reconciliation"});
@@ -42,7 +42,14 @@ Deno.serve(async(req:Request)=>{
   if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference)return reply(503,{error:"previous_membership_payment_status_unavailable"});
   const previousStatus=String(previousPayload?.data?.status||"");
   if(previousStatus==="success")return reply(409,{error:"membership_payment_verified_awaiting_activation"});
-  if(previousStatus!=="failed"&&previousStatus!=="abandoned")return reply(409,{error:"membership_payment_still_pending"});
+  if(previousStatus!=="failed"&&previousStatus!=="abandoned"){
+   const savedUrl=String(pending.provider_checkout_url||"");
+   let savedHost="";try{savedHost=new URL(savedUrl).hostname;}catch{}
+   if(previousStatus==="pending"&&/^https:\/\//i.test(savedUrl)&&savedHost==="checkout.paystack.com"){
+    return reply(200,{provider:"paystack",mode:"sandbox",currency:"ZAR",amount_cents:pending.amount_cents,plan:pending.plan,membership_id:pending.id,reference:pending.provider_reference,authorization_url:savedUrl,payment_url:savedUrl,recovered:true});
+   }
+   return reply(409,{error:"membership_payment_still_pending",recovery:"contact_support"});
+  }
   const {error}=await db.from("driver_memberships").update({status:"cancelled",updated_at:now}).eq("id",pending.id).eq("status","pending").eq("provider_reference",pending.provider_reference);
   if(error)return reply(503,{error:"stale_membership_cleanup_failed"});
  }
@@ -61,5 +68,7 @@ Deno.serve(async(req:Request)=>{
   console.error("Paystack driver membership initialization failed",initialized.status);
   return reply(502,{error:"paystack_initialization_failed"});
  }
+ const {data:savedMembership,error:checkoutSaveError}=await db.from("driver_memberships").update({provider_checkout_url:checkoutUrl,updated_at:new Date().toISOString()}).eq("id",membershipId).eq("provider","paystack").eq("provider_reference",reference).eq("status","pending").select("id").maybeSingle();
+ if(checkoutSaveError||!savedMembership)return reply(503,{error:"checkout_recovery_persistence_failed",recovery:"contact_support"});
  return reply(200,{provider:"paystack",mode:"sandbox",currency:"ZAR",amount_cents:amount,plan,membership_id:membershipId,reference,authorization_url:checkoutUrl,payment_url:checkoutUrl,access_code:payload.data.access_code});
 });
