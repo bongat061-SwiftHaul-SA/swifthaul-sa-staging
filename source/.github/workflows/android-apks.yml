@@ -67,16 +67,12 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Bundle native FCM entry point for this app
+        working-directory: ${{ matrix.path }}
         env:
           APP_ID: ${{ matrix.appId }}
         run: |
-          case "${{ matrix.label }}" in
-            Customer) OUTPUT="public/native-fcm-entry.bundle.js" ;;
-            Driver) OUTPUT="apps/driver/public/native-fcm-entry.bundle.js" ;;
-            Company-Admin) OUTPUT="apps/company/public/native-fcm-entry.bundle.js" ;;
-            *) echo "Unknown Android app target"; exit 1 ;;
-          esac
-          npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"$APP_ID"' --outfile="$OUTPUT"
+          if [ "${{ matrix.label }}" = "Customer" ]; then ENTRY="public/native-fcm-entry.js"; else ENTRY="../../public/native-fcm-entry.js"; fi
+          npx esbuild "$ENTRY" --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"$APP_ID"' --outfile="public/native-fcm-entry.bundle.js"
 
       # Package the current customer website, not the legacy root entry point.
       - name: Use current customer website as APK entry point
@@ -175,7 +171,7 @@ jobs:
               raise SystemExit(f"Firebase config does not contain the required Android package {expected}.")
           destination = Path("${{ matrix.path }}") / "android/app/google-services.json"
           destination.parent.mkdir(parents=True, exist_ok=True)
-          destination.write_text(json.dumps(config, separators=(",", ":")) + "\\n")
+          destination.write_text(json.dumps(config, separators=(",", ":")) + "\n")
           print(f"Firebase Android configuration validated for {expected}.")
           PY
 
@@ -189,8 +185,8 @@ jobs:
           root = root_gradle.read_text()
           if "com.google.gms:google-services" not in root:
               updated, count = re.subn(
-                  r"(dependencies\\s*\\{)",
-                  r"\\1\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  r"(dependencies\s*\{)",
+                  r"\1\n        classpath 'com.google.gms:google-services:4.4.2'",
                   root,
                   count=1,
               )
@@ -200,7 +196,7 @@ jobs:
           app = app_gradle.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app:
-              app_gradle.write_text(app.rstrip() + "\\n\\n" + plugin + "\\n")
+              app_gradle.write_text(app.rstrip() + "\n\n" + plugin + "\n")
           PY
 
       - name: Configure AdMob for the Customer Android app
