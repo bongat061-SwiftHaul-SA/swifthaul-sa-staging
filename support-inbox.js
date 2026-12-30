@@ -110,10 +110,57 @@ async function refreshNotifications(){
  if(!rows.length)addText(list,"p","subtle","No notifications.");
  for(const n of rows){const c=document.createElement("div");c.className="message-card";addText(c,"strong","",n.title+(n.read_at?"":" · NEW"));addText(c,"small","",safeTime(n.created_at));addText(c,"p","",n.body);if(!n.read_at){const b=addText(c,"button","secondary","Mark as read");b.type="button";b.addEventListener("click",async()=>{await workspace("agent_mark_notification",{notificationId:n.id});await refreshNotifications();});}list.append(c);}
 }
+async function authMfa(path,method="GET",body=null){
+ const response=await fetch(SUPABASE_URL+"/auth/v1"+path,{method,headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+accessToken},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.msg||data.message||data.error_description||"Authenticator request failed.");return data;
+}
+function tokenAal(token){try{const part=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,"="))).aal||"aal1";}catch{return "aal1";}}
+function showMfa(mode,message=""){
+ $("login-form").hidden=true;$("mfa-view").hidden=false;$("mfa-title").textContent=mode==="enrol"?"Set up staff authenticator":"Two-step verification";
+ $("mfa-description").textContent=mode==="enrol"?"Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Enter the current 6-digit code to confirm setup.":"Enter the current 6-digit code from your registered authenticator app to continue to the staff workspace.";
+ $("mfa-qr").hidden=mode!=="enrol";$("mfa-secret-wrap").hidden=mode!=="enrol";$("mfa-defer").hidden=mode!=="enrol";$("mfa-code").value="";$("mfa-notice").textContent=message;
+}
+async function continueWorkspace(email){
+ $("mfa-view").hidden=true;$("login-form").hidden=false;
+ await startSession();await loadList();showInbox(email||sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");await refreshTeam();
+ if(refreshTimer)clearInterval(refreshTimer);
+ refreshTimer=setInterval(async()=>{try{await workspace("session_heartbeat",{sessionId,section:lastSection});await loadList();if(currentId)await loadConversation();if(lastSection==="team")await refreshTeam();if(lastSection==="admin-help")await refreshRequests();if(lastSection==="notifications")await refreshNotifications();}catch(err){showLogin("Your support session expired. Please sign in again.");clearInterval(refreshTimer);}},15000);
+}
+let mfaFactorId="",mfaChallengeId="",mfaMode="";
+async function beginMfaGate(isResume=false){
+ const factors=await authMfa("/factors");const verified=(factors.totp||[]).filter(f=>f.status==="verified");
+ if(!verified.length){
+  if(isResume){await continueWorkspace(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");return;}
+  const factor=await authMfa("/factors","POST",{factor_type:"totp",friendly_name:"SwiftHaul Support Workspace"});
+  mfaFactorId=factor.id;mfaMode="enrol";showMfa("enrol");
+  $("mfa-qr").src=factor.totp?.qr_code||"";$("mfa-secret").textContent=factor.totp?.secret||"";
+  if(!factor.totp?.qr_code)throw new Error("Supabase did not return an authenticator QR code. Please try again.");
+  return;
+ }
+ if(tokenAal(accessToken)==="aal2"){await continueWorkspace(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");return;}
+ mfaFactorId=verified[0].id;mfaMode="challenge";
+ const challenge=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});
+ mfaChallengeId=challenge.id;showMfa("challenge");
+}
+async function verifyMfaCode(){
+ const code=$("mfa-code").value.replace(/\s/g,"");
+ if(!/^\d{6}$/.test(code))throw new Error("Enter the 6-digit code from your authenticator app.");
+ if(mfaMode==="challenge"&&!mfaChallengeId){const c=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});mfaChallengeId=c.id;}
+ if(mfaMode==="enrol"){const c=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});mfaChallengeId=c.id;}
+ const result=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/verify","POST",{challenge_id:mfaChallengeId,code});
+ if(!result.access_token)throw new Error("Authenticator verification did not return a refreshed session. Please sign in again.");
+ accessToken=result.access_token;sessionStorage.setItem("swiftSupportAgentToken",accessToken);
+ if(result.refresh_token)sessionStorage.setItem("swiftSupportAgentRefreshToken",result.refresh_token);
+ mfaChallengeId="";mfaFactorId="";mfaMode="";
+ await continueWorkspace(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");
+}
+$("mfa-verify").addEventListener("click",async()=>{const b=$("mfa-verify");b.disabled=true;$("mfa-notice").textContent="Verifying authenticator…";try{await verifyMfaCode();}catch(err){$("mfa-notice").textContent=err.message;}finally{b.disabled=false;}});
+$("mfa-defer").addEventListener("click",async()=>{try{mfaFactorId="";mfaChallengeId="";mfaMode="";await continueWorkspace(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");}catch(err){$("mfa-notice").textContent=err.message;}});
 $("login-form").addEventListener("submit",async e=>{
  e.preventDefault();const button=$("login-button");button.disabled=true;$("login-notice").textContent="Signing in…";
- try{const d=await authLogin($("email").value.trim(),$("password").value);accessToken=d.access_token;sessionStorage.setItem("swiftSupportAgentToken",accessToken);sessionStorage.setItem("swiftSupportAgentEmail",d.user.email||"");$("password").value="";await startSession();await loadList();showInbox(d.user.email);await refreshTeam();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(async()=>{try{await workspace("session_heartbeat",{sessionId,section:lastSection});await loadList();if(currentId)await loadConversation();if(lastSection==="team")await refreshTeam();if(lastSection==="admin-help")await refreshRequests();if(lastSection==="notifications")await refreshNotifications();}catch(err){showLogin("Your support session expired. Please sign in again.");clearInterval(refreshTimer);}},15000);
- }catch(err){accessToken="";sessionStorage.removeItem("swiftSupportAgentToken");showLogin(err.message);}finally{button.disabled=false;}
+ try{const d=await authLogin($("email").value.trim(),$("password").value);accessToken=d.access_token;sessionStorage.setItem("swiftSupportAgentToken",accessToken);if(d.refresh_token)sessionStorage.setItem("swiftSupportAgentRefreshToken",d.refresh_token);sessionStorage.setItem("swiftSupportAgentEmail",d.user.email||"");$("password").value="";await beginMfaGate(false);}
+ catch(err){accessToken="";sessionStorage.removeItem("swiftSupportAgentToken");sessionStorage.removeItem("swiftSupportAgentRefreshToken");showLogin(err.message);}
+ finally{button.disabled=false;}
 });
 $("refresh-button").addEventListener("click",async()=>{try{await loadList();if(currentId)await loadConversation();}catch(e){showLogin(e.message);}});
 async function runCopilot(intent){
@@ -170,8 +217,8 @@ async function loadAttachments(){
 $("attachments-refresh").addEventListener("click",()=>loadAttachments().catch(e=>$("attachment-status").textContent=e.message));
 async function resume(){
  if(!accessToken){showLogin();return;}
- try{await startSession();await loadList();showInbox(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");await refreshTeam();refreshTimer=setInterval(async()=>{try{await workspace("session_heartbeat",{sessionId,section:lastSection});await loadList();if(currentId)await loadConversation();if(lastSection==="team")await refreshTeam();if(lastSection==="admin-help")await refreshRequests();if(lastSection==="notifications")await refreshNotifications();}catch(e){showLogin("Your support session expired. Please sign in again.");sessionStorage.removeItem("swiftSupportAgentToken");}},15000);
- }catch(e){accessToken="";sessionStorage.removeItem("swiftSupportAgentToken");showLogin("Please sign in to the support inbox. "+e.message);}
+ try{await beginMfaGate(true);}
+ catch(e){accessToken="";sessionStorage.removeItem("swiftSupportAgentToken");sessionStorage.removeItem("swiftSupportAgentRefreshToken");showLogin("Please sign in to the support inbox. "+e.message);}
 }
 window.addEventListener("pagehide",()=>{if(accessToken&&sessionId)workspace("session_end",{sessionId},true).catch(()=>{});});
 resume();
