@@ -163,9 +163,9 @@ begin
   end if;
 
   insert into public.wallet_ledger(
-    owner_hash, event_key, refund_delta, promo_delta, description, promo_debt_delta
+    id, owner_hash, event_key, refund_delta, promo_delta, description, promo_debt_delta
   ) values (
-    v_payment.owner_hash,
+    gen_random_uuid(), v_payment.owner_hash,
     'paystack-wallet-repayment:' || p_reference,
     0, 0,
     'Verified Paystack repayment received for pay-later loan ' || v_loan.waybill,
