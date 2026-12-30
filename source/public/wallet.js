@@ -20,6 +20,39 @@ async function api(body,query=''){
  return data;
 }
 function entry(container,text){const p=document.createElement('p');p.textContent=text;container.append(p);return p;}
+async function repayLoan(loanId,button){
+ if(!active)return;
+ button.disabled=true;
+ status.textContent='Preparing secure Paystack checkout…';
+ try{
+  const client=window.swiftHaulSupabase;
+  if(!client)throw new Error('Customer sign-in connection is unavailable.');
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  const token=sessionData?.session?.access_token;
+  if(sessionError||!token)throw new Error('Your secure sign-in session is unavailable. Please sign in again.');
+  const {data,error}=await client.functions.invoke('wallet-loan-paystack-checkout',{
+   body:{loan_id:loanId},
+   headers:{Authorization:'Bearer '+token}
+  });
+  if(error||!data||data.error)throw new Error(data?.error||error?.message||'Unable to prepare repayment.');
+  if(data.provider!=='paystack'||data.mode!=='sandbox')throw new Error('Invalid Paystack repayment response.');
+  if(data.payment_confirmed===true){
+   await load();
+   status.textContent='Paystack verified your repayment. Your loan status has been refreshed.';
+   return;
+  }
+  const checkout=new URL(data.authorization_url);
+  if(checkout.protocol!=='https:'||checkout.hostname!=='checkout.paystack.com')
+   throw new Error('Invalid Paystack checkout address.');
+  window.location.assign(checkout.href);
+ }catch(error){
+  status.textContent=error.message||'Unable to prepare repayment.';
+  const support=document.createElement('a');support.href='https://swifthaul-sa.co.za/support/';support.target='_blank';support.rel='noopener noreferrer';support.textContent='Contact Support Centre';
+  status.append(document.createTextNode(' '),support);
+ }
+ finally{button.disabled=false;}
+}
+
 async function load(){
  if(!active)return;const current=++version;
  // Keep the complete wallet layout visible while data loads or if the summary API fails.
@@ -42,12 +75,13 @@ async function load(){
  const entries=document.getElementById('wallet-entries');entries.replaceChildren();if(!data.entries.length)entry(entries,'No wallet transactions yet.');
  for(const row of data.entries){entry(entries,`${date(row.created_at)} · ${row.description} · Refund ${rand(row.refund_delta)} · Promotional ${rand(row.promo_delta)}${Number(row.promo_debt_delta)?' · Promotional adjustment '+rand(row.promo_debt_delta):''}`);}
  const loans=document.getElementById('wallet-loans');loans.replaceChildren();
- for(const loan of data.loans){const p=entry(loans,`${loan.waybill} · ${rand(loan.amount_cents)} · ${loan.paid_at?'Repaid':'Due '+date(loan.due_at)}`);if(!loan.paid_at){const note=document.createElement('small');note.textContent='Online repayment is temporarily unavailable. ';const support=document.createElement('a');support.href='https://swifthaul-sa.co.za/support/';support.target='_blank';support.rel='noopener noreferrer';support.textContent='Contact Support Centre';p.append(' ',note,support);}}
+ for(const loan of data.loans){const p=entry(loans,`${loan.waybill} · ${rand(loan.amount_cents)} · ${loan.paid_at?'Repaid':'Due '+date(loan.due_at)}`);if(!loan.paid_at){if(Number(loan.amount_cents)>=100){const button=document.createElement('button');button.type='button';button.textContent='Repay with Paystack';button.addEventListener('click',()=>repayLoan(loan.id,button));p.append(' ',button);}else{const note=document.createElement('small');note.textContent='This balance is below the Paystack minimum of R1.00. ';const support=document.createElement('a');support.href='https://swifthaul-sa.co.za/support/';support.target='_blank';support.rel='noopener noreferrer';support.textContent='Contact Support Centre';p.append(' ',note,support);}}}
  if(!data.loans.length)entry(loans,'No pay-later balances.');
  const withdrawals=document.getElementById('wallet-withdrawals');withdrawals.replaceChildren();for(const row of data.withdrawals)entry(withdrawals,`${date(row.created_at)} · ${row.speed} · ${row.state} · ${rand(row.gross_cents)} less ${rand(row.fee_cents)} fee = ${rand(row.net_cents)}`);if(!data.withdrawals.length)entry(withdrawals,'No withdrawals yet.');
  document.querySelector('#withdraw-form [type=submit]').disabled=!data.provider_ready||Number(data.wallet.refund_cents)<=0;
- document.getElementById('wallet-provider-note').textContent=data.actions_ready?'Wallet payments and payouts are available.':'Wallet balances and history are available. Online loan repayments and bank payouts are not enabled yet; existing balances remain unchanged.';
- status.textContent=['wallet-return','wallet-cancel'].includes(new URLSearchParams(location.search).get('payment'))?'This legacy repayment link is no longer supported. Your loan status is shown above; returning to this page does not record a repayment.':'';
+ document.getElementById('wallet-provider-note').textContent=data.actions_ready?'Wallet payments and payouts are available.':'Wallet balances and history are available. Outstanding loan repayments use Paystack checkout; bank payouts remain unavailable.';
+ const paymentState=new URLSearchParams(location.search).get('payment');
+ status.textContent=paymentState==='wallet-return'?'Paystack returned you to SwiftHaul. Your loan is marked repaid only after the verified server notification is received.':paymentState==='wallet-cancel'?'The repayment checkout was cancelled. No repayment has been recorded.':'';
  for(const field of document.querySelectorAll('#withdraw-form input,#withdraw-form select,#withdraw-form button'))field.disabled=true;
  }catch(error){if(current===version){status.textContent='Your wallet layout is ready, but we could not load your account information: '+error.message+' Please tap Refresh wallet to try again.';for(const id of ['refund-balance','promo-balance'])if(document.getElementById(id).textContent==='Loading…')document.getElementById(id).textContent='Unavailable';if(document.getElementById('referral-code').textContent==='—')document.getElementById('referral-code').textContent='Unavailable';const list=document.getElementById('wallet-entries');if(list.textContent==='Loading wallet activity…')list.replaceChildren();if(!list.children.length)entry(list,'Wallet activity could not be loaded. Refresh to try again.');}}
 }
