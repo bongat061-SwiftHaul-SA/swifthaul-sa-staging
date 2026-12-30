@@ -84,3 +84,10 @@ test('Premium checkout persists and verifies one Paystack reference before repla
   assert.match(checkout,/checkoutHost!=="checkout\.paystack\.com"/);
   assert.match(webhook,/m\.provider_reference!==ref/);
 });
+
+
+test('wallet UI exposes Paystack repayment only',async()=>{
+  const js=await read('../public/wallet.js');
+  assert.match(js,/wallet-loan-paystack-checkout/);
+  assert.match(js,/Repay with Paystack/);
+});
