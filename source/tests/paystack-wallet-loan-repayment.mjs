@@ -45,4 +45,7 @@ test("customer wallet offers Paystack repayment only", () => {
   assert.match(wallet, /wallet-loan-paystack-checkout/);
   assert.match(wallet, /Repay with Paystack/);
   assert.doesNotMatch(wallet, /PayFast/);
+  assert.match(wallet, /Contact Support Centre/);
+  assert.match(wallet, /status\.append\(document\.createTextNode\(/);
+  assert.match(wallet, /existing_repayment_is_processing_retry_shortly_or_contact_support/);
 });
