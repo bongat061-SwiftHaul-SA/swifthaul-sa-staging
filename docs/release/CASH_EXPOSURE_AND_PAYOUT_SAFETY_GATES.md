@@ -520,3 +520,31 @@ The three driver RPCs that mutate receipt/deposit state and the two balance RPCs
 7. No live mutation is recommended from this audit alone. Current evidence supports the narrow cash RPC role/ownership checks, but does not constitute end-to-end payout certification.
 
 **Release conclusion:** the deployed cash RPCs and `driver-cash-operations` v23 enforce active-driver ownership and active-admin reconciliation at both the application and database layers. RLS limits driver reads to their own cash rows and direct authenticated table writes were not granted. This resolves the earlier concern that a generic authenticated EXECUTE grant automatically implied broad cash access: the inspected function bodies provide additional authorization. Remaining blockers are full JWT/RLS adversarial tests, storage-policy verification, exhaustive service-role caller inventory, redundant settlement-trigger cleanup, and the separate payout-worker/provider-unknown and fleet payout controls. No live data, schema, function, role, or deployment was changed.
+
+
+### 10.8 Cash evidence storage policy and privacy boundary
+
+Read-only inspection of the two live Supabase Storage buckets and `storage.objects` RLS policies. No object contents, customer signatures, proof documents, or personal records were downloaded or changed.
+
+| Bucket | Public | Upload limit | Allowed MIME types | Driver access | Admin access |
+|---|---:|---:|---|---|---|
+| `driver-cash-receipts` | No | 5 MiB | JPEG, PNG, WebP | Authenticated upload/read restricted to first path folder = own auth UID | Authenticated SELECT policy requires active `admin` and authenticated-object access |
+| `driver-cash-deposit-proofs` | No | 10 MiB | JPEG, PNG, WebP, PDF | Authenticated upload/read restricted to first path folder = own auth UID | Authenticated SELECT policy requires active `admin` and authenticated-object access |
+
+- Both buckets are private. The inspected policies provide authenticated INSERT and SELECT only; no authenticated UPDATE or DELETE policy was found for these two buckets.
+- Both admin-read policies require a matching `user_profiles` row with `role='admin'` and `account_status='active'`. Dispatcher is not included.
+- The corresponding RPCs additionally verify that the submitted object path begins with the authenticated driver's UID and that the exact object exists in the expected bucket with that driver's `owner_id`.
+- The Driver cash receipt endpoint returns the receipt signature object key only to the owning driver; the Company Admin reconciliation endpoint retrieves deposit proof/receipt metadata after an active-admin profile check. Storage policy separately gates actual object reads.
+- Bucket-level MIME allow-lists and size limits are present. The policies reviewed do not establish a retention schedule, lifecycle deletion, malware scanning, image/PDF content validation, or a requirement that the object be immutable after upload. These need explicit operational/privacy decisions.
+- The folder-prefix policies enforce UID namespace isolation but do not by themselves prove the uploader is an active approved driver. The RPC enforces active approved-driver status when the object is attached to a cash receipt/deposit. Keep the bucket private and do not treat an uploaded but unattached object as valid financial evidence.
+
+#### Remaining evidence-handling gates
+
+1. Define and document retention periods for signature images and bank-deposit proof, including lawful purpose, access logging, deletion/hold rules and POPIA data-subject request handling.
+2. Add content validation/malware scanning and reject mismatched file signatures (not just browser MIME labels); keep the existing bucket size/MIME caps.
+3. Confirm the Company Admin UI uses authenticated storage reads or short-lived signed URLs and never makes either bucket public.
+4. Test storage access with owner driver, another driver, dispatcher, active admin, suspended admin and anonymous sessions; test path traversal/UID-prefix spoofing and object replacement attempts.
+5. Consider whether active admin read access should be narrower (e.g. only assigned finance/reconciliation administrators) and audit every proof/signature retrieval.
+6. Keep evidence object keys out of public tracking, customer-facing APIs, logs, notifications and analytics payloads.
+
+**Release conclusion:** cash evidence is stored in two private buckets with explicit size/MIME limits, owner-folder upload/read rules, and active-admin read policies. This is a sound baseline, but it is not full privacy certification until retention, malware/content validation, read-access logging and real-session adversarial storage tests are complete. No storage policy, bucket setting, object, or user record was changed.
