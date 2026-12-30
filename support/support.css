@@ -106,3 +106,9 @@
 .support-notification-status{margin:0;color:#aebdca;font-size:10px}
 
 .support-staff-card{border-color:rgba(190,205,220,.42);background:linear-gradient(145deg,rgba(210,220,230,.07),rgba(10,16,24,.2))}.support-staff-note{color:var(--muted,#aab1b9);font-size:.72rem;letter-spacing:.02em}
+
+
+/* Cloudflare Turnstile protection for guest support requests */
+.support-human-check{display:grid;gap:8px;margin:14px 0 18px;padding:12px;border:1px solid rgba(160,178,204,.22);border-radius:12px;background:rgba(7,17,34,.42)}
+.support-human-check .cf-turnstile{min-height:65px;max-width:100%;overflow:hidden}
+.support-human-check small{color:var(--muted,#aab6c8);font-size:.78rem;line-height:1.45}
