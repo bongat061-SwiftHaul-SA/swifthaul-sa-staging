@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
   const { data: authData, error: authError } = await auth.auth.getUser(token);
   if (authError || !authData.user) return reply(401, { error: "invalid_or_expired_session" });
   const user = authData.user;
-  if (!user.email) return reply(403, { error: "verified_customer_email_required" });
+  if (!user.email || !user.email_confirmed_at)
+    return reply(403, { error: "verified_customer_email_required" });
 
   const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: profile, error: profileError } = await db.from("user_profiles")
