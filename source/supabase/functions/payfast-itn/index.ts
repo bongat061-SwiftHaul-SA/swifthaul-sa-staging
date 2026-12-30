@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   if (membershipMatch) {
     const membershipId = membershipMatch[1];
     const { data: membership, error: membershipLookupError } = await admin.from("driver_memberships")
-      .select("id,amount_cents,status,provider_payment_id").eq("id", membershipId).maybeSingle();
+      .select("id,amount_cents,status,provider,provider_payment_id").eq("id", membershipId).eq("provider", "payfast").maybeSingle();
     if (membershipLookupError) return response(503, "Membership payment lookup unavailable");
     if (!membership) return response(404, "Membership payment reference not found");
     if (Math.round(Number(membership.amount_cents)) !== Math.round(amount * 100))
@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
 
   const bookingId = bookingMatch![1];
   const { data: payment, error: lookupError } = await admin.from("payment_transactions")
-    .select("id,amount,status").eq("id", bookingId).eq("m_payment_id", payload.m_payment_id).maybeSingle();
+    .select("id,amount,status,provider").eq("id", bookingId).eq("m_payment_id", payload.m_payment_id).eq("provider", "payfast").maybeSingle();
   if (lookupError) return response(503, "Booking payment lookup unavailable");
   if (!payment) return response(404, "Payment reference not found");
   if (Math.round(Number(payment.amount) * 100) !== Math.round(amount * 100))
