@@ -57,9 +57,10 @@ const showHistory=async()=>{
 form.addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(form),name=String(f.get("name")||"").trim(),email=String(f.get("email")||"").trim(),topic=String(f.get("topic")||""),message=String(f.get("message")||"").trim();
  if(!name||!email||!topic||!message)return;
+ const turnstileToken=window.turnstile?.getResponse?.();if(!turnstileToken){status.textContent="Please complete the human verification check before submitting your request.";return;}
  const btn=document.getElementById("native-support-submit");btn.disabled=true;status.textContent="Sending your request securely…";
- try{const c=await call({action:"start",name,email});await call({action:"send",conversationId:c.conversationId,message:"Topic: "+topic+"\n\n"+message});await call({action:"request_human",conversationId:c.conversationId});status.textContent="Your request has been received. Reference: "+c.conversationId.slice(0,8).toUpperCase()+". A human agent can reply in this conversation.";form.reset();await showHistory();document.getElementById("support-history").scrollIntoView({behavior:"smooth",block:"nearest"});}
- catch(e){status.textContent=e.message+" You can also contact SwiftHaul on WhatsApp: 061 508 3880.";}
+ try{const c=await call({action:"start",name,email,turnstileToken});await call({action:"send",conversationId:c.conversationId,message:"Topic: "+topic+"\n\n"+message});await call({action:"request_human",conversationId:c.conversationId});status.textContent="Your request has been received. Reference: "+c.conversationId.slice(0,8).toUpperCase()+". A human agent can reply in this conversation.";form.reset();window.turnstile?.reset?.();await showHistory();document.getElementById("support-history").scrollIntoView({behavior:"smooth",block:"nearest"});}
+ catch(e){status.textContent=e.message+" You can also contact SwiftHaul on WhatsApp: 061 508 3880.";window.turnstile?.reset?.();}
  finally{btn.disabled=false;}
 });
 window.addEventListener("pagehide",()=>{for(const timer of refreshTimers)window.clearInterval(timer);refreshTimers.clear();});
