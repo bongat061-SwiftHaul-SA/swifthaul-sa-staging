@@ -327,3 +327,40 @@ Minimum safe implementation sequence (design recommendation; no code or live cha
 6. Make SOS incident state changes and their audit events atomic; separately confirm whether dispatcher global access is intended and document least-privilege role scopes.
 
 The current portal should therefore be treated as a UI scaffold plus an existing fleet-owner-scoped SOS example, not a functioning fleet administration or payout product. No sign-in was attempted, no SOS action was taken, and no fleet, contract, recipient, or payout data was changed.
+
+
+### 10.4 Fleet-owner account registration and role-assignment audit
+
+This section records a read-only inspection of the active staging database, its migration ledger, and the deployed account-related Edge Functions. No account, profile, role, fleet, or authentication record was changed.
+
+#### Live profile contract and signup behavior
+
+- The staging `public.user_profiles` table has a text `role` column defaulting to `customer`. Its live CHECK constraint currently permits only `customer`, `driver`, `dispatcher`, and `admin`. It does **not** permit `fleet_owner`.
+- The separate `account_status` CHECK constraint permits `active`, `suspended`, and `pending`. Profile IDs are foreign-keyed to `auth.users(id)`.
+- Aggregate role counts at audit time were 6 customers, 2 drivers, and 2 admins; no dispatcher or fleet-owner profile was present. These are aggregate counts only; no personal account records were read for this report.
+- The live `on_auth_user_created_swifthaul` trigger invokes `public.handle_new_auth_user()`. That SECURITY DEFINER function inserts a profile with role hard-coded to `customer`, regardless of user-editable signup metadata. It copies only bounded city/province and full name fields. This prevents a public signup payload from self-selecting `admin`, `dispatcher`, `driver`, or `fleet_owner` through this trigger.
+- The only live `user_profiles` INSERT policy found is for `supabase_auth_admin` to create signup profiles. There are no ordinary `anon` or `authenticated` table grants or direct-client profile update policies. The inspected table grants were limited to `postgres`, `service_role`, and the Auth service's INSERT privilege.
+
+#### Existing role transition and admin paths
+
+- The driver signup-intent flow is the only dedicated non-customer role transition identified in the inspected live database functions. `claim_driver_signup_intent` is SECURITY DEFINER and service-role-only; it locks and validates a short-lived, unconsumed intent, checks the newly created user's confirmed email and creation window, requires an active customer profile, then changes that profile to `driver` and consumes the intent in the same transaction. The deployed `driver-signup-claim` Edge Function checks the caller's authenticated identity and active customer profile before invoking this claim path. It does not allow the caller to choose an arbitrary role.
+- The deployed `driver-admin` Edge Function has an active-admin gate for driver administration and a driver-only recipient setup path. The deployed `customer-directory-admin` is explicitly scoped to customer profiles. The signup notification/admin function reads customer and driver registrations and checks admin/company-admin roles for its administrative operations; it is not a fleet-owner account provisioning flow.
+- The shared Company Admin access pattern inspected elsewhere in the repository requires a bearer-authenticated session and an active `admin` profile. No fleet-owner onboarding, fleet-owner role assignment, owner invitation, or fleet owner identity-verification endpoint was found in the deployed Edge Function set reviewed for this task.
+- The fleet-owner portal has no login/session bootstrap, and the live `fleets` table contained zero rows at audit time. There is therefore no existing fleet-owner account population or active fleet record to attach to a portal session in this staging snapshot.
+- One existing growth-milestone trigger function contains a branch that counts `fleet_owner` roles, but the current profile role CHECK constraint prevents such a profile from being inserted or updated. This is leftover forward-looking logic, not evidence that fleet-owner role assignment is currently supported.
+
+#### Security conclusion and required design
+
+The existing identity system should remain the single source of authentication. Do not introduce a separate fleet-owner password store or a second auth provider. However, the current schema and flows do not yet support a fleet-owner identity: simply adding `fleet_owner` to the role CHECK would be insufficient and would create a role with no verified onboarding, assignment, or session lifecycle.
+
+Before enabling the fleet portal:
+
+1. Define the legal/business evidence required to onboard a fleet entity and verify the natural-person representative, contact channel, authority to act, and beneficial ownership as appropriate. Keep this policy separate from driver PrDP verification.
+2. Add a Company Admin-only invitation/onboarding flow that creates or links a normal Supabase Auth user, then assigns `fleet_owner` only through a narrowly scoped server-side transaction after review. Never accept role or fleet ownership from public signup metadata or browser-supplied profile updates.
+3. In that transaction, enforce the role constraint, create the fleet record, bind `owner_user_id` to the verified Auth user, record who approved it and when, and write an immutable audit event. Make retries idempotent and prevent an existing user from being silently rebound to another fleet.
+4. Decide whether one user may own multiple fleets and whether an owner may also hold a customer or driver role. If multiple roles are required, use a separate role-membership model rather than repeatedly overwriting the single `user_profiles.role` field.
+5. Ensure every fleet endpoint verifies the current Auth user, active account status, fleet-owner entitlement, and ownership of the requested fleet on the server. Do not trust user-editable `user_metadata` or a client-supplied actor ID for authorization. Keep service-role credentials server-side.
+6. Add audit and regression tests for unauthorised self-promotion, forged signup metadata, inactive/suspended owner, cross-fleet ID substitution, duplicate invitation/claim, revoked ownership, role downgrade, and a user who also has another platform role.
+7. Reconcile the migration source path and exact current migration lineage before proposing a schema change. The live staging migration ledger contains the fleet foundation migration, but the repository file lookup for its historical path was not available in this pass; do not invent a migration filename or replay an unverified migration.
+
+**Release status:** fleet-owner identity onboarding is not ready. Keep fleet portal sign-in, fleet CRUD, contract management, recipient setup, and payout actions unavailable until the role and ownership model is implemented, reviewed, and tested. No live schema change or deployment was made.
