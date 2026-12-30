@@ -363,6 +363,9 @@ form.addEventListener('submit', async event => {
 });
 document.querySelectorAll('[data-auth-mode]').forEach(el => el.addEventListener('click', () => setMode(el.dataset.authMode)));
 document.getElementById('sign-out').addEventListener('click', async () => {
+  if (window.swiftHaulNativePush?.unregisterBeforeSignOut) {
+    await window.swiftHaulNativePush.unregisterBeforeSignOut();
+  }
   const { error } = await supabase.auth.signOut();
   if (error) { status.textContent = 'Unable to finish signing out. Please retry.'; return; }
   currentUser = null; location.replace(location.pathname);
