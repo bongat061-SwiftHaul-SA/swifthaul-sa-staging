@@ -53,3 +53,12 @@ test('Paystack remains the online booking and membership provider; cash remains 
   assert.match(customer,/Paystack/);
   assert.match(customer,/cash/);
 });
+
+test('driver membership UI identifies Paystack as the only online provider',async()=>{
+  const html=await read('../apps/driver/public/index.html');
+  const premium=await read('../apps/driver/public/premium.js');
+  assert.match(html,/Paystack's verified payment notification/);
+  assert.doesNotMatch(html,/PayFast/i);
+  assert.match(premium,/provider!==\"paystack\"/);
+  assert.doesNotMatch(premium,/PayFast/i);
+});
