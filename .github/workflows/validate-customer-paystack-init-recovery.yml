@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'source/supabase/functions/paystack-payment-initialize/index.ts'
+      - 'source/public/customer.js'
       - 'source/tests/customer-paystack-init-recovery.mjs'
       - '.github/workflows/validate-customer-paystack-init-recovery.yml'
   push:
