@@ -134,7 +134,7 @@ Deno.serve(async(req:Request)=>{
     const role=String(profile?.role||"");
     const roleMatches=(appId==="za.co.swifthaul.customer"&&role==="customer")
       ||(appId==="za.co.swifthaul.driver"&&role==="driver")
-      ||(appId==="za.co.swifthaul.company"&&["admin","company_admin"].includes(role));
+      ||(appId==="za.co.swifthaul.company"&&["admin","company_admin","dispatcher"].includes(role));
     if(!roleMatches)return reply(403,{error:"app_role_mismatch"});
     // A token belongs to one signed-in account at a time on shared Android devices.
     const {error:ownershipError}=await admin.from("fcm_device_tokens").delete().eq("token",deviceToken).neq("user_id",userId);
