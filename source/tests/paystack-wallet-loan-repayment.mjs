@@ -18,6 +18,7 @@ test("wallet repayment RPCs are service-role only", () => {
     assert.match(migration, new RegExp("grant execute on function public\\." + name + ".*to service_role", "i"));
   }
   assert.match(migration, /for update/i);
+  assert.match(migration, /gen_random_uuid\(\), v_payment\.owner_hash/);
   assert.match(migration, /on conflict \(event_key\) do nothing/i);
 });
 
