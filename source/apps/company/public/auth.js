@@ -261,6 +261,9 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
 });
 
 document.getElementById('sign-out').addEventListener('click', async () => {
+  if (window.swiftHaulNativePush?.unregisterBeforeSignOut) {
+    await window.swiftHaulNativePush.unregisterBeforeSignOut();
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';
