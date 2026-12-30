@@ -160,10 +160,17 @@ jobs:
           test -f training.js
           cp training.html source/dist/training.html
           cp training.js source/dist/training.js
+          test -s training/manuals/swifthaul-employee-driver-training-manual.pdf
+          mkdir -p source/dist/training/manuals
+          cp training/manuals/swifthaul-employee-driver-training-manual.pdf source/dist/training/manuals/swifthaul-employee-driver-training-manual.pdf
           node --check source/dist/training.js
           grep -Fq 'employee-training' source/dist/training.js
           grep -Fq 'Training compliance overview' source/dist/training.html
           grep -Fq 'renderCompliance' source/dist/training.js
+          grep -Fq 'renderSessions' source/dist/training.js
+          grep -Fq 'YouTube' source/dist/training.html
+          grep -Fq 'Download PDF manual' source/dist/training.html
+          test -s source/dist/training/manuals/swifthaul-employee-driver-training-manual.pdf
           grep -Fq 'Staff Training Centre' source/dist/company/index.html
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
