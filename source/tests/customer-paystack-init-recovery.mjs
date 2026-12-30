@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync('source/supabase/functions/paystack-payment-initialize/index.ts','utf8');
 
 test('ambiguous Paystack initialization preserves the exact pending reference',()=>{
-  const ambiguous=source.slice(source.indexOf('let response:Response|undefined'),source.indexOf('return reply(200,{provider:"paystack"'));
+  const ambiguous=source.slice(source.lastIndexOf('let response:Response|undefined'),source.indexOf('return reply(200,{provider:"paystack"'));
   assert.match(ambiguous,/paystack_initialization_unconfirmed/);
   assert.match(ambiguous,/reconciliation_required:true/);
   assert.match(ambiguous,/Do not start another payment/);
