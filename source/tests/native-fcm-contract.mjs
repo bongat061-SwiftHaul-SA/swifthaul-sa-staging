@@ -40,6 +40,7 @@ assert.match(nativeEntry, /action: "unregister"/);
 assert.match(nativeEntry, /account-cleared/);
 for (const [label, auth] of [["Customer", customerAuth], ["Driver", driverAuth], ["Company Admin", companyAuth]]) {
   assert.match(auth, /unregisterBeforeSignOut/, label + " unregisters before Supabase sign-out");
+  assert.match(auth, /if \(!cleanup\?\.unregistered\)/, label + " fails closed if token cleanup fails");
 }
 assert.match(firstUse, /swiftHaulNativePush\.enableFromUserGesture/);
 assert.match(pushFunction, /action==="register"/);
