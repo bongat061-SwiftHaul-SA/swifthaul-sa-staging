@@ -46,7 +46,7 @@ Deno.serve(async(req:Request)=>{
    if(lookupError)return response(503,"Membership lookup failed");
    if(!m)return response(404,"Membership reference not found");
    if(m.provider!=="paystack")return response(409,"Membership payment provider mismatch");
-   if(m.provider_reference!==ref)return response(409,"Membership checkout reference mismatch");
+   if(m.status!=="active"&&m.provider_reference!==ref)return response(409,"Membership checkout reference mismatch");
    const expected=m.plan==="monthly"?25000:m.plan==="yearly"?180000:0;
    if(!expected||Number(m.amount_cents)!==expected||amount!==expected)return response(400,"Membership amount mismatch");
    if(m.status==="active"&&m.provider_payment_id===ref)return response(200,"OK");
