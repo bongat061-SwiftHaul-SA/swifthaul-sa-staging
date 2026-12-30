@@ -348,6 +348,7 @@ This section records a read-only inspection of the active staging database, its 
 - The shared Company Admin access pattern inspected elsewhere in the repository requires a bearer-authenticated session and an active `admin` profile. No fleet-owner onboarding, fleet-owner role assignment, owner invitation, or fleet owner identity-verification endpoint was found in the deployed Edge Function set reviewed for this task.
 - The fleet-owner portal has no login/session bootstrap, and the live `fleets` table contained zero rows at audit time. There is therefore no existing fleet-owner account population or active fleet record to attach to a portal session in this staging snapshot.
 - One existing growth-milestone trigger function contains a branch that counts `fleet_owner` roles, but the current profile role CHECK constraint prevents such a profile from being inserted or updated. This is leftover forward-looking logic, not evidence that fleet-owner role assignment is currently supported.
+- A similar compatibility mismatch exists for `company_admin`: several deployed handlers (including the SOS and signup-notification paths) recognise that string, but the live `user_profiles.role` CHECK constraint does not permit it. Treat `admin` as the currently valid Company Admin role unless and until a reviewed migration and role policy explicitly add a separate `company_admin` role; do not rely on handler allow-lists as proof that a role can exist.
 
 #### Security conclusion and required design
 
