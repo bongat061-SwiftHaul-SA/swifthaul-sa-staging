@@ -150,6 +150,13 @@ jobs:
           test -f workforce.js
           cp workforce.html source/dist/workforce.html
           cp workforce.js source/dist/workforce.js
+          test -f training.html
+          test -f training.js
+          cp training.html source/dist/training.html
+          cp training.js source/dist/training.js
+          node --check source/dist/training.js
+          grep -Fq 'employee-training' source/dist/training.js
+          grep -Fq 'Staff Training Centre' source/dist/company/index.html
           mkdir -p source/dist/privacy
           cp -R privacy/. source/dist/privacy/
           test -f source/dist/privacy/index.html
