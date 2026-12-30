@@ -1,0 +1,27 @@
+name: Validate Customer Paystack initialization recovery
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'source/supabase/functions/paystack-payment-initialize/index.ts'
+      - 'source/tests/customer-paystack-init-recovery.mjs'
+      - '.github/workflows/validate-customer-paystack-init-recovery.yml'
+  push:
+    branches: [fix/customer-paystack-ambiguous-init-recovery-20261231]
+
+permissions:
+  contents: read
+
+jobs:
+  customer-paystack-init-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check edge function syntax
+        run: npx --yes esbuild source/supabase/functions/paystack-payment-initialize/index.ts --loader=ts --format=esm --outfile=/tmp/paystack-payment-initialize.js
+      - name: Verify ambiguous initialization recovery safeguards
+        run: node --test source/tests/customer-paystack-init-recovery.mjs
