@@ -37,9 +37,16 @@ Deno.serve(async(req:Request)=>{
  if(pendingError)return reply(503,{error:"pending_membership_lookup_failed"});
  if(pending){
   if(!pending.provider_reference)return reply(409,{error:"existing_membership_attempt_requires_reconciliation"});
-  const previous=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{headers:{"Authorization":"Bearer "+secret},signal:AbortSignal.timeout(12000)});
-  const previousPayload=await previous.json().catch(()=>null);
-  if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference||Number(previousPayload?.data?.amount)!==Number(pending.amount_cents)||previousPayload?.data?.currency!=="ZAR")return reply(503,{error:"previous_membership_payment_status_unavailable"});
+  let previous:Response;
+  let previousPayload:any;
+  try{
+   previous=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{headers:{"Authorization":"Bearer "+secret},signal:AbortSignal.timeout(12000)});
+   previousPayload=await previous.json().catch(()=>null);
+  }catch(error){
+   console.error("Previous Paystack membership verification outcome is unknown",String(error));
+   return reply(503,{error:"previous_membership_payment_status_unavailable",reconciliation_required:true,reference:pending.provider_reference});
+  }
+  if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference||Number(previousPayload?.data?.amount)!==Number(pending.amount_cents)||previousPayload?.data?.currency!=="ZAR")return reply(503,{error:"previous_membership_payment_status_unavailable",reconciliation_required:true,reference:pending.provider_reference});
   const previousStatus=String(previousPayload?.data?.status||"");
   if(previousStatus==="success")return reply(409,{error:"membership_payment_verified_awaiting_activation"});
   if(previousStatus!=="failed"&&previousStatus!=="abandoned")return reply(409,{error:"membership_payment_still_pending"});
