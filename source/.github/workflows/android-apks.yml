@@ -66,6 +66,9 @@ jobs:
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
 
+      - name: Validate native FCM wiring
+        run: node tests/native-fcm-contract.mjs
+
       - name: Bundle native FCM entry point for this app
         working-directory: ${{ matrix.path }}
         env:
