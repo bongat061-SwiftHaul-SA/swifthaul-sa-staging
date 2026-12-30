@@ -44,20 +44,16 @@ function declareNativePush() {
     }
   }
 
-  async function unregisterCurrentToken() {
-    if (!currentToken) return;
-    const client = api();
-    if (!client) return;
-    const { data, error } = await client.auth.getSession();
-    if (error || !data?.session?.access_token) {
-      console.warn("Native notification token could not be unregistered before sign-out.");
-      return;
-    }
+  async function unregisterBeforeSignOut() {
+    if (!currentToken) return { unregistered: true, skipped: true };
     try {
       await invokeForCurrentAccount({ action: "unregister", app_id: appId, token: currentToken });
+      currentToken = "";
       pendingToken = "";
+      return { unregistered: true };
     } catch (error) {
-      console.warn("Native notification token cleanup failed.", error?.message || "");
+      console.warn("Native notification token cleanup failed before sign-out.", error?.message || "");
+      return { unregistered: false };
     }
   }
 
@@ -121,14 +117,15 @@ function declareNativePush() {
     return { granted: true, message: "Notification permission granted. SwiftHaul is registering this account on this device." };
   }
 
-  window.swiftHaulNativePush = { isNative: true, enableFromUserGesture };
+  window.swiftHaulNativePush = { isNative: true, enableFromUserGesture, unregisterBeforeSignOut };
 
   document.addEventListener("account-ready", () => {
     accountReady = true;
     void registerIfAllowed();
   });
   document.addEventListener("account-cleared", () => {
-    void unregisterCurrentToken();
     accountReady = false;
+    currentToken = "";
+    pendingToken = "";
   });
 }
