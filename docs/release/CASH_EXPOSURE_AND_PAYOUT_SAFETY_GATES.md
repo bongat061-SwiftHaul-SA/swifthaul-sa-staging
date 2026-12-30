@@ -259,3 +259,29 @@ Additional acceptance tests:
 - [ ] A Paystack timeout after possible acceptance remains provider-unknown and is reconciled by the original reference before retry.
 - [ ] Reversal restores the exact reserved amount once and preserves an immutable audit trail.
 - [ ] Direct service-role writes cannot bypass the canonical fleet payout reservation and cash-exposure policy.
+
+### 10.1 Producer-path correction after tracing the delivery trigger
+
+The earlier statement that the producer path was unlocated is narrowed by a follow-up trace of the live database trigger chain:
+
+- customer_bookings has an AFTER UPDATE OF status trigger named credit_driver_earning_after_delivery. It fires on the transition to delivered and invokes credit_driver_earning_on_delivery().
+- The deployed trigger function is SECURITY DEFINER and delegates to settle_driver_delivery_earning(waybill). The deployed settlement function locks the booking row and requires delivered status, non-null paid_at, no refund, an assigned driver, positive price, and verified recipient PIN before crediting earnings.
+- For a matching active fleet contract/vehicle, the deployed settlement function calculates the 75% post-platform pool, allocates it between fleet and driver using the percentage-split or weekly-rental contract, writes the fleet wallet and/or driver earning ledger entries, then inserts fleet_payout_transfers rows as queued or needs_recipient. The unique waybill/beneficiary constraint and event-key checks provide some idempotency at the earning/row level.
+- The live function ACL is postgres and service_role only; it is SECURITY DEFINER with search_path=public. The trigger itself is the automatic invocation path; this does not establish a general client-facing RPC.
+- A read-only count at audit time returned zero rows in fleet_payout_transfers. Therefore this is a real configured producer path, but there were no existing fleet transfer rows in the inspected staging table.
+
+This corrects the earlier inventory wording: fleet payout intent creation is implemented in the delivery-settlement database path. The remaining gap is downstream: no supported fleet-specific approval/submission worker or database reconciliation lifecycle was identified. The deployed webhook is the only confirmed downstream fleet status writer in this audit.
+
+Important residual risks in the producer:
+- The booking/contract lock and event-key checks are not a substitute for an explicit source-earning reservation shared with the driver payout paths. Fleet transfers are not included in the existing driver cash-exposure trigger or payout request reservation mechanism.
+- The function writes fleet_wallet_ledger, driver earnings and fleet transfer intents in one database function transaction, but does not create an independently auditable reserve/release ledger for the fleet transfer. fleet_wallet_ledger is an earning allocation ledger, not a payout settlement ledger.
+- The weekly-rental contract's current_week_collected_zar is updated while the fleet wallet entry is inserted only when the calculated fleet share is positive. Contract week rollover and earning allocation need concurrency tests across multiple deliveries for the same contract.
+- needs_recipient has no verified path found that safely adds/updates a recipient and requeues the existing intent.
+- No supported admin approval, Paystack transfer initiation, ambiguous-timeout recovery, or reversal restoration path was found for these fleet rows. Do not wire the existing driver payout submitter to fleet rows without a separate design and shared reservation guard.
+
+Additional tests:
+- [ ] Concurrent delivered bookings for one fleet contract serialize weekly-rental target allocation without exceeding the target or losing driver surplus.
+- [ ] Replaying delivery settlement for a waybill cannot double-credit either wallet or create duplicate beneficiary transfers.
+- [ ] A fleet contract/vehicle change racing with delivery settlement yields one deterministic contract snapshot and beneficiary allocation.
+- [ ] A fleet intent cannot be paid while the same source earning is reserved or paid through a driver/manual payout path.
+- [ ] Missing recipient can be resolved through an audited, authorised transition without changing the amount, beneficiary, or reference.
