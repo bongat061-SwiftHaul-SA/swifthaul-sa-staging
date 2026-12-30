@@ -633,3 +633,55 @@ For an automatic delivery transfer record, the webhook performs separate REST up
 8. Include queue, payout request, transfer record, reservation ledger and provider event ledger in a single reconciliation report and alert on any impossible combination.
 
 **Release conclusion:** Paystack webhook signature validation and unique transfer references provide a sound starting point, but the automatic delivery webhook is not atomic and does not validate event amount/currency against the stored transfer. More importantly, late success after the worker marks a queue failed can produce a paid request and successful transfer while the queue remains failed; reversal after success can reopen the request while the queue remains paid. The automatic cash/delivery payout path remains a beta no-go until a single atomic, idempotent, amount-validated state transition and PostgreSQL race/fault tests are in place. No webhook, provider, payout, database, or deployment action was performed.
+
+
+### 10.11 Admin payout approval/rejection, reservation release and transfer-start race (2026-12-30)
+
+Read-only review of deployed `driver-payouts` v45, `paystack-driver-payout` v31, `paystack-payouts` v30, live `review_driver_payout(uuid,uuid,text,text)`, its ACL, and payout ledger/transfer constraints. No payout was approved, rejected, marked paid, submitted, verified with Paystack, or changed in the database.
+
+#### Company Admin review guard and database boundary
+
+- `driver-payouts` v45 accepts only an active admin for review actions. Before `reject` or manual `paid`, it reads the latest `paystack_driver_payout_records` row and returns HTTP 409 only when that row is `initiating`, `pending`, or `success`. This is a useful UI/API safeguard, but it is an Edge Function pre-read separate from the subsequent database RPC.
+- The guard does not block latest transfer status `failed` or `reversed`. A rejection can therefore proceed for either state; the manual-paid action can also proceed when the latest transfer is failed or reversed, provided the request remains approved and an admin reference is supplied.
+- Live `review_driver_payout` locks the payout request row and checks its request status. On rejection it changes the request to rejected and inserts one positive `payout_released` ledger event keyed `payout-release:<request UUID>`, using `ON CONFLICT(event_key) DO NOTHING`. This is idempotent for repeated release attempts, but the function does not inspect or lock the Paystack transfer record, does not check its provider outcome, and does not condition release on a definitive provider failure.
+- The live RPC is not SECURITY DEFINER; its EXECUTE ACL is only `postgres` and `service_role`. The Edge Function invokes it with the service-role client. This prevents ordinary authenticated clients from calling it directly, but any service-role caller can bypass the Edge Function's transfer-status pre-read unless it implements the same guard itself.
+- The request-row lock serializes review RPC calls against each other. It does not serialize the Edge Function's preceding transfer-history read with transfer creation/submission, because the transfer-start path does not acquire that same request-row lock in a database transaction with the review operation.
+
+#### Failed and reversed statuses are not safe release signals
+
+- `paystack-driver-payout` v31 inserts a local transfer record with status `initiating` before the Paystack transfer POST. If the Paystack HTTP response is unsuccessful, it marks the record `failed` and returns an error. The code does not establish that every unsuccessful HTTP/API response proves Paystack did not accept or begin processing the transfer. The verification action only queries records in `initiating` or `pending`; a record already marked `failed` is returned as already final and cannot be reconciled through that action.
+- A thrown network/timeout error in the transfer submission path is also not converted into a durable `provider_unknown` state by a dedicated recovery path. The record can remain `initiating` if the exception escapes after provider submission, or other post-submit local failures can leave a partially reconciled state. These are not definitive-failure proofs.
+- The verification action does verify the same reference, exact amount and ZAR currency before synthesizing a signed internal webhook event for the provider's verified terminal status. But it refuses to query a record already labelled failed/reversed, which removes the recovery route precisely when the local status may be least trustworthy.
+- The transfer table permits `initiating`, `pending`, `success`, `failed`, and `reversed`; it has unique reference and unique (payout_request_id, attempt_number) constraints. It has no `provider_unknown` or `manual_review` state. The earnings ledger has a unique event key and non-zero amount constraint, but no database constraint tying a payout release to a definitive provider outcome.
+- Consequently, a failed/reversed local record can pass the Edge Function rejection guard and cause the request's reserved amount to be credited back while a provider transfer may still exist, may later succeed, or may have been reversed after an earlier success. The existing webhook inconsistencies in section 10.10 make this more than a theoretical status-label concern.
+
+#### Transfer-start versus rejection race
+
+The current operations are not one serialized transaction:
+
+1. The payout worker reads an approved request and the latest transfer history.
+2. Separately, the Admin review endpoint reads transfer history and sees no active transfer (or a previously failed/reversed record).
+3. The Admin RPC locks the request, marks it rejected, and releases the reservation.
+4. The worker, which already passed its approved-request read, may insert an `initiating` transfer record and submit the transfer after the rejection transaction has committed.
+
+The inverse ordering is also possible: transfer submission can begin after the Admin pre-read but before the rejection RPC. Because the RPC itself does not inspect/lock transfer intent, the request-row lock alone does not close this race. A rejected request and a live provider transfer can therefore coexist. A subsequent success callback could then mark a rejected request paid or otherwise create a conflicting request/ledger state, depending on the webhook path and current predicates.
+
+#### Other payout writer observations
+
+- `paystack-payouts` v30 returns HTTP 410 for new legacy direct/weekly payout submissions, retaining only history reads. This reduces one exposed route but does not remove legacy database objects or service-role RPCs from the inventory.
+- Live `reserve_paystack_driver_payout` remains SECURITY DEFINER with EXECUTE restricted to postgres/service_role, and the earlier audit found no current repository caller. Its caller inventory is still not complete for external/service-role integrations.
+- `review_driver_payout` manual `paid` action changes request status and payment reference but does not insert a new payout reservation/release event. The amount was already reserved when the request was created. It must not be treated as proof that a Paystack transfer was reconciled; it is an admin-recorded bank-payment assertion.
+- The live staging payout tables returned no row-level status distribution in the read-only query; the ledger event-type query returned one `earning` row and no observed payout reservation/release rows. This is only the current staging data snapshot, not a substitute for lifecycle tests or a production inventory.
+
+#### Required remediation and PostgreSQL tests
+
+1. Move approve/reject/manual-paid/transfer-start eligibility into database transactions that lock the same payout request and transfer-intent key in one documented order. The transfer intent must be durably created under that lock before any provider request can begin.
+2. Make rejection impossible once any transfer intent exists in `initiating`, `pending`, `provider_unknown`, `success`, or `reversed`. Permit reservation release only after a provider-verified definitive failure, no possible outstanding transfer, and a single atomic compensating ledger event.
+3. Do not treat HTTP non-success, timeout, connection reset, malformed response, local persistence failure, `failed`, or `reversed` labels as sufficient proof for release. Keep the reservation held and route unresolved outcomes to `provider_unknown` / `manual_review`.
+4. Let the same-reference verification/reconciliation path inspect ambiguous local `failed` and `reversed` records; do not return early as already-final until provider state and linked request/queue/ledger state have been reconciled.
+5. Add database-level transition guards or one service-role-only RPC so a direct service-role caller cannot reject/release a request while a transfer intent exists. Inventory every service-role caller and remove/deny obsolete RPC entry points where safe.
+6. Add immutable release provenance linking the release event to the provider verification evidence, transfer reference, exact amount/currency, reviewer and decision. A unique event key remains necessary but is not sufficient proof.
+7. Add PostgreSQL concurrency/fault tests for: worker reads approved then Admin rejects; Admin reads no transfer while worker creates intent; transfer submission accepted but HTTP response lost; provider returns unsuccessful/ambiguous response; late success after local failed; rejection racing webhook success; reversal followed by attempted rejection; direct service-role RPC invocation; duplicate rejection; manual-paid while a transfer is unknown; and release-event replay.
+8. Assert after every test that request status, every transfer attempt, payout queue, reservation/release ledger, and provider outcome agree. No rejected request may have an active/unknown provider transfer, and no released earning may later be paid without a separately recorded compensating debit/reconciliation.
+
+**Release conclusion:** the current API guard is helpful but insufficient. It allows rejection after local `failed` or `reversed`, and its pre-read is not atomic with transfer creation or the database review RPC. The review RPC itself does not inspect transfer state; service-role callers can invoke it without the Edge Function guard. The Paystack submission path also makes some failed records ineligible for same-reference verification. Manual payout approval/rejection and automatic Paystack transfer initiation therefore remain a beta no-go until one atomic database lifecycle serializes intent, review, provider outcome, and reservation release. No database write, provider call, payout action, deployment, or merge was performed.
