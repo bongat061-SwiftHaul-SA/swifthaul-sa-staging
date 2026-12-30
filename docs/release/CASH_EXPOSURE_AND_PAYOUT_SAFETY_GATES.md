@@ -765,3 +765,50 @@ Read-only review of live `driver-delivery-payout-worker` v14 (source SHA-256 `3c
 - Assert every payout request has one coherent terminal or recoverable state across transfer record, queue and ledger; no second provider submission occurs for an unknown reference; and every failed/held/reversed reservation has a documented, auditable recovery route.
 
 **Release conclusion:** automatic delivery payout is not retry-safe and cannot be certified against duplicate transfer or reservation-release races. The ordinary failure path strands queue rows and payout reservations; a late success can leave the queue failed while the request is paid. Keep automatic delivery payouts disabled for beta until same-reference provider recovery, atomic state transitions, reservation reconciliation and fault-injection tests pass. This section records source/database findings only; no provider calls, data changes, migrations, deployments or runtime modifications were made.
+
+
+### 10.14 Manual Company Admin Paystack payout retry and reservation bypass audit
+
+Read-only review of deployed `paystack-driver-payout` v31 (source SHA-256 `feb9b8fc7ea6d21a3d9a09fe7f2b5dea4171c4aa498d29be92cc39ce627d3638`), `driver-payouts` v45 (source SHA-256 `d1c9d72176ca6575a4ea9f39715e46cf3161784238147245cbce4d7b969d952f`), the previously inspected `review_driver_payout` RPC and payout cash-liability trigger.
+
+#### Manual transfer route
+
+- `paystack-driver-payout` requires a valid Supabase bearer session and an active `admin` profile. It rejects non-test Paystack keys, so the deployed staging function cannot initiate a live transfer through this route.
+- The function loads the payout request and requires status `approved`. Before a new submission, it loads the latest transfer record for that request.
+- If the latest record is `initiating`, `pending`, or `success`, a new submission is blocked. If the latest record is `failed` or `reversed`, that guard does not block a new submission.
+- The verify action only calls Paystack verification for `initiating` or `pending`. For `failed` or `reversed`, it returns the local status as `already_final` without querying Paystack. Therefore the operator cannot use this route to resolve whether a locally failed/reversed attempt was actually accepted or later settled.
+- A new attempt after a locally failed/reversed attempt increments `attempt_number` and creates a different reference. It may reuse the previous attempt's recipient code. This is a new provider transfer, not a same-reference retry or reconciliation.
+- The function checks the driver's current cash-clearing ledger before submission and refuses a positive balance. This is a useful request-time guard, but it is a read followed by multiple independent writes/provider calls, not a transaction that serializes the cash exposure, payout request, reservation, transfer intent and Admin review.
+- It creates a recipient before persisting the transfer record. It then inserts the `initiating` transfer record, checks the payout-request ledger net and inserts a reservation only if the net is zero. If the net already equals the negative request amount, it reuses that reservation. A mismatch is marked failed and returned as a conflict.
+- It then calls Paystack. If the helper returns a non-success HTTP/API result, the function marks the local attempt `failed` and returns an error. This includes provider error responses for which the code does not perform a reference verification first. A network timeout thrown by the fetch helper is not caught in this function and can leave the local attempt `initiating`; a timeout is not evidence that Paystack did not accept the transfer.
+- After a successful initiation response, it writes `pending` and returns. A local update failure after provider acceptance returns an error; the transfer may still be active at Paystack. The function does not atomically update the payout request, transfer record and reservation ledger.
+- The function's verify path checks exact reference, amount and ZAR currency, then synthesizes a signed internal webhook event. However, it does not query/verify a record already labelled failed or reversed, and it does not provide a recovery route for those states.
+
+#### Admin review and reservation interaction
+
+- The Company Admin `driver-payouts` route performs a preflight lookup before `reject` or manual `paid`. It blocks only latest transfer states `initiating`, `pending`, and `success`. A latest `failed` or `reversed` record passes this preflight.
+- It then calls `review_driver_payout`, which locks and updates the payout request and, on rejection, writes the positive `payout_released` ledger event. That RPC does not lock/check the transfer-intent row as part of the same transaction and does not prove the provider transfer is definitively absent.
+- The request-row lock serializes competing review calls, but the manual transfer function does not take that same lock while it checks request status, creates a transfer record, reserves earnings and submits to Paystack. The preflight read and transfer submission are therefore not a shared atomic exclusion boundary.
+- The cash-liability trigger protects request insertion/approval/manual-paid transitions against positive cash exposure, but it does not prove provider finality for a failed/reversed attempt. A cash guard is not a provider transfer guard.
+- A manually marked `paid` request is an Admin assertion through the review RPC, not evidence that Paystack settled the exact reference. It must not be used to resolve a provider-unknown transfer.
+
+#### Duplicate-payment and release assessment
+
+- A normal second invocation while the latest attempt remains `initiating`, `pending`, or `success` is blocked by the manual function. This is a useful narrow duplicate-submit check.
+- If an attempt is labelled `failed` after a non-success provider response, the next manual submission can create a new attempt with a new reference. If the first response was ambiguous (for example, a provider-side 5xx or malformed/unexpected response after acceptance), the system has no same-reference verification step before the new transfer. Two transfers may therefore be accepted for one payout request.
+- If an attempt is locally `reversed`, the route also permits a new attempt and refuses to verify the old one. A reversal is a provider lifecycle event that requires reconciliation of the original payment and reversal ledger before any new transfer; it is not a safe automatic retry signal.
+- Rejection can release the reservation after a failed/reversed local status because the Admin preflight treats those statuses as non-active. The RPC does not independently establish definitive provider failure. A late success for the old reference can then conflict with the rejected request and released earnings.
+- The current request ledger net check helps avoid adding a second reservation when a prior reservation already exists, but it is not a provider idempotency mechanism and cannot prevent two provider transfers against the same earnings.
+- Therefore this route has a concrete potential duplicate-transfer path after a locally failed or reversed attempt, and a reservation-release race with an unresolved provider outcome. This is a capability/race finding, not evidence that a duplicate transfer has actually occurred.
+
+#### Required remediation and tests
+
+- Treat failed/reversed as unresolved until the exact original reference has been queried and provider finality is verified. Never create a new reference while the original attempt is provider-unknown.
+- Change verification so it can reconcile every nonterminal/ambiguous state and confirm exact reference, amount, currency, recipient, transfer code and payout-request linkage. Preserve provider event identity/digest and monotonic state transitions.
+- Require one atomic database lifecycle RPC for Admin approve/reject/manual-paid, transfer intent creation, reservation, provider outcome, reversal and release. All paths must lock the same request/driver/transfer/ledger rows in one documented order.
+- Do not permit rejection/release or manual-paid while any transfer attempt is initiating, pending, provider-unknown, successful-but-unreconciled, or reversed-but-unreconciled. Release only after verified definitive failure and no outstanding provider transfer.
+- Before any retry, query the exact old reference. If the provider cannot prove definitive failure/no transfer, retain the reservation and move to manual review. Use a new attempt/reference only after a recorded, verified terminal failure and explicit policy approval.
+- Add concurrency/fault-injection tests for: Paystack 5xx after acceptance; response body malformed after acceptance; client timeout; local failed-status update error; recipient saved but transfer record insert fails; transfer accepted then pending update fails; Admin reject racing transfer submission; manual paid racing webhook; retry after failed; retry after reversed; late success after release; duplicate webhook and reversed-after-success ordering.
+- Assert that a single payout request cannot produce two provider-success references and that the reservation cannot be released while any attempt's provider outcome is unknown.
+
+**Release conclusion:** manual payout submission and Admin review are not an atomic provider/reservation lifecycle. A locally failed or reversed attempt can be retried with a new reference without first verifying the old one; the same states can pass the Admin rejection preflight and allow reservation release. Keep manual Paystack payout submission, manual-paid overrides and rejection/release of requests with any prior transfer attempt disabled for beta until the lifecycle is centralized and tested. The deployed staging route requires a test Paystack key; this audit made no provider calls, database writes, migrations, deployments or runtime changes.
