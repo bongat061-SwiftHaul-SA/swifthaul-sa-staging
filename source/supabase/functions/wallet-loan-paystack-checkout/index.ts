@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
   let reference = String(payment.reference || "");
   let amountCents = Number(payment.amount_cents);
   if (!/^shwlr_[a-f0-9]{32}$/.test(reference) ||
-      !Number.isSafeInteger(amountCents) || amountCents < 1 || amountCents > 50000)
+      !Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > 50000)
     return reply(503, { error: "invalid_wallet_payment_reservation" });
 
   if (payment.reused === true) {
@@ -109,7 +109,7 @@ Deno.serve(async (req: Request) => {
       reference = String(payment.reference || "");
       amountCents = Number(payment.amount_cents);
       if (!/^shwlr_[a-f0-9]{32}$/.test(reference) ||
-          !Number.isSafeInteger(amountCents) || amountCents < 1 || amountCents > 50000)
+          !Number.isSafeInteger(amountCents) || amountCents < 100 || amountCents > 50000)
         return reply(503, { error: "invalid_wallet_payment_reservation" });
     } else {
       const checkoutUrl = typeof payment.checkout_url === "string" ? payment.checkout_url : "";
