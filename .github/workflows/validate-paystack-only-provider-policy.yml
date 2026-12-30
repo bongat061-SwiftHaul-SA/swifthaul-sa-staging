@@ -10,9 +10,9 @@ on:
       - "source/apps/driver/public/premium.js"
       - "source/supabase/functions/payfast-checkout/**"
       - "source/supabase/functions/payfast-wallet-checkout/**"
-      - "source/supabase/functions/payfast-itn/**"
+      - "source/supabase/functions/payfast-itn/**"\n      - "source/supabase/functions/driver-membership-checkout/**"\n      - "source/supabase/functions/paystack-webhook/**"
       - "source/supabase/migrations/*retire_payfast*"
-      - "source/tests/paystack-only-provider-policy.mjs"
+      - "source/tests/paystack-only-provider-policy.mjs"\n      - "source/supabase/migrations/*paystack*"
       - ".github/workflows/validate-paystack-only-provider-policy.yml"
 
 permissions:
