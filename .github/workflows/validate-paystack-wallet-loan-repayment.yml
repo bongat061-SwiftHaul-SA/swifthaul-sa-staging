@@ -1,0 +1,27 @@
+name: Validate Paystack wallet loan repayment
+
+on:
+  pull_request:
+    paths:
+      - "source/public/wallet.js"
+      - "source/supabase/functions/wallet-loan-paystack-checkout/**"
+      - "source/supabase/functions/paystack-webhook/**"
+      - "source/supabase/migrations/*paystack_wallet_loan_repayment*"
+      - "source/tests/paystack-wallet-loan-repayment.mjs"
+      - ".github/workflows/validate-paystack-wallet-loan-repayment.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  wallet-repayment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run wallet repayment regression tests
+        run: node --test source/tests/paystack-wallet-loan-repayment.mjs
+      - name: Check browser JavaScript syntax
+        run: node --check source/public/wallet.js
