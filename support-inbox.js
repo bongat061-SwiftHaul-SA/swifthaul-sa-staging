@@ -116,9 +116,10 @@ async function authMfa(path,method="GET",body=null){
 }
 function tokenAal(token){try{const part=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,"="))).aal||"aal1";}catch{return "aal1";}}
 function showMfa(mode,message=""){
- $("login-form").hidden=true;$("mfa-view").hidden=false;$("mfa-title").textContent=mode==="enrol"?"Set up staff authenticator":"Two-step verification";
- $("mfa-description").textContent=mode==="enrol"?"Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Enter the current 6-digit code to confirm setup.":"Enter the current 6-digit code from your registered authenticator app to continue to the staff workspace.";
- $("mfa-qr").hidden=mode!=="enrol";$("mfa-secret-wrap").hidden=mode!=="enrol";$("mfa-defer").hidden=mode!=="enrol";$("mfa-code").value="";$("mfa-notice").textContent=message;
+ const enrolling=mode==="enrol",resuming=mode==="resume-enrol";
+ $("login-form").hidden=true;$("mfa-view").hidden=false;$("mfa-title").textContent=enrolling?"Set up staff authenticator":resuming?"Finish authenticator setup":"Two-step verification";
+ $("mfa-description").textContent=enrolling?"Scan this QR code with an authenticator app such as Google Authenticator, Microsoft Authenticator or 1Password. Enter the current 6-digit code to confirm setup.":resuming?"A previous setup is waiting for verification. Open the same authenticator app you scanned earlier and enter its current 6-digit code. If you no longer have that setup, choose Not now and ask the Support Administrator to reset the pending setup.":"Enter the current 6-digit code from your registered authenticator app to continue to the staff workspace.";
+ $("mfa-qr").hidden=!enrolling;$("mfa-secret-wrap").hidden=!enrolling;$("mfa-defer").hidden=!(enrolling||resuming);$("mfa-code").value="";$("mfa-notice").textContent=message;
 }
 async function continueWorkspace(email){
  $("mfa-view").hidden=true;$("login-form").hidden=false;
@@ -131,6 +132,14 @@ async function beginMfaGate(isResume=false){
  const factors=await authMfa("/factors");const verified=(factors.totp||[]).filter(f=>f.status==="verified");
  if(!verified.length){
   if(isResume){await continueWorkspace(sessionStorage.getItem("swiftSupportAgentEmail")||"Authorised agent");return;}
+  const pending=(factors.totp||[]).filter(f=>f.status!=="verified");
+  if(pending.length){
+   // Reuse an unverified factor when enrolment was interrupted; do not
+   // create another TOTP factor for the same agent on every new login.
+   mfaFactorId=pending[0].id;mfaMode="enrol";
+   const challenge=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});
+   mfaChallengeId=challenge.id;showMfa("resume-enrol");return;
+  }
   const factor=await authMfa("/factors","POST",{factor_type:"totp",friendly_name:"SwiftHaul Support Workspace"});
   mfaFactorId=factor.id;mfaMode="enrol";showMfa("enrol");
   $("mfa-qr").src=factor.totp?.qr_code||"";$("mfa-secret").textContent=factor.totp?.secret||"";
