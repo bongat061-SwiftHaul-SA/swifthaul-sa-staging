@@ -1,0 +1,38 @@
+name: Validate shared SwiftHaul brand theme
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'source/shared/swifthaul-brand-theme.css'
+      - 'source/public/customer.html'
+      - 'source/apps/driver/public/index.html'
+      - 'source/apps/company/public/index.html'
+      - 'source/scripts/prepare-sites.cjs'
+      - 'source/scripts/build-pages.cjs'
+      - '.github/workflows/validate-shared-brand-theme.yml'
+  push:
+    branches: [fix/shared-swifthaul-navy-silver-theme-refresh-20261230]
+
+permissions:
+  contents: read
+
+jobs:
+  shared-brand-theme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build isolated app bundles
+        run: node source/scripts/build-pages.cjs
+      - name: Verify identical shared theme in all three bundles
+        run: |
+          set -euo pipefail
+          for app in customer driver company; do
+            test -s "source/dist/$app/swifthaul-brand-theme.css"
+            cmp source/shared/swifthaul-brand-theme.css "source/dist/$app/swifthaul-brand-theme.css"
+            grep -q 'href="swifthaul-brand-theme.css?v=20261230-shared-navy-silver-refresh"' "source/dist/$app/index.html"
+          done
+          echo "Customer, Driver and Company bundles contain the same SwiftHaul brand theme."
