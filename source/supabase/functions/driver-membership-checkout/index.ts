@@ -33,14 +33,23 @@ Deno.serve(async(req:Request)=>{
  const {data:active,error:activeError}=await db.from("driver_memberships").select("id").eq("driver_user_id",user.id).eq("status","active").gt("ends_at",now).limit(1).maybeSingle();
  if(activeError)return reply(503,{error:"active_membership_lookup_failed"});
  if(active)return reply(409,{error:"premium_membership_already_active"});
- const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at").eq("driver_user_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at,provider_reference").eq("driver_user_id",user.id).eq("status","pending").order("created_at",{ascending:false}).limit(1).maybeSingle();
  if(pendingError)return reply(503,{error:"pending_membership_lookup_failed"});
- if(pending&&Date.parse(pending.created_at)>Date.now()-30*60*1000)return reply(409,{error:"membership_payment_already_pending"});
- if(pending){const {error}=await db.from("driver_memberships").update({status:"cancelled",updated_at:now}).eq("id",pending.id).eq("status","pending");if(error)return reply(503,{error:"stale_membership_cleanup_failed"});}
+ if(pending){
+  if(!pending.provider_reference)return reply(409,{error:"existing_membership_attempt_requires_reconciliation"});
+  const previous=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{headers:{"Authorization":"Bearer "+secret},signal:AbortSignal.timeout(12000)});
+  const previousPayload=await previous.json().catch(()=>null);
+  if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference)return reply(503,{error:"previous_membership_payment_status_unavailable"});
+  const previousStatus=String(previousPayload?.data?.status||"");
+  if(previousStatus==="success")return reply(409,{error:"membership_payment_verified_awaiting_activation"});
+  if(previousStatus!=="failed"&&previousStatus!=="abandoned")return reply(409,{error:"membership_payment_still_pending"});
+  const {error}=await db.from("driver_memberships").update({status:"cancelled",updated_at:now}).eq("id",pending.id).eq("status","pending").eq("provider_reference",pending.provider_reference);
+  if(error)return reply(503,{error:"stale_membership_cleanup_failed"});
+ }
  const membershipId=crypto.randomUUID();
- const {error:insertError}=await db.from("driver_memberships").insert({id:membershipId,driver_user_id:user.id,plan,amount_cents:amount,status:"pending",provider:"paystack",auto_renew:false});
- if(insertError){console.error("Driver membership insert failed",insertError.message);return reply(503,{error:"membership_initialization_failed"});}
  const reference="sh_drv_"+crypto.randomUUID().replaceAll("-","");
+ const {error:insertError}=await db.from("driver_memberships").insert({id:membershipId,driver_user_id:user.id,plan,amount_cents:amount,status:"pending",provider:"paystack",provider_reference:reference,auto_renew:false});
+ if(insertError){console.error("Driver membership insert failed",insertError.message);return reply(503,{error:"membership_initialization_failed"});}
  const callbackUrl=new URL(callback);callbackUrl.searchParams.set("membership","return");callbackUrl.searchParams.set("reference",reference);
  const initialized=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:user.email,amount,currency:"ZAR",reference,callback_url:callbackUrl.toString(),metadata:{driver_membership_id:membershipId,driver_user_id:user.id,plan,platform:"swifthaul_sa"}}),signal:AbortSignal.timeout(15000)});
  const payload=await initialized.json().catch(()=>null);
