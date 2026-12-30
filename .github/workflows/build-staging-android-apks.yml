@@ -186,7 +186,7 @@ jobs:
           }
           destination = Path("android/app/google-services.json")
           destination.parent.mkdir(parents=True, exist_ok=True)
-          destination.write_text(json.dumps(config, separators=(",", ":")) + "\\n")
+          destination.write_text(json.dumps(config, separators=(",", ":")) + "\n")
           print(f"Firebase Android configuration generated and validated for {expected}.")
           PY
 
@@ -199,8 +199,8 @@ jobs:
           root = root_gradle.read_text()
           if "com.google.gms:google-services" not in root:
               updated, count = re.subn(
-                  r"(dependencies\\s*\\{)",
-                  r"\\1\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  r"(dependencies\s*\{)",
+                  r"\1\n        classpath 'com.google.gms:google-services:4.4.2'",
                   root,
                   count=1,
               )
@@ -210,7 +210,7 @@ jobs:
           app = app_gradle.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app:
-              app_gradle.write_text(app.rstrip() + "\\n\\n" + plugin + "\\n")
+              app_gradle.write_text(app.rstrip() + "\n\n" + plugin + "\n")
           PY
 
       - name: Configure AdMob test mode for Customer Android app
