@@ -466,3 +466,57 @@ The target matrix is a recommended least-privilege baseline for review, not a gr
 7. Complete a source/caller inventory. Trace every authenticated-executable cash function, SECURITY DEFINER function, service-role caller, and admin route before declaring the Company Admin permission model complete.
 
 **Release conclusion:** the current Company workspace has a mixed role model: dispatch is shared by admin/dispatcher, while financial, refund, legal, marketing, insurance and payout approvals are generally admin-only. Several handlers accept the schema-invalid company_admin alias, and SOS grants dispatcher global incident scope. These inconsistencies must be resolved before fleet-owner access or broader Company Admin delegation is enabled. No live permission, schema, account or deployment change was made.
+
+
+### 10.7 Authenticated cash RPC, RLS and application-caller audit
+
+Read-only review of live database function definitions, EXECUTE ACLs, table grants/RLS policies, triggers, and deployed Edge Function `driver-cash-operations` v23 (source digest `d1fb452a4383a49180602f331025739f81e07635ad7667e9d412a1249948f292`). No RPC was invoked and no cash record was read at row level or changed.
+
+#### Function-by-function authorization
+
+| Database function | EXECUTE ACL | Internal authorization and invariant |
+|---|---|---|
+| `record_driver_cash_receipt(waybill, amount, signed_name, signature_object)` | authenticated, service_role, postgres | Derives actor from `auth.uid()`; requires active approved driver, signature object owned by that driver in the dedicated storage bucket, locks driver and booking, requires the assigned driver, cash payment, accepted booking and recorded pickup arrival, exact confirmed booking total, and unpaid booking. Writes receipt + positive cash-clearing ledger entry and marks booking paid in one transaction. |
+| `create_driver_cash_deposit(amount, channel)` | authenticated, service_role, postgres | Derives actor from `auth.uid()`; active approved driver only; channel allow-list; per-driver advisory lock; rejects another awaiting/proof-submitted deposit; requires positive amount no greater than outstanding cash liability. |
+| `submit_driver_cash_deposit_proof(deposit_id, proof_object, note)` | authenticated, service_role, postgres | Derives actor from `auth.uid()`; active approved driver; verifies proof object belongs to that driver in the dedicated bucket; updates only that driver's own awaiting-deposit record. |
+| `reconcile_driver_cash_deposit(id, action, bank_reference, reason)` | authenticated, service_role, postgres | Derives actor from `auth.uid()`; requires active `admin` (not dispatcher); locks deposit then driver; only proof-submitted records; rejection requires a reason; reconciliation requires bank-statement reference and deposit amount not greater than outstanding liability; writes status and negative clearing-ledger event transactionally. |
+| `get_driver_cash_held_balance()` | authenticated, service_role, postgres | Uses `auth.uid()`; active approved driver only; returns only that driver's ledger balance. |
+| `get_admin_driver_cash_balances()` | authenticated, service_role, postgres | Explicitly requires active `admin`; returns non-zero aggregate balances across drivers. Dispatcher is rejected. |
+| `enqueue_reconciled_cash_delivery_payouts()` | trigger execution; service_role/postgres ACL | Trigger-only producer: after a cash-deposit-reconciled ledger event, serializes on driver, checks total cash-clearing balance is exactly zero, then queues eligible delivered/paid/unrefunded cash bookings with verified recipient PIN. Uses waybill conflict protection. |
+| `emit_admin_cash_deposit_event()` | trigger execution; service_role/postgres ACL | Trigger-only event producer for deposit proof/reconcile/reject/expire state changes; event key is unique/idempotent. |
+| `guard_driver_payout_cash_liability()` | trigger function | Enforces positive outstanding cash exposure before payout request insert/approval/manual paid transition, with a narrow verified Paystack-success/reversal exception. Trigger function is not an application RPC. |
+
+The three driver RPCs that mutate receipt/deposit state and the two balance RPCs have generic `authenticated` EXECUTE grants, but their bodies derive the actor from `auth.uid()` and perform role/status/ownership checks. The active-admin reconciliation and aggregate-balance checks are inside the database functions as well as the Edge Function. This is materially safer than relying only on a client-side role check.
+
+#### Deployed application boundary
+
+- `driver-cash-operations` v23 validates the bearer token with Supabase Auth, then reads the caller's active profile using a server-side service client. It permits only `driver` or `admin`.
+- Driver GET is scoped by RLS and explicit `driver_user_id = auth.uid()`; Driver POST exposes only receipt, deposit creation and proof submission actions.
+- Admin GET uses the service client for bounded reconciliation queues (up to 200 deposits and 100 receipts) only after the active-admin profile check, and calls `get_admin_driver_cash_balances()` using the caller's JWT. Admin POST exposes only deposit reconcile/reject and the database function independently requires active admin.
+- Dispatcher has no cash-reconciliation role in this handler. The Company Admin permission boundary is `admin`, consistent with the database function checks.
+- Repository code-search did not return indexed direct RPC caller matches. The deployed Edge Function is the confirmed application caller for the inspected flow; absence of other callers is not proven. Any other service-role caller must preserve the same actor/action boundary.
+
+#### Table access and RLS
+
+- `driver_cash_clearing_ledger`, `driver_cash_deposits`, and `driver_cash_receipts` have RLS enabled and authenticated SELECT policies restricted to `driver_user_id = auth.uid()`.
+- Authenticated table grants on those three tables are SELECT only; no authenticated INSERT/UPDATE/DELETE grant was found. Driver writes therefore pass through the checked RPCs rather than direct table mutation.
+- `driver_delivery_payout_queue` and `driver_earnings_ledger` have RLS enabled with no ordinary authenticated policies in the live policy catalogue. The queue is not directly exposed to ordinary authenticated table access.
+- The cash RPCs are SECURITY DEFINER with an empty search_path and schema-qualified object references in the inspected definitions. Continue to preserve this pattern and never expose the service-role key to app clients.
+
+#### Settlement and payout-release observations
+
+- The cash receipt marks the booking paid at pickup but does not itself credit driver earnings because the settlement trigger requires delivered status. On delivery, more than one legacy/current booking trigger invokes `settle_driver_delivery_earning(waybill)`. The settlement function locks the booking and exits if the canonical driver/fleet earning event already exists, so repeated trigger invocation is guarded by the ledger idempotency check. This is currently redundant trigger wiring; consolidate only through a separately tested migration after confirming historical trigger ownership.
+- The reconciliation trigger queues cash-delivery earnings only when the driver's entire clearing-ledger balance equals zero; a partial deposit does not release the queue. Queue insertion is `ON CONFLICT (waybill) DO NOTHING`. This is a queue-release rule, not proof that the later payout worker has safely reserved or paid the funds.
+- The inspected cash RPC path is actor-bound and fail-closed for the stated checks. This does not close previously recorded payout-worker/provider-unknown risks, the separate fleet payout lifecycle gaps, or prove all external service-role callers.
+
+#### Remaining verification / beta gates
+
+1. Add automated database tests for each RPC with no JWT, customer, unapproved driver, suspended driver, another driver's waybill/deposit/proof, dispatcher, inactive admin, partial deposit, duplicate receipt, stale deposit, and concurrent receipt/deposit/reconciliation attempts.
+2. Test RLS from real authenticated Customer, Driver, Dispatcher and Admin JWTs; verify no direct table write is possible and no driver can read another driver's rows.
+3. Verify storage bucket policies for both cash receipt signatures and deposit proofs (owner-bound upload, no public listing/read, constrained MIME/size, retention and deletion policy).
+4. Inventory all service-role callers, scheduled jobs and database triggers that can mutate cash tables or payout queues; service-role bypasses RLS and must be treated as a separate privileged trust boundary.
+5. Keep payout queue consumption blocked until reservation, duplicate-submit prevention, provider-unknown recovery, webhook idempotency, reversal restoration and cash exposure reconciliation pass the existing payout gates.
+6. Review and consolidate the redundant booking settlement triggers in a separate change with before/after trigger inventory and idempotency/concurrency tests. Do not remove triggers ad hoc.
+7. No live mutation is recommended from this audit alone. Current evidence supports the narrow cash RPC role/ownership checks, but does not constitute end-to-end payout certification.
+
+**Release conclusion:** the deployed cash RPCs and `driver-cash-operations` v23 enforce active-driver ownership and active-admin reconciliation at both the application and database layers. RLS limits driver reads to their own cash rows and direct authenticated table writes were not granted. This resolves the earlier concern that a generic authenticated EXECUTE grant automatically implied broad cash access: the inspected function bodies provide additional authorization. Remaining blockers are full JWT/RLS adversarial tests, storage-policy verification, exhaustive service-role caller inventory, redundant settlement-trigger cleanup, and the separate payout-worker/provider-unknown and fleet payout controls. No live data, schema, function, role, or deployment was changed.
