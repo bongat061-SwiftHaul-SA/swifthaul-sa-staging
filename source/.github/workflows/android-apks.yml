@@ -36,12 +36,15 @@ jobs:
         include:
           - label: Customer
             path: .
+            appId: za.co.swifthaul.customer
             artifact: swifthaul-customer-apk
           - label: Driver
             path: apps/driver
+            appId: za.co.swifthaul.driver
             artifact: swifthaul-driver-apk
           - label: Company-Admin
             path: apps/company
+            appId: za.co.swifthaul.company
             artifact: swifthaul-company-admin-apk
 
     steps:
@@ -62,6 +65,18 @@ jobs:
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
+
+      - name: Bundle native FCM entry point for this app
+        env:
+          APP_ID: ${{ matrix.appId }}
+        run: |
+          case "${{ matrix.label }}" in
+            Customer) OUTPUT="public/native-fcm-entry.bundle.js" ;;
+            Driver) OUTPUT="apps/driver/public/native-fcm-entry.bundle.js" ;;
+            Company-Admin) OUTPUT="apps/company/public/native-fcm-entry.bundle.js" ;;
+            *) echo "Unknown Android app target"; exit 1 ;;
+          esac
+          npx esbuild public/native-fcm-entry.js --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"$APP_ID"' --outfile="$OUTPUT"
 
       # Package the current customer website, not the legacy root entry point.
       - name: Use current customer website as APK entry point
@@ -123,6 +138,70 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Configure Firebase Android app
+        env:
+          EXPECTED_APP_ID: ${{ matrix.appId }}
+          CUSTOMER_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_CUSTOMER_GOOGLE_SERVICES_JSON }}
+          DRIVER_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_DRIVER_GOOGLE_SERVICES_JSON }}
+          COMPANY_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_COMPANY_GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          label = "${{ matrix.label }}"
+          secret_names = {
+              "Customer": "CUSTOMER_GOOGLE_SERVICES_JSON",
+              "Driver": "DRIVER_GOOGLE_SERVICES_JSON",
+              "Company-Admin": "COMPANY_GOOGLE_SERVICES_JSON",
+          }
+          env_name = secret_names.get(label)
+          raw = os.environ.get(env_name or "", "")
+          if not raw.strip():
+              raise SystemExit(
+                  f"Missing GitHub Actions secret for {label}. Add "
+                  f"SWIFTHAUL_{'COMPANY' if label == 'Company-Admin' else label.upper()}_GOOGLE_SERVICES_JSON."
+              )
+          try:
+              config = json.loads(raw)
+          except json.JSONDecodeError as exc:
+              raise SystemExit("Firebase google-services secret is not valid JSON.") from exc
+          package_names = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in config.get("client", [])
+          }
+          expected = os.environ["EXPECTED_APP_ID"]
+          if expected not in package_names:
+              raise SystemExit(f"Firebase config does not contain the required Android package {expected}.")
+          destination = Path("${{ matrix.path }}") / "android/app/google-services.json"
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          destination.write_text(json.dumps(config, separators=(",", ":")) + "\\n")
+          print(f"Firebase Android configuration validated for {expected}.")
+          PY
+
+          # Capacitor's generated Android project needs the Google Services Gradle plugin.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          root_gradle = Path("${{ matrix.path }}") / "android/build.gradle"
+          app_gradle = Path("${{ matrix.path }}") / "android/app/build.gradle"
+          root = root_gradle.read_text()
+          if "com.google.gms:google-services" not in root:
+              updated, count = re.subn(
+                  r"(dependencies\\s*\\{)",
+                  r"\\1\\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  root,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Could not configure Google Services Gradle classpath.")
+              root_gradle.write_text(updated)
+          app = app_gradle.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in app:
+              app_gradle.write_text(app.rstrip() + "\\n\\n" + plugin + "\\n")
+          PY
 
       - name: Configure AdMob for the Customer Android app
         if: matrix.label == 'Customer'
