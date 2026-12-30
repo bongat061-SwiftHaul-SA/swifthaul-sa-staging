@@ -1,0 +1,173 @@
+/* SwiftHaul//SA shared brand theme — Customer, Driver and Company Admin.
+   Deep navy is primary; graphite/black provide depth; silver is the sole brand accent.
+   Semantic success/warning/error colours remain status-only. */
+:root{
+  color-scheme:dark;
+  --sh-brand-bg:#090b0f;
+  --sh-brand-black:#080a0e;
+  --sh-brand-navy:#111720;
+  --sh-brand-panel:#12161d;
+  --sh-brand-panel-raised:#1b222c;
+  --sh-brand-panel-hover:#252d38;
+  --sh-brand-line:#303946;
+  --sh-brand-line-strong:#465160;
+  --sh-brand-silver:#cbd2dc;
+  --sh-brand-silver-bright:#f4f6f8;
+  --sh-brand-muted:#aeb8c6;
+  --sh-brand-text:#f4f6f8;
+  --sh-brand-primary-bg:linear-gradient(180deg,#f7f8fa,#dce1e8);
+  --sh-brand-primary-text:#101318;
+}
+html,body[data-app="customer"],body[data-app="driver"],body[data-app="company"]{
+  background:var(--sh-brand-bg)!important;color:var(--sh-brand-text)!important;
+}
+body[data-app="customer"] .topbar,body[data-app="driver"] .topbar,body[data-app="company"] .topbar,
+body[data-app="customer"] #workspace>.topbar,body[data-app="driver"] #workspace>.topbar,body[data-app="company"] #workspace>.topbar{
+  background:#0d1015!important;color:var(--sh-brand-text)!important;border-color:var(--sh-brand-line)!important;
+}
+body[data-app="customer"] .wordmark,body[data-app="driver"] .wordmark,body[data-app="company"] .wordmark,
+body[data-app="customer"] .wordmark span,body[data-app="driver"] .wordmark span,body[data-app="company"] .wordmark span{
+  color:var(--sh-brand-silver-bright)!important;
+}
+body[data-app="customer"] .app-tag,body[data-app="driver"] .app-tag,body[data-app="company"] .app-tag,
+body[data-app="customer"] .eyebrow,body[data-app="driver"] .eyebrow,body[data-app="company"] .eyebrow{
+  color:var(--sh-brand-silver)!important;border-color:var(--sh-brand-line)!important;
+}
+body[data-app="customer"] #auth-screen,body[data-app="driver"] #auth-screen,body[data-app="company"] #auth-screen{
+  background:radial-gradient(ellipse at 50% -15%,#252d38 0%,#111720 42%,#090b0f 82%)!important;color:var(--sh-brand-text)!important;
+}
+body[data-app="customer"] .auth-story,body[data-app="driver"] .auth-story,body[data-app="company"] .auth-story{
+  background:linear-gradient(145deg,#202936,#121923 62%,#0e131b)!important;color:var(--sh-brand-text)!important;border-color:var(--sh-brand-line)!important;
+}
+body[data-app="customer"] .auth-story p,body[data-app="driver"] .auth-story p,body[data-app="company"] .auth-story p{color:#c0cad6!important}
+body[data-app="customer"] .auth-panel,body[data-app="driver"] .auth-panel,body[data-app="company"] .auth-panel{
+  background:linear-gradient(155deg,#1b222d,#111720)!important;color:var(--sh-brand-text)!important;border:1px solid #3a4553!important;
+}
+body[data-app="customer"] #workspace,body[data-app="driver"] #workspace,body[data-app="company"] #workspace{
+  background:var(--sh-brand-bg)!important;color:var(--sh-brand-text)!important;
+}
+body[data-app="customer"] #workspace .panel,body[data-app="driver"] #workspace .panel,body[data-app="company"] #workspace .panel,
+body[data-app="customer"] #workspace .stat,body[data-app="driver"] #workspace .stat,body[data-app="company"] #workspace .stat,
+body[data-app="customer"] #workspace .empty,body[data-app="driver"] #workspace .empty,body[data-app="company"] #workspace .empty,
+body[data-app="customer"] #workspace .help,body[data-app="driver"] #workspace .help,body[data-app="company"] #workspace .help,
+body[data-app="customer"] #workspace .management-card,body[data-app="driver"] #workspace .management-card,body[data-app="company"] #workspace .management-card,
+body[data-app="customer"] #workspace .operations-card,body[data-app="driver"] #workspace .operations-card,body[data-app="company"] #workspace .operations-card,
+body[data-app="customer"] #workspace .accent-panel,body[data-app="driver"] #workspace .accent-panel,body[data-app="company"] #workspace .accent-panel{
+  background:linear-gradient(155deg,#1b222d,#121720)!important;color:var(--sh-brand-text)!important;border:1px solid var(--sh-brand-line)!important;box-shadow:none!important;
+}
+body[data-app="customer"] #workspace .section-links,body[data-app="driver"] #workspace .section-links,body[data-app="company"] #workspace .section-links,
+body[data-app="customer"] #workspace .workspace-navigation,body[data-app="driver"] #workspace .workspace-navigation,body[data-app="company"] #workspace .workspace-navigation{
+  background:#111720!important;border-color:var(--sh-brand-line)!important;
+}
+body[data-app="customer"] #workspace .section-links a,body[data-app="driver"] #workspace .section-links a,body[data-app="company"] #workspace .section-links a{color:var(--sh-brand-silver)!important}
+/* Preserve each app's existing button fills and text colours by default.
+   This avoids flattening semantic success/warning/danger actions into the brand palette. */
+body[data-app="customer"] button,body[data-app="driver"] button,body[data-app="company"] button,
+body[data-app="customer"] .button,body[data-app="driver"] .button,body[data-app="company"] .button{
+  border-color:var(--sh-brand-line-strong)!important;
+}
+body[data-app="customer"] .primary,body[data-app="driver"] .primary,body[data-app="company"] .primary,
+body[data-app="customer"] button.primary,body[data-app="driver"] button.primary,body[data-app="company"] button.primary{
+  background:var(--sh-brand-primary-bg)!important;color:var(--sh-brand-primary-text)!important;border:1px solid #f7f8fa!important;
+}
+body[data-app="customer"] input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app="driver"] input:not([type=checkbox]):not([type=radio]):not([type=file]),body[data-app="company"] input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body[data-app="customer"] select,body[data-app="driver"] select,body[data-app="company"] select,
+body[data-app="customer"] textarea,body[data-app="driver"] textarea,body[data-app="company"] textarea{
+  background:#0b1017!important;color:#f5f7fa!important;border:1px solid var(--sh-brand-line-strong)!important;
+}
+body[data-app="customer"] label,body[data-app="driver"] label,body[data-app="company"] label,
+body[data-app="customer"] legend,body[data-app="driver"] legend,body[data-app="company"] legend{color:#dce2e9}
+body[data-app="customer"] a,body[data-app="driver"] a,body[data-app="company"] a{color:#d7dde5}
+body[data-app="customer"] a:hover,body[data-app="driver"] a:hover,body[data-app="company"] a:hover{color:#fff}
+body[data-app="customer"] #workspace .footer,body[data-app="driver"] #workspace .footer,body[data-app="company"] #workspace .footer{
+  background:#0d1015!important;color:#9da7b5!important;border-color:var(--sh-brand-line)!important;
+}
+body[data-app="customer"] .vehicle input:checked+span,body[data-app="driver"] .vehicle input:checked+span,body[data-app="company"] .vehicle input:checked+span{
+  border-color:var(--sh-brand-silver)!important;background:#252d38!important;
+}
+body[data-app="customer"] :focus-visible,body[data-app="driver"] :focus-visible,body[data-app="company"] :focus-visible{
+  outline-color:var(--sh-brand-silver)!important;
+}
+
+/* Shared navigation and company-console refinements. */
+body[data-app="customer"] #workspace .section-links a:first-child,
+body[data-app="driver"] #workspace .section-links a:first-child,
+body[data-app="company"] #workspace .section-links a:first-child,
+body[data-app="customer"] #workspace .section-links a[aria-current="page"],
+body[data-app="driver"] #workspace .section-links a[aria-current="page"],
+body[data-app="company"] #workspace .section-links a[aria-current="page"],
+body[data-app="customer"] #workspace .section-links a.is-active,
+body[data-app="driver"] #workspace .section-links a.is-active,
+body[data-app="company"] #workspace .section-links a.is-active{
+  background:linear-gradient(180deg,#f7f8fa,#dce1e8)!important;
+  color:#101318!important;border-color:#f7f8fa!important;
+}
+body[data-app="customer"] #workspace .section-links a:hover,
+body[data-app="driver"] #workspace .section-links a:hover,
+body[data-app="company"] #workspace .section-links a:hover,
+body[data-app="customer"] #workspace .workspace-navigation>summary,
+body[data-app="driver"] #workspace .workspace-navigation>summary,
+body[data-app="company"] #workspace .workspace-navigation>summary{
+  background:#202733!important;color:#f4f6f8!important;border-color:#465160!important;
+}
+body[data-app="customer"] #workspace .page-heading,
+body[data-app="driver"] #workspace .page-heading,
+body[data-app="company"] #workspace .page-heading,
+body[data-app="customer"] #workspace .page-heading h1,
+body[data-app="driver"] #workspace .page-heading h1,
+body[data-app="company"] #workspace .page-heading h1,
+body[data-app="customer"] #workspace .page-heading h2,
+body[data-app="driver"] #workspace .page-heading h2,
+body[data-app="company"] #workspace .page-heading h2{
+  color:#f4f6f8!important;border-color:#303946!important;
+}
+body[data-app="customer"] #workspace .stats>.stat,
+body[data-app="driver"] #workspace .stats>.stat,
+body[data-app="company"] #workspace .stats>.stat{
+  background:linear-gradient(155deg,#1b222d,#121720)!important;
+  color:#f4f6f8!important;border:1px solid #303946!important;box-shadow:none!important;
+}
+body[data-app="customer"] #workspace .stats>.stat strong,
+body[data-app="driver"] #workspace .stats>.stat strong,
+body[data-app="company"] #workspace .stats>.stat strong{
+  color:#f4f6f8!important;
+}
+body[data-app="customer"] #workspace .stats>.stat span,
+body[data-app="driver"] #workspace .stats>.stat span,
+body[data-app="company"] #workspace .stats>.stat span{
+  color:#aeb8c6!important;
+}
+body[data-app="customer"] #workspace .workspace-navigation,
+body[data-app="driver"] #workspace .workspace-navigation,
+body[data-app="company"] #workspace .workspace-navigation{
+  background:#111720!important;border-color:#303946!important;
+}
+body[data-app="customer"] #workspace .workspace-navigation>summary strong,
+body[data-app="driver"] #workspace .workspace-navigation>summary strong,
+body[data-app="company"] #workspace .workspace-navigation>summary strong{
+  color:#dce2e9!important;
+}
+body[data-app="customer"] #workspace .table-wrap,
+body[data-app="driver"] #workspace .table-wrap,
+body[data-app="company"] #workspace .table-wrap{
+  border-color:#303946!important;background:#12161d!important;
+}
+body[data-app="customer"] #workspace table th,
+body[data-app="driver"] #workspace table th,
+body[data-app="company"] #workspace table th{
+  background:#1b222c!important;color:#cbd2dc!important;border-color:#303946!important;
+}
+body[data-app="customer"] #workspace table td,
+body[data-app="driver"] #workspace table td,
+body[data-app="company"] #workspace table td{
+  background:transparent!important;color:#e4e8ee!important;border-color:#303946!important;
+}
+body[data-app="customer"] #workspace .notice,
+body[data-app="driver"] #workspace .notice,
+body[data-app="company"] #workspace .notice,
+body[data-app="customer"] #workspace .callout,
+body[data-app="driver"] #workspace .callout,
+body[data-app="company"] #workspace .callout{
+  background:#1b222c!important;color:#e4e8ee!important;border-color:#465160!important;
+}
+/* Keep maps readable; provider map tiles and their own labels retain their map palette. */
