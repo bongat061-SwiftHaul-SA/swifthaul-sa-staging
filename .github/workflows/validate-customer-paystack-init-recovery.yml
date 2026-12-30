@@ -23,6 +23,6 @@ jobs:
         with:
           node-version: 22
       - name: Check edge function syntax
-        run: npx --yes esbuild@0.25.0 source/supabase/functions/paystack-payment-initialize/index.ts --loader=ts --format=esm --outfile=/tmp/paystack-payment-initialize.js
+        run: node --experimental-strip-types --check source/supabase/functions/paystack-payment-initialize/index.ts
       - name: Verify ambiguous initialization recovery safeguards
         run: node --test source/tests/customer-paystack-init-recovery.mjs
