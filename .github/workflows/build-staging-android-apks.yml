@@ -77,7 +77,12 @@ jobs:
         env:
           APP_ID: ${{ matrix.appId }}
         run: |
-          if [ "${{ matrix.label }}" = "Customer" ]; then ENTRY="public/native-fcm-entry.js"; else ENTRY="../../public/native-fcm-entry.js"; fi
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            ENTRY="public/native-fcm-entry.js"
+          else
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.src.js
+            ENTRY="public/native-fcm-entry.src.js"
+          fi
           npx esbuild "$ENTRY" --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"$APP_ID"' --outfile="public/native-fcm-entry.bundle.js"
 
       - name: Use current Customer website as APK entry point
