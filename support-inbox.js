@@ -13,11 +13,11 @@ async function authLogin(email,password){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.msg||d.message||d.error_description||"Sign-in failed.");return d;
 }
 async function call(action,extra={}){
- const r=await fetch(SUPPORT_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({action,...extra})});
+ const r=await fetch(SUPPORT_URL,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({action,sessionId,...extra})});
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.message||"Support inbox request failed.");return d;
 }
 async function workspace(action,extra={},keepalive=false){
- const r=await fetch(WORKSPACE_URL,{method:"POST",keepalive,headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+accessToken},body:JSON.stringify({action,...extra})});
+ const r=await fetch(WORKSPACE_URL,{method:"POST",keepalive,headers:{"Content-Type":"application/json","apikey":PUBLISHABLE_KEY,"Authorization":"Bearer "+accessToken},body:JSON.stringify({action,sessionId,...extra})});
  const d=await r.json().catch(()=>({}));if(!r.ok||!d.success)throw new Error(d.message||"Workspace request failed.");return d;
 }
 function showLogin(message=""){$("login-view").hidden=false;$("inbox-view").hidden=true;$("login-notice").textContent=message;}
@@ -29,7 +29,7 @@ function addText(parent,tag,cls,value){const n=document.createElement(tag);if(cl
 function renderList(items){
  const list=$("conversation-list");list.replaceChildren();
  if(!items.length){addText(list,"div","empty","No conversations are waiting right now.");return;}
- for(const item of items){const b=document.createElement("button");b.type="button";b.className="conversation-item"+(item.id===currentId?" active":"");addText(b,"strong","",item.customer_name||"Website visitor");addText(b,"small","",(item.status==="waiting"?"Waiting for agent":"Agent conversation")+" · "+safeTime(item.last_message_at));addText(b,"em","",item.customer_email||"No email provided");b.addEventListener("click",()=>openConversation(item.id));list.append(b);}
+ for(const item of items){const b=document.createElement("button");b.type="button";b.className="conversation-item"+(item.id===currentId?" active":"");addText(b,"strong","",item.customer_name||"Website visitor");addText(b,"small","",(item.status==="waiting"?"Waiting for agent":"Agent conversation")+" · "+safeTime(item.last_message_at));addText(b,"em","","Open case to view contact details");b.addEventListener("click",()=>openConversation(item.id));list.append(b);}
 }
 async function loadList(){const d=await call("agent_list");renderList(d.conversations||[]);if(d.agent){agentInfo={...agentInfo,name:d.agent.display_name||d.agent.email,role:d.agent.role};showInbox(d.agent.email);}}
 function renderThread(items,avatars={}){const thread=$("thread");thread.replaceChildren();for(const item of items||[]){const kind=item.sender_type==="customer"?"customer":item.sender_type==="agent"?"agent":"system";const row=document.createElement("div");row.className="msg-row "+kind;const senderId=item.sender_user_id||"";const person=avatars[senderId]||{};const label=person.name||(kind==="agent"?(agentInfo.name||"SwiftHaul Support"):"Customer");if(kind!=="system"){const avatar=document.createElement("span");avatar.className="avatar";setAvatar(avatar,person.url||(kind==="agent"?agentInfo.avatarUrl:null),label);row.append(avatar);}const wrap=document.createElement("div");const bubble=document.createElement("div");bubble.className="msg "+kind;if(kind!=="system")addText(wrap,"div","msg-person",label+(person.role?" · "+person.role:""));bubble.textContent=item.body;addText(bubble,"time","",safeTime(item.created_at));wrap.append(bubble);if(kind==="agent"&&item.channel==="whatsapp"&&item.delivery_status){const labels={queued:"Sending…",sent:"Sent",delivered:"Delivered",read:"Read",failed:"Not delivered"};addText(wrap,"small","msg-delivery-status",labels[item.delivery_status]||item.delivery_status);}row.append(wrap);thread.append(row);}thread.scrollTop=thread.scrollHeight;}
