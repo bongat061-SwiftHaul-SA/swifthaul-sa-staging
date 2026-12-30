@@ -37,6 +37,7 @@ assert.match(firstUse, /swiftHaulNativePush\.enableFromUserGesture/);
 assert.match(pushFunction, /action==="register"/);
 assert.match(pushFunction, /action==="unregister"/);
 assert.match(pushFunction, /app_role_mismatch/);
+assert.match(pushFunction, /"admin","company_admin","dispatcher"/);
 assert.match(migration, /unique \(token\)/);
 assert.match(migration, /enable row level security/);
 assert.match(migration, /grant all on table public\.fcm_device_tokens to service_role/);
