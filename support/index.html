@@ -100,6 +100,7 @@
           <div class="support-form-grid"><label>Your name<input name="name" maxlength="100" autocomplete="name" required></label><label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label></div>
           <label>What do you need help with?<select name="topic" required><option value="">Choose a topic</option><option>Customer booking</option><option>Delivery tracking</option><option>Payments and wallet</option><option>Driver application</option><option>Driver support</option><option>Account access</option><option>Complaint or feedback</option><option>Other</option></select></label>
           <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Include your booking reference if relevant. Do not include passwords, PINs or full bank/card details."></textarea></label>
+          <div class="support-human-check"><div class="cf-turnstile" data-sitekey="0x4AAAAAAHIoYo-suUK-5cV0" data-theme="dark" data-action="support_guest_request"></div><small>Human verification helps protect this support form from automated spam.</small></div>
           <button class="primary-button" type="submit" id="native-support-submit">Submit support request</button><p id="native-support-status" class="native-support-status" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -199,7 +200,8 @@
   <section id="swift-haul-ai-popup" class="support-chat-popup" role="dialog" aria-label="SwiftHaul AI support" aria-modal="false" hidden><header class="support-chat-popup-header"><span><strong>SwiftHaul AI</strong><small>Official SwiftHaul assistant · South Africa</small></span><button id="swift-haul-ai-close" type="button" aria-label="Close support chat">×</button></header><div id="swift-haul-ai-frame" class="support-chat-popup-frame"><div class="swift-ai-messages" id="swift-ai-messages" role="log" aria-live="polite"><p class="swift-ai-message assistant">Hello! I’m SwiftHaul AI. I can help with bookings, delivery options, driver requirements, payments and general support.</p></div><form class="swift-ai-form" id="swift-ai-form"><label class="sr-only" for="swift-ai-input">Message SwiftHaul AI</label><textarea id="swift-ai-input" rows="2" maxlength="1200" placeholder="Type your message…" required></textarea><button id="swift-ai-send" type="submit">Send</button></form><p class="swift-ai-disclaimer">AI can make mistakes. For account-specific or urgent matters, use the human support options below.</p></div><a class="swift-ai-whatsapp" href="https://wa.me/27615083880?text=Hello%20SwiftHaul%2C%20I%20need%20human%20support." target="_blank" rel="noopener noreferrer">Need a person? Chat with SwiftHaul on WhatsApp ↗</a></section>
   <script src="./swift-haul-ai.js?v=swift-haul-ai-20261226" defer></script>
   <script src="./help-centre.js?v=native-help-centre-20261226" defer></script>
-  <script src="./support-requests.js?v=native-support-requests-20261226" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script src="./support-requests.js?v=turnstile-guest-support-20261230-v1" defer></script>
   <script src="../public/cookie-preferences.js?v=support-first-visit-legal-cookie-20261224" defer></script>
   <script src="./support.js?v=support-centre-20261223" defer></script>
   <script type="module" src="./account-session.js?v=background-push-20261229-v1"></script>
