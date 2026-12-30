@@ -88,7 +88,7 @@ Deno.serve(async(req:Request)=>{
       const {data:profile}=await admin.from("user_profiles").select("role").eq("id",userId).maybeSingle();
       const appId=profile?.role==="driver"?"za.co.swifthaul.driver"
         :profile?.role==="customer"?"za.co.swifthaul.customer"
-        :["admin","company_admin"].includes(String(profile?.role||""))?"za.co.swifthaul.company":null;
+        :["admin","company_admin","dispatcher"].includes(String(profile?.role||""))?"za.co.swifthaul.company":null;
       if(appId) {
         const signal=(title+" "+message+" "+String(body.tag||"")).toLowerCase();
         const inferredCategory=/payment|payout|earning|refund|settlement/.test(signal)?"payments"
