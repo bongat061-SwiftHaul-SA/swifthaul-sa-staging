@@ -53,11 +53,13 @@ Deno.serve(async(req:Request)=>{
  const callbackUrl=new URL(callback);callbackUrl.searchParams.set("membership","return");callbackUrl.searchParams.set("reference",reference);
  const initialized=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:user.email,amount,currency:"ZAR",reference,callback_url:callbackUrl.toString(),metadata:{driver_membership_id:membershipId,driver_user_id:user.id,plan,platform:"swifthaul_sa"}}),signal:AbortSignal.timeout(15000)});
  const payload=await initialized.json().catch(()=>null);
- if(!initialized.ok||payload?.status!==true||!payload?.data?.authorization_url){
+ const checkoutUrl=String(payload?.data?.authorization_url||"");
+ let checkoutHost="";try{checkoutHost=new URL(checkoutUrl).hostname;}catch{}
+ if(!initialized.ok||payload?.status!==true||!/^https:\/\//i.test(checkoutUrl)||checkoutHost!=="checkout.paystack.com"){
   // Keep the reference reserved: Paystack may have accepted the request even if the response was lost.
   // A later retry must verify this exact reference before any replacement is created.
   console.error("Paystack driver membership initialization failed",initialized.status);
   return reply(502,{error:"paystack_initialization_failed"});
  }
- return reply(200,{provider:"paystack",mode:"sandbox",currency:"ZAR",amount_cents:amount,plan,membership_id:membershipId,reference,authorization_url:payload.data.authorization_url,payment_url:payload.data.authorization_url,access_code:payload.data.access_code});
+ return reply(200,{provider:"paystack",mode:"sandbox",currency:"ZAR",amount_cents:amount,plan,membership_id:membershipId,reference,authorization_url:checkoutUrl,payment_url:checkoutUrl,access_code:payload.data.access_code});
 });
