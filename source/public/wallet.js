@@ -45,7 +45,11 @@ async function repayLoan(loanId,button){
   if(checkout.protocol!=='https:'||checkout.hostname!=='checkout.paystack.com')
    throw new Error('Invalid Paystack checkout address.');
   window.location.assign(checkout.href);
- }catch(error){status.textContent=error.message||'Unable to prepare repayment.';}
+ }catch(error){
+  status.textContent=error.message||'Unable to prepare repayment.';
+  const support=document.createElement('a');support.href='https://swifthaul-sa.co.za/support/';support.target='_blank';support.rel='noopener noreferrer';support.textContent='Contact Support Centre';
+  status.append(document.createTextNode(' '),support);
+ }
  finally{button.disabled=false;}
 }
 
