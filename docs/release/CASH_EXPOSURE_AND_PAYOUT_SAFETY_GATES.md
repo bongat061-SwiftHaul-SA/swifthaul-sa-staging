@@ -217,3 +217,45 @@ The following points were verified against the active staging Edge Function sour
 - [ ] Refund timeout/unknown outcomes are reconciled by the original refund reference before retry.
 - [ ] Refund webhook reconciliation is atomic, idempotent, and validates exact payment/refund amount, currency, and reference before marking a booking refunded.
 - [ ] The absence of triggers on legacy payout/refund tables is addressed by shared transactional RPCs or equivalent enforced database guards, not merely by Edge Function checks.
+
+
+## 10. Fleet payout lifecycle audit (2026-12-30)
+
+This section records a read-only review of the live staging schema and deployed Edge Function source. No fleet transfer was created, submitted, retried, reversed, or reconciled.
+
+### Live table and database controls
+
+- public.fleet_payout_transfers exists with waybill, optional fleet_id, beneficiary_type, beneficiary_user_id, optional recipient_code, positive amount_cents, unique reference, status, transfer code, failure reason, and timestamps.
+- Allowed beneficiary types are fleet_owner and driver. Allowed statuses are queued, processing, success, failed, and needs_recipient. There is no reversed or provider_unknown state.
+- Unique constraints cover provider reference and (waybill, beneficiary_type). The amount check is positive-only. These constraints do not prove that the beneficiary is entitled to the amount, that the amount matches the underlying earning, or that the same earning is not reserved through another payout path.
+- RLS is enabled, but no pg_policies entry exists for this table. Table privileges inspected were granted to postgres and service_role only. This restricts ordinary client roles, but service-role writers bypass RLS and still need enforced database invariants.
+- No trigger was found on fleet_payout_transfers, and the read-only scan of public payout/fleet function definitions found no fleet-specific reserve, approve, submit, reverse, or reconciliation RPC. No matching payout/fleet command was found in cron.job.
+
+### Deployed webhook behavior
+
+- paystack-webhook v46 is the confirmed deployed writer found for fleet transfer status callbacks. It first attempts the legacy apply_paystack_payout_event RPC; if no legacy driver_payouts reference is found, it looks up fleet_payout_transfers by provider reference and directly updates the row through the service-role client.
+- The fleet branch maps transfer.success to success and maps every other transfer event reaching that branch—including transfer.reversed—to failed. It therefore loses the distinction between a definitive failure and a reversal after success. The schema cannot represent a reversed state.
+- The fleet callback update does not call a database transaction/RPC and does not atomically reconcile a corresponding earning reservation, fleet balance, driver balance, or remittance ledger. It also does not validate the callback's amount/currency against the stored transfer row in this branch, nor does it persist a provider-event identity/digest. Repeated callbacks may rewrite status without a monotonic transition guard.
+- The callback path is therefore a status updater, not a complete payout lifecycle. It does not establish who created or approved a fleet transfer, when funds were reserved, how retries are authorized, or how failed/reversed funds are restored exactly once.
+
+### Submission and caller inventory boundary
+
+- Inspected deployed admin-financials v40, paystack-admin-balance v27, paystack-payouts v30, driver-payouts v45, and company-overview-admin v6 source did not contain a fleet_payout_transfers writer or fleet beneficiary submission flow.
+- The live public payout/fleet function-definition scan and cron command scan likewise found no fleet-specific database submitter or scheduled job. This is not proof that no other service-role client, dashboard action, external scheduler, or out-of-repository caller exists. The complete producer/approval path remains unlocated.
+- Because the producer path has not been established, do not infer that the current table rows are actively submitted or that fleet payouts are currently enabled. Confirm the source of every inserted row and the exact Paystack submission caller before implementation.
+
+### Required fleet-specific remediation and tests
+
+1. Introduce a single database-owned fleet payout intent/reservation transaction that validates the waybill, fleet membership/beneficiary entitlement, source earning, exact amount/currency, recipient, and available balance; lock the waybill, beneficiary, and any affected driver in the canonical order.
+2. Make payout intent creation, source earning reservation, and state transition atomic. Enforce unique reservation of each source earning across driver, fleet, manual, weekly, and legacy payout paths.
+3. Add durable provider_unknown and reversed lifecycle states (or equivalent append-only event model). Never translate reversal into generic failure or release/reuse a reservation until the provider outcome is reconciled.
+4. Replace the webhook's direct fleet REST update with an atomic idempotent RPC that validates reference, amount, currency, beneficiary, and event identity; applies only allowed monotonic transitions; and posts the corresponding ledger/reservation effects in the same transaction.
+5. Identify and document the actual producer, approval authority, submission worker, retry policy, and reconciliation process. If no supported producer exists, formally retire the unused table/path rather than leave an undocumented service-role write surface.
+
+Additional acceptance tests:
+- [ ] Fleet transfer reservation races with driver payout reservation for the same underlying earning; only one can reserve it.
+- [ ] Fleet callback with mismatched amount/currency/beneficiary is rejected without changing payout or ledger state.
+- [ ] Duplicate and out-of-order success/failure/reversal callbacks are idempotent and cannot regress a terminal state.
+- [ ] A Paystack timeout after possible acceptance remains provider-unknown and is reconciled by the original reference before retry.
+- [ ] Reversal restores the exact reserved amount once and preserves an immutable audit trail.
+- [ ] Direct service-role writes cannot bypass the canonical fleet payout reservation and cash-exposure policy.
