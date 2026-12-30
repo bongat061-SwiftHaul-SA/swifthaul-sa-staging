@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const source=readFileSync('source/supabase/functions/paystack-payment-initialize/index.ts','utf8');
+const customer=readFileSync('source/public/customer.js','utf8');
 
 test('ambiguous Paystack initialization preserves the exact pending reference',()=>{
   const start=source.indexOf('let response:Response|undefined');
@@ -30,4 +31,9 @@ test('retry verifies the original reference before allowing a replacement attemp
 test('new checkout is saved only while the transaction remains pending',()=>{
   assert.match(source,/\.eq\("id",created\.id\)\.eq\("status","pending"\)/);
   assert.match(source,/paystack_checkout_saved_pending_reconciliation/);
+});
+
+test('Customer checkout explains ambiguous initialization without inviting a second payment',()=>{
+  assert.match(customer,/paystack_initialization_unconfirmed:\s*'[^']*Do not make another payment/);
+  assert.match(customer,/paystack_checkout_saved_pending_reconciliation:\s*'[^']*Do not make another payment/);
 });
