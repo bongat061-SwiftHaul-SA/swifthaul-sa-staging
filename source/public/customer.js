@@ -507,6 +507,8 @@ async function startPaystackPageCheckout(order, button) {
       const recoveryMessages = {
         existing_paystack_payment_is_still_processing_do_not_start_another_payment: 'Paystack still reports the previous payment as processing. No new charge was started. Please wait a few minutes and try again.',
         existing_paystack_payment_could_not_be_verified_retry_later: 'We could not verify the previous Paystack attempt safely. No new charge was started. Please try again shortly.',
+        paystack_initialization_unconfirmed: 'We could not confirm whether Paystack accepted your payment request. No second payment will be started. Try checkout again to verify the same reference; if it remains unresolved, contact SwiftHaul Support. Do not make another payment.',
+        paystack_checkout_saved_pending_reconciliation: 'Paystack may have created your checkout, but SwiftHaul could not save its details. No second payment will be started. Retry checkout to verify the same reference or contact Support. Do not make another payment.',
         payment_verified_but_booking_confirmation_needs_retry: 'Paystack reports a successful payment, but SwiftHaul could not finish updating the booking. Please retry shortly; do not pay again.',
         payment_already_confirmed_refresh_bookings: 'Your payment is already confirmed. Refresh your bookings.',
         payment_verified_booking_state_changed_refresh_bookings: 'Paystack reports a successful payment. Refresh your bookings before taking another action.'
