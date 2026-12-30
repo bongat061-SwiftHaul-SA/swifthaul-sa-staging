@@ -8,6 +8,9 @@ const companyPackage = JSON.parse(read("../apps/company/package.json"));
 const customerHtml = read("../public/customer.html");
 const driverHtml = read("../apps/driver/public/index.html");
 const companyHtml = read("../apps/company/public/index.html");
+const customerAuth = read("../public/auth.js");
+const driverAuth = read("../apps/driver/public/auth.js");
+const companyAuth = read("../apps/company/public/auth.js");
 const nativeEntry = read("../public/native-fcm-entry.js");
 const firstUse = read("../public/first-use-setup.js");
 const pushFunction = read("../supabase/functions/push-notifications/index.ts");
@@ -27,6 +30,9 @@ assert.match(nativeEntry, /functions\.invoke\("push-notifications"/);
 assert.doesNotMatch(nativeEntry, /native-push-tokens/);
 assert.match(nativeEntry, /action: "unregister"/);
 assert.match(nativeEntry, /account-cleared/);
+for (const [label, auth] of [["Customer", customerAuth], ["Driver", driverAuth], ["Company Admin", companyAuth]]) {
+  assert.match(auth, /unregisterBeforeSignOut/, label + " unregisters before Supabase sign-out");
+}
 assert.match(firstUse, /swiftHaulNativePush\.enableFromUserGesture/);
 assert.match(pushFunction, /action==="register"/);
 assert.match(pushFunction, /action==="unregister"/);
