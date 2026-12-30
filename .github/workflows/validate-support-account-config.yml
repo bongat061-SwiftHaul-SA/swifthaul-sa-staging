@@ -48,7 +48,7 @@ jobs:
           if (!html.includes('./account-session.js')) throw new Error('Support page does not load its account-session module.');
           const modulePath = path.join(root, 'support/account-session.js');
           const source = fs.readFileSync(modulePath, 'utf8');
-          const match = source.match(/from\\s+['"]([^'"]*supabase-config\\.js)['"]/);
+          const match = source.match(/from\s+['"]([^'"]*supabase-config\.js)['"]/);
           if (!match) throw new Error('Account-session module has no Supabase config import.');
           const configPath = path.resolve(path.dirname(modulePath), match[1]);
           const expected = path.join(root, 'public/supabase-config.js');
