@@ -68,7 +68,7 @@ Deno.serve(async(req:Request)=>{
   console.error("Paystack driver membership initialization failed",initialized.status);
   return reply(502,{error:"paystack_initialization_failed"});
  }
- const {error:checkoutSaveError}=await db.from("driver_memberships").update({provider_checkout_url:checkoutUrl,updated_at:new Date().toISOString()}).eq("id",membershipId).eq("provider","paystack").eq("provider_reference",reference).eq("status","pending");
- if(checkoutSaveError)return reply(503,{error:"checkout_recovery_persistence_failed",recovery:"contact_support"});
+ const {data:savedMembership,error:checkoutSaveError}=await db.from("driver_memberships").update({provider_checkout_url:checkoutUrl,updated_at:new Date().toISOString()}).eq("id",membershipId).eq("provider","paystack").eq("provider_reference",reference).eq("status","pending").select("id").maybeSingle();
+ if(checkoutSaveError||!savedMembership)return reply(503,{error:"checkout_recovery_persistence_failed",recovery:"contact_support"});
  return reply(200,{provider:"paystack",mode:"sandbox",currency:"ZAR",amount_cents:amount,plan,membership_id:membershipId,reference,authorization_url:checkoutUrl,payment_url:checkoutUrl,access_code:payload.data.access_code});
 });
