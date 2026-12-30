@@ -6,7 +6,8 @@
     driver: "Allow location so you can use delivery location features. Live sharing with a customer or dispatch team will still require you to start it for an active delivery.",
     company: "Allow location for map and dispatch views on this device. Company Admin will not continuously track your location."
   };
-  const supportedPush = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  const nativePush = () => Boolean(window.swiftHaulNativePush?.isNative && typeof window.swiftHaulNativePush.enableFromUserGesture === "function");
+  const supportedPush = () => nativePush() || ("Notification" in window && "serviceWorker" in navigator && "PushManager" in window);
   function close() { if (dialog) dialog.remove(); dialog = null; }
   function build() {
     if (dialog || document.body.dataset.guestPreview === "true") return;
@@ -30,6 +31,17 @@
     status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite"); status.style.cssText="min-height:18px;margin:4px 0 0;color:#c5ced8;font-size:12px;line-height:1.5";
     const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
     notify.addEventListener("click", () => {
+      if (nativePush()) {
+        notify.disabled = true;
+        status.textContent = "Requesting Android notification permission…";
+        window.swiftHaulNativePush.enableFromUserGesture().then(result => {
+          status.textContent = result?.message || (result?.granted ? "Notifications enabled." : "Notification permission was not granted.");
+          if (result?.granted) notify.textContent = "Notifications enabled";
+        }).catch(() => {
+          status.textContent = "Could not enable Android notifications. Check this device's app notification settings and try again.";
+        }).finally(() => { notify.disabled = false; });
+        return;
+      }
       if (!supportedPush()) { status.textContent = "Push notifications are not supported by this browser or device."; return; }
       if (Notification.permission === "denied") { status.textContent = "Notifications are blocked in browser settings. Allow them there, then return to SwiftHaul."; return; }
       const control = document.querySelector(".push-alert-toggle");
