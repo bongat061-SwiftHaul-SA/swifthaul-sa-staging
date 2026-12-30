@@ -149,44 +149,45 @@ jobs:
       - name: Configure Firebase Android app
         env:
           EXPECTED_APP_ID: ${{ matrix.appId }}
-          CUSTOMER_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_CUSTOMER_GOOGLE_SERVICES_JSON }}
-          DRIVER_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_DRIVER_GOOGLE_SERVICES_JSON }}
-          COMPANY_GOOGLE_SERVICES_JSON: ${{ secrets.SWIFTHAUL_COMPANY_GOOGLE_SERVICES_JSON }}
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
 
-          label = "${{ matrix.label }}"
-          secret_names = {
-              "Customer": "CUSTOMER_GOOGLE_SERVICES_JSON",
-              "Driver": "DRIVER_GOOGLE_SERVICES_JSON",
-              "Company Admin": "COMPANY_GOOGLE_SERVICES_JSON",
-          }
-          env_name = secret_names.get(label)
-          raw = os.environ.get(env_name or "", "")
-          if not raw.strip():
-              secret = {
-                  "Customer": "SWIFTHAUL_CUSTOMER_GOOGLE_SERVICES_JSON",
-                  "Driver": "SWIFTHAUL_DRIVER_GOOGLE_SERVICES_JSON",
-                  "Company Admin": "SWIFTHAUL_COMPANY_GOOGLE_SERVICES_JSON",
-              }[label]
-              raise SystemExit(f"Missing GitHub Actions secret {secret}.")
-          try:
-              config = json.loads(raw)
-          except json.JSONDecodeError as exc:
-              raise SystemExit("Firebase google-services secret is not valid JSON.") from exc
-          package_names = {
-              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              for client in config.get("client", [])
+          # Firebase Android client configuration supplied for the existing
+          # swifthaul-sa project. These client identifiers are packaged in the
+          # Android apps and are not server credentials.
+          clients = {
+              "za.co.swifthaul.customer": "1:215054333250:android:41f959e8fad720150084db",
+              "za.co.swifthaul.driver": "1:215054333250:android:8ad0dc6f152a5eed0084db",
+              "za.co.swifthaul.company": "1:215054333250:android:9b615421e4f1a59f0084db",
           }
           expected = os.environ["EXPECTED_APP_ID"]
-          if expected not in package_names:
-              raise SystemExit(f"Firebase config does not contain the required Android package {expected}.")
+          if expected not in clients:
+              raise SystemExit(f"No Firebase Android client is registered for {expected}.")
+
+          config = {
+              "project_info": {
+                  "project_number": "215054333250",
+                  "project_id": "swifthaul-sa",
+                  "storage_bucket": "swifthaul-sa.firebasestorage.app"
+              },
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": clients[expected],
+                      "android_client_info": {"package_name": expected}
+                  },
+                  "api_key": [{"current_key": "AIzaSyCShTMXCW2nPpTM19KXPAgjFBfESMbecyo"}],
+                  "services": {
+                      "appinvite_service": {"other_platform_oauth_client": []}
+                  }
+              }],
+              "configuration_version": "1"
+          }
           destination = Path("android/app/google-services.json")
           destination.parent.mkdir(parents=True, exist_ok=True)
-          destination.write_text(json.dumps(config, separators=(",", ":")) + "\n")
-          print(f"Firebase Android configuration validated for {expected}.")
+          destination.write_text(json.dumps(config, separators=(",", ":")) + "\\n")
+          print(f"Firebase Android configuration generated and validated for {expected}.")
           PY
 
           python3 - <<'PY'
@@ -198,8 +199,8 @@ jobs:
           root = root_gradle.read_text()
           if "com.google.gms:google-services" not in root:
               updated, count = re.subn(
-                  r"(dependencies\s*\{)",
-                  r"\1\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  r"(dependencies\\s*\\{)",
+                  r"\\1\\n        classpath 'com.google.gms:google-services:4.4.2'",
                   root,
                   count=1,
               )
@@ -209,7 +210,7 @@ jobs:
           app = app_gradle.read_text()
           plugin = "apply plugin: 'com.google.gms.google-services'"
           if plugin not in app:
-              app_gradle.write_text(app.rstrip() + "\n\n" + plugin + "\n")
+              app_gradle.write_text(app.rstrip() + "\\n\\n" + plugin + "\\n")
           PY
 
       - name: Configure AdMob test mode for Customer Android app
