@@ -24,6 +24,7 @@ test("wallet repayment RPCs are service-role only", () => {
 
 test("checkout is authenticated, customer-owned, ZAR and sandbox-only", () => {
   assert.match(checkout, /auth\.getUser\(token\)/);
+  assert.match(checkout, /user\.email_confirmed_at/);
   assert.match(checkout, /profile\.role !== "customer"/);
   assert.match(checkout, /customer_deletions/);
   assert.match(checkout, /secret\.startsWith\("sk_test_"/);
