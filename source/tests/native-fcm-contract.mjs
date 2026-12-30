@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const rootPackage = JSON.parse(read("../package.json"));
+const driverPackage = JSON.parse(read("../apps/driver/package.json"));
+const companyPackage = JSON.parse(read("../apps/company/package.json"));
+const customerHtml = read("../public/customer.html");
+const driverHtml = read("../apps/driver/public/index.html");
+const companyHtml = read("../apps/company/public/index.html");
+const nativeEntry = read("../public/native-fcm-entry.js");
+const firstUse = read("../public/first-use-setup.js");
+const pushFunction = read("../supabase/functions/push-notifications/index.ts");
+const migration = read("../supabase/migrations/20261231010000_create_fcm_device_tokens.sql");
+const workflow = read("../.github/workflows/android-apks.yml");
+
+for (const [label, manifest] of [["Customer", rootPackage], ["Driver", driverPackage], ["Company Admin", companyPackage]]) {
+  assert.equal(manifest.dependencies["@capacitor/push-notifications"], "7.0.1", label + " Capacitor push dependency");
+}
+for (const [label, html] of [["Customer", customerHtml], ["Driver", driverHtml], ["Company Admin", companyHtml]]) {
+  assert.match(html, /native-fcm-entry\.bundle\.js/, label + " loads native FCM bundle");
+}
+for (const appId of ["za.co.swifthaul.customer", "za.co.swifthaul.driver", "za.co.swifthaul.company"]) {
+  assert.match(workflow, new RegExp(appId.replaceAll(".", "\\.")), appId + " build app ID");
+}
+assert.match(nativeEntry, /functions\.invoke\("push-notifications"/);
+assert.doesNotMatch(nativeEntry, /native-push-tokens/);
+assert.match(nativeEntry, /action: "unregister"/);
+assert.match(nativeEntry, /account-cleared/);
+assert.match(firstUse, /swiftHaulNativePush\.enableFromUserGesture/);
+assert.match(pushFunction, /action==="register"/);
+assert.match(pushFunction, /action==="unregister"/);
+assert.match(pushFunction, /app_role_mismatch/);
+assert.match(migration, /unique \(token\)/);
+assert.match(migration, /enable row level security/);
+assert.match(migration, /grant all on table public\.fcm_device_tokens to service_role/);
+for (const secret of [
+  "SWIFTHAUL_CUSTOMER_GOOGLE_SERVICES_JSON",
+  "SWIFTHAUL_DRIVER_GOOGLE_SERVICES_JSON",
+  "SWIFTHAUL_COMPANY_GOOGLE_SERVICES_JSON",
+]) assert.match(workflow, new RegExp(secret));
+assert.match(workflow, /com\.google\.gms:google-services/);
+
+console.log("Native FCM contract checks passed for Customer, Driver, and Company Admin.");
