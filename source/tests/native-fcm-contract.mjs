@@ -18,7 +18,7 @@ const nativeEntry = read("../public/native-fcm-entry.js");
 const firstUse = read("../public/first-use-setup.js");
 const pushFunction = read("../supabase/functions/push-notifications/index.ts");
 const migration = read("../supabase/migrations/20261231010000_create_fcm_device_tokens.sql");
-const workflow = read("../.github/workflows/android-apks.yml");
+const workflow = read("../../.github/workflows/build-staging-android-apks.yml");
 
 for (const [label, manifest] of [["Customer", rootPackage], ["Driver", driverPackage], ["Company Admin", companyPackage]]) {
   assert.equal(manifest.dependencies["@capacitor/push-notifications"], "7.0.1", label + " Capacitor push dependency");
