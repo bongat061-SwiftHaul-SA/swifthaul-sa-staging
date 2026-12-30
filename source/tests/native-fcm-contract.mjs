@@ -5,6 +5,9 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const rootPackage = JSON.parse(read("../package.json"));
 const driverPackage = JSON.parse(read("../apps/driver/package.json"));
 const companyPackage = JSON.parse(read("../apps/company/package.json"));
+const customerCap = JSON.parse(read("../capacitor.config.json"));
+const driverCap = JSON.parse(read("../apps/driver/capacitor.config.json"));
+const companyCap = JSON.parse(read("../apps/company/capacitor.config.json"));
 const customerHtml = read("../public/customer.html");
 const driverHtml = read("../apps/driver/public/index.html");
 const companyHtml = read("../apps/company/public/index.html");
@@ -20,6 +23,11 @@ const workflow = read("../.github/workflows/android-apks.yml");
 for (const [label, manifest] of [["Customer", rootPackage], ["Driver", driverPackage], ["Company Admin", companyPackage]]) {
   assert.equal(manifest.dependencies["@capacitor/push-notifications"], "7.0.1", label + " Capacitor push dependency");
 }
+for (const [label, config, expected] of [
+  ["Customer", customerCap, "za.co.swifthaul.customer"],
+  ["Driver", driverCap, "za.co.swifthaul.driver"],
+  ["Company Admin", companyCap, "za.co.swifthaul.company"],
+]) assert.equal(config.appId, expected, label + " Capacitor app ID");
 for (const [label, html] of [["Customer", customerHtml], ["Driver", driverHtml], ["Company Admin", companyHtml]]) {
   assert.match(html, /native-fcm-entry\.bundle\.js/, label + " loads native FCM bundle");
 }
