@@ -12,7 +12,7 @@ on:
       - 'source/scripts/build-pages.cjs'
       - '.github/workflows/validate-shared-brand-theme.yml'
   push:
-    branches: [fix/shared-swifthaul-navy-silver-theme-20261229]
+    branches: [fix/shared-swifthaul-navy-silver-theme-refresh-20261230]
 
 permissions:
   contents: read
@@ -33,6 +33,6 @@ jobs:
           for app in customer driver company; do
             test -s "source/dist/$app/swifthaul-brand-theme.css"
             cmp source/shared/swifthaul-brand-theme.css "source/dist/$app/swifthaul-brand-theme.css"
-            grep -q 'href="swifthaul-brand-theme.css?v=20261229-shared-navy-silver"' "source/dist/$app/index.html"
+            grep -q 'href="swifthaul-brand-theme.css?v=20261230-shared-navy-silver-refresh"' "source/dist/$app/index.html"
           done
           echo "Customer, Driver and Company bundles contain the same SwiftHaul brand theme."
