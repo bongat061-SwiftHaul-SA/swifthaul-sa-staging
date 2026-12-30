@@ -112,3 +112,12 @@
 .support-human-check{display:grid;gap:8px;margin:14px 0 18px;padding:12px;border:1px solid rgba(160,178,204,.22);border-radius:12px;background:rgba(7,17,34,.42)}
 .support-human-check .cf-turnstile{min-height:65px;max-width:100%;overflow:hidden}
 .support-human-check small{color:var(--muted,#aab6c8);font-size:.78rem;line-height:1.45}
+
+
+/* Account-linked support follows guest help and presents clear platform actions. */
+.support-account-entry{margin-top:34px;margin-bottom:34px}
+.support-account-options{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.support-account-card{align-content:start}
+.support-account-actions a.account-primary{width:100%;box-sizing:border-box;min-height:38px;align-items:center}
+@media(max-width:900px){.support-account-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.support-account-options{grid-template-columns:1fr}}
