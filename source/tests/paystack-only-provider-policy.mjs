@@ -69,3 +69,18 @@ test('driver membership UI identifies Paystack as the only online provider',asyn
   assert.match(premium,/provider!=="paystack"/);
   assert.doesNotMatch(premium,/PayFast/i);
 });
+
+
+test('Premium checkout persists and verifies one Paystack reference before replacement',async()=>{
+  const checkout=await read('../supabase/functions/driver-membership-checkout/index.ts');
+  const webhook=await read('../supabase/functions/paystack-webhook/index.ts');
+  const migration=await read('../supabase/migrations/20261230010000_retire_payfast_new_checkout_and_guard_legacy_callbacks.sql');
+  assert.match(migration,/add column if not exists provider_reference/);
+  assert.match(migration,/driver_memberships_one_pending_paystack_per_driver/);
+  assert.match(checkout,/provider_reference:reference/);
+  assert.match(checkout,/transaction\/verify/);
+  assert.match(checkout,/previousStatus!=="failed"&&previousStatus!=="abandoned"/);
+  assert.match(checkout,/previous_membership_payment_status_unavailable/);
+  assert.match(checkout,/checkoutHost!=="checkout\.paystack\.com"/);
+  assert.match(webhook,/m\.provider_reference!==ref/);
+});
