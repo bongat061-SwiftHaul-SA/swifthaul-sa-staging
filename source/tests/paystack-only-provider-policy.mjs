@@ -11,16 +11,23 @@ test('PayFast booking and wallet checkout endpoints are permanently retired',asy
   ]){
     const source=await read(path);
     assert.match(source,/payment_provider_retired/);
-    assert.match(source,/reply\(410/);
-    assert.doesNotMatch(source,/sandbox\.payfast\.co\.za|PAYFAST_MERCHANT|payment_transactions.*insert/s);
+    assert.match(source,/reply\\(410/);
+    assert.doesNotMatch(source,/sandbox\\.payfast\\.co\\.za|PAYFAST_MERCHANT|payment_transactions.*insert/s);
   }
+});
+
+test('unused Paystack Payment Page route is retired to prevent checkout bypass',async()=>{
+  const source=await read('../supabase/functions/paystack-page-checkout/index.ts');
+  assert.match(source,/payment_route_retired/);
+  assert.match(source,/reply\\(410/);
+  assert.doesNotMatch(source,/transaction\\/initialize|paystack\\.shop|payment_transactions.*insert/s);
 });
 
 test('customer booking UI offers Paystack and cash, never PayFast',async()=>{
   const js=await read('../public/customer.js');
   const html=await read('../public/customer.html');
   assert.match(js,/startPaystackPageCheckout/);
-  assert.match(js,/\['paystack','cash'\]/);
+  assert.match(js,/\\['paystack','cash'\\]/);
   assert.doesNotMatch(js,/payfast/i);
   assert.doesNotMatch(html,/payfast/i);
 });
@@ -31,15 +38,15 @@ test('wallet UI does not expose a PayFast repayment action',async()=>{
   assert.doesNotMatch(js,/payfast/i);
   assert.doesNotMatch(js,/payfast-wallet-checkout/i);
   assert.doesNotMatch(html,/payfast/i);
-  assert.match(js,/swifthaul-sa\.co\.za\/support/);
+  assert.match(js,/swifthaul-sa\\.co\\.za\\/support/);
 });
 
 test('legacy PayFast callback is restricted to PayFast-owned rows',async()=>{
   const itn=await read('../supabase/functions/payfast-itn/index.ts');
   const migration=await read('../supabase/migrations/20261230010000_retire_payfast_new_checkout_and_guard_legacy_callbacks.sql');
-  assert.match(itn,/eq\("provider", "payfast"\)/);
-  assert.match(migration,/v_payment\.provider is distinct from 'payfast'/);
-  assert.match(migration,/m\.provider is distinct from 'payfast'/);
+  assert.match(itn,/eq\\("provider", "payfast"\\)/);
+  assert.match(migration,/v_payment\\.provider is distinct from 'payfast'/);
+  assert.match(migration,/m\\.provider is distinct from 'payfast'/);
   assert.match(migration,/and provider = 'payfast'/);
   assert.match(migration,/grant execute .* to service_role/i);
 });
@@ -59,6 +66,6 @@ test('driver membership UI identifies Paystack as the only online provider',asyn
   const premium=await read('../apps/driver/public/premium.js');
   assert.match(html,/Paystack's verified payment notification/);
   assert.doesNotMatch(html,/PayFast/i);
-  assert.match(premium,/provider!==\"paystack\"/);
+  assert.match(premium,/provider!==\\"paystack\\"/);
   assert.doesNotMatch(premium,/PayFast/i);
 });
