@@ -15,8 +15,7 @@ const html = fs.readFileSync(path.join(root, 'public', 'customer.html'), 'utf8')
 const dispatch = fs.readFileSync(path.join(root, 'supabase', 'functions', 'dispatch-offers', 'index.ts'), 'utf8');
 
 function vehicleInput(value) {
-  const escaped = value.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&');
-  const match = html.match(new RegExp('<input[^>]*name="vehicle"[^>]*value="' + escaped + '"[^>]*>'));
+  const match = html.match(new RegExp('<input[^>]*name="vehicle"[^>]*value="' + value + '"[^>]*>'));
   assert.ok(match, 'Customer selector must preserve vehicle value: ' + value);
   return match[0];
 }
