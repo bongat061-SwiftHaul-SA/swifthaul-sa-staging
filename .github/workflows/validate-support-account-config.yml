@@ -1,0 +1,63 @@
+name: Validate published Support account config import
+
+on:
+  push:
+    branches:
+      - fix/support-account-config-import-current-main-20261230
+  pull_request:
+    paths:
+      - ".github/workflows/validate-support-account-config.yml"
+      - "support/**"
+      - "source/scripts/build-pages.cjs"
+      - "source/public/supabase-config.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-support-account-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build browser output without publishing
+        working-directory: source
+        run: node scripts/build-pages.cjs
+      - name: Reproduce the Support Centre output overlay and verify module imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f support/index.html
+          test -f support/account-session.js
+          test -s source/dist/public/supabase-config.js
+          mkdir -p source/dist/support
+          cp support/index.html source/dist/support/index.html
+          cp support/account-session.js source/dist/support/account-session.js
+          node --input-type=module --check < source/dist/support/account-session.js
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = path.resolve('source/dist');
+          const page = path.join(root, 'support/index.html');
+          const html = fs.readFileSync(page, 'utf8');
+          if (!html.includes('./account-session.js')) throw new Error('Support page does not load its account-session module.');
+          const modulePath = path.join(root, 'support/account-session.js');
+          const source = fs.readFileSync(modulePath, 'utf8');
+          const match = source.match(/from\s+['"]([^'"]*supabase-config\.js)['"]/);
+          if (!match) throw new Error('Account-session module has no Supabase config import.');
+          const configPath = path.resolve(path.dirname(modulePath), match[1]);
+          const expected = path.join(root, 'public/supabase-config.js');
+          if (configPath !== expected || !fs.existsSync(configPath)) {
+            throw new Error('Support Supabase config import does not resolve to the generated shared public config: ' + configPath);
+          }
+          const config = fs.readFileSync(configPath, 'utf8');
+          if (!config.includes('https://tagkbropgzthsbjlhyvz.supabase.co')) {
+            throw new Error('Support config is not the isolated staging project config.');
+          }
+          console.log('Support account module resolves the generated staging Supabase config in the publisher output.');
+          NODE
