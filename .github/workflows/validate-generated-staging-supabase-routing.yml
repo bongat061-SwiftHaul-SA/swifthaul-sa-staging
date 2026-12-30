@@ -1,0 +1,67 @@
+name: Validate generated staging Supabase routing
+
+on:
+  push:
+    branches:
+      - test/generated-staging-supabase-routing-20261230
+  pull_request:
+    paths:
+      - ".github/workflows/validate-generated-staging-supabase-routing.yml"
+      - "source/scripts/build-pages.cjs"
+      - "source/scripts/prepare-sites.cjs"
+      - "source/public/supabase-config.js"
+      - "source/apps/driver/public/supabase-config.js"
+      - "source/apps/company/public/supabase-config.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generated-staging-routing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the three browser bundles without publishing
+        working-directory: source
+        run: node scripts/build-pages.cjs
+      - name: Diagnose generated Supabase routing configs
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const configs = [
+            'dist/customer/supabase-config.js',
+            'dist/driver/supabase-config.js',
+            'dist/company/supabase-config.js'
+          ];
+          let failed = false;
+          for (const file of configs) {
+            const full = path.resolve(file);
+            if (!fs.existsSync(full)) {
+              console.error(JSON.stringify({ file, exists: false }));
+              failed = true;
+              continue;
+            }
+            const source = fs.readFileSync(full, 'utf8');
+            const checks = {
+              githubPagesStagingPath: source.includes("startsWith('/swifthaul-sa-staging/')"),
+              apexDomain: source.includes("window.location.hostname === 'swifthaul-sa.co.za'"),
+              wwwDomain: source.includes("window.location.hostname === 'www.swifthaul-sa.co.za'"),
+              stagingProject: source.includes('https://tagkbropgzthsbjlhyvz.supabase.co'),
+              productionProjectNotSelectedAsStaging: source.includes('https://jikstpnvsdjhcibtjilp.supabase.co')
+            };
+            console.log(JSON.stringify({ file, exists: true, checks }));
+            if (Object.values(checks).some(value => value !== true)) failed = true;
+          }
+          if (failed) throw new Error('Generated app Supabase routing checks failed. See per-file diagnostics above.');
+          console.log('All three generated app configs contain the expected GitHub Pages path, official staging hosts, and isolated staging project.');
+          NODE
