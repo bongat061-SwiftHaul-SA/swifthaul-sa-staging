@@ -1,0 +1,38 @@
+name: Validate Paystack-only provider policy
+
+on:
+  pull_request:
+    paths:
+      - "source/public/customer.js"
+      - "source/public/customer.html"
+      - "source/public/wallet.js"
+      - "source/apps/driver/public/index.html"
+      - "source/apps/driver/public/premium.js"
+      - "source/supabase/functions/payfast-checkout/**"
+      - "source/supabase/functions/payfast-wallet-checkout/**"
+      - "source/supabase/functions/payfast-itn/**"
+      - "source/supabase/functions/driver-membership-checkout/**"
+      - "source/supabase/functions/paystack-webhook/**"
+      - "source/supabase/migrations/*retire_payfast*"
+      - "source/tests/paystack-only-provider-policy.mjs"
+      - "source/supabase/migrations/*paystack*"
+      - ".github/workflows/validate-paystack-only-provider-policy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  provider-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Paystack-only provider regression tests
+        run: node --test source/tests/paystack-only-provider-policy.mjs
+      - name: Check edited browser JavaScript syntax
+        run: |
+          node --check source/public/customer.js
+          node --check source/public/wallet.js
+          node --check source/apps/driver/public/premium.js
