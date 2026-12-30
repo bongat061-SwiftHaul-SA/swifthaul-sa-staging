@@ -155,7 +155,7 @@ async function verifyMfaCode(){
  const code=$("mfa-code").value.replace(/\s/g,"");
  if(!/^\d{6}$/.test(code))throw new Error("Enter the 6-digit code from your authenticator app.");
  if(mfaMode==="challenge"&&!mfaChallengeId){const c=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});mfaChallengeId=c.id;}
- if(mfaMode==="enrol"){const c=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});mfaChallengeId=c.id;}
+ if(mfaMode==="enrol"&&!mfaChallengeId){const c=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/challenge","POST",{});mfaChallengeId=c.id;}
  const result=await authMfa("/factors/"+encodeURIComponent(mfaFactorId)+"/verify","POST",{challenge_id:mfaChallengeId,code});
  if(!result.access_token)throw new Error("Authenticator verification did not return a refreshed session. Please sign in again.");
  accessToken=result.access_token;sessionStorage.setItem("swiftSupportAgentToken",accessToken);
