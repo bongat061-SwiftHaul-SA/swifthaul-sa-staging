@@ -54,7 +54,8 @@ Deno.serve(async(req:Request)=>{
  const initialized=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:user.email,amount,currency:"ZAR",reference,callback_url:callbackUrl.toString(),metadata:{driver_membership_id:membershipId,driver_user_id:user.id,plan,platform:"swifthaul_sa"}}),signal:AbortSignal.timeout(15000)});
  const payload=await initialized.json().catch(()=>null);
  if(!initialized.ok||payload?.status!==true||!payload?.data?.authorization_url){
-  await db.from("driver_memberships").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",membershipId).eq("status","pending");
+  // Keep the reference reserved: Paystack may have accepted the request even if the response was lost.
+  // A later retry must verify this exact reference before any replacement is created.
   console.error("Paystack driver membership initialization failed",initialized.status);
   return reply(502,{error:"paystack_initialization_failed"});
  }
