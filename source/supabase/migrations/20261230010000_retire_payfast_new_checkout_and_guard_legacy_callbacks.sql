@@ -1,3 +1,8 @@
+-- Persist the exact Paystack checkout reference on pending driver memberships.
+-- provider_payment_id remains the verified transaction identifier written at settlement.
+alter table public.driver_memberships
+  add column if not exists provider_reference text;
+
 -- PayFast is retired for all new SwiftHaul online payments.
 -- Keep only the legacy notification path for exact pre-existing PayFast attempts.
 -- Historical rows are deliberately retained.
