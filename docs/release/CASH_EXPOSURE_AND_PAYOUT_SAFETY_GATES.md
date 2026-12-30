@@ -975,3 +975,42 @@ Read-only review of deployed paystack-payment-initialize v36, paystack-webhook v
 - Verify staging source, deployed Edge Function versions, customer/driver/admin web apps, Android WebView flows and server-side provider inventory separately. A merged source PR is not proof that the Edge Functions or APKs were deployed.
 
 **Release conclusion:** PayFast is still an active staging booking-payment provider and its deployed amount calculation differs from the current repository source. PayFast wallet-repayment code also remains in source/UI, while its checkout Edge Function is absent from the deployed inventory. The approved target is Paystack-only for all new online payments, while preserving the separate cash flow and immutable historical PayFast records. Do not claim the provider migration complete until PayFast new checkout is blocked, all required online flows have Paystack implementations, pending legacy PayFast attempts are reconciled, callbacks are safely retired, and staging + Android + server-side acceptance tests pass. This section records policy and a migration plan only; no provider, payment, database, deployment, secret or runtime state was changed.
+
+### 10.19 Follow-up PayFast callback and wallet-path audit (2026-12-30)
+
+This follow-up read-only check compared the current repository source, deployed staging Edge Function source, live PostgreSQL function definitions/ACLs, wallet table schema, and current staging row counts.
+
+#### Current staging data baseline
+
+- `payment_transactions` contained 2 rows, both Paystack `complete`; there were 0 PayFast rows.
+- `wallet_payfast_payments` contained 0 rows.
+- `driver_memberships` contained 0 rows.
+- This is only the current staging snapshot. It does not establish the state of production, historical exports, or any later transactions. No rows were inserted, updated, or deleted.
+
+#### Wallet repayment is not yet migrated to Paystack
+
+- The current `wallet-operations` Edge Function accepts only `action: "summary"`; every other action returns `501 wallet_actions_not_yet_migrated`. Its response explicitly sets `provider_ready: false` and `actions_ready: false`.
+- The Customer wallet UI nevertheless renders a `Repay with PayFast (Sandbox)` button for outstanding loans and invokes `payfast-wallet-checkout`. That Edge Function is absent from the deployed staging function inventory. The UI therefore exposes a broken PayFast repayment action, not a working payment route.
+- The wallet UI's provider note still mentions PayFast loan repayments. The wallet summary is read-only; it does not initialize a Paystack loan repayment.
+- A generic `wallet_payments` table exists, but its inspected columns are reference, owner, optional waybill/loan, amount, state, checkout URL and created time. No verified Paystack repayment initializer/webhook/RPC path was established from this schema and current function source. Do not assume the table alone implements a payment lifecycle.
+- Safe interim behavior is to remove the PayFast button and show that online loan repayment is temporarily unavailable, with a support route. Do not re-enable repayment until a dedicated Paystack flow exists with server-side initialization, exact ZAR amount/reference verification, owner + loan locking, atomic loan settlement and wallet-ledger idempotency. Existing loans and wallet balances must remain unchanged.
+
+#### Legacy callback provider-isolation gap
+
+- The deployed `payfast-itn` still contains three callback branches: booking payments, wallet repayments and driver memberships. The driver membership checkout Edge Function currently creates memberships with `provider='paystack'`, but the legacy PayFast ITN membership branch still looks up a membership by UUID and calls `apply_payfast_driver_membership`.
+- The live `apply_payfast_driver_membership` function locks the membership and checks pending status, payment ID and amount, but it does **not** require `driver_memberships.provider='payfast'`. A PayFast callback could therefore attempt to activate a pending membership whose selected provider is Paystack if a matching legacy-format reference were presented and the external PayFast notification validated. This cross-provider isolation must be fixed before retaining any legacy membership callback.
+- The live `apply_payfast_payment` function locks the payment and booking and checks payment status, amount, owner/waybill, card method and booking eligibility, but does **not** require `payment_transactions.provider='payfast'`. The ITN lookup likewise does not filter by provider. Add an explicit provider check in both callback lookup and final locked RPC before any legacy callback is allowed to settle a row.
+- The three PayFast apply RPCs inspected are executable by `service_role` and `postgres` only. Keep them non-public; review the final ACL after any migration. The wallet RPC operates on a PayFast-specific table, but still needs exact legacy-reference scoping and idempotency review.
+- No current staging PayFast rows or memberships were found, but zero rows do not remove the callable endpoint or callback/RPC attack surface.
+
+#### Required implementation order
+
+1. Block new PayFast booking checkout at the server endpoint with a stable retirement response; do not silently redirect an existing PayFast request to Paystack.
+2. Remove stale PayFast booking handler/return/cancel copy and the wallet PayFast button/provider copy from Customer UI. Keep cash as the existing separate method.
+3. Make wallet loan repayment explicitly unavailable until a complete Paystack implementation is built and tested; do not create a fake Paystack link or mark a loan paid from a browser return.
+4. Add provider='payfast' guards to legacy booking and membership callback lookup and to their final locked RPCs. Restrict legacy callbacks to exact pre-existing pending PayFast references only; do not allow callbacks to create attempts or activate Paystack records.
+5. Reconcile any outstanding production legacy references and obtain an approved close-out window before disabling the PayFast ITN. The empty staging snapshot is not evidence that production has no pending attempts.
+6. Add tests for cross-provider callback attempts, unknown references, duplicate callbacks, stale/cancelled references, exact amount/currency/owner, membership provider mismatch, and wallet repayment idempotency.
+7. Keep all provider changes in a separate draft PR and migration proposal. No database function, ACL, secret, provider setting, deployed Edge Function, payment, wallet, membership or live runtime behavior was changed by this audit.
+
+**Release conclusion:** the membership checkout itself is Paystack-backed, but the legacy PayFast callback still has a missing provider-isolation check at the database boundary. Wallet repayments are not Paystack-enabled and the visible PayFast button targets an Edge Function that is not deployed. Current staging has no PayFast transaction, wallet PayFast payment or membership rows, but the PayFast booking initializer and callback remain deployed. These findings require a code + migration remediation PR and separate approved deployment; they do not authorize a live change.
