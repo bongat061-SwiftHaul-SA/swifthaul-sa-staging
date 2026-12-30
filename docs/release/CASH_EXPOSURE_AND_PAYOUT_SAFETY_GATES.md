@@ -402,3 +402,67 @@ This follow-up traces the Company app's actual authentication UI, its account va
 7. Before implementation, identify the documented provisioning method and approval trail for the current two admin accounts, without exposing account email addresses or other personal information in this release document.
 
 **Release conclusion:** the existing Company app is an authenticated, invitation-only workspace, but the invitation/provisioning mechanism itself is not represented in the inspected application code or deployed functions. Treat manual/out-of-band account setup as unverified until its controlled process and audit trail are confirmed. Fleet-owner onboarding should extend the existing Supabase Auth model with a new audited invitation and approval workflow; it must not reuse the driver self-signup claim or grant owner access at initial account creation.
+
+
+### 10.6 Company Admin capability-level permission matrix
+
+This section compares the Company sign-in role set with deployed Edge Function authorization checks and the live profile role constraint. It is a read-only audit of the current staging snapshot. No account, role, permission, payout, refund, dispatch, SOS incident, or database object was changed.
+
+#### Verified deployed capability checks
+
+| Capability / endpoint | Active role accepted by deployed handler | Observed scope and notes |
+|---|---|---|
+| Company workspace sign-in (account-me + auth.js) | admin, dispatcher | Both roles can enter the workspace; the client also requires active account status. Workspace entry is not a global permission grant. |
+| Dispatch operations (dispatch-operations v88) | admin, dispatcher; assigned driver for driver actions | Admin and dispatcher share dispatch review/assignment powers in the inspected handler: counter-offer decisions, assistance decisions, failed-delivery reassignment and assignment. Drivers are scoped to their own assigned deliveries and perform delivery lifecycle actions. |
+| Route planning (dispatch-routes v33) | admin, dispatcher; assigned driver for route execution | Both admin and dispatcher can create/reorder routes. Driver route start/sync is restricted to the authenticated assigned driver. |
+| Company overview (company-overview-admin v6) | admin, company_admin | Read-only dashboard handler; company_admin is not allowed by the current profile CHECK constraint. |
+| Financial overview (admin-financials v40) | admin only | GET-only financial reporting endpoint; dispatcher is rejected. |
+| Driver payout requests/review (driver-payouts v45) | Driver and admin | Driver sees/requests own payout. Admin sees broader payout list and can approve, reject or mark paid through the review RPC. Dispatcher is rejected. Cash reconciliation is checked in the review path. |
+| Paystack payout history (paystack-payouts v30) | Driver and admin | Driver query is self-scoped; admin can read the broader history. The deployed endpoint does not provide a general new payout submission path (legacy direct/weekly submission responds 410). |
+| Booking refund review (refund-admin v34; paystack-refund-admin v26) | admin only | Refund review and provider-refund initiation/completion are restricted to active admin. Dispatcher is rejected. |
+| Customer directory (company-customer-directory v15) | admin, company_admin | Read-only customer directory. The company_admin alias is currently schema-ineligible; dispatcher is rejected. |
+| Legal acceptance register (admin-legal-register v19) | admin only | Read-only legal acceptance evidence register; dispatcher is rejected. |
+| Marketing consent register (admin-marketing-consent v13) | admin only | Reads consent records and permits authenticated admin export/email actions with audit-event writes. Dispatcher is rejected. |
+| Support-agent administration (support-agent-admin v12) | admin, company_admin | Active Company Admin can list/add/remove support agents. It protects the support administrator account from removal/change. Alias is currently schema-ineligible; dispatcher is rejected. |
+| SOS operations (sos-operations v24) | admin, company_admin, dispatcher; fleet owners are scoped to owned active fleets | All three recognised role strings receive global incident scope. Fleet owners are limited to their active owned fleet IDs. This is materially broader for dispatcher than the finance/refund/legal handlers. Alias remains schema-ineligible. |
+| Driver insurance administration (driver-insurance-admin v30) | admin only | Inspected deployed handler checks active admin before listing/reviewing insurance records. |
+| Cash deposit/reconciliation database functions | Authenticated callers can EXECUTE selected SECURITY DEFINER functions | The live ACL exposes create_driver_cash_deposit, reconcile_driver_cash_deposit, record_driver_cash_receipt, and related cash functions to the generic authenticated database role. Their function bodies and caller identity checks must be reviewed individually; an EXECUTE grant alone is not an admin-role boundary. Do not infer Company Admin-only access from function names. |
+
+#### Database permission observations
+
+- The live user_profiles_role_check allows only customer, driver, dispatcher, and admin; the status CHECK allows active, suspended, and pending. Therefore, handler allow-lists that include company_admin are inconsistent with the actual supported role schema.
+- Several sensitive RPCs are service-role-only at the database ACL, including review_driver_payout, review_booking_refund, reserve_paystack_driver_payout, and apply_paystack_payout_event. Their Edge Function wrappers perform the user-role check before calling them. Keep service-role credentials server-side and preserve that wrapper boundary.
+- Route RPCs such as create_dispatch_route and reorder_dispatch_route are also service-role-only; the route Edge Function performs active-session and admin/dispatcher checks before invoking them.
+- Some cash-related SECURITY DEFINER functions have authenticated EXECUTE grants. The database ACL therefore does not itself distinguish driver from dispatcher/admin. Require explicit caller identity, booking ownership/driver assignment, and permitted action checks inside each function, or route privileged actions through a server-only RPC wrapper. Verify this before treating the cash workflow as least-privilege.
+- The audit queried function ACL metadata and selected deployed function bodies. It did not exhaustively prove every caller of every SECURITY DEFINER function or every external service-role integration. Treat uninspected callers as unknown, not absent.
+
+#### Recommended target matrix (policy proposal; not current behaviour)
+
+| Capability | Admin | Dispatcher | Fleet owner |
+|---|---:|---:|---:|
+| Company-wide operational dashboard | Allow | Limited operational view | No |
+| View/assign/reassign deliveries and manage routes | Allow | Allow, audited | No; only own-fleet operational view if separately approved |
+| Customer directory and personal-data export | Allow, purpose/audit logged | No by default | No |
+| Finance overview, cash exposure, reconciliation approval | Allow, dual-control for high-risk actions | No | Own-fleet read-only statements only after owner portal controls exist |
+| Driver payout approval / bank-recipient changes | Allow with step-up and audit | No | No |
+| Refund approval / provider refund | Allow with reason, idempotency and audit | No | No |
+| Tariff and platform-fee changes | Allow with change approval and effective dating | No | No |
+| Legal / POPIA / marketing consent evidence export | Allow, purpose-limited and audited | No by default | No |
+| Support-agent administration | Allow | No | No |
+| SOS incident response | Allow | Allow operational response, but no financial or identity privileges | Own-fleet incidents only |
+| Fleet onboarding, ownership transfer, contract and recipient management | Allow with separate approval/audit | No | Own fleet read/update only after verified owner model exists |
+| User-role, Company Admin and fleet-owner provisioning/revocation | Dedicated highest-trust admin workflow; ideally two-person approval | No | No |
+
+The target matrix is a recommended least-privilege baseline for review, not a grant of permissions. Any dispatcher exception for customer data, exports, SOS global access, or fleet operations must be explicitly justified, bounded, logged and tested.
+
+#### Release blockers and implementation sequence
+
+1. Normalize the role vocabulary. Decide whether admin is the sole Company Admin role or whether a separate company_admin role is genuinely required. Do not add the alias merely to satisfy current handler allow-lists. If adopted, add it through a reviewed migration, controlled provisioning and a complete permission matrix.
+2. Separate dispatch from administration. Keep dispatcher limited to dispatch/route tasks. Remove dispatcher from global SOS scope unless an approved incident-response policy requires it; if retained, make it an explicit operational permission rather than an accidental inheritance of admin powers.
+3. Close the cash RPC boundary. Review every authenticated-executable SECURITY DEFINER cash function and prove its actor/driver/booking constraints. Revoke generic authenticated EXECUTE where browser access is not required; route privileged reconciliation and deposit approvals through active-admin wrappers.
+4. Protect high-risk actions. Require reason codes, immutable actor/time audit, idempotency, and step-up or two-person approval for payout, refund, bank-recipient, tariff, role, and fleet-ownership changes. Read-only views must not imply approval rights.
+5. Make the UI follow the backend matrix. Hide or disable controls that a role cannot use, but treat the server-side handler/RPC as the authoritative enforcement. Add role-by-action integration tests for both allowed and denied roles.
+6. Audit data minimisation. Customer directory, legal, marketing and finance views should expose only fields required for the task; exports need purpose, actor, scope and event history. Dispatcher access should not inherit company-wide personal-data exports.
+7. Complete a source/caller inventory. Trace every authenticated-executable cash function, SECURITY DEFINER function, service-role caller, and admin route before declaring the Company Admin permission model complete.
+
+**Release conclusion:** the current Company workspace has a mixed role model: dispatch is shared by admin/dispatcher, while financial, refund, legal, marketing, insurance and payout approvals are generally admin-only. Several handlers accept the schema-invalid company_admin alias, and SOS grants dispatcher global incident scope. These inconsistencies must be resolved before fleet-owner access or broader Company Admin delegation is enabled. No live permission, schema, account or deployment change was made.
