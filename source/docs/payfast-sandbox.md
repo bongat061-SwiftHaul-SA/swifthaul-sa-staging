@@ -1,3 +1,5 @@
+> **Retired for SwiftHaul:** This is a historical sandbox integration record only. SwiftHaul accepts Paystack as its sole online payment provider. Do not initiate new PayFast payments or deploy the old checkout flow. The callback is retained only for controlled reconciliation of any pre-existing legacy attempts, subject to provider-isolation checks and an approved close-out window. Historical records must not be deleted.
+
 # PayFast sandbox checkout
 
 ## What is implemented
