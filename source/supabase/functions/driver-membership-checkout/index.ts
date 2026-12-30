@@ -33,13 +33,13 @@ Deno.serve(async(req:Request)=>{
  const {data:active,error:activeError}=await db.from("driver_memberships").select("id").eq("driver_user_id",user.id).eq("status","active").gt("ends_at",now).limit(1).maybeSingle();
  if(activeError)return reply(503,{error:"active_membership_lookup_failed"});
  if(active)return reply(409,{error:"premium_membership_already_active"});
- const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at,provider_reference").eq("driver_user_id",user.id).eq("status","pending").eq("provider","paystack").order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:pending,error:pendingError}=await db.from("driver_memberships").select("id,created_at,provider_reference,amount_cents").eq("driver_user_id",user.id).eq("status","pending").eq("provider","paystack").order("created_at",{ascending:false}).limit(1).maybeSingle();
  if(pendingError)return reply(503,{error:"pending_membership_lookup_failed"});
  if(pending){
   if(!pending.provider_reference)return reply(409,{error:"existing_membership_attempt_requires_reconciliation"});
   const previous=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{headers:{"Authorization":"Bearer "+secret},signal:AbortSignal.timeout(12000)});
   const previousPayload=await previous.json().catch(()=>null);
-  if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference||Number(previousPayload?.data?.amount)!==25000&&Number(previousPayload?.data?.amount)!==180000||previousPayload?.data?.currency!=="ZAR")return reply(503,{error:"previous_membership_payment_status_unavailable"});
+  if(!previous.ok||previousPayload?.status!==true||previousPayload?.data?.reference!==pending.provider_reference||Number(previousPayload?.data?.amount)!==Number(pending.amount_cents)||previousPayload?.data?.currency!=="ZAR")return reply(503,{error:"previous_membership_payment_status_unavailable"});
   const previousStatus=String(previousPayload?.data?.status||"");
   if(previousStatus==="success")return reply(409,{error:"membership_payment_verified_awaiting_activation"});
   if(previousStatus!=="failed"&&previousStatus!=="abandoned")return reply(409,{error:"membership_payment_still_pending"});
