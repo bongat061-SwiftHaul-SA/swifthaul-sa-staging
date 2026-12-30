@@ -6,6 +6,10 @@ on:
       - "source/public/customer.js"
       - "source/public/customer.html"
       - "source/public/wallet.js"
+      - "source/supabase/functions/wallet-loan-paystack-checkout/**"
+      - "source/supabase/functions/paystack-webhook/**"
+      - "source/supabase/migrations/*paystack_wallet_loan_repayment*"
+      - "source/tests/paystack-wallet-loan-repayment.mjs"
       - "source/apps/driver/public/index.html"
       - "source/apps/driver/public/premium.js"
       - "source/supabase/functions/payfast-checkout/**"
@@ -31,6 +35,8 @@ jobs:
           node-version: 22
       - name: Run Paystack-only provider regression tests
         run: node --test source/tests/paystack-only-provider-policy.mjs
+      - name: Run Paystack wallet repayment regression tests
+        run: node --test source/tests/paystack-wallet-loan-repayment.mjs
       - name: Check edited browser JavaScript syntax
         run: |
           node --check source/public/customer.js

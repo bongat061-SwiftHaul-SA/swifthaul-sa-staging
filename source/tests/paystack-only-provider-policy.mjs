@@ -32,13 +32,14 @@ test('customer booking UI offers Paystack and cash, never PayFast',async()=>{
   assert.doesNotMatch(html,/payfast/i);
 });
 
-test('wallet UI does not expose a PayFast repayment action',async()=>{
+test('wallet UI exposes Paystack repayment only',async()=>{
   const js=await read('../public/wallet.js');
   const html=await read('../public/customer.html');
   assert.doesNotMatch(js,/payfast/i);
   assert.doesNotMatch(js,/payfast-wallet-checkout/i);
   assert.doesNotMatch(html,/payfast/i);
-  assert.match(js,/swifthaul-sa\.co\.za\/support/);
+  assert.match(js,/wallet-loan-paystack-checkout/);
+  assert.match(js,/Repay with Paystack/);
 });
 
 test('legacy PayFast callback is restricted to PayFast-owned rows',async()=>{
