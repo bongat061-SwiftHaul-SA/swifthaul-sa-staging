@@ -56,6 +56,21 @@ Deno.serve(async(req:Request)=>{
    if(applied!==true)return response(409,"Membership payment is no longer eligible");
    return response(200,"OK");
   }
+  const {data:walletPayment,error:walletPaymentError}=await db.from("wallet_payments")
+   .select("reference,owner_hash,loan_id,amount_cents,state")
+   .eq("reference",ref).maybeSingle();
+  if(walletPaymentError)return response(503,"Wallet repayment lookup failed");
+  if(walletPayment?.loan_id){
+   if(Number(walletPayment.amount_cents)!==amount)return response(400,"Wallet repayment amount mismatch");
+   const {data:applied,error:applyError}=await db.rpc("apply_wallet_loan_paystack_repayment",{
+    p_reference:ref,
+    p_amount_cents:amount,
+    p_payload:{verified:true,reference:ref,amount_cents:amount,currency:"ZAR",event:"charge.success"}
+   });
+   if(applyError){console.error("Paystack wallet repayment apply failed",applyError.message);return response(503,"Wallet repayment could not be saved");}
+   if(applied!==true)return response(409,"Wallet repayment is no longer eligible");
+   return response(200,"OK");
+  }
   const eventWaybill=waybillOf(event.data);
   const verifiedWaybill=waybillOf(v.data);
   if(eventWaybill&&verifiedWaybill&&eventWaybill!==verifiedWaybill)return response(400,"Webhook and verified waybills do not match");
