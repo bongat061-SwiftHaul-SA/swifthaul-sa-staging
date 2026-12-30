@@ -11,6 +11,8 @@ test("Driver Premium checkout requires a confirmed email", () => {
 
 test("Driver Premium persists the validated Paystack checkout URL", () => {
   assert.match(checkout, /provider_checkout_url:\s*checkoutUrl/);
+  assert.match(checkout, /select\("id"\)\.maybeSingle\(\)/);
+  assert.match(checkout, /!savedMembership/);
   assert.match(checkout, /checkoutHost!=="checkout\.paystack\.com"/);
   assert.match(migration, /add column if not exists provider_checkout_url text/i);
 });
