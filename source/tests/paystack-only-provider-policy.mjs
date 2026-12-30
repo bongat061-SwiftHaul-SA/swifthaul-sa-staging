@@ -82,6 +82,15 @@ test('Driver Premium checkout persists and safely recovers the exact Paystack re
   assert.match(checkout,/previousPayload\?\.data\?\.reference!==pending\.provider_reference/);
   assert.match(checkout,/previousPayload\?\.data\?\.amount\)!==Number\(pending\.amount_cents\)/);
   assert.match(checkout,/checkoutHost!=="checkout\.paystack\.com"/);
+  assert.match(checkout,/user\.email_confirmed_at/);
+  assert.match(checkout,/reference="SHDRV-"/);
+  assert.match(checkout,/payload\?\.data\?\.reference!==reference/);
+  assert.match(checkout,/paystack_initialization_unconfirmed/);
+  assert.match(checkout,/reconciliation_required:true/);
+  assert.match(checkout,/select\("id"\)\.maybeSingle\(\)/);
+  assert.match(checkout,/membership_attempt_changed_retry/);
+  assert.match(checkout,/activeAfterCancel/);
+  assert.match(checkout,/pendingAfterCancel/);
   assert.match(webhook,/provider_reference!==ref/);
   assert.match(webhook,/m\.provider_reference/);
 });
