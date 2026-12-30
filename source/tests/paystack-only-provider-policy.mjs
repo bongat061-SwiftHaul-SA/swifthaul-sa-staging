@@ -41,6 +41,17 @@ test('wallet UI does not expose a PayFast repayment action',async()=>{
   assert.match(js,/swifthaul-sa\.co\.za\/support/);
 });
 
+test('legacy PayFast documentation is archived and contains no active setup instructions',async()=>{
+  const booking=await read('../docs/payfast-sandbox.md');
+  const wallet=await read('../docs/payfast-wallet-repayments.md');
+  for(const source of [booking,wallet]){
+    assert.match(source,/Archived:/);
+    assert.match(source,/SwiftHaul does not use PayFast/);
+    assert.match(source,/retained unchanged for audit/i);
+    assert.doesNotMatch(source,/sandbox\.payfast\.co\.za|PAYFAST_MERCHANT|PayFast \(Sandbox\)/i);
+  }
+});
+
 test('PayFast callbacks and legacy settlement RPCs are permanently disabled',async()=>{
   const itn=await read('../supabase/functions/payfast-itn/index.ts');
   const migration=await read('../supabase/migrations/20261230010000_retire_payfast_new_checkout_and_guard_legacy_callbacks.sql');
