@@ -365,3 +365,40 @@ Before enabling the fleet portal:
 7. Reconcile the migration source path and exact current migration lineage before proposing a schema change. The live staging migration ledger contains the fleet foundation migration, but the repository file lookup for its historical path was not available in this pass; do not invent a migration filename or replay an unverified migration.
 
 **Release status:** fleet-owner identity onboarding is not ready. Keep fleet portal sign-in, fleet CRUD, contract management, recipient setup, and payout actions unavailable until the role and ownership model is implemented, reviewed, and tested. No live schema change or deployment was made.
+
+
+### 10.5 Existing Company Admin account provisioning and invitation process
+
+This follow-up traces the Company app's actual authentication UI, its account validation path, the PIN migration, and the deployed admin-facing account functions. This is a source/metadata audit only; no invitation, account, password, PIN, role, or Auth user was created or changed.
+
+#### Company app authentication behaviour
+
+- `source/apps/company/public/auth.js` uses the normal Supabase Auth client with email/password sign-in, session persistence, token refresh, password recovery, and reset. It does not call `auth.admin.createUser`, `inviteUserByEmail`, or any account-invitation endpoint.
+- The Company app's signup mode is deliberately blocked: when the form is submitted in signup mode, it throws `Company accounts are created by an administrator.`; the signup control is hidden for the Company app. The same file only exposes public self-registration for the Driver app.
+- After password or PIN sign-in, the client calls the deployed `account-me` function. The Company app accepts only `admin` and `dispatcher` roles, then requires `accountStatus === 'active'`. Suspended accounts are rejected by the server; pending accounts are returned by `account-me` but are rejected by the Company client.
+- Company PIN setup is a convenience for an already authenticated Company account. The live PIN migration limits Company PIN eligibility to active `admin` or `dispatcher` profiles with confirmed email. PIN setup does not create an account or grant a role.
+
+#### Administrative account creation and role assignment
+
+- The deployed Edge Function inventory and inspected Company/Admin functions did not reveal a supported Company Admin invitation, Auth user creation, role assignment, or role revocation workflow. The inspected `driver-admin` is gated by an already-active `admin` profile and manages driver onboarding; it is not an admin-user manager.
+- The signup notification/admin function reads existing customer and driver accounts for review and sends notifications to existing active admin recipients. It does not create Company accounts or promote users.
+- The live profile table grants direct profile writes only to `postgres`, `service_role`, and the Supabase Auth service's signup INSERT policy. There is no ordinary authenticated-client profile update policy. The only identified application-level role promotion is the tightly scoped customer-to-driver signup-intent claim; it cannot create an admin or dispatcher.
+- Consequently, the Company app proves that Company accounts are administrator-created, but the reviewed repository and deployed functions do not establish *how* the existing admin/dispatcher Auth users were originally provisioned. They may have been created out of band (for example through a controlled Supabase Auth administration process), but that provenance must be confirmed from the authorised account-provisioning records rather than assumed. No account-level audit log or invitation record was found in the inspected flow.
+
+#### Role-scope inconsistency
+
+- The Company login UI and Company PIN migration permit both `admin` and `dispatcher` to enter the Company workspace.
+- Several sensitive Company Admin endpoints and database functions require exactly `admin`, while dispatch operations explicitly permit `admin` and `dispatcher`. Some other handlers also test the unsupported `company_admin` alias. This means that successful Company sign-in is not proof that a user is authorised for every Company workspace action. The effective role matrix needs to be documented per capability and enforced server-side.
+- The shared fleet app helper `requireCompanyAdmin` currently requires exactly an active `admin` profile. Do not broaden it to `dispatcher` or `company_admin` simply to make fleet pages work.
+
+#### Recommended reuse for fleet-owner onboarding
+
+1. Reuse the same Supabase Auth identity and email-confirmation/session model. Fleet owners should not receive a second password store or a client-side role selector.
+2. Add an explicit Company Admin-only invitation workflow as a new, separately reviewed capability. It should create an Auth invitation or a restricted pending account without granting fleet-owner access until the invitation is accepted and the legal/business checks are complete.
+3. Make the final owner-role assignment a single server-side transaction/RPC with an explicit, authenticated active-admin actor; verify the invited Auth user, confirmed email, pending state, reviewed evidence, and fleet ownership binding. Write an immutable audit event and enforce idempotency.
+4. Keep role creation/revocation separate from the public signup trigger. Never let a user promote themselves by changing signup metadata, user-editable profile fields, or a request body.
+5. Define and test the permission matrix for `admin`, `dispatcher`, and `fleet_owner`. Separate operational dispatch privileges from company-wide financial, recipient-bank, contract, and payout controls. Do not inherit the broad SOS dispatcher scope for financial access.
+6. Add an auditable process for invitation expiry, resend, cancellation, owner departure, account suspension, fleet ownership transfer, and role revocation. Revoke fleet access server-side immediately when the account is suspended or ownership is removed.
+7. Before implementation, identify the documented provisioning method and approval trail for the current two admin accounts, without exposing account email addresses or other personal information in this release document.
+
+**Release conclusion:** the existing Company app is an authenticated, invitation-only workspace, but the invitation/provisioning mechanism itself is not represented in the inspected application code or deployed functions. Treat manual/out-of-band account setup as unverified until its controlled process and audit trail are confirmed. Fleet-owner onboarding should extend the existing Supabase Auth model with a new audited invitation and approval workflow; it must not reuse the driver self-signup claim or grant owner access at initial account creation.
