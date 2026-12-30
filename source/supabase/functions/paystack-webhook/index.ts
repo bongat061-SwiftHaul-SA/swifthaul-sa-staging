@@ -42,10 +42,11 @@ Deno.serve(async(req:Request)=>{
   if(eventMembershipId&&verifiedMembershipId&&eventMembershipId!==verifiedMembershipId)return response(400,"Webhook and verified membership IDs do not match");
   const membershipId=eventMembershipId||verifiedMembershipId;
   if(membershipId){
-   const {data:m,error:lookupError}=await db.from("driver_memberships").select("id,plan,amount_cents,status,provider,provider_payment_id").eq("id",membershipId).maybeSingle();
+   const {data:m,error:lookupError}=await db.from("driver_memberships").select("id,plan,amount_cents,status,provider,provider_payment_id,provider_reference").eq("id",membershipId).maybeSingle();
    if(lookupError)return response(503,"Membership lookup failed");
    if(!m)return response(404,"Membership reference not found");
    if(m.provider!=="paystack")return response(409,"Membership payment provider mismatch");
+   if(m.provider_reference!==ref)return response(409,"Membership checkout reference mismatch");
    const expected=m.plan==="monthly"?25000:m.plan==="yearly"?180000:0;
    if(!expected||Number(m.amount_cents)!==expected||amount!==expected)return response(400,"Membership amount mismatch");
    if(m.status==="active"&&m.provider_payment_id===ref)return response(200,"OK");
