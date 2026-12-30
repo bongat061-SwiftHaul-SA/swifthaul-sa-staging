@@ -83,13 +83,29 @@ Deno.serve(async(req:Request)=>{
    await db.from("customer_bookings").update({payment_method:"dispatch"}).eq("waybill",b.waybill).eq("status","accepted").eq("payment_method","card").is("paid_at",null);
    return reply(503,{error:"payment_record_create_failed"});
  }
- const response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:u.user.email,amount:amountCents,currency:"ZAR",reference,callback_url:callback+"?payment=paystack_return&reference="+encodeURIComponent(reference),metadata:{booking_waybill:b.waybill,payment_id:created.id,platform:"swifthaul_sa"}}),signal:AbortSignal.timeout(15000)});
- const payload=await response.json().catch(()=>null);
- if(!response.ok||payload?.status!==true||!payload?.data?.authorization_url){
-   await db.from("payment_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",created.id).eq("status","pending");
-   await db.from("customer_bookings").update({payment_method:"dispatch"}).eq("waybill",b.waybill).eq("status","accepted").eq("payment_method","card").is("paid_at",null);
-   return reply(502,{error:"paystack_initialization_failed"});
+ let response:Response|undefined,payload:any=null;
+ try{
+   response=await fetch("https://api.paystack.co/transaction/initialize",{method:"POST",headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify({email:u.user.email,amount:amountCents,currency:"ZAR",reference,callback_url:callback+"?payment=paystack_return&reference="+encodeURIComponent(reference),metadata:{booking_waybill:b.waybill,payment_id:created.id,platform:"swifthaul_sa"}}),signal:AbortSignal.timeout(15000)});
+   payload=await response.json().catch(()=>null);
+ }catch(error){
+   // The request may have reached Paystack even if the network response was lost.
+   // Keep this exact reference pending so the next request verifies it before retrying.
+   console.error("Paystack initialization response is ambiguous",String(error));
+   return reply(503,{error:"paystack_initialization_unconfirmed",reference,reconciliation_required:true,message:"Your payment request may have reached Paystack. Do not start another payment. Retry checkout to verify the original reference, or contact SwiftHaul Support if the status remains unresolved."});
  }
- await db.from("payment_transactions").update({paystack_access_code:payload.data.access_code,provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",created.id);
- return reply(200,{provider:"paystack",currency:"ZAR",amount_cents:amountCents,reference,authorization_url:payload.data.authorization_url,access_code:payload.data.access_code,mode});
+ const checkoutUrl=String(payload?.data?.authorization_url||"");
+ let checkoutHost="";try{checkoutHost=new URL(checkoutUrl).hostname;}catch{}
+ if(!response.ok||payload?.status!==true||!/^https:\/\//i.test(checkoutUrl)||checkoutHost!=="checkout.paystack.com"){
+   // Even an error response can follow a provider-side acceptance. Do not mark
+   // the payment failed or reset the booking choice until verification proves
+   // the reserved reference is terminal and unsuccessful.
+   console.error("Paystack initialization was not confirmed",response.status);
+   return reply(503,{error:"paystack_initialization_unconfirmed",reference,reconciliation_required:true,message:"Your payment request may have reached Paystack. Do not start another payment. Retry checkout to verify the original reference, or contact SwiftHaul Support if the status remains unresolved."});
+ }
+ const {error:checkoutSaveError}=await db.from("payment_transactions").update({paystack_access_code:payload.data.access_code,provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",created.id).eq("status","pending");
+ if(checkoutSaveError){
+   console.error("Paystack checkout details could not be saved",checkoutSaveError.message);
+   return reply(503,{error:"paystack_checkout_saved_pending_reconciliation",reference,reconciliation_required:true,message:"Paystack created a checkout request, but SwiftHaul could not save its checkout details. Do not start another payment. Retry checkout to verify this reference or contact Support."});
+ }
+ return reply(200,{provider:"paystack",currency:"ZAR",amount_cents:amountCents,reference,authorization_url:checkoutUrl,access_code:payload.data.access_code,mode});
 });
