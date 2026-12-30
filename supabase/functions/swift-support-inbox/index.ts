@@ -55,6 +55,11 @@ async function db(path: string, method = "GET", body?: unknown) {
 async function sendSupportReplyPush(userId: string | null, conversationId: string) {
   if (!userId || !serviceKey || !supabaseUrl) return;
   try {
+    const profiles = await db(`user_profiles?id=eq.${encodeURIComponent(userId)}&select=role,account_status&limit=1`);
+    const role = profiles?.[0]?.role;
+    const appId = role === "customer" ? "za.co.swifthaul.customer"
+      : role === "driver" ? "za.co.swifthaul.driver" : null;
+    if (!appId || profiles?.[0]?.account_status !== "active") return;
     const response = await fetch(`${supabaseUrl}/functions/v1/push-notifications`, {
       method: "POST",
       headers: {
@@ -65,6 +70,7 @@ async function sendSupportReplyPush(userId: string | null, conversationId: strin
       body: JSON.stringify({
         action: "send",
         user_id: userId,
+        app_id: appId,
         title: "New SwiftHaul Support reply",
         body: "You have a new reply from SwiftHaul Support. Sign in to view it.",
         url: "/support/#support-account-title",
@@ -177,7 +183,7 @@ async function sendWhatsAppSupportTemplate(phone: string, name: string, language
   return { providerMessageId, preview: template.bodyText.replace(/{{\s*(\d+)\s*}}/g, (_: string, index: string) => parameters[Number(index) - 1] || "") };
 }
 
-async function requireAgent(req: Request) {
+async function requireAgent(req: Request, sessionId?: string, requireLiveSession = true) {
   const auth = req.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ") || !publicKey) throw new Error("Support agent sign-in is required.");
   const response = await fetch(`${supabaseUrl}/auth/v1/user`, { headers: { apikey: publicKey, Authorization: auth } });
@@ -186,11 +192,16 @@ async function requireAgent(req: Request) {
   const email = String(user.email || "").trim().toLowerCase();
   if (!email) throw new Error("Your account does not have a verified email address.");
   const [access, profiles] = await Promise.all([
-    db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,display_name,support_role&limit=1`),
+    db(`support_agents?email=eq.${encodeURIComponent(email)}&is_active=eq.true&select=email,display_name,support_role,user_id&limit=1`),
     db(`user_profiles?id=eq.${user.id}&select=account_status&limit=1`),
   ]);
-  if (!access?.length) throw new Error("This account is not authorised for SwiftHaul support.");
+  if (!access?.length || access[0].user_id !== user.id) throw new Error("This account is not authorised for SwiftHaul support.");
   if (!profiles?.length || profiles[0].account_status !== "active") throw new Error("Your SwiftHaul account is not active. Contact Company Admin.");
+  if (requireLiveSession) {
+    if (typeof sessionId !== "string" || !/^[0-9a-f-]{36}$/i.test(sessionId)) throw new Error("Your live support workspace session is required. Sign in again.");
+    const live = await db(`support_agent_sessions?id=eq.${sessionId}&agent_user_id=eq.${user.id}&session_status=eq.online&last_seen_at=gte.${encodeURIComponent(new Date(Date.now()-90000).toISOString())}&select=id&limit=1`);
+    if (!live?.length) throw new Error("Your support workspace session has ended. Sign in again.");
+  }
   return { ...user, supportAccess: access[0] };
 }
 
@@ -361,18 +372,18 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, conversationId, status: currentConversation.status, messages: messages || [], avatars, agent_profile: agentProfile }, 200, origin);
     }
 
-    const agent = await requireAgent(req);
+    const agent = await requireAgent(req, input?.sessionId);
     if (action === "agent_list") {
-      const conversations = await db("support_conversations?status=in.(waiting,human)&select=id,customer_name,customer_email,status,assigned_agent,last_message_at,created_at&order=last_message_at.desc&limit=100");
-      return json({ success: true, agent: { email: agent.email, display_name: agent.supportAccess.display_name, role: agent.supportAccess.support_role }, conversations: conversations || [] }, 200, origin);
+      const conversations = await db(`support_conversations?status=in.(waiting,human)&or=(assigned_agent.is.null,assigned_agent.eq.${agent.id})&select=id,customer_name,status,assigned_agent,last_message_at,created_at&order=last_message_at.desc&limit=100`);
+      const safeQueue = (conversations || []).map((item: any) => item.assigned_agent === agent.id ? item : { ...item, customer_name: null });
+      return json({ success: true, agent: { email: agent.email, display_name: agent.supportAccess.display_name, role: agent.supportAccess.support_role }, conversations: safeQueue }, 200, origin);
     }
     if (action === "agent_poll") {
       const id = String(input?.conversationId || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
-      const [conversations, messages] = await Promise.all([
-        db(`support_conversations?id=eq.${id}&select=id,status,customer_name,customer_email,assigned_agent,channel&limit=1`),
-        db(`support_messages?conversation_id=eq.${id}&select=id,sender_type,sender_user_id,body,created_at,channel,delivery_status&order=created_at.asc&limit=200`),
-      ]);
+      const conversations = await db(`support_conversations?id=eq.${id}&assigned_agent=eq.${agent.id}&select=id,status,customer_name,customer_email,assigned_agent,channel&limit=1`);
+      if (!conversations?.length) return json({ success: false, message: "This case is not assigned to your support account." }, 403, origin);
+      const messages = await db(`support_messages?conversation_id=eq.${id}&select=id,sender_type,sender_user_id,body,created_at,channel,delivery_status&order=created_at.asc&limit=200`);
       if (!conversations?.length) return json({ success: false, message: "Conversation not found." }, 404, origin);
       const avatars = await conversationAvatars(conversations[0], messages || []);
       return json({ success: true, conversation: conversations[0], messages: messages || [], avatars }, 200, origin);
@@ -380,8 +391,8 @@ Deno.serve(async (req: Request) => {
     if (action === "agent_claim") {
       const id = String(input?.conversationId || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
-      const updated = await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id });
-      if (!updated?.length) return json({ success: false, message: "Conversation not found." }, 404, origin);
+      const updated = await db(`support_conversations?id=eq.${id}&or=(assigned_agent.is.null,assigned_agent.eq.${agent.id})`, "PATCH", { status: "human", ai_paused: true, assigned_agent: agent.id });
+      if (!updated?.length) return json({ success: false, message: "This case has already been claimed by another agent or is unavailable. Refresh the queue." }, 409, origin);
       return json({ success: true, conversation: updated[0] }, 200, origin);
     }
     if (action === "agent_templates") {
@@ -390,7 +401,7 @@ Deno.serve(async (req: Request) => {
       const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,assigned_agent&limit=1`);
       const conversation = conversations?.[0];
       if (!conversation || conversation.status === "closed" || conversation.channel !== "whatsapp") return json({ success: false, message: "Approved templates are available only for open WhatsApp conversations." }, 409, origin);
-      if (!["waiting", "human"].includes(conversation.status) || (conversation.assigned_agent && conversation.assigned_agent !== agent.id)) return json({ success: false, message: "Claim this conversation before selecting a WhatsApp template." }, 409, origin);
+      if (!["waiting", "human"].includes(conversation.status) || conversation.assigned_agent !== agent.id) return json({ success: false, message: "You must be assigned to this case before selecting a WhatsApp template." }, 409, origin);
       const preference = await db(`whatsapp_contact_preferences?phone_e164=eq.${encodeURIComponent(conversation.customer_phone || "")}&select=opted_out&limit=1`);
       if (preference?.[0]?.opted_out === true) return json({ success: false, message: "This customer has opted out of WhatsApp messages." }, 409, origin);
       const templates = await fetchApprovedUtilityTemplates();
@@ -408,7 +419,7 @@ Deno.serve(async (req: Request) => {
       const conversations = await db(`support_conversations?id=eq.${id}&select=id,status,channel,customer_phone,assigned_agent,ai_paused&limit=1`);
       const conversation = conversations?.[0];
       if (!conversation || conversation.status === "closed" || conversation.channel !== "whatsapp") return json({ success: false, message: "This WhatsApp conversation is unavailable or closed." }, 409, origin);
-      if (!["waiting", "human"].includes(conversation.status) || (conversation.assigned_agent && conversation.assigned_agent !== agent.id)) return json({ success: false, message: "A human agent must claim this conversation before sending a template." }, 409, origin);
+      if (!["waiting", "human"].includes(conversation.status) || conversation.assigned_agent !== agent.id) return json({ success: false, message: "You must be assigned to this case before sending a template." }, 409, origin);
       if (!conversation.customer_phone || !/^\+[1-9][0-9]{7,14}$/.test(conversation.customer_phone)) return json({ success: false, message: "This conversation has no valid WhatsApp customer number." }, 409, origin);
       const previous = await db(`support_messages?conversation_id=eq.${id}&idempotency_key=eq.${idempotencyKey}&select=id,delivery_status,provider_message_id&limit=1`);
       if (previous?.length) {
@@ -468,6 +479,7 @@ Deno.serve(async (req: Request) => {
       if (!conversations?.length || conversations[0].status === "closed") return json({ success: false, message: "This conversation is unavailable or closed." }, 409, origin);
       const conversation = conversations[0];
 
+      if (conversation.assigned_agent !== agent.id) return json({ success: false, message: "You must claim and be assigned to this case before replying." }, 409, origin);
       if (conversation.channel === "whatsapp") {
         if (!["waiting", "human"].includes(conversation.status)) return json({ success: false, message: "A human agent must be requested before a WhatsApp support reply can be sent." }, 409, origin);
         const idempotencyKey = String(input?.idempotencyKey || "");
@@ -571,7 +583,8 @@ Deno.serve(async (req: Request) => {
     if (action === "agent_close") {
       const id = String(input?.conversationId || "");
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ success: false, message: "Conversation not found." }, 400, origin);
-      await db(`support_conversations?id=eq.${id}`, "PATCH", { status: "closed", updated_at: new Date().toISOString() });
+      const closed = await db(`support_conversations?id=eq.${id}&assigned_agent=eq.${agent.id}&status=neq.closed`, "PATCH", { status: "closed", updated_at: new Date().toISOString() });
+      if (!closed?.length) return json({ success: false, message: "You must be assigned to this open case before closing it." }, 403, origin);
       return json({ success: true }, 200, origin);
     }
     return json({ success: false, message: "Unknown support action." }, 400, origin);
