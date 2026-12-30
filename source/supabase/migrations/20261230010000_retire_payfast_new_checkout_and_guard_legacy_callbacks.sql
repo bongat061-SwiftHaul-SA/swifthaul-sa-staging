@@ -43,7 +43,7 @@ revoke all on function public.apply_payfast_wallet_repayment(uuid, text, numeric
   from public, anon, authenticated, service_role;
 
 -- Prevent concurrent Paystack Premium checkouts for one driver.
--- Legacy PayFast pending rows are excluded and remain available for reconciliation.
+-- Historical PayFast rows are excluded from the pending Paystack index and retained for audit only.
 create unique index if not exists driver_memberships_one_pending_paystack_per_driver
   on public.driver_memberships(driver_user_id)
   where status = 'pending' and provider = 'paystack';
