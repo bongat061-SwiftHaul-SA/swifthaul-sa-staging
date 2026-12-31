@@ -43,13 +43,24 @@ if (app === 'driver' || app === 'company') {
     .driver-customer-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;background:#dce3e9;color:#17212d;display:grid;place-items:center;font-weight:900}
     .driver-customer-meta{min-width:0}.driver-customer-meta small,.driver-customer-meta strong{display:block}
     .driver-customer-meta small{font-size:10px;letter-spacing:.08em;color:#aebdca}.driver-customer-meta strong{font-size:14px;overflow-wrap:anywhere}
-    @media(max-width:520px){.driver-offer-sheet{padding:15px;border-radius:20px 20px 16px 16px}.driver-offer-sheet-stat strong{font-size:15px}}
+    #dispatches .operations-list>.order{padding:13px;border-radius:17px;margin:10px 0;box-shadow:0 7px 22px #0002}
+    #dispatches .driver-parcel-waybill{font-size:12px;letter-spacing:.08em;opacity:.78;margin:0 0 8px}
+    #dispatches .driver-parcel-route{display:grid;gap:8px;margin:8px 0}
+    #dispatches .driver-parcel-stop{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:11px;background:#1b2937}
+    #dispatches .driver-next-step{padding:12px;border-radius:13px;background:#202f3e;margin-top:10px}
+    #dispatches .driver-next-step-label{font-size:10px;letter-spacing:.1em}
+    #dispatches .driver-delivery-details{margin:8px 0}
+    #dispatches .driver-tracking{margin-top:10px}
+    #dispatches .driver-stacked-offers>.order{padding:12px;border-radius:14px}
+    @media(max-width:520px){.driver-offer-sheet{padding:15px;border-radius:20px 20px 16px 16px}.driver-offer-sheet-stat strong{font-size:15px}#dispatches .operations-list>.order{padding:11px;margin:8px 0}}
   `;
   document.head.append(offerSheetStyle);
   const offerSheetCard = document.createElement('section');
   offerSheetCard.className = 'driver-offer-sheet';
   offerSheet.append(offerSheetCard);
   document.body.append(offerSheet);
+  offerSheet.addEventListener('click',event=>{if(event.target===offerSheet)closeOfferSheet();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!offerSheet.hidden)closeOfferSheet();});
   function closeOfferSheet(){offerSheet.hidden=true;}
   function showOfferSheet(offer,booking,currentNet){
     offerSheetCard.replaceChildren();
@@ -172,10 +183,7 @@ if (app === 'driver' || app === 'company') {
       const currentNet = currentOrders.filter(o => !['delivered','failed','cancelled'].includes(o.status)).reduce((sum,o)=>sum+Number(o.price||0)*0.75,0);
       const freshOffer=offers.find(offer=>!seenOfferIds.has(String(offer.id)));
       offers.forEach(offer=>seenOfferIds.add(String(offer.id)));
-      if(freshOffer&&!offerSheet.hidden){
-        const freshBooking=Array.isArray(freshOffer.customer_bookings)?freshOffer.customer_bookings[0]:freshOffer.customer_bookings||{};
-        showOfferSheet(freshOffer,freshBooking,currentNet);
-      }else if(freshOffer){
+      if(freshOffer){
         const freshBooking=Array.isArray(freshOffer.customer_bookings)?freshOffer.customer_bookings[0]:freshOffer.customer_bookings||{};
         showOfferSheet(freshOffer,freshBooking,currentNet);
       }
@@ -1088,6 +1096,11 @@ if (app === 'driver' || app === 'company') {
   document.addEventListener('account-ready', () => { active = true; load(); });
   document.addEventListener('account-cleared', () => {
     active = false;
+    closeOfferSheet();
+    seenOfferIds.clear();
+    for(const timer of offerCountdowns)clearInterval(timer);
+    offerCountdowns=[];
+    offerPanel.replaceChildren();
     requestNumber++;
     for (const cleanup of activeTrackingCleanups) cleanup();
     activeTrackingCleanups.clear();
@@ -1097,6 +1110,8 @@ if (app === 'driver' || app === 'company') {
   });
   document.addEventListener('guest-preview', () => {
     active = false;
+    closeOfferSheet();
+    seenOfferIds.clear();
     requestNumber++;
     list.replaceChildren();
     historyList()?.replaceChildren();
