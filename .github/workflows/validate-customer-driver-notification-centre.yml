@@ -18,7 +18,12 @@ jobs:
           node-version: 22
       - name: Check notification centre JavaScript
         working-directory: source
-        run: node --check public/notification-inbox.js
+        run: |
+          node --check public/notification-inbox.js
+          node --check apps/company/public/company-notification-inbox.js
+          node --check public/customer-pages.js
+          node --check apps/driver/public/section-pages.js
+          node --check apps/company/public/section-pages.js
       - name: Check notification centre wiring and access safeguards
         working-directory: source
         run: node tests/customer-driver-notification-centre.cjs
