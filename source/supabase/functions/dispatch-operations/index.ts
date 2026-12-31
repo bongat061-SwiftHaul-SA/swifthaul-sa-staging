@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
     const { data: driver } = isDriver
       ? await admin.from("driver_profiles").select("verification_status,availability_status,allow_stacked_orders,vehicle_type,average_rating,total_ratings,on_time_percentage,completion_percentage,performance_score,performance_tier").eq("user_id", actorId).maybeSingle()
       : { data: null };
-    let driverProfileForUI=driver;
+    let driverProfileForUI:Record<string,unknown>|null=driver as Record<string,unknown>|null;
     if(isDriver&&driver){
       const vehicleKey=/motor/i.test(String(driver.vehicle_type||""))?"motorbike"
         :/bakkie|van|panel/i.test(String(driver.vehicle_type||""))?"bakkie/panel van"
