@@ -122,6 +122,27 @@ Deno.serve(async req => {
     const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id});
     if(acceptError||!accepted?.accepted) return reply(409,{error:acceptError?.message||"delivery_already_assigned"});
     await db.from("delivery_status_events").insert({waybill:offer.waybill,actor_user_id:actor,previous_status:"pending",new_status:"assigned",notes:"Accepted driver dispatch offer"});
+    // Keep the customer informed when an offer-based assignment is accepted,
+    // matching the notification sent by the standard dispatch-operations path.
+    const {data:acceptedBooking}=await db.from("customer_bookings")
+      .select("owner_hash").eq("waybill",offer.waybill).maybeSingle();
+    const customerId=String(acceptedBooking?.owner_hash||"");
+    if(/^[0-9a-f-]{36}$/i.test(customerId)){
+      try{
+        const response=await fetch(url+"/functions/v1/push-notifications",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+service,apikey:anon,"Content-Type":"application/json"},
+          body:JSON.stringify({
+            action:"send",user_id:customerId,
+            title:"Your driver accepted the delivery",
+            body:"Your driver has accepted your delivery and is on the way to pickup.",
+            url:"./customer.html?page=tracking&waybill="+encodeURIComponent(String(offer.waybill)),
+            tag:String(offer.waybill)+"-driver-accepted"
+          })
+        });
+        if(!response.ok)console.error("Accepted-offer customer notification failed",response.status,await response.text());
+      }catch(error){console.error("Accepted-offer customer notification unavailable",String(error));}
+    }
     return reply(200,{accepted:true,waybill:offer.waybill});
   }
   if(body.action==="next_offer") {
