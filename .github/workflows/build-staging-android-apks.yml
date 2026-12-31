@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - fix/android-native-fcm-three-apps-20261231
     paths:
       - "source/public/**"
       - "source/apps/driver/**"
