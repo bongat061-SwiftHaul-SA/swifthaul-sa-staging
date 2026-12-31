@@ -533,7 +533,8 @@
     }).catch(error => {
       $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : (error.message || 'Could not get your location. Place a pin manually instead.');
     });
-    mapSizeObserver.observe(stage);
+  });
+  mapSizeObserver.observe(stage);
   }
   const revealObserver = new MutationObserver(() => {
     if (!workspace?.hidden) {
