@@ -150,6 +150,7 @@ jobs:
       - name: Configure Firebase Android app
         env:
           EXPECTED_APP_ID: ${{ matrix.appId }}
+          APP_PATH: ${{ matrix.path }}
         run: |
           python3 - <<'PY'
           import json, os
@@ -185,7 +186,8 @@ jobs:
               }],
               "configuration_version": "1"
           }
-          destination = Path("android/app/google-services.json")
+          android = Path(os.environ["APP_PATH"]) / "android"
+          destination = android / "app/google-services.json"
           destination.parent.mkdir(parents=True, exist_ok=True)
           destination.write_text(json.dumps(config, separators=(",", ":")) + "\n")
           print(f"Firebase Android configuration generated and validated for {expected}.")
@@ -195,8 +197,9 @@ jobs:
           from pathlib import Path
           import re
 
-          root_gradle = Path("android/build.gradle")
-          app_gradle = Path("android/app/build.gradle")
+          android = Path(os.environ["APP_PATH"]) / "android"
+          root_gradle = android / "build.gradle"
+          app_gradle = android / "app/build.gradle"
           root = root_gradle.read_text()
           if "com.google.gms:google-services" not in root:
               updated, count = re.subn(
