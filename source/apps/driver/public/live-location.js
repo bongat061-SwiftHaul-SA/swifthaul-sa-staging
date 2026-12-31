@@ -18,7 +18,7 @@
       return;
     }
     if (!navigator.geolocation) { failure({ code: 2, message: "Location is not supported on this device." }); return; }
-    getCurrentPosition(success, failure, options);
+    navigator.geolocation.getCurrentPosition(success, failure, options);
   };
 
   async function locationRequest(body) {
