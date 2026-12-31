@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
     // Expose only the identities needed for an authorised delivery view.
     // Avatar URLs come from auth metadata and are limited to HTTPS URLs.
     const identityIds=[...new Set((orders as Array<Record<string,unknown>>).flatMap(order=>[
-      isDriver?String(order.owner_hash||""): "",
+      (isDriver||isDispatcher)?String(order.owner_hash||""): "",
       isDispatcher?String(order.driver_user_id||""): ""
     ]).filter(id=>/^[0-9a-f-]{36}$/i.test(id)))];
     const identityMap=new Map<string,{name:string;avatar_url:string|null}>();
