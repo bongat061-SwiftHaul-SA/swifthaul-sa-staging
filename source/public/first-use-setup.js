@@ -28,7 +28,7 @@
     const locate = makeButton("Enable location");
     const skip = makeButton("Skip for now");
     status = document.createElement("p"); status.setAttribute("role","status"); status.setAttribute("aria-live","polite"); status.style.cssText="min-height:18px;margin:4px 0 0;color:#c5ced8;font-size:12px;line-height:1.5";
-    const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
+    const note = document.createElement("p"); note.textContent = "You can continue without either permission. Your device or browser will ask before granting access."; note.style.cssText="margin:12px 0 0;color:#9eabb9;font-size:11px;line-height:1.5";
     notify.addEventListener("click", async () => {
       if (!supportedPush()) { status.textContent = "Push notifications are not supported by this browser or device."; return; }
       notify.disabled = true;
