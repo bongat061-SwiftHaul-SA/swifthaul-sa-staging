@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
     const resendKey=Deno.env.get("RESEND_API_KEY");
     if(email&&resendKey){
       const safe=(value:string)=>value.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]||ch));
-      const html="<div style='font-family:Arial,sans-serif;color:#17241f'><h2>"+safe(subject)+"</h2><p>"+safe(message)+"</p><p><strong>Delivery:</strong> "+safe(String(order.waybill))+"</p><p><strong>Pickup:</strong> "+safe(String(order.pickup||""))+"</p><p><strong>Delivery address:</strong> "+safe(String(order.dropoff||""))+"</p><p>SwiftHaul SA</p></div>";
+      const html="<div style='font-family:Arial,sans-serif;color:#17241f'><h2>"+safe(subject)+"</h2><p>"+safe(message)+"</p><p><strong>Delivery:</strong> "+safe(String(orderRecord.waybill))+"</p><p><strong>Pickup:</strong> "+safe(String(orderRecord.pickup||""))+"</p><p><strong>Delivery address:</strong> "+safe(String(orderRecord.dropoff||""))+"</p><p>SwiftHaul SA</p></div>";
       try{
         const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:Deno.env.get("AUTH_EMAIL_FROM")||"SwiftHaul SA <onboarding@resend.dev>",to:[email],subject:"SwiftHaul update · "+subject,html})});
         if(!response.ok)console.error("Customer milestone email failed",response.status,await response.text());
