@@ -42,10 +42,12 @@ jobs:
         run: |
           set -euo pipefail
           grep -Fq "showOfferSheet" source/apps/driver/public/operations.js
+          grep -Fq "loadIncomingOffers(latestDriverOrders)" source/apps/driver/public/operations.js
           grep -Fq "driver-customer-identity" source/apps/driver/public/operations.js
           grep -Fq "customer_display" source/supabase/functions/dispatch-operations/index.ts
           grep -Fq "driver_display" source/supabase/functions/dispatch-operations/index.ts
           grep -Fq "A driver has been assigned to your delivery" source/supabase/functions/dispatch-offers/index.ts
+          grep -Fq "dispatch-offer-" source/supabase/functions/dispatch-offers/index.ts
           grep -Fq "Your driver is sharing live location" source/supabase/functions/driver-location/index.ts
           grep -Fq "locationSessionStarted" source/supabase/functions/driver-location/index.ts
           grep -Fq "company-dispatch-people" source/apps/company/public/operations.js
