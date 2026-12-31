@@ -79,7 +79,8 @@
   const list = document.createElement("div");
   list.className = "sh-notification-list";
   panel.append(head, status, list);
-  wrap.append(bell, panel);
+  wrap.append(bell);
+  document.body.append(panel);
   const signOut = account.querySelector("#sign-out");
   if (signOut) account.insertBefore(wrap, signOut);
   else account.append(wrap);
@@ -230,7 +231,7 @@
     } finally { markAll.disabled = false; }
   });
   document.addEventListener("click", event => {
-    if (!panel.classList.contains("is-page") && !wrap.contains(event.target)) {
+    if (!panel.classList.contains("is-page") && !wrap.contains(event.target) && !panel.contains(event.target)) {
       panel.hidden = true;
       bell.setAttribute("aria-expanded", "false");
     }
