@@ -194,6 +194,7 @@ jobs:
           PY
 
           python3 - <<'PY'
+          import os
           from pathlib import Path
           import re
 
