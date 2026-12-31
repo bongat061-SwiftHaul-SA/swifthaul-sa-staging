@@ -70,7 +70,7 @@ Deno.serve(async(req:Request)=>{
    if(retireError||!retired)return reply(409,{error:"payment_attempt_changed_refresh_bookings_before_retry"});
  }
  const mode="sandbox";
- const reference="sh_"+crypto.randomUUID().replaceAll("-","");
+ const reference="SH-"+crypto.randomUUID();
  const callback=Deno.env.get("SWIFTHAUL_CUSTOMER_URL");
  if(!callback)return reply(503,{error:"customer_return_url_not_configured"});
  const {data:choiceSaved,error:choiceError}=await db.from("customer_bookings").update({payment_method:"card"})
@@ -95,7 +95,7 @@ Deno.serve(async(req:Request)=>{
  }
  const checkoutUrl=String(payload?.data?.authorization_url||"");
  let checkoutHost="";try{checkoutHost=new URL(checkoutUrl).hostname;}catch{}
- if(!response.ok||payload?.status!==true||!/^https:\/\//i.test(checkoutUrl)||checkoutHost!=="checkout.paystack.com"){
+ if(!response.ok||payload?.status!==true||payload?.data?.reference!==reference||!/^https:\/\//i.test(checkoutUrl)||checkoutHost!=="checkout.paystack.com"){
    // Even an error response can follow a provider-side acceptance. Do not mark
    // the payment failed or reset the booking choice until verification proves
    // the reserved reference is terminal and unsuccessful.
