@@ -4,11 +4,18 @@ on:
   push:
     branches:
       - main
+      - fix/android-native-fcm-three-apps-20261231
     paths:
       - "source/public/**"
       - "source/apps/driver/**"
       - "source/apps/company/**"
       - "source/.github/workflows/android-apks.yml"
+      - "source/supabase/functions/push-notifications/**"
+      - "source/supabase/migrations/**"
+      - "source/tests/native-fcm-contract.mjs"
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
       - ".github/workflows/build-staging-android-apks.yml"
   workflow_dispatch:
 
@@ -29,14 +36,17 @@ jobs:
         include:
           - label: Customer
             path: source
+            appId: za.co.swifthaul.customer
             artifact: swifthaul-customer-staging-apk
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
             path: source/apps/driver
+            appId: za.co.swifthaul.driver
             artifact: swifthaul-driver-staging-apk
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company Admin
             path: source/apps/company
+            appId: za.co.swifthaul.company
             artifact: swifthaul-company-admin-staging-apk
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
 
@@ -58,6 +68,23 @@ jobs:
       - name: Install pinned app dependencies
         working-directory: ${{ matrix.path }}
         run: npm install --no-audit --no-fund
+
+      - name: Validate native FCM wiring
+        working-directory: source
+        run: node tests/native-fcm-contract.mjs
+
+      - name: Bundle native FCM entry point for this app
+        working-directory: ${{ matrix.path }}
+        env:
+          APP_ID: ${{ matrix.appId }}
+        run: |
+          if [ "${{ matrix.label }}" = "Customer" ]; then
+            ENTRY="public/native-fcm-entry.js"
+          else
+            cp ../../public/native-fcm-entry.js public/native-fcm-entry.src.js
+            ENTRY="public/native-fcm-entry.src.js"
+          fi
+          npx esbuild "$ENTRY" --bundle --platform=browser --format=iife --define:__SWIFTHAUL_APP_ID__='"$APP_ID"' --outfile="public/native-fcm-entry.bundle.js"
 
       - name: Use current Customer website as APK entry point
         if: matrix.label == 'Customer'
@@ -119,6 +146,77 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Configure Firebase Android app
+        env:
+          EXPECTED_APP_ID: ${{ matrix.appId }}
+          APP_PATH: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          # Firebase Android client configuration supplied for the existing
+          # swifthaul-sa project. These client identifiers are packaged in the
+          # Android apps and are not server credentials.
+          clients = {
+              "za.co.swifthaul.customer": "1:215054333250:android:41f959e8fad720150084db",
+              "za.co.swifthaul.driver": "1:215054333250:android:8ad0dc6f152a5eed0084db",
+              "za.co.swifthaul.company": "1:215054333250:android:9b615421e4f1a59f0084db",
+          }
+          expected = os.environ["EXPECTED_APP_ID"]
+          if expected not in clients:
+              raise SystemExit(f"No Firebase Android client is registered for {expected}.")
+
+          config = {
+              "project_info": {
+                  "project_number": "215054333250",
+                  "project_id": "swifthaul-sa",
+                  "storage_bucket": "swifthaul-sa.firebasestorage.app"
+              },
+              "client": [{
+                  "client_info": {
+                      "mobilesdk_app_id": clients[expected],
+                      "android_client_info": {"package_name": expected}
+                  },
+                  "api_key": [{"current_key": "AIzaSyCShTMXCW2nPpTM19KXPAgjFBfESMbecyo"}],
+                  "services": {
+                      "appinvite_service": {"other_platform_oauth_client": []}
+                  }
+              }],
+              "configuration_version": "1"
+          }
+          android = Path(os.environ["APP_PATH"]) / "android"
+          destination = android / "app/google-services.json"
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          destination.write_text(json.dumps(config, separators=(",", ":")) + "\n")
+          print(f"Firebase Android configuration generated and validated for {expected}.")
+          PY
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+
+          android = Path(os.environ["APP_PATH"]) / "android"
+          root_gradle = android / "build.gradle"
+          app_gradle = android / "app/build.gradle"
+          root = root_gradle.read_text()
+          if "com.google.gms:google-services" not in root:
+              updated, count = re.subn(
+                  r"(dependencies\s*\{)",
+                  r"\1\n        classpath 'com.google.gms:google-services:4.4.2'",
+                  root,
+                  count=1,
+              )
+              if count != 1:
+                  raise SystemExit("Could not configure Google Services Gradle classpath.")
+              root_gradle.write_text(updated)
+          app = app_gradle.read_text()
+          plugin = "apply plugin: 'com.google.gms.google-services'"
+          if plugin not in app:
+              app_gradle.write_text(app.rstrip() + "\n\n" + plugin + "\n")
+          PY
 
       - name: Configure AdMob test mode for Customer Android app
         if: matrix.label == 'Customer'

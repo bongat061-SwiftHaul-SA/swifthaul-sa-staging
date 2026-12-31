@@ -1,0 +1,32 @@
+name: Validate SwiftHaul native FCM contract
+
+on:
+  pull_request:
+    paths:
+      - "source/public/**"
+      - "source/apps/driver/**"
+      - "source/apps/company/**"
+      - "source/supabase/functions/push-notifications/**"
+      - "source/supabase/migrations/**"
+      - "source/tests/native-fcm-contract.mjs"
+      - "source/package.json"
+      - "source/apps/driver/package.json"
+      - "source/apps/company/package.json"
+      - ".github/workflows/validate-native-fcm-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-fcm-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run native FCM contract checks
+        working-directory: source
+        run: node tests/native-fcm-contract.mjs

@@ -8,34 +8,53 @@ function declareNativePush() {
 
   const appId = __SWIFTHAUL_APP_ID__;
   let accountReady = false;
+  let currentToken = "";
   let pendingToken = "";
   let registering = false;
   let listenersReady = false;
 
   const api = () => window.swiftHaulSupabase;
 
+  async function invokeForCurrentAccount(body) {
+    const client = api();
+    if (!client) throw new Error("SwiftHaul session is not ready.");
+    const { data, error } = await client.functions.invoke("push-notifications", { body });
+    if (error || data?.error) throw new Error(data?.error || error?.message || "Native notification request failed.");
+    return data;
+  }
+
   async function saveToken(token) {
+    currentToken = token;
     const client = api();
     if (!client || !accountReady) {
       pendingToken = token;
       return;
     }
     const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    const session = sessionData?.session;
-    if (sessionError || !session?.access_token) {
+    if (sessionError || !sessionData?.session?.access_token) {
       pendingToken = token;
       return;
     }
-    const { data, error } = await client.functions.invoke("native-push-tokens", {
-      body: { action: "register", app_id: appId, token },
-      headers: { Authorization: "Bearer " + session.access_token },
-    });
-    if (error || data?.error) {
-      console.warn("SwiftHaul native notification registration is pending.");
+    try {
+      await invokeForCurrentAccount({ action: "register", app_id: appId, token });
+      pendingToken = "";
+    } catch (error) {
+      console.warn("SwiftHaul native notification registration is pending.", error?.message || "");
       pendingToken = token;
-      return;
     }
-    pendingToken = "";
+  }
+
+  async function unregisterBeforeSignOut() {
+    if (!currentToken) return { unregistered: true, skipped: true };
+    try {
+      await invokeForCurrentAccount({ action: "unregister", app_id: appId, token: currentToken });
+      currentToken = "";
+      pendingToken = "";
+      return { unregistered: true };
+    } catch (error) {
+      console.warn("Native notification token cleanup failed before sign-out.", error?.message || "");
+      return { unregistered: false };
+    }
   }
 
   function openNotification(data) {
@@ -78,9 +97,7 @@ function declareNativePush() {
     try {
       await installListeners();
       const permission = await PushNotifications.checkPermissions();
-      if (permission.receive === "granted") {
-        await PushNotifications.register();
-      }
+      if (permission.receive === "granted") await PushNotifications.register();
       if (pendingToken) await saveToken(pendingToken);
     } catch {
       console.warn("SwiftHaul could not refresh native notification registration.");
@@ -92,20 +109,15 @@ function declareNativePush() {
   async function enableFromUserGesture() {
     await installListeners();
     let permission = await PushNotifications.checkPermissions();
-    if (permission.receive !== "granted") {
-      permission = await PushNotifications.requestPermissions();
-    }
+    if (permission.receive !== "granted") permission = await PushNotifications.requestPermissions();
     if (permission.receive !== "granted") {
       return { granted: false, message: "Notification permission was not granted. You can enable it later in Android settings." };
     }
     await PushNotifications.register();
-    return { granted: true, message: "Native notifications are enabled on this device." };
+    return { granted: true, message: "Notification permission granted. SwiftHaul is registering this account on this device." };
   }
 
-  window.swiftHaulNativePush = {
-    isNative: true,
-    enableFromUserGesture,
-  };
+  window.swiftHaulNativePush = { isNative: true, enableFromUserGesture, unregisterBeforeSignOut };
 
   document.addEventListener("account-ready", () => {
     accountReady = true;
@@ -113,5 +125,7 @@ function declareNativePush() {
   });
   document.addEventListener("account-cleared", () => {
     accountReady = false;
+    currentToken = "";
+    pendingToken = "";
   });
 }

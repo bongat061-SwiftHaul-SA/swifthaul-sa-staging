@@ -501,6 +501,13 @@ document.querySelectorAll('[data-auth-mode]').forEach(el => {
   });
 });
 document.getElementById('sign-out').addEventListener('click', async () => {
+  if (window.swiftHaulNativePush?.unregisterBeforeSignOut) {
+    const cleanup = await window.swiftHaulNativePush.unregisterBeforeSignOut();
+    if (!cleanup?.unregistered) {
+      status.textContent = 'Could not safely unregister this device for notifications. Check your connection and retry sign-out.';
+      return;
+    }
+  }
   const { error } = await supabase.auth.signOut();
   if (error) {
     status.textContent = 'Unable to finish signing out. Please retry.';
