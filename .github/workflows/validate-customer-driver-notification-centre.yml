@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/customer-driver-notification-centre-20261231
 
 permissions:
   contents: read
