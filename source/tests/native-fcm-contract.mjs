@@ -50,11 +50,13 @@ assert.match(pushFunction, /"admin","company_admin","dispatcher"/);
 assert.match(migration, /unique \(token\)/);
 assert.match(migration, /enable row level security/);
 assert.match(migration, /grant all on table public\.fcm_device_tokens to service_role/);
-for (const secret of [
-  "SWIFTHAUL_CUSTOMER_GOOGLE_SERVICES_JSON",
-  "SWIFTHAUL_DRIVER_GOOGLE_SERVICES_JSON",
-  "SWIFTHAUL_COMPANY_GOOGLE_SERVICES_JSON",
-]) assert.match(workflow, new RegExp(secret));
+assert.match(workflow, /project_id.*swifthaul-sa/);
+assert.match(workflow, /215054333250/);
+assert.match(workflow, /41f959e8fad720150084db/);
+assert.match(workflow, /8ad0dc6f152a5eed0084db/);
+assert.match(workflow, /9b615421e4f1a59f0084db/);
+assert.match(workflow, /google-services\.json/);
+assert.doesNotMatch(workflow, /SWIFTHAUL_(?:CUSTOMER|DRIVER|COMPANY)_GOOGLE_SERVICES_JSON/);
 assert.match(workflow, /com\.google\.gms:google-services/);
 
 console.log("Native FCM contract checks passed for Customer, Driver, and Company Admin.");
