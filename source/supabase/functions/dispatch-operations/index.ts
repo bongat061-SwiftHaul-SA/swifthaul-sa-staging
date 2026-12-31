@@ -127,12 +127,25 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
+    const assignedDriverIds=[...new Set((orders as Array<Record<string,unknown>>)
+      .map(order=>String(order.driver_user_id||"")).filter(id=>/^[0-9a-f-]{36}$/i.test(id)))];
+    const {data:assignedDriverProfiles}=isDispatcher&&assignedDriverIds.length
+      ? await admin.from("driver_profiles").select("user_id,vehicle_type,vehicle_registration").in("user_id",assignedDriverIds)
+      : {data:[]};
+    const driverVehicleMap=new Map((assignedDriverProfiles??[]).map((item:Record<string,unknown>)=>[
+      String(item.user_id),{vehicle_type:item.vehicle_type,vehicle_registration:item.vehicle_registration}
+    ]));
     const ordersWithIdentity=orders.map((order:Record<string,unknown>)=>{
       const customerId=String(order.owner_hash||""),driverId=String(order.driver_user_id||"");
+      const driverIdentity=identityMap.get(driverId);
+      const vehicle=driverVehicleMap.get(driverId);
       return {
         ...order,
         customer_display:isDriver||isDispatcher?identityMap.get(customerId)||{name:"Customer",avatar_url:null}:null,
-        driver_display:isDispatcher&&driverId?identityMap.get(driverId)||{name:"Driver",avatar_url:null}:null
+        driver_display:isDispatcher&&driverId?{
+          ...(driverIdentity||{name:"Driver",avatar_url:null}),
+          ...(vehicle||{vehicle_type:null,vehicle_registration:null})
+        }:null
       };
     });
 
