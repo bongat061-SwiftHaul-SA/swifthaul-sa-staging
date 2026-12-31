@@ -89,7 +89,7 @@
     bell.setAttribute("aria-label", unread ? "Open notifications, " + unread + " unread" : "Open notifications");
   }
   function safeTarget(value) {
-    const raw = String(value || "./?page=notifications");
+    const raw = String(value || "./");
     if (raw.startsWith("//") || raw.split(/[?#]/)[0].split("/").includes("..")) return "./";
     try {
       const url = new URL(raw, location.href);
