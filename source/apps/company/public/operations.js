@@ -332,7 +332,7 @@ if (app === 'driver' || app === 'company') {
       };
       appendPerson('Customer',order.customer_display,'Customer');
       if(order.driver_user_id){
-        const vehicle=[selectedDriver?.vehicle_type,selectedDriver?.vehicle_registration].filter(Boolean).join(' · ')||String(order.vehicle||'Vehicle details pending');
+        const vehicle=[order.driver_display?.vehicle_type,order.driver_display?.vehicle_registration,selectedDriver?.vehicle_type,selectedDriver?.vehicle_registration].filter(Boolean).filter((value,index,array)=>array.indexOf(value)===index).join(' · ')||String(order.vehicle||'Vehicle details pending');
         appendPerson('Assigned driver',order.driver_display,selectedDriver?.user_profiles?.full_name||'Driver',vehicle);
       }else{
         appendPerson('Driver','', 'Not assigned','Awaiting dispatch');
