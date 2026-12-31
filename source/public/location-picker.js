@@ -522,32 +522,19 @@
     resizeMap();
   });
   $('loc-current').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('loc-status').textContent = 'This device does not support location sharing. You can still place a pin manually.'; return; }
+    if (!navigator.geolocation && !window.SwiftHaulNative?.isNative) { $('loc-status').textContent = 'This device does not support location sharing. You can still place a pin manually.'; return; }
     $('loc-status').textContent = 'Requesting location permission…';
-    navigator.geolocation.getCurrentPosition(position => {
-      ensureMap();
+    const options = { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 };
+    const request = window.SwiftHaulNative?.isNative
+      ? window.SwiftHaulNative.requestLocation(options)
+      : new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, options));
+    request.then(position => {
       saveLocation(activeField || pickup, position.coords.latitude, position.coords.longitude, 'Your device location is selected. Check the pin before continuing.');
-    }, error => {
-      $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : 'Could not get your location. Place a pin manually instead.';
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
-  });
-
-  const workspace = document.getElementById('workspace');
-  let mapSizeObserver = null;
-  function resizeVisibleMap() {
-    if (!workspace || workspace.hidden) return;
-    ensureMap();
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!hasMap() || workspace.hidden) return;
-      resizeMap();
-      fitLocations();
-    }));
-  }
-  if (workspace && 'ResizeObserver' in window) {
-    mapSizeObserver = new ResizeObserver(() => {
-      if (!workspace.hidden && hasMap()) resizeMap();
+    }).catch(error => {
+      $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : (error.message || 'Could not get your location. Place a pin manually instead.');
     });
-    mapSizeObserver.observe(stage);
+  });
+  mapSizeObserver.observe(stage);
   }
   const revealObserver = new MutationObserver(() => {
     if (!workspace?.hidden) {

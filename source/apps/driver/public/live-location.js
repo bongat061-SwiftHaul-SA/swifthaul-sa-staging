@@ -10,6 +10,16 @@
 
   const client = () => window.swiftHaulSupabase;
   const gpsOptions = { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 };
+  const getCurrentPosition = (success, failure, options) => {
+    if (window.SwiftHaulNative?.isNative) {
+      window.SwiftHaulNative.requestLocation(options).then(success).catch(error =>
+        failure({ code: error.code || 0, message: error.message || "Android could not determine a GPS position." })
+      );
+      return;
+    }
+    if (!navigator.geolocation) { failure({ code: 2, message: "Location is not supported on this device." }); return; }
+    navigator.geolocation.getCurrentPosition(success, failure, options);
+  };
 
   async function locationRequest(body) {
     const supabase = client();
@@ -51,7 +61,7 @@
     card.append(wrap);
 
     start.addEventListener("click", () => {
-      if (!navigator.geolocation) {
+      if (!navigator.geolocation && !window.SwiftHaulNative?.isNative) {
         status.textContent = "This device does not support GPS location.";
         return;
       }
@@ -101,14 +111,14 @@
 
       const requestFreshFix = entry => {
         if (watches.get(order.waybill) !== entry || entry.publishing) return;
-        navigator.geolocation.getCurrentPosition(
+        getCurrentPosition(
           position => publish(position, entry),
           fail,
           gpsOptions
         );
       };
 
-      navigator.geolocation.getCurrentPosition(position => {
+      getCurrentPosition(position => {
         const entry = { timer: null, status, start, stop, publishing: false };
         watches.set(order.waybill, entry);
         stop.disabled = false;

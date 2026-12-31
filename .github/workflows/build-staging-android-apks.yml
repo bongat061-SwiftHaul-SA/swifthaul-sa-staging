@@ -30,14 +30,20 @@ jobs:
           - label: Customer
             path: source
             artifact: swifthaul-customer-staging-apk
+            firebase_secret: CUSTOMER_GOOGLE_SERVICES_JSON
+            app_id: za.co.swifthaul.customer
             apk_path: source/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Driver
             path: source/apps/driver
             artifact: swifthaul-driver-staging-apk
+            firebase_secret: DRIVER_GOOGLE_SERVICES_JSON
+            app_id: za.co.swifthaul.driver
             apk_path: source/apps/driver/android/app/build/outputs/apk/debug/app-debug.apk
           - label: Company Admin
             path: source/apps/company
             artifact: swifthaul-company-admin-staging-apk
+            firebase_secret: COMPANY_GOOGLE_SERVICES_JSON
+            app_id: za.co.swifthaul.company
             apk_path: source/apps/company/android/app/build/outputs/apk/debug/app-debug.apk
 
     steps:
@@ -114,11 +120,42 @@ jobs:
           export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_QWOeGbSVs2nXECI-KsAmWQ_K_Rav892';
           EOF
 
+      - name: Bundle native permission bridge
+        working-directory: ${{ matrix.path }}
+        run: |
+          npx esbuild public/native-device-permissions.js --bundle --platform=browser --format=iife --outfile=public/native-device-permissions.bundle.js
+
       - name: Generate Android project and sync app assets
         working-directory: ${{ matrix.path }}
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Install matching Firebase Android configuration
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets[matrix.firebase_secret] }}
+          EXPECTED_APP_ID: ${{ matrix.app_id }}
+        working-directory: ${{ matrix.path }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "")
+          if not raw.strip():
+              raise SystemExit("Missing GitHub Actions secret for this app's Firebase google-services.json.")
+          config = json.loads(raw)
+          package_names = {
+              item.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for item in config.get("client", [])
+          }
+          expected = os.environ["EXPECTED_APP_ID"]
+          if expected not in package_names:
+              raise SystemExit("Firebase configuration package name does not match this app's Capacitor appId.")
+          destination = Path("android/app/google-services.json")
+          destination.parent.mkdir(parents=True, exist_ok=True)
+          destination.write_text(json.dumps(config), encoding="utf-8")
+          print("Validated and installed Firebase configuration for", expected)
+          PY
 
       - name: Configure AdMob test mode for Customer Android app
         if: matrix.label == 'Customer'
