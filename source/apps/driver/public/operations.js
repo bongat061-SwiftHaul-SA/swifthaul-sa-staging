@@ -12,6 +12,7 @@ if (app === 'driver' || app === 'company') {
   offerPanel.className = 'driver-stacked-offers';
   offerPanel.setAttribute('aria-label', 'Incoming delivery offers');
   const seenOfferIds = new Set();
+  let latestDriverOrders = [];
   const offerSheet = document.createElement('div');
   offerSheet.className = 'driver-offer-sheet-backdrop';
   offerSheet.hidden = true;
@@ -308,6 +309,7 @@ if (app === 'driver' || app === 'company') {
     try {
       const data = await invoke('GET');
       if (current !== requestNumber) return;
+      latestDriverOrders = data.orders || [];
       for (const cleanup of activeTrackingCleanups) cleanup();
       activeTrackingCleanups.clear();
       list.replaceChildren();
@@ -1093,12 +1095,18 @@ if (app === 'driver' || app === 'company') {
   }
 
   refresh.addEventListener('click', load);
+  // Offer cards refresh independently of the full delivery list so a new request
+  // can appear promptly without repeatedly reloading profile and financial data.
+  setInterval(() => {
+    if(active&&app==='driver'&&!document.hidden) loadIncomingOffers(latestDriverOrders);
+  },10000);
   document.addEventListener('account-ready', () => { active = true; load(); });
   document.addEventListener('account-cleared', () => {
     active = false;
     closeOfferSheet();
     seenOfferIds.clear();
-    for(const timer of offerCountdowns)clearInterval(timer);
+    latestDriverOrders=[];
+    for(const timer of offerCountdownsclearInterval(timer);
     offerCountdowns=[];
     offerPanel.replaceChildren();
     requestNumber++;
@@ -1112,6 +1120,7 @@ if (app === 'driver' || app === 'company') {
     active = false;
     closeOfferSheet();
     seenOfferIds.clear();
+    latestDriverOrders=[];
     requestNumber++;
     list.replaceChildren();
     historyList()?.replaceChildren();
