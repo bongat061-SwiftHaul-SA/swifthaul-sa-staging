@@ -1106,7 +1106,7 @@ if (app === 'driver' || app === 'company') {
     closeOfferSheet();
     seenOfferIds.clear();
     latestDriverOrders=[];
-    for(const timer of offerCountdownsclearInterval(timer);
+    for(const timer of offerCountdowns)clearInterval(timer);
     offerCountdowns=[];
     offerPanel.replaceChildren();
     requestNumber++;
