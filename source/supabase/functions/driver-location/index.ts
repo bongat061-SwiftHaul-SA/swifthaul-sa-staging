@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
     if (typeof body.waybill !== "string" || !body.waybill.trim() || body.waybill.length > 100)
       return reply(400, { error: "invalid_waybill" });
     const { data: booking, error: bookingError } = await admin.from("customer_bookings")
-      .select("waybill,status,driver_user_id,refunded_at").eq("waybill", body.waybill).maybeSingle();
+      .select("waybill,status,driver_user_id,owner_hash,refunded_at").eq("waybill", body.waybill).maybeSingle();
     if (bookingError) return reply(500, { error: "delivery_lookup_failed" });
     if (!booking || booking.driver_user_id !== actorId) return reply(404, { error: "delivery_not_found" });
     if (booking.refunded_at || !activeStatuses.includes(booking.status))
@@ -101,6 +101,26 @@ Deno.serve(async (req: Request) => {
       accuracy_m: accuracy ?? null, updated_at: updatedAt,
     }, { onConflict: "waybill" });
     if (error) return reply(500, { error: "location_update_failed" });
+    // Notify the customer once when a new live-location session begins (or resumes
+    // after the stale-location window). Routine GPS refreshes do not create alerts.
+    const locationSessionStarted=!previousLocation||Date.now()-Date.parse(previousLocation.updated_at)>120000;
+    const customerId=String(booking.owner_hash||"");
+    if(locationSessionStarted&&/^[0-9a-f-]{36}$/i.test(customerId)){
+      try{
+        const response=await fetch(url+"/functions/v1/push-notifications",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+service,apikey:anon,"Content-Type":"application/json"},
+          body:JSON.stringify({
+            action:"send",user_id:customerId,
+            title:"Your driver is sharing live location",
+            body:"Live delivery tracking is now available for your assigned driver.",
+            url:"./customer.html?page=tracking&waybill="+encodeURIComponent(String(booking.waybill)),
+            tag:String(booking.waybill)+"-live-location-started"
+          })
+        });
+        if(!response.ok)console.error("Live-location customer notification failed",response.status,await response.text());
+      }catch(notificationError){console.error("Live-location customer notification unavailable",String(notificationError));}
+    }
     const { data: insurancePolicy, error: insurancePolicyError } = await admin.from("driver_insurance_policies")
       .select("id").eq("driver_user_id", actorId).eq("status", "active")
       .lte("coverage_starts_at", updatedAt).gt("coverage_ends_at", updatedAt).maybeSingle();

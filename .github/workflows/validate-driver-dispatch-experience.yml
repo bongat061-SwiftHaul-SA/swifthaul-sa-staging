@@ -1,0 +1,55 @@
+name: Validate Driver dispatch experience
+on:
+  pull_request:
+    branches:
+      - fix/android-location-manifest-permissions-20261231
+    paths:
+      - "source/apps/driver/public/operations.js"
+      - "source/apps/company/public/operations.js"
+      - "source/supabase/functions/dispatch-operations/index.ts"
+      - "source/supabase/functions/dispatch-offers/index.ts"
+      - "source/supabase/functions/driver-location/index.ts"
+      - ".github/workflows/validate-driver-dispatch-experience.yml"
+permissions:
+  contents: read
+jobs:
+  dispatch-experience:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check Driver and Company Admin dispatch JavaScript
+        run: |
+          node --check source/apps/driver/public/operations.js
+          node --check source/apps/company/public/operations.js
+      - name: Build browser apps and check emitted dispatch scripts
+        working-directory: source
+        run: |
+          node scripts/build-pages.cjs
+          node --check dist/driver/operations.js
+          node --check dist/company/operations.js
+      - name: Type-check dispatch and location Edge Functions
+        run: |
+          deno check --node-modules-dir=auto source/supabase/functions/dispatch-operations/index.ts
+          deno check --node-modules-dir=auto source/supabase/functions/dispatch-offers/index.ts
+          deno check --node-modules-dir=auto source/supabase/functions/driver-location/index.ts
+      - name: Verify offer, identity and location notification wiring
+        run: |
+          set -euo pipefail
+          grep -Fq "showOfferSheet" source/apps/driver/public/operations.js
+          grep -Fq "loadIncomingOffers(latestDriverOrders)" source/apps/driver/public/operations.js
+          grep -Fq "driver-customer-identity" source/apps/driver/public/operations.js
+          grep -Fq "customer_display" source/supabase/functions/dispatch-operations/index.ts
+          grep -Fq "driver_display" source/supabase/functions/dispatch-operations/index.ts
+          grep -Fq "max_concurrent_orders" source/supabase/functions/dispatch-operations/index.ts
+          grep -Fq "driverProfile.max_concurrent_orders" source/apps/driver/public/operations.js
+          grep -Fq "A driver has been assigned to your delivery" source/supabase/functions/dispatch-offers/index.ts
+          grep -Fq "dispatch-offer-" source/supabase/functions/dispatch-offers/index.ts
+          grep -Fq "Your driver is sharing live location" source/supabase/functions/driver-location/index.ts
+          grep -Fq "locationSessionStarted" source/supabase/functions/driver-location/index.ts
+          grep -Fq "company-dispatch-people" source/apps/company/public/operations.js

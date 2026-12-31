@@ -35,21 +35,21 @@ Deno.serve(async (req: Request) => {
       if(!response.ok)console.error("Web push notification failed",response.status,await response.text());
     }catch(error){console.error("Web push notification unavailable",String(error));}
   };
-  const notifyCustomerMilestone=async(event:string,subject:string,message:string)=>{
-    const ownerId=String(order.owner_hash||"");
+  const notifyCustomerMilestone=async(orderRecord:Record<string,unknown>,event:string,subject:string,message:string)=>{
+    const ownerId=String(orderRecord.owner_hash||"");
     if(!ownerId)return;
     const [{data:customer},{data:authResult}]=await Promise.all([
       admin.from("user_profiles").select("phone").eq("id",ownerId).maybeSingle(),
       admin.auth.admin.getUserById(ownerId)
     ]);
-    const payload={waybill:String(order.waybill),pickup:String(order.pickup||""),dropoff:String(order.dropoff||"")};
+    const payload={waybill:String(orderRecord.waybill),pickup:String(orderRecord.pickup||""),dropoff:String(orderRecord.dropoff||"")};
     if(customer?.phone)await sendNotification({event_type:event,recipient_type:"sender",recipient_phone:customer.phone,payload_json:payload});
-    await sendPush(ownerId,subject,message,"./customer.html?page=tracking&waybill="+encodeURIComponent(String(order.waybill)),String(order.waybill)+"-"+event);
+    await sendPush(ownerId,subject,message,"./customer.html?page=tracking&waybill="+encodeURIComponent(String(orderRecord.waybill)),String(orderRecord.waybill)+"-"+event);
     const email=authResult?.user?.email;
     const resendKey=Deno.env.get("RESEND_API_KEY");
     if(email&&resendKey){
       const safe=(value:string)=>value.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]||ch));
-      const html="<div style='font-family:Arial,sans-serif;color:#17241f'><h2>"+safe(subject)+"</h2><p>"+safe(message)+"</p><p><strong>Delivery:</strong> "+safe(String(order.waybill))+"</p><p><strong>Pickup:</strong> "+safe(String(order.pickup||""))+"</p><p><strong>Delivery address:</strong> "+safe(String(order.dropoff||""))+"</p><p>SwiftHaul SA</p></div>";
+      const html="<div style='font-family:Arial,sans-serif;color:#17241f'><h2>"+safe(subject)+"</h2><p>"+safe(message)+"</p><p><strong>Delivery:</strong> "+safe(String(orderRecord.waybill))+"</p><p><strong>Pickup:</strong> "+safe(String(orderRecord.pickup||""))+"</p><p><strong>Delivery address:</strong> "+safe(String(orderRecord.dropoff||""))+"</p><p>SwiftHaul SA</p></div>";
       try{
         const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:Deno.env.get("AUTH_EMAIL_FROM")||"SwiftHaul SA <onboarding@resend.dev>",to:[email],subject:"SwiftHaul update · "+subject,html})});
         if(!response.ok)console.error("Customer milestone email failed",response.status,await response.text());
@@ -99,6 +99,55 @@ Deno.serve(async (req: Request) => {
     const orders = (data ?? []).map((order: Record<string, unknown>) => ({
       ...order, proof: proofMap.get(String(order.waybill)) ?? null
     }));
+
+    // Expose only the identities needed for an authorised delivery view.
+    // Avatar URLs come from auth metadata and are limited to HTTPS URLs.
+    const identityIds=[...new Set((orders as Array<Record<string,unknown>>).flatMap(order=>[
+      (isDriver||isDispatcher)?String(order.owner_hash||""): "",
+      isDispatcher?String(order.driver_user_id||""): ""
+    ]).filter(id=>/^[0-9a-f-]{36}$/i.test(id)))];
+    const identityMap=new Map<string,{name:string;avatar_url:string|null}>();
+    if(identityIds.length){
+      const {data:identityProfiles,error:identityError}=await admin.from("user_profiles")
+        .select("id,full_name,role").in("id",identityIds);
+      if(identityError)console.error("Dispatch identity lookup unavailable",identityError.message);
+      const profileMap=new Map((identityProfiles??[]).map((item:Record<string,unknown>)=>[String(item.id),item]));
+      for(let offset=0;offset<identityIds.length;offset+=20){
+        const batch=identityIds.slice(offset,offset+20);
+        const authUsers=await Promise.all(batch.map(async id=>{
+          try{return [id,await admin.auth.admin.getUserById(id)] as const;}
+          catch(error){console.error("Dispatch avatar lookup unavailable",String(error));return [id,null] as const;}
+        }));
+        for(const [id,result] of authUsers){
+          const profile=profileMap.get(id);
+          const metadata=result?.data?.user?.user_metadata||{};
+          const candidate=[metadata.avatar_url,metadata.picture,metadata.profile_photo_url]
+            .find(value=>typeof value==="string"&&/^https:\/\//i.test(value))||null;
+          identityMap.set(id,{name:String(profile?.full_name||"").trim(),avatar_url:candidate});
+        }
+      }
+    }
+    const assignedDriverIds=[...new Set((orders as Array<Record<string,unknown>>)
+      .map(order=>String(order.driver_user_id||"")).filter(id=>/^[0-9a-f-]{36}$/i.test(id)))];
+    const {data:assignedDriverProfiles}=isDispatcher&&assignedDriverIds.length
+      ? await admin.from("driver_profiles").select("user_id,vehicle_type,vehicle_registration").in("user_id",assignedDriverIds)
+      : {data:[]};
+    const driverVehicleMap=new Map((assignedDriverProfiles??[]).map((item:Record<string,unknown>)=>[
+      String(item.user_id),{vehicle_type:item.vehicle_type,vehicle_registration:item.vehicle_registration}
+    ]));
+    const ordersWithIdentity=orders.map((order:Record<string,unknown>)=>{
+      const customerId=String(order.owner_hash||""),driverId=String(order.driver_user_id||"");
+      const driverIdentity=identityMap.get(driverId);
+      const vehicle=driverVehicleMap.get(driverId);
+      return {
+        ...order,
+        customer_display:isDriver||isDispatcher?identityMap.get(customerId)||{name:"Customer",avatar_url:null}:null,
+        driver_display:isDispatcher&&driverId?{
+          ...(driverIdentity||{name:"Driver",avatar_url:null}),
+          ...(vehicle||{vehicle_type:null,vehicle_registration:null})
+        }:null
+      };
+    });
 
     // Company Admin receives a read-only, waybill-linked financial summary.
     // Payout/refund submission remains in its separately approved workflows.
@@ -160,12 +209,22 @@ Deno.serve(async (req: Request) => {
         };
       }
     }
-    const ordersWithFinancials = orders.map((order: Record<string, unknown>) => ({
+    const ordersWithFinancials = ordersWithIdentity.map((order: Record<string, unknown>) => ({
       ...order, financial: financialByWaybill[String(order.waybill)] ?? null
     }));
     const { data: driver } = isDriver
       ? await admin.from("driver_profiles").select("verification_status,availability_status,allow_stacked_orders,vehicle_type,average_rating,total_ratings,on_time_percentage,completion_percentage,performance_score,performance_tier").eq("user_id", actorId).maybeSingle()
       : { data: null };
+    let driverProfileForUI:Record<string,unknown>|null=driver as Record<string,unknown>|null;
+    if(isDriver&&driver){
+      const vehicleKey=/motor/i.test(String(driver.vehicle_type||""))?"motorbike"
+        :/bakkie|van|panel/i.test(String(driver.vehicle_type||""))?"bakkie/panel van"
+        :/truck|ton/i.test(String(driver.vehicle_type||""))?"truck":"hatchback/sedan";
+      const {data:vehicleClass,error:vehicleClassError}=await admin.from("vehicle_classes")
+        .select("max_concurrent_orders").eq("vehicle_type",vehicleKey).maybeSingle();
+      if(vehicleClassError)return reply(500,{error:"driver_vehicle_capacity_lookup_failed"});
+      driverProfileForUI={...driver,max_concurrent_orders:Number(vehicleClass?.max_concurrent_orders||1)};
+    }
     const { data: earningsLedger, error: earningsLedgerError } = isDriver
       ? await admin.from("driver_earnings_ledger")
         .select("event_type,amount_cents,waybill,description,created_at")
@@ -210,7 +269,7 @@ Deno.serve(async (req: Request) => {
         .order("created_at",{ascending:false})
       : {data:[],error:null};
     if(stagingTestDriverError)return reply(500,{error:"staging_test_driver_list_failed"});
-    return reply(200, { orders: ordersWithFinancials, driverProfile: driver, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
+    return reply(200, { orders: ordersWithFinancials, driverProfile: driverProfileForUI, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
   }
 
   const raw = await req.text();
@@ -454,14 +513,14 @@ Deno.serve(async (req: Request) => {
     if(order.status!=="accepted")return reply(409,{error:"driver_must_accept_delivery_before_pickup_arrival"});
     if(!order.arrived_pickup_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_pickup_at:at}).eq("waybill",order.waybill).eq("status","accepted").is("arrived_pickup_at",null).select("arrived_pickup_at").maybeSingle();if(error)return reply(500,{error:"pickup_arrival_save_failed"});if(!savedArrival?.arrived_pickup_at)return reply(409,{error:"pickup_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at pickup"});}
     await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","pickup").eq("status","pending");
-    if(!order.arrived_pickup_at)await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup",order.payment_method==="cash"&&!order.paid_at?"Your driver has arrived. Please pay the displayed cash total before the parcel is collected; the driver will record a signed receipt.":"Your driver has arrived at the pickup address.");
+    if(!order.arrived_pickup_at)await notifyCustomerMilestone(order,"driver_arrived_pickup","Your driver has arrived at pickup",order.payment_method==="cash"&&!order.paid_at?"Your driver has arrived. Please pay the displayed cash total before the parcel is collected; the driver will record a signed receipt.":"Your driver has arrived at the pickup address.");
     return reply(200,{updated:true,checkpoint:"arrived_pickup"});
   }
   if(body.action==="arrive_dropoff"){
     if(order.status!=="in_transit")return reply(409,{error:"delivery_must_be_in_transit_before_dropoff_arrival"});
     if(!order.arrived_dropoff_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_dropoff_at:at}).eq("waybill",order.waybill).eq("status","in_transit").is("arrived_dropoff_at",null).select("arrived_dropoff_at").maybeSingle();if(error)return reply(500,{error:"dropoff_arrival_save_failed"});if(!savedArrival?.arrived_dropoff_at)return reply(409,{error:"dropoff_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at drop-off"});}
     await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","dropoff").eq("status","pending");
-    if(!order.arrived_dropoff_at)await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
+    if(!order.arrived_dropoff_at)await notifyCustomerMilestone(order,"driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
     if(order.recipient_phone&&/^\\d{4}$/.test(String(order.pin||"")))await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
     return reply(200,{updated:true,checkpoint:"arrived_dropoff"});
   }
@@ -492,8 +551,8 @@ Deno.serve(async (req: Request) => {
       console.error("Delivery status transition could not be saved", String(error));
       return reply(500, { error: "delivery_status_save_failed" });
     }
-    if(body.action==="accept")await notifyCustomerMilestone("driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
-    if(body.action==="in_transit")await notifyCustomerMilestone("driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
+    if(body.action==="accept")await notifyCustomerMilestone(order,"driver_en_route_pickup","Your driver accepted the delivery","Your driver has accepted your delivery and is on the way to pickup. Please choose Paystack or cash before pickup.");
+    if(body.action==="in_transit")await notifyCustomerMilestone(order,"driver_en_route_dropoff","Your parcel is on the way","Your parcel has been collected and your driver is on the way to the delivery address.");
     if(body.action==="pickup")await admin.from("driver_route_stops").update({status:"completed",completed_at:new Date().toISOString()}).eq("order_id",order.waybill).eq("driver_id",actorId).eq("stop_type","pickup");
     return reply(200, { updated: true, status: savedStatus.status });
   }
@@ -558,7 +617,7 @@ Deno.serve(async (req: Request) => {
       .update({status:"completed",completed_at:verifiedAt})
       .eq("order_id",order.waybill).eq("driver_id",actorId).eq("stop_type","dropoff");
     if (stopError) console.error("Drop-off route stop completion failed", stopError.message);
-    await notifyCustomerMilestone("delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
+    await notifyCustomerMilestone(order,"delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
     return reply(200, { completed: true, status: deliveredBooking.status });
   }
   return reply(400, { error: "unknown_dispatch_action" });

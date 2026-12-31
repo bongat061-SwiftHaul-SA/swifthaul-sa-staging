@@ -122,6 +122,27 @@ Deno.serve(async req => {
     const {data:accepted,error:acceptError}=await db.rpc("accept_driver_delivery_offer",{p_driver_user_id:actor,p_waybill:offer.waybill,p_offer_id:offer.id});
     if(acceptError||!accepted?.accepted) return reply(409,{error:acceptError?.message||"delivery_already_assigned"});
     await db.from("delivery_status_events").insert({waybill:offer.waybill,actor_user_id:actor,previous_status:"pending",new_status:"assigned",notes:"Accepted driver dispatch offer"});
+    // Keep the customer informed when an offer-based assignment is accepted,
+    // matching the notification sent by the standard dispatch-operations path.
+    const {data:acceptedBooking}=await db.from("customer_bookings")
+      .select("owner_hash").eq("waybill",offer.waybill).maybeSingle();
+    const customerId=String(acceptedBooking?.owner_hash||"");
+    if(/^[0-9a-f-]{36}$/i.test(customerId)){
+      try{
+        const response=await fetch(url+"/functions/v1/push-notifications",{
+          method:"POST",
+          headers:{Authorization:"Bearer "+service,apikey:anon,"Content-Type":"application/json"},
+          body:JSON.stringify({
+            action:"send",user_id:customerId,
+            title:"A driver has been assigned to your delivery",
+            body:"Your driver accepted the dispatch offer. They will confirm the delivery before heading to pickup.",
+            url:"./customer.html?page=tracking&waybill="+encodeURIComponent(String(offer.waybill)),
+            tag:String(offer.waybill)+"-driver-accepted"
+          })
+        });
+        if(!response.ok)console.error("Accepted-offer customer notification failed",response.status,await response.text());
+      }catch(error){console.error("Accepted-offer customer notification unavailable",String(error));}
+    }
     return reply(200,{accepted:true,waybill:offer.waybill});
   }
   if(body.action==="next_offer") {
@@ -192,6 +213,22 @@ Deno.serve(async req => {
     const activeCount=(activeByDriver.get(chosen.d.user_id)||[]).length;
     const {data:offer,error:oe}=await db.from("driver_delivery_offers").insert({waybill:booking.waybill,driver_user_id:chosen.d.user_id,priority_tier:activeCount>0?"add_on":chosen.gold?"gold":chosen.premium?"premium":"standard",priority_window_ends_at:priorityWindowEndsAt,expires_at:expires}).select("id,driver_user_id,priority_tier,expires_at").single();
     if(oe) return reply(500,{error:"offer_create_failed"});
+    // Send a single push/inbox alert when a new offer is created. The offer sheet
+    // remains the place where the driver reviews details and chooses Accept/Decline.
+    try{
+      const response=await fetch(url+"/functions/v1/push-notifications",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+service,apikey:anon,"Content-Type":"application/json"},
+        body:JSON.stringify({
+          action:"send",user_id:chosen.d.user_id,
+          title:activeCount>0?"New add-on delivery offer":"New delivery offer",
+          body:"A delivery offer is waiting. Open SwiftHaul Driver to review the route and respond.",
+          url:"./index.html?page=deliveries",
+          tag:"dispatch-offer-"+String(offer.id)
+        })
+      });
+      if(!response.ok)console.error("Driver offer notification failed",response.status,await response.text());
+    }catch(notificationError){console.error("Driver offer notification unavailable",String(notificationError));}
     const payout=Number(booking.price||0)*0.75;
     return reply(200,{offer,add_on:activeCount>0,net_payout_zar:Number(payout.toFixed(2)),active_order_count:activeCount,capacity:capacity.get(vehicleType(String(chosen.d.vehicle_type||"")))||1,rotation:"least-recently-offered",priority:chosen.gold?"Gold performance priority · 10-second exclusive window":chosen.premium?"Active premium drivers before standard drivers":"Standard dispatch order",priority_window_ends_at:priorityWindowEndsAt});
   }

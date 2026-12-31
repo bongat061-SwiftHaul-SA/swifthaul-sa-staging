@@ -1,5 +1,17 @@
 (() => {
 const app = document.body.dataset.app;
+  if(app==='company'&&!document.getElementById('company-dispatch-identity-style')){
+    const style=document.createElement('style');style.id='company-dispatch-identity-style';
+    style.textContent=`
+      .company-dispatch-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+      .company-dispatch-person{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #3a4653;border-radius:13px;background:#202b37}
+      .company-dispatch-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;object-fit:cover;background:#dce3e9;color:#17212d;display:grid;place-items:center;font-weight:900}
+      .company-dispatch-person-meta{min-width:0}.company-dispatch-person-meta small,.company-dispatch-person-meta strong,.company-dispatch-person-meta span{display:block}
+      .company-dispatch-person-meta small{font-size:10px;letter-spacing:.07em;color:#aebdca}.company-dispatch-person-meta strong{font-size:13px;overflow-wrap:anywhere}.company-dispatch-person-meta span{font-size:11px;color:#c5d0da;overflow-wrap:anywhere;margin-top:2px}
+      @media(max-width:560px){.company-dispatch-people{grid-template-columns:1fr}}
+    `;
+    document.head.append(style);
+  }
 if (app === 'driver' || app === 'company') {
   const panel = document.getElementById('dispatches');
   const heading = panel.querySelector('h2');
@@ -301,11 +313,31 @@ if (app === 'driver' || app === 'company') {
       copyWaybill.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(String(order.waybill));message.textContent='Waybill '+order.waybill+' copied.';}catch{message.textContent='Copy unavailable. Select the waybill shown above: '+order.waybill;}});
       card.append(waybillRow,copyWaybill);
     }
-    if(app==='company'&&order.driver_user_id){
-      const assigned=document.createElement('p');
-      const selectedDriver=[...approvedDrivers,...stagingTestDrivers].find(d=>d.user_id===order.driver_user_id);
-      assigned.textContent='Assigned driver account: '+(selectedDriver?.user_profiles?.full_name||'Driver')+' · '+order.driver_user_id;
-      card.append(assigned);
+    if(app==='company'){
+      const selectedDriver=order.driver_user_id?[...approvedDrivers,...stagingTestDrivers].find(d=>d.user_id===order.driver_user_id):null;
+      const people=document.createElement('div');people.className='company-dispatch-people';
+      const appendPerson=(label,identity,fallbackName,extra='')=>{
+        const person=document.createElement('div');person.className='company-dispatch-person';
+        const avatar=document.createElement('img');avatar.className='company-dispatch-avatar';avatar.alt=label+' profile picture';avatar.hidden=true;
+        const initials=document.createElement('span');initials.className='company-dispatch-avatar';
+        const name=String(identity?.name||fallbackName||label);
+        initials.textContent=name.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||label[0];
+        if(identity?.avatar_url){avatar.src=identity.avatar_url;avatar.alt=name+' profile picture';avatar.hidden=false;initials.hidden=true;avatar.onerror=()=>{avatar.hidden=true;initials.hidden=false;};}
+        const meta=document.createElement('div');meta.className='company-dispatch-person-meta';
+        const tag=document.createElement('small');tag.textContent=label.toUpperCase();
+        const title=document.createElement('strong');title.textContent=name;
+        meta.append(tag,title);
+        if(extra){const detail=document.createElement('span');detail.textContent=extra;meta.append(detail);}
+        person.append(avatar,initials,meta);people.append(person);
+      };
+      appendPerson('Customer',order.customer_display,'Customer');
+      if(order.driver_user_id){
+        const vehicle=[order.driver_display?.vehicle_type,order.driver_display?.vehicle_registration,selectedDriver?.vehicle_type,selectedDriver?.vehicle_registration].filter(Boolean).filter((value,index,array)=>array.indexOf(value)===index).join(' · ')||String(order.vehicle||'Vehicle details pending');
+        appendPerson('Assigned driver',order.driver_display,selectedDriver?.user_profiles?.full_name||'Driver',vehicle);
+      }else{
+        appendPerson('Driver','', 'Not assigned','Awaiting dispatch');
+      }
+      card.append(people);
     }
     if(app==='company'&&order.driver_user_id&&Number(driverOrderCounts[order.driver_user_id]||0)>1){
       const count=Number(driverOrderCounts[order.driver_user_id]);

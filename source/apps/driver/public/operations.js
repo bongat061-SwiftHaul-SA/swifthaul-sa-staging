@@ -11,6 +11,83 @@ if (app === 'driver' || app === 'company') {
   const offerPanel = document.createElement('section');
   offerPanel.className = 'driver-stacked-offers';
   offerPanel.setAttribute('aria-label', 'Incoming delivery offers');
+  const seenOfferIds = new Set();
+  let latestDriverOrders = [];
+  const offerSheet = document.createElement('div');
+  offerSheet.className = 'driver-offer-sheet-backdrop';
+  offerSheet.hidden = true;
+  offerSheet.setAttribute('role','dialog');
+  offerSheet.setAttribute('aria-modal','true');
+  offerSheet.setAttribute('aria-label','New delivery offer');
+  const offerSheetStyle = document.createElement('style');
+  offerSheetStyle.textContent = `
+    .driver-offer-sheet-backdrop{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px max(12px,env(safe-area-inset-bottom));background:rgba(5,12,20,.72);backdrop-filter:blur(5px)}
+    .driver-offer-sheet-backdrop[hidden]{display:none!important}
+    .driver-offer-sheet{width:min(100%,560px);max-height:82dvh;overflow:auto;border:1px solid #465567;border-radius:22px;background:#172432;color:#f5f7fa;padding:18px;box-shadow:0 18px 60px #0008}
+    .driver-offer-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .driver-offer-sheet-head h3{margin:0;font-size:17px}
+    .driver-offer-sheet-close{width:40px!important;min-width:40px;min-height:40px;padding:0!important;border-radius:50%!important}
+    .driver-offer-sheet-route{display:grid;gap:10px;margin:16px 0}
+    .driver-offer-sheet-stop{display:flex;gap:10px;align-items:flex-start;padding:11px;border-radius:12px;background:#223244}
+    .driver-offer-sheet-stop strong,.driver-offer-sheet-stop span{display:block}
+    .driver-offer-sheet-stop span{font-size:12px;color:#c4d0dc;margin-top:3px;overflow-wrap:anywhere}
+    .driver-offer-sheet-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+    .driver-offer-sheet-stat{padding:11px;border:1px solid #405164;border-radius:12px}
+    .driver-offer-sheet-stat small,.driver-offer-sheet-stat strong{display:block}
+    .driver-offer-sheet-stat small{color:#bdc9d5;font-size:11px}
+    .driver-offer-sheet-stat strong{font-size:16px;margin-top:4px}
+    .driver-offer-sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .driver-offer-sheet-actions button{min-height:48px;border-radius:13px;font-weight:800}
+    .driver-offer-sheet-actions button:first-child{background:#18734f;color:#fff}
+    .driver-offer-sheet-actions button:last-child{background:#354354;color:#fff}
+    .driver-customer-identity{display:flex;align-items:center;gap:11px;padding:11px;margin:10px 0;border:1px solid #354658;border-radius:14px;background:#1b2937}
+    .driver-customer-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;background:#dce3e9;color:#17212d;display:grid;place-items:center;font-weight:900}
+    .driver-customer-meta{min-width:0}.driver-customer-meta small,.driver-customer-meta strong{display:block}
+    .driver-customer-meta small{font-size:10px;letter-spacing:.08em;color:#aebdca}.driver-customer-meta strong{font-size:14px;overflow-wrap:anywhere}
+    #dispatches .operations-list>.order{padding:13px;border-radius:17px;margin:10px 0;box-shadow:0 7px 22px #0002}
+    #dispatches .driver-parcel-waybill{font-size:12px;letter-spacing:.08em;opacity:.78;margin:0 0 8px}
+    #dispatches .driver-parcel-route{display:grid;gap:8px;margin:8px 0}
+    #dispatches .driver-parcel-stop{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:11px;background:#1b2937}
+    #dispatches .driver-next-step{padding:12px;border-radius:13px;background:#202f3e;margin-top:10px}
+    #dispatches .driver-next-step-label{font-size:10px;letter-spacing:.1em}
+    #dispatches .driver-delivery-details{margin:8px 0}
+    #dispatches .driver-tracking{margin-top:10px}
+    #dispatches .driver-stacked-offers>.order{padding:12px;border-radius:14px}
+    @media(max-width:520px){.driver-offer-sheet{padding:15px;border-radius:20px 20px 16px 16px}.driver-offer-sheet-stat strong{font-size:15px}#dispatches .operations-list>.order{padding:11px;margin:8px 0}}
+  `;
+  document.head.append(offerSheetStyle);
+  const offerSheetCard = document.createElement('section');
+  offerSheetCard.className = 'driver-offer-sheet';
+  offerSheet.append(offerSheetCard);
+  document.body.append(offerSheet);
+  offerSheet.addEventListener('click',event=>{if(event.target===offerSheet)closeOfferSheet();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!offerSheet.hidden)closeOfferSheet();});
+  function closeOfferSheet(){offerSheet.hidden=true;}
+  function showOfferSheet(offer,booking,currentNet){
+    offerSheetCard.replaceChildren();
+    const head=document.createElement('div');head.className='driver-offer-sheet-head';
+    const heading=document.createElement('h3');heading.textContent=offer.add_on_order?'New add-on delivery':'New delivery offer';
+    const close=document.createElement('button');close.type='button';close.className='driver-offer-sheet-close';close.textContent='×';close.setAttribute('aria-label','Close offer');close.addEventListener('click',closeOfferSheet);
+    head.append(heading,close);
+    const route=document.createElement('div');route.className='driver-offer-sheet-route';
+    for(const [label,value] of [['PICKUP',booking.pickup||'Pickup details available after opening'],['DROP-OFF',booking.dropoff||'Drop-off details available after opening']]){
+      const stop=document.createElement('div');stop.className='driver-offer-sheet-stop';
+      const icon=document.createElement('strong');icon.textContent=label==='PICKUP'?'●':'◆';
+      const detail=document.createElement('div');const name=document.createElement('strong');name.textContent=label;const address=document.createElement('span');address.textContent=value;detail.append(name,address);stop.append(icon,detail);route.append(stop);
+    }
+    const stats=document.createElement('div');stats.className='driver-offer-sheet-stats';
+    const values=[
+      ['Your net payout',money(offer.net_payout_zar)],
+      ['Pickup distance',offer.add_on_order?(offer.extra_detour_km==null?'Route match':'+'+Number(offer.extra_detour_km).toFixed(1)+' km detour'):(Number(offer.distance_meters||0)/1000).toFixed(1)+' km'],
+      ['Combined route net',offer.add_on_order?money(currentNet+Number(offer.net_payout_zar||0)):'New delivery'],
+      ['Offer expiry',new Date(offer.expires_at).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})]
+    ];
+    for(const [label,value] of values){const cell=document.createElement('div');cell.className='driver-offer-sheet-stat';const small=document.createElement('small');small.textContent=label;const strong=document.createElement('strong');strong.textContent=value;cell.append(small,strong);stats.append(cell);}
+    const actions=document.createElement('div');actions.className='driver-offer-sheet-actions';
+    for(const [label,response] of [['Accept delivery','accept'],['Decline','decline']]){const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',()=>respondToOffer(offer,response,button));actions.append(button);}
+    offerSheetCard.append(head,route,stats,actions);
+    offerSheet.hidden=false;
+  }
   const scorePanel = document.createElement('section');
   scorePanel.className = 'driver-performance-card';
   scorePanel.setAttribute('aria-label', 'Driver performance and ratings');
@@ -79,6 +156,20 @@ if (app === 'driver' || app === 'company') {
     return data;
   }
 
+  async function respondToOffer(offer,response,button){
+    const client=window.swiftHaulSupabase;
+    button.disabled=true;
+    try{
+      const result=await client.functions.invoke('dispatch-offers',{body:{action:'respond_offer',offer_id:offer.id,response}});
+      if(result.error||result.data?.error)throw new Error(result.data?.error||result.error?.message||'Unable to respond to offer.');
+      closeOfferSheet();
+      await load();
+    }catch(error){
+      message.textContent=error.message||'Unable to respond to offer.';
+      button.disabled=false;
+    }
+  }
+
   async function loadIncomingOffers(currentOrders = []) {
     if (app !== 'driver') return;
     for (const timer of offerCountdowns) clearInterval(timer);
@@ -90,10 +181,16 @@ if (app === 'driver' || app === 'company') {
       if (error || data?.error) throw new Error(data?.error || error?.message || 'Unable to load offers.');
       const offers = data?.offers || [];
       if (!offers.length) return;
+      const currentNet = currentOrders.filter(o => !['delivered','failed','cancelled'].includes(o.status)).reduce((sum,o)=>sum+Number(o.price||0)*0.75,0);
+      const freshOffer=offers.find(offer=>!seenOfferIds.has(String(offer.id)));
+      offers.forEach(offer=>seenOfferIds.add(String(offer.id)));
+      if(freshOffer){
+        const freshBooking=Array.isArray(freshOffer.customer_bookings)?freshOffer.customer_bookings[0]:freshOffer.customer_bookings||{};
+        showOfferSheet(freshOffer,freshBooking,currentNet);
+      }
       const heading = document.createElement('h3');
       heading.textContent = 'Incoming delivery requests';
       offerPanel.append(heading);
-      const currentNet = currentOrders.filter(o => !['delivered','failed','cancelled'].includes(o.status)).reduce((sum,o)=>sum+Number(o.price||0)*0.75,0);
       for (const offer of offers) {
         const booking = Array.isArray(offer.customer_bookings) ? offer.customer_bookings[0] : offer.customer_bookings || {};
         const card = document.createElement('article');
@@ -129,17 +226,7 @@ if (app === 'driver' || app === 'company') {
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = label;
-          button.addEventListener('click', async () => {
-            button.disabled = true;
-            try {
-              const result = await client.functions.invoke('dispatch-offers', { body: { action: 'respond_offer', offer_id: offer.id, response } });
-              if (result.error || result.data?.error) throw new Error(result.data?.error || result.error?.message || 'Unable to respond to offer.');
-              await load();
-            } catch (error) {
-              message.textContent = error.message || 'Unable to respond to offer.';
-              button.disabled = false;
-            }
-          });
+          button.addEventListener('click', () => respondToOffer(offer,response,button));
           actions.append(button);
         }
         card.append(title,payout,route,countdown,detail,actions);
@@ -155,7 +242,7 @@ if (app === 'driver' || app === 'company') {
   async function renderItinerary(routeStops = [], orders = [], driverProfile = {}) {
     if (app !== 'driver') return;
     const activeOrders = orders.filter(o => ['assigned','accepted','picked_up','in_transit'].includes(o.status));
-    const capacity = /motor/i.test(driverProfile.vehicle_type || '') ? 2 : /bakkie|van|panel/i.test(driverProfile.vehicle_type || '') ? 3 : /truck|ton/i.test(driverProfile.vehicle_type || '') ? 4 : 2;
+    const capacity = Number(driverProfile.max_concurrent_orders || (/motor/i.test(driverProfile.vehicle_type || '') ? 2 : /bakkie|van|panel/i.test(driverProfile.vehicle_type || '') ? 3 : /truck|ton/i.test(driverProfile.vehicle_type || '') ? 4 : 2));
     const section = document.createElement('section');
     section.className = 'driver-multi-itinerary';
     const header = document.createElement('div');
@@ -222,6 +309,7 @@ if (app === 'driver' || app === 'company') {
     try {
       const data = await invoke('GET');
       if (current !== requestNumber) return;
+      latestDriverOrders = data.orders || [];
       for (const cleanup of activeTrackingCleanups) cleanup();
       activeTrackingCleanups.clear();
       list.replaceChildren();
@@ -457,6 +545,17 @@ if (app === 'driver' || app === 'company') {
     const summary = document.createElement('p');
     summary.textContent = [String(order.vehicle || '').toUpperCase(), 'Driver fare ' + money(order.price), order.payment_method === 'cash' && !order.paid_at ? 'Cash to collect ' + money(order.customer_total_cents == null ? order.price : Number(order.customer_total_cents) / 100) : ''].filter(Boolean).join(' · ');
     if (app === 'driver') {
+      const customer=order.customer_display||{};
+      const identity=document.createElement('div');identity.className='driver-customer-identity';
+      const avatar=document.createElement('img');avatar.className='driver-customer-avatar';avatar.alt='Customer profile picture';avatar.hidden=true;
+      const fallback=document.createElement('span');fallback.className='driver-customer-avatar';
+      const customerName=String(customer.name||order.recipient||'Customer');
+      fallback.textContent=customerName.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'C';
+      if(customer.avatar_url){avatar.src=customer.avatar_url;avatar.alt=customerName+' profile picture';avatar.hidden=false;fallback.hidden=true;avatar.onerror=()=>{avatar.hidden=true;fallback.hidden=false;};}
+      const meta=document.createElement('div');meta.className='driver-customer-meta';
+      const label=document.createElement('small');label.textContent='CUSTOMER';
+      const name=document.createElement('strong');name.textContent=customerName;
+      meta.append(label,name);identity.append(avatar,fallback,meta);card.append(identity);
       const details = document.createElement('details');
       details.className = 'driver-delivery-details';
       const detailsLabel = document.createElement('summary');
@@ -996,9 +1095,20 @@ if (app === 'driver' || app === 'company') {
   }
 
   refresh.addEventListener('click', load);
+  // Offer cards refresh independently of the full delivery list so a new request
+  // can appear promptly without repeatedly reloading profile and financial data.
+  setInterval(() => {
+    if(active&&app==='driver'&&!document.hidden) loadIncomingOffers(latestDriverOrders);
+  },10000);
   document.addEventListener('account-ready', () => { active = true; load(); });
   document.addEventListener('account-cleared', () => {
     active = false;
+    closeOfferSheet();
+    seenOfferIds.clear();
+    latestDriverOrders=[];
+    for(const timer of offerCountdowns)clearInterval(timer);
+    offerCountdowns=[];
+    offerPanel.replaceChildren();
     requestNumber++;
     for (const cleanup of activeTrackingCleanups) cleanup();
     activeTrackingCleanups.clear();
@@ -1008,6 +1118,9 @@ if (app === 'driver' || app === 'company') {
   });
   document.addEventListener('guest-preview', () => {
     active = false;
+    closeOfferSheet();
+    seenOfferIds.clear();
+    latestDriverOrders=[];
     requestNumber++;
     list.replaceChildren();
     historyList()?.replaceChildren();
