@@ -41,12 +41,19 @@ Deno.serve(async(req:Request)=>{
      return reply(409,{error:"existing_paystack_payment_reference_missing_contact_dispatch"});
    // Never reuse a saved checkout access code. First ask Paystack for the
    // authoritative state of the original reference to prevent duplicate charges.
-   const verification=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{
-     headers:{Authorization:"Bearer "+secret},signal:AbortSignal.timeout(12000)
-   });
-   const verified=await verification.json().catch(()=>null);
+   let verification:Response;
+   let verified:any=null;
+   try{
+     verification=await fetch("https://api.paystack.co/transaction/verify/"+encodeURIComponent(pending.provider_reference),{
+       headers:{Authorization:"Bearer "+secret},signal:AbortSignal.timeout(12000)
+     });
+     verified=await verification.json().catch(()=>null);
+   }catch(error){
+     console.error("Existing Paystack payment verification outcome is unknown",String(error));
+     return reply(503,{error:"existing_paystack_payment_could_not_be_verified_retry_later",reconciliation_required:true,reference:pending.provider_reference});
+   }
    if(!verification.ok||verified?.status!==true||verified?.data?.reference!==pending.provider_reference)
-     return reply(503,{error:"existing_paystack_payment_could_not_be_verified_retry_later"});
+     return reply(503,{error:"existing_paystack_payment_could_not_be_verified_retry_later",reconciliation_required:true,reference:pending.provider_reference});
    const providerStatus=String(verified.data.status||"").toLowerCase();
    if(providerStatus==="success"){
      if(verified.data.currency!=="ZAR"||Number(verified.data.amount)!==amountCents)
@@ -102,9 +109,9 @@ Deno.serve(async(req:Request)=>{
    console.error("Paystack initialization was not confirmed",response.status);
    return reply(503,{error:"paystack_initialization_unconfirmed",reference,reconciliation_required:true,message:"Your payment request may have reached Paystack. Do not start another payment. Retry checkout to verify the original reference, or contact SwiftHaul Support if the status remains unresolved."});
  }
- const {error:checkoutSaveError}=await db.from("payment_transactions").update({paystack_access_code:payload.data.access_code,provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",created.id).eq("status","pending");
- if(checkoutSaveError){
-   console.error("Paystack checkout details could not be saved",checkoutSaveError.message);
+ const {data:checkoutSaved,error:checkoutSaveError}=await db.from("payment_transactions").update({paystack_access_code:payload.data.access_code,provider_reference:reference,updated_at:new Date().toISOString()}).eq("id",created.id).eq("status","pending").select("id").maybeSingle();
+ if(checkoutSaveError||!checkoutSaved){
+   console.error("Paystack checkout details could not be saved",checkoutSaveError?.message||"pending payment row was not updated");
    return reply(503,{error:"paystack_checkout_saved_pending_reconciliation",reference,reconciliation_required:true,message:"Paystack created a checkout request, but SwiftHaul could not save its checkout details. Do not start another payment. Retry checkout to verify this reference or contact Support."});
  }
  return reply(200,{provider:"paystack",currency:"ZAR",amount_cents:amountCents,reference,authorization_url:checkoutUrl,access_code:payload.data.access_code,mode});
