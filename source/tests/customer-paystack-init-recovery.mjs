@@ -20,7 +20,7 @@ test('ambiguous Paystack initialization preserves the exact pending reference',(
 
 test('retry verifies the original reference before allowing a replacement attempt',()=>{
   const verify=source.indexOf('/transaction/verify/');
-  const create=source.indexOf('const reference="sh_"+crypto.randomUUID()');
+  const create=source.indexOf('const reference="SH-"+crypto.randomUUID()');
   assert.notEqual(verify,-1);
   assert.notEqual(create,-1);
   assert.ok(verify<create,'Paystack verification must precede new reference creation');
@@ -36,4 +36,14 @@ test('new checkout is saved only while the transaction remains pending',()=>{
 test('Customer checkout explains ambiguous initialization without inviting a second payment',()=>{
   assert.match(customer,/paystack_initialization_unconfirmed:\s*'[^']*Do not make another payment/);
   assert.match(customer,/paystack_checkout_saved_pending_reconciliation:\s*'[^']*Do not make another payment/);
+});
+
+
+test('Customer Paystack reference uses an allowed hyphenated format',()=>{
+  assert.match(source,/const reference="SH-"\+crypto\.randomUUID\(\)/);
+  assert.doesNotMatch(source,/const reference="sh_"/);
+});
+
+test('Customer checkout rejects a mismatched reference returned by Paystack',()=>{
+  assert.match(source,/payload\?\.data\?\.reference!==reference/);
 });
