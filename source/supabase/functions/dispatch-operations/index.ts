@@ -503,14 +503,14 @@ Deno.serve(async (req: Request) => {
     if(order.status!=="accepted")return reply(409,{error:"driver_must_accept_delivery_before_pickup_arrival"});
     if(!order.arrived_pickup_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_pickup_at:at}).eq("waybill",order.waybill).eq("status","accepted").is("arrived_pickup_at",null).select("arrived_pickup_at").maybeSingle();if(error)return reply(500,{error:"pickup_arrival_save_failed"});if(!savedArrival?.arrived_pickup_at)return reply(409,{error:"pickup_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at pickup"});}
     await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","pickup").eq("status","pending");
-    if(!order.arrived_pickup_at)await notifyCustomerMilestone("driver_arrived_pickup","Your driver has arrived at pickup",order.payment_method==="cash"&&!order.paid_at?"Your driver has arrived. Please pay the displayed cash total before the parcel is collected; the driver will record a signed receipt.":"Your driver has arrived at the pickup address.");
+    if(!order.arrived_pickup_at)await notifyCustomerMilestone(order,"driver_arrived_pickup","Your driver has arrived at pickup",order.payment_method==="cash"&&!order.paid_at?"Your driver has arrived. Please pay the displayed cash total before the parcel is collected; the driver will record a signed receipt.":"Your driver has arrived at the pickup address.");
     return reply(200,{updated:true,checkpoint:"arrived_pickup"});
   }
   if(body.action==="arrive_dropoff"){
     if(order.status!=="in_transit")return reply(409,{error:"delivery_must_be_in_transit_before_dropoff_arrival"});
     if(!order.arrived_dropoff_at){const at=new Date().toISOString();const {data:savedArrival,error}=await admin.from("customer_bookings").update({arrived_dropoff_at:at}).eq("waybill",order.waybill).eq("status","in_transit").is("arrived_dropoff_at",null).select("arrived_dropoff_at").maybeSingle();if(error)return reply(500,{error:"dropoff_arrival_save_failed"});if(!savedArrival?.arrived_dropoff_at)return reply(409,{error:"dropoff_arrival_changed_refresh"});await admin.from("delivery_status_events").insert({waybill:order.waybill,actor_user_id:actorId,previous_status:order.status,new_status:order.status,notes:"Driver arrived at drop-off"});}
     await admin.from("driver_route_stops").update({status:"arrived"}).eq("order_id",order.waybill).eq("stop_type","dropoff").eq("status","pending");
-    if(!order.arrived_dropoff_at)await notifyCustomerMilestone("driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
+    if(!order.arrived_dropoff_at)await notifyCustomerMilestone(order,"driver_arrived_dropoff","Your driver has arrived at delivery","Your driver has arrived at the delivery address.");
     if(order.recipient_phone&&/^\\d{4}$/.test(String(order.pin||"")))await sendNotification({event_type:"delivery_otp",recipient_type:"recipient",recipient_phone:order.recipient_phone,payload_json:{otp:String(order.pin),waybill:order.waybill}});
     return reply(200,{updated:true,checkpoint:"arrived_dropoff"});
   }
@@ -607,7 +607,7 @@ Deno.serve(async (req: Request) => {
       .update({status:"completed",completed_at:verifiedAt})
       .eq("order_id",order.waybill).eq("driver_id",actorId).eq("stop_type","dropoff");
     if (stopError) console.error("Drop-off route stop completion failed", stopError.message);
-    await notifyCustomerMilestone("delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
+    await notifyCustomerMilestone(order,"delivery_completed","Your delivery is complete","Your parcel has been delivered successfully. The recipient PIN was verified and delivery is complete.");
     return reply(200, { completed: true, status: deliveredBooking.status });
   }
   return reply(400, { error: "unknown_dispatch_action" });
