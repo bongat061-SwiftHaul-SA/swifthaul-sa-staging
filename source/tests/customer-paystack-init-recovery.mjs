@@ -47,3 +47,16 @@ test('Customer Paystack reference uses an allowed hyphenated format',()=>{
 test('Customer checkout rejects a mismatched reference returned by Paystack',()=>{
   assert.match(source,/payload\?\.data\?\.reference!==reference/);
 });
+
+
+test('Customer verification network failures retain the original reference and fail closed',()=>{
+  assert.match(source,/Existing Paystack payment verification outcome is unknown/);
+  assert.match(source,/reconciliation_required:true,reference:pending\.provider_reference/);
+  assert.match(source,/existing_paystack_payment_could_not_be_verified_retry_later/);
+});
+
+test('Customer checkout persistence confirms exactly one pending row was updated',()=>{
+  assert.match(source,/data:checkoutSaved,error:checkoutSaveError/);
+  assert.match(source,/\.eq\("id",created\.id\)\.eq\("status","pending"\)\.select\("id"\)\.maybeSingle\(\)/);
+  assert.match(source,/checkoutSaveError\|\|!checkoutSaved/);
+});
