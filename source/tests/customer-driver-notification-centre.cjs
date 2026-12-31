@@ -13,6 +13,7 @@ assert.match(script, /account-ready/);
 assert.match(script, /account-cleared/);
 assert.match(script, /swifthaul:push-notification/);
 assert.match(script, /new URL\(raw, location\.href\)/);
+assert.match(script, /String\(value \|\| "\.\/"\)/);
 assert.match(script, /url\.origin === location\.origin/);
 assert.match(script, /Mark all read/);
 assert.match(script, /aria-live/);
