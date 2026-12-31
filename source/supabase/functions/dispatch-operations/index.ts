@@ -100,6 +100,42 @@ Deno.serve(async (req: Request) => {
       ...order, proof: proofMap.get(String(order.waybill)) ?? null
     }));
 
+    // Expose only the identities needed for an authorised delivery view.
+    // Avatar URLs come from auth metadata and are limited to HTTPS URLs.
+    const identityIds=[...new Set((orders as Array<Record<string,unknown>>).flatMap(order=>[
+      isDriver?String(order.owner_hash||""): "",
+      isDispatcher?String(order.driver_user_id||""): ""
+    ]).filter(id=>/^[0-9a-f-]{36}$/i.test(id)))];
+    const identityMap=new Map<string,{name:string;avatar_url:string|null}>();
+    if(identityIds.length){
+      const {data:identityProfiles,error:identityError}=await admin.from("user_profiles")
+        .select("id,full_name,role").in("id",identityIds);
+      if(identityError)console.error("Dispatch identity lookup unavailable",identityError.message);
+      const profileMap=new Map((identityProfiles??[]).map((item:Record<string,unknown>)=>[String(item.id),item]));
+      for(let offset=0;offset<identityIds.length;offset+=20){
+        const batch=identityIds.slice(offset,offset+20);
+        const authUsers=await Promise.all(batch.map(async id=>{
+          try{return [id,await admin.auth.admin.getUserById(id)] as const;}
+          catch(error){console.error("Dispatch avatar lookup unavailable",String(error));return [id,null] as const;}
+        }));
+        for(const [id,result] of authUsers){
+          const profile=profileMap.get(id);
+          const metadata=result?.data?.user?.user_metadata||{};
+          const candidate=[metadata.avatar_url,metadata.picture,metadata.profile_photo_url]
+            .find(value=>typeof value==="string"&&/^https:\/\//i.test(value))||null;
+          identityMap.set(id,{name:String(profile?.full_name||"").trim(),avatar_url:candidate});
+        }
+      }
+    }
+    const ordersWithIdentity=orders.map((order:Record<string,unknown>)=>{
+      const customerId=String(order.owner_hash||""),driverId=String(order.driver_user_id||"");
+      return {
+        ...order,
+        customer_display:isDriver||isDispatcher?identityMap.get(customerId)||{name:"Customer",avatar_url:null}:null,
+        driver_display:isDispatcher&&driverId?identityMap.get(driverId)||{name:"Driver",avatar_url:null}:null
+      };
+    });
+
     // Company Admin receives a read-only, waybill-linked financial summary.
     // Payout/refund submission remains in its separately approved workflows.
     const financialByWaybill: Record<string, Record<string, unknown>> = {};
@@ -160,7 +196,7 @@ Deno.serve(async (req: Request) => {
         };
       }
     }
-    const ordersWithFinancials = orders.map((order: Record<string, unknown>) => ({
+    const ordersWithFinancials = ordersWithIdentity.map((order: Record<string, unknown>) => ({
       ...order, financial: financialByWaybill[String(order.waybill)] ?? null
     }));
     const { data: driver } = isDriver
