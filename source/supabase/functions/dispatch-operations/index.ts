@@ -215,6 +215,16 @@ Deno.serve(async (req: Request) => {
     const { data: driver } = isDriver
       ? await admin.from("driver_profiles").select("verification_status,availability_status,allow_stacked_orders,vehicle_type,average_rating,total_ratings,on_time_percentage,completion_percentage,performance_score,performance_tier").eq("user_id", actorId).maybeSingle()
       : { data: null };
+    let driverProfileForUI=driver;
+    if(isDriver&&driver){
+      const vehicleKey=/motor/i.test(String(driver.vehicle_type||""))?"motorbike"
+        :/bakkie|van|panel/i.test(String(driver.vehicle_type||""))?"bakkie/panel van"
+        :/truck|ton/i.test(String(driver.vehicle_type||""))?"truck":"hatchback/sedan";
+      const {data:vehicleClass,error:vehicleClassError}=await admin.from("vehicle_classes")
+        .select("max_concurrent_orders").eq("vehicle_type",vehicleKey).maybeSingle();
+      if(vehicleClassError)return reply(500,{error:"driver_vehicle_capacity_lookup_failed"});
+      driverProfileForUI={...driver,max_concurrent_orders:Number(vehicleClass?.max_concurrent_orders||1)};
+    }
     const { data: earningsLedger, error: earningsLedgerError } = isDriver
       ? await admin.from("driver_earnings_ledger")
         .select("event_type,amount_cents,waybill,description,created_at")
@@ -259,7 +269,7 @@ Deno.serve(async (req: Request) => {
         .order("created_at",{ascending:false})
       : {data:[],error:null};
     if(stagingTestDriverError)return reply(500,{error:"staging_test_driver_list_failed"});
-    return reply(200, { orders: ordersWithFinancials, driverProfile: driver, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
+    return reply(200, { orders: ordersWithFinancials, driverProfile: driverProfileForUI, earningsLedger: earningsLedger ?? [], earningsSummary, routeStops:routeStops??[], driverOrderCounts, fleetRouteStops:fleetRouteStops??[], qualityAlerts:qualityAlerts??[], driverScores:driverScores??[], approvedDrivers:approvedDrivers??[], stagingTestDrivers:stagingTestDrivers??[], ratingBreakdown });
   }
 
   const raw = await req.text();
