@@ -242,7 +242,7 @@ if (app === 'driver' || app === 'company') {
   async function renderItinerary(routeStops = [], orders = [], driverProfile = {}) {
     if (app !== 'driver') return;
     const activeOrders = orders.filter(o => ['assigned','accepted','picked_up','in_transit'].includes(o.status));
-    const capacity = /motor/i.test(driverProfile.vehicle_type || '') ? 2 : /bakkie|van|panel/i.test(driverProfile.vehicle_type || '') ? 3 : /truck|ton/i.test(driverProfile.vehicle_type || '') ? 4 : 2;
+    const capacity = Number(driverProfile.max_concurrent_orders || (/motor/i.test(driverProfile.vehicle_type || '') ? 2 : /bakkie|van|panel/i.test(driverProfile.vehicle_type || '') ? 3 : /truck|ton/i.test(driverProfile.vehicle_type || '') ? 4 : 2));
     const section = document.createElement('section');
     section.className = 'driver-multi-itinerary';
     const header = document.createElement('div');
