@@ -134,8 +134,8 @@ Deno.serve(async req => {
           headers:{Authorization:"Bearer "+service,apikey:anon,"Content-Type":"application/json"},
           body:JSON.stringify({
             action:"send",user_id:customerId,
-            title:"Your driver accepted the delivery",
-            body:"Your driver has accepted your delivery and is on the way to pickup.",
+            title:"A driver has been assigned to your delivery",
+            body:"Your driver accepted the dispatch offer. They will confirm the delivery before heading to pickup.",
             url:"./customer.html?page=tracking&waybill="+encodeURIComponent(String(offer.waybill)),
             tag:String(offer.waybill)+"-driver-accepted"
           })
