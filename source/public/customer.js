@@ -102,6 +102,96 @@ async function customerApi(method, body) {
 }
 let ready = false;
 let loadVersion = 0;
+let bookingDraftTimer = null;
+let restoringBookingDraft = false;
+let bookingDraftStep = 0;
+let bookingDraftStatus = null;
+function draftFields() {
+  const values = {};
+  for (const field of form.querySelectorAll("[name]")) {
+    const name = field.name;
+    if (!name || ["terms_accepted","terms_conditions_accepted","terms_version","booking_terms_accepted","quote_id","voucher_code","counter_offer"].includes(name)) continue;
+    if (field.type === "radio") { if (field.checked) values[name] = field.value; continue; }
+    if (field.type === "checkbox") { values[name] = field.checked; continue; }
+    if (field.type === "hidden" && !["pickup_latitude","pickup_longitude","pickup_plus_code","pickup_geohash","dropoff_latitude","dropoff_longitude","dropoff_plus_code","dropoff_geohash","preset_items","payment_preference"].includes(name)) continue;
+    if (typeof field.value === "string" && field.value.length <= 1000) values[name] = field.value;
+  }
+  values.schedule_later = document.getElementById("schedule-later")?.checked === true;
+  values.request_return = document.getElementById("request-return")?.checked === true;
+  return values;
+}
+function setDraftStatus(text) {
+  if (!bookingDraftStatus) {
+    bookingDraftStatus = document.createElement("p");
+    bookingDraftStatus.className = "booking-draft-status";
+    bookingDraftStatus.setAttribute("role", "status");
+    bookingDraftStatus.setAttribute("aria-live", "polite");
+    form.querySelector(".booking-wizard-header")?.append(bookingDraftStatus);
+  }
+  if (bookingDraftStatus) bookingDraftStatus.textContent = text;
+}
+async function saveBookingDraft() {
+  if (restoringBookingDraft || !ready || document.body.dataset.guestPreview === "true") return;
+  const draft = draftFields();
+  const hasContent = Object.entries(draft).some(([key,value]) => !["schedule_later","request_return"].includes(key) && value !== "" && value !== false && value != null);
+  if (!hasContent) return;
+  try {
+    await customerApi("POST", { action: "draft_save", draft, wizard_step: bookingDraftStep });
+    setDraftStatus("Draft saved · "+new Date().toLocaleTimeString("en-ZA",{hour:"2-digit",minute:"2-digit"}));
+  } catch (error) {
+    setDraftStatus("Draft not synced · "+(error?.message || "Check your connection"));
+  }
+}
+function queueBookingDraftSave() {
+  if (restoringBookingDraft || !ready || document.body.dataset.guestPreview === "true") return;
+  clearTimeout(bookingDraftTimer);
+  setDraftStatus("Saving draft…");
+  bookingDraftTimer = setTimeout(saveBookingDraft, 850);
+}
+async function restoreBookingDraft() {
+  if (!ready || document.body.dataset.guestPreview === "true") return;
+  try {
+    const result = await customerApi("POST", { action: "draft_get" });
+    if (!result?.draft || typeof result.draft !== "object") return;
+    restoringBookingDraft = true;
+    for (const [name,value] of Object.entries(result.draft)) {
+      if (name === "schedule_later" || name === "request_return") {
+        const control = document.getElementById(name === "schedule_later" ? "schedule-later" : "request-return");
+        if (control) control.checked = value === true;
+        continue;
+      }
+      const fields = [...form.querySelectorAll('[name="'+CSS.escape(name)+'"]')];
+      for (const field of fields) {
+        if (field.type === "radio") field.checked = field.value === String(value);
+        else if (field.type === "checkbox") field.checked = value === true;
+        else field.value = String(value ?? "");
+      }
+    }
+    bookingDraftStep = Math.max(0,Math.min(3,Number(result.wizard_step)||0));
+    form.dispatchEvent(new Event("input",{bubbles:true}));
+    form.dispatchEvent(new Event("change",{bubbles:true}));
+    document.dispatchEvent(new CustomEvent("swifthaul:restore-booking-draft",{detail:{step:bookingDraftStep}}));
+    toggleBookingOptions();
+    resetQuote();
+    setDraftStatus("Draft restored · recalculate your route and fare before booking");
+  } catch (error) {
+    setDraftStatus("Saved draft could not be restored. Please retry when connected.");
+  } finally {
+    restoringBookingDraft = false;
+  }
+}
+async function deleteBookingDraft() {
+  clearTimeout(bookingDraftTimer);
+  try { await customerApi("POST",{action:"draft_delete"}); } catch (error) { console.warn("Booking draft cleanup failed",error); }
+}
+form.addEventListener("input",queueBookingDraftSave);
+form.addEventListener("change",queueBookingDraftSave);
+document.addEventListener("swifthaul:booking-step-change",event => {
+  bookingDraftStep = Math.max(0,Math.min(3,Number(event.detail?.step)||0));
+  queueBookingDraftSave();
+});
+document.addEventListener("account-ready",restoreBookingDraft);
+
 let liveTrackingRefreshPending = false;
 document.addEventListener('swifthaul:live-tracking-ended',()=>{
   if(liveTrackingRefreshPending){liveTrackingRefreshPending=false;loadOrders(true);}
@@ -639,6 +729,7 @@ form.addEventListener('submit', async event => {
     const result = await customerApi('POST', {action:'book',terms_accepted:true,terms_conditions_accepted:true,terms_version:'2026-12-15-approved-commercial-tariffs-v1',quote_id:acceptedQuote.id,voucher_code:data.voucher_code?.trim()||null,pickup_approach_approved:Number(acceptedQuote.pickupApproach?.fee||0)<=0 || document.getElementById('pickup-approach-approval')?.checked===true,assistance_requested:assistance.requested,assistance_minutes:assistance.minutes,assistance_fee_cents:Math.round(assistance.fee*100),recipient:data.recipient,payment_method:'dispatch',payment_preference:data.payment_preference,counter_offer:counterSelected?(data.counter_offer || null):null,scheduled_at:data.scheduled_at ? data.scheduled_at+':00+02:00' : null,return_address:data.return_address || null,return_at:data.return_at ? data.return_at+':00+02:00' : null,pickup_latitude:data.pickup_latitude?Number(data.pickup_latitude):null,pickup_longitude:data.pickup_longitude?Number(data.pickup_longitude):null,pickup_plus_code:data.pickup_plus_code||null,pickup_geohash:data.pickup_geohash||null,dropoff_latitude:data.dropoff_latitude?Number(data.dropoff_latitude):null,dropoff_longitude:data.dropoff_longitude?Number(data.dropoff_longitude):null,dropoff_plus_code:data.dropoff_plus_code||null,dropoff_geohash:data.dropoff_geohash||null});
     if (epoch !== accountEpoch) return;
     if (!result.order) throw new Error('Unable to save your booking. Please try again.');
+    await deleteBookingDraft();
     container.querySelector('.empty')?.remove(); addOrder(result.order, true);
     report(counterSelected
       ? 'Booking request submitted. Your counter-offer is pending SwiftHaul Admin confirmation. The original fare remains until the offer is accepted. Driver assignment and payment follow after the decision and driver acceptance.'
@@ -691,7 +782,7 @@ document.addEventListener('account-ready', () => {
   else if(payment==='cancel') report('PayFast checkout was cancelled. Your booking remains unpaid.');
   if(payment){history.replaceState({},'',location.pathname+location.hash);}
 });
-document.addEventListener('account-cleared', () => {accountEpoch++;loadVersion++; ready = false;form.reset();toggleBookingOptions();previewLoad();resetQuote(); container.replaceChildren(); document.getElementById('legacy-import').hidden=true; document.getElementById('submit').disabled = true;});
+document.addEventListener('account-cleared', () => {clearTimeout(bookingDraftTimer);bookingDraftStep=0;bookingDraftStatus?.remove();bookingDraftStatus=null;accountEpoch++;loadVersion++; ready = false;form.reset();toggleBookingOptions();previewLoad();resetQuote(); container.replaceChildren(); document.getElementById('legacy-import').hidden=true; document.getElementById('submit').disabled = true;});
 
 document.getElementById('import-bookings').addEventListener('click', async event => {
   if (document.body.dataset.guestPreview === 'true') return;
