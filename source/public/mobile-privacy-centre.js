@@ -1,6 +1,7 @@
 (() => {
   if (window.SwiftHaulMobilePrivacy) return;
   const app = document.body?.dataset?.app || "customer";
+  const isNativeApp = () => window.SwiftHaulNative?.isNative === true || window.Capacitor?.isNativePlatform?.() === true || /\bwv\b/i.test(navigator.userAgent);
   const key = "swifthaul-mobile-cookie-preferences-v1-" + app;
   const policyVersion = "2026-12-24-v1";
   const defaults = { necessary: true, functional: false, analytics: false, marketing: false };
@@ -104,6 +105,7 @@
     closeDialog();
   }
   function mountTrigger() {
+    if (isNativeApp()) return;
     const footer = document.querySelector("footer.footer");
     if (!footer || footer.querySelector("[data-mobile-privacy-trigger]")) return;
     trigger = element("button", "sh-mobile-privacy-trigger", "Cookie preferences");
@@ -112,7 +114,7 @@
     footer.append(trigger);
   }
   function afterFirstUse() {
-    if (openedForFirstUse || document.body.dataset.guestPreview === "true") return;
+    if (isNativeApp() || openedForFirstUse || document.body.dataset.guestPreview === "true") return;
     openedForFirstUse = true;
     if (!read()) openDialog();
   }

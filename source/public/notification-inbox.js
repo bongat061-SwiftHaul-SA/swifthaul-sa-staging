@@ -13,7 +13,7 @@
     .sh-notification-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid #66717e;border-radius:12px;background:#17202a;color:#f4f6f8}
     .sh-notification-bell:hover{background:#263442}
     .sh-notification-badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border:2px solid #090b0f;border-radius:20px;background:#d9e1e8;color:#111820;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
-    .sh-notification-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:1500;width:min(390px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:auto;padding:15px;border:1px solid #46515e;border-radius:16px;background:#101720;color:#f4f6f8;box-shadow:0 18px 48px rgba(0,0,0,.42)}
+    .sh-notification-panel{position:fixed;left:0;top:0;right:auto;z-index:1500;width:min(390px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:auto;padding:15px;border:1px solid #46515e;border-radius:16px;background:#101720;color:#f4f6f8;box-shadow:0 18px 48px rgba(0,0,0,.42)}
     .sh-notification-panel.is-page{position:fixed;inset:84px 18px 18px;z-index:2200;width:auto;max-height:none;border-radius:18px}
     .sh-notification-panel.is-page .sh-notification-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
     .sh-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
@@ -30,7 +30,7 @@
     .sh-notification-item p{margin:6px 0;color:#c1cad4;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
     .sh-notification-item time{display:block;margin:7px 0;color:#8f9ba8;font-size:10px}
     .sh-notification-item button{margin-top:5px}
-    @media(max-width:560px){.sh-notification-panel{right:-54px;width:min(360px,calc(100vw - 16px))}.sh-notification-bell{width:38px;height:38px}}
+    @media(max-width:560px){.sh-notification-bell{width:38px;height:38px}}
   `;
   document.head.append(style);
 
@@ -91,6 +91,19 @@
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-ZA", { dateStyle: "medium", timeStyle: "short" });
   };
+  function positionPanel() {
+    if (panel.hidden || panel.classList.contains("is-page")) return;
+    const rect = bell.getBoundingClientRect();
+    const width = Math.min(390, Math.max(220, window.innerWidth - 24));
+    const left = Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width));
+    let top = rect.bottom + 8;
+    const availableHeight = Math.min(panel.scrollHeight || 420, window.innerHeight - 24);
+    if (top + availableHeight > window.innerHeight - 12) top = Math.max(12, rect.top - availableHeight - 8);
+    panel.style.width = width + "px";
+    panel.style.left = left + "px";
+    panel.style.top = top + "px";
+    panel.style.right = "auto";
+  }
   function updateBadge() {
     const unread = rows.filter(row => !row.is_read).length;
     badge.hidden = unread === 0;
@@ -210,8 +223,10 @@
     const opening = panel.hidden;
     panel.hidden = !opening;
     bell.setAttribute("aria-expanded", String(opening));
-    if (opening) await load();
+    if (opening) { positionPanel(); await load(); positionPanel(); }
   });
+  window.addEventListener("resize", positionPanel);
+  window.addEventListener("scroll", positionPanel, true);
   refresh.addEventListener("click", load);
   markAll.addEventListener("click", async () => {
     markAll.disabled = true;
