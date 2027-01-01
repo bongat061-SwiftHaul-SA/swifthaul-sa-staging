@@ -160,7 +160,7 @@ async function restoreBookingDraft() {
         if (control) control.checked = value === true;
         continue;
       }
-      const fields = [...form.querySelectorAll('[name="'+CSS.escape(name)+'"]')];
+      const fields = [...form.elements].filter(field => field.name === name);
       for (const field of fields) {
         if (field.type === "radio") field.checked = field.value === String(value);
         else if (field.type === "checkbox") field.checked = value === true;
