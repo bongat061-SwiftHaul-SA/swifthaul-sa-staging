@@ -1,0 +1,20 @@
+name: Validate Customer live tracking privacy and styling
+on:
+  pull_request:
+    paths:
+      - 'source/public/live-location-view.js'
+      - 'source/public/customer.html'
+      - 'source/supabase/functions/driver-location/index.ts'
+      - 'source/tests/customer-live-tracking-static-check.cjs'
+      - '.github/workflows/validate-customer-live-tracking.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check live tracking privacy and visual safeguards
+        run: node source/tests/customer-live-tracking-static-check.cjs
