@@ -253,7 +253,7 @@
       clearTimeout(tileWatchdog);
       tileWatchdog=setTimeout(()=>{
         if(!map || fallbackUsed) {
-          $('loc-status').textContent='The map tiles are taking too long to load. Address search and exact pin coordinates still work; try again when your connection is stable.';
+          $('loc-status').textContent='The map tiles are taking too long to load. Address search and pin confirmation are still available; try again when your connection is stable.';
           return;
         }
         fallbackUsed=true;
@@ -278,7 +278,7 @@
     });
     map.on('idle',()=>clearTimeout(tileWatchdog));
     map.on('error',event=>{
-      if(event?.error) $('loc-status').textContent='Some map tiles could not load. The address fields and exact pin coordinates remain available.';
+      if(event?.error) $('loc-status').textContent='Some map tiles could not load. The address fields and pin confirmation remain available.';
     });
     armWatchdog();
       // Address markers are read-only; the selected dropdown result controls their position.
@@ -416,7 +416,7 @@
       const coords=[Number(result?.lon),Number(result?.lat)];
       if(reverseLookupSequence.get(input)!==requestId||input.value.trim()!==original)return;
       if(!Array.isArray(coords)||coords.length<2||!Number.isFinite(Number(coords[0]))||!Number.isFinite(Number(coords[1]))){
-        $('loc-status').textContent='No reliable street address was found. Your exact pin and Plus Code are saved; please enter a street address or nearby landmark if known.';
+        $('loc-status').textContent='No reliable street address was found. Your pin is saved; please enter a street address or nearby landmark if known.';
         return;
       }
       const distance=Math.round(distanceMetres(lat,lng,Number(coords[1]),Number(coords[0])));
@@ -425,8 +425,8 @@
       const label=[street||result?.name||result?.display_name,...locality].filter(Boolean).join(', ');
       if(!label||distance>250){
         $('loc-status').textContent=distance>250
-          ? 'Nearest mapped feature is '+distance+' m from this pin. It is not safe to treat it as this property address. Your exact pin and Plus Code are saved.'
-          : 'No reliable street address was found. Your exact pin and Plus Code are saved; enter a street address or nearby landmark if known.';
+          ? 'Nearest mapped feature is '+distance+' m from this pin. It is not safe to treat it as this property address. Your pin is saved.'
+          : 'No reliable street address was found. Your pin is saved; enter a street address or nearby landmark if known.';
         return;
       }
       if(distance>35){
@@ -495,6 +495,7 @@
       const previous = state[key];
       if (previous?.marker) removeMarker(previous.marker);
       delete state[key];
+      ['latitude','longitude','plus_code','geohash'].forEach(suffix=>{const field=form.querySelector('[name="'+key+'_'+suffix+'"]');if(field)field.value='';});
       updateContinueButton();
       clearRoute();
       const remaining = state.pickup || state.dropoff;
