@@ -72,6 +72,22 @@
     categoriesNode.append(button);
   });
 
+  function restorePresetItems() {
+    cargoItems.splice(0,cargoItems.length);
+    const saved = String(form.querySelector('[name="preset_items"]')?.value || "");
+    for (const part of saved.split(",")) {
+      const match = part.trim().match(/^(\d+)\s*[×x]\s*(.+)$/i);
+      if (!match) continue;
+      const name = match[2].trim();
+      const category = categories.find(group => group.items.some(item => item.name.toLowerCase() === name.toLowerCase()));
+      const item = category?.items.find(entry => entry.name.toLowerCase() === name.toLowerCase());
+      if (category && item) cargoItems.push({...item,category:category.name,categoryId:category.id,quantity:Math.max(1,Math.min(50,Number(match[1])||1))});
+    }
+    renderSelectedItems();
+    updateLoad();
+    categoriesNode.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",String(cargoItems.some(item=>item.categoryId===button.dataset.category))));
+  }
+
   function renderSelectedItems() {
     selectedList.replaceChildren();
     if (!cargoItems.length) {
@@ -127,6 +143,7 @@
   quantity.addEventListener('input',()=>{quantity.value=String(Math.max(1,Math.min(50,Number(quantity.value)||1)));});
   addItemButton.addEventListener('click',addCurrentItem);
   renderSelectedItems();
+  document.addEventListener('swifthaul:restore-booking-draft',restorePresetItems);
 
   window.swiftHaulUpdateVehiclePreview = () => {};
 })();
