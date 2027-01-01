@@ -4,6 +4,7 @@ on:
     paths:
       - 'source/public/customer.html'
       - 'source/public/customer-vehicle-supply.js'
+      - 'source/public/location-picker.js'
       - 'source/public/booking-wizard.css'
       - 'source/supabase/functions/customer-vehicle-availability/**'
       - 'source/supabase/migrations/20270101120000_verified_vehicle_supply.sql'
@@ -23,6 +24,8 @@ jobs:
           deno-version: v2.x
       - name: Check Customer vehicle supply JavaScript
         run: node --check source/public/customer-vehicle-supply.js
+      - name: Check Customer map picker JavaScript
+        run: node --check source/public/location-picker.js
       - name: Check vehicle supply regression assertions
         run: node source/tests/customer-vehicle-supply-static-check.cjs
       - name: Type-check vehicle availability Edge Function
