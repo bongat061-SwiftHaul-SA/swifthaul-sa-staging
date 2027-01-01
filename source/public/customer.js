@@ -774,8 +774,10 @@ function downloadPDF(order) {
     doc.save(`Invoice_${order.waybill}.pdf`);
   } catch { report('The PDF could not be generated. Please try again.', true); }
 }
-document.addEventListener('account-ready', () => {
-  calculateButton.disabled=false;loadOrders();
+document.addEventListener('account-ready', async () => {
+  calculateButton.disabled=false;
+  await loadOrders();
+  await restoreBookingDraft();
   const params=new URLSearchParams(location.search), payment=params.get('payment');
   if(payment==='paystack_return') report('You returned from Paystack. Your card payment is awaiting server-side verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
   else if(payment==='return') report('You returned from PayFast. Payment is awaiting server-side notification and verification; refresh your bookings shortly. Returning here does not itself confirm payment.');
