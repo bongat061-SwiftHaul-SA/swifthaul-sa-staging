@@ -21,5 +21,5 @@ if (!endpoint.includes('Number(driver.verified_vehicle_capacity_tons || 0) < 8')
 if (!ui.includes("swift-haul:locations-confirmed") || !ui.includes("customer-vehicle-availability")) throw new Error("Customer UI must check supply after map pin confirmation");
 if (!ui.includes("radio.disabled = true")) throw new Error("8-ton booking must remain disabled until quote and dispatch integration is complete");
 if (!html.includes("customer-vehicle-supply.js?v=verified-location-supply-20270101-v1")) throw new Error("Customer vehicle supply script must be loaded");
-if (!wizard.includes("Choose your vehicle")) throw new Error("Vehicle selection wizard missing");
+if (!html.includes("<legend>Choose your vehicle</legend>")) throw new Error("Vehicle selection UI missing");
 console.log("Location-aware verified vehicle supply regression checks passed.");
