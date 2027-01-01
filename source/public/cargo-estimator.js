@@ -105,7 +105,7 @@
 
   function updateLoad() {
     const preset=form.querySelector('[name="preset_items"]');
-    if(preset)preset.value=cargoItems.map(item=>item.quantity+' × '+item.name).join(', ');
+    if(preset){preset.value=cargoItems.map(item=>item.quantity+' × '+item.name).join(', ');preset.dispatchEvent(new Event("input",{bubbles:true}));}
     if(weight)weight.value='';
     const totalPieces=cargoItems.reduce((sum,item)=>sum+item.quantity,0);
     const categoryCount=new Set(cargoItems.map(item=>item.category)).size;
