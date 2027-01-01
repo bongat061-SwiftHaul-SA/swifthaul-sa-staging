@@ -261,3 +261,9 @@ body[data-app="customer"] .driver-accepted-payment-dialog .driver-accepted-payme
 body[data-app="customer"] .driver-accepted-payment-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
 body[data-app="customer"] .driver-accepted-payment-actions button{min-height:44px;padding:10px;border:1px solid #687789;border-radius:11px;background:#202d3b;color:#f3f6fa;font-size:12px;font-weight:750}
 body[data-app="customer"] .driver-accepted-payment-actions button.primary{background:#e9edf2;color:#111923;border-color:#e9edf2}
+
+/* Terminal delivery states do not show an active step in the normal journey. */
+body[data-app="customer"] #ordersContainer .customer-progress-steps[hidden]{display:none!important}
+body[data-app="customer"] #ordersContainer .customer-delivery-progress.is-terminal .customer-progress-note{
+  border-left-color:#8996a5!important;background:#202833!important;color:#e0e6ed!important
+}

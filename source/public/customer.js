@@ -333,9 +333,10 @@ ${Number(order.voucher_discount_cents||0)>0?'*Dash Rewards discount (SwiftHaul-f
 function createCustomerDeliveryProgress(order) {
   const stages = ['Booking received','Driver assigned','Driver accepted','Picked up','On the way','Delivered'];
   const status = order.refunded_at ? 'refunded' : order.status;
-  const stageIndex = ({pending:0,awaiting_assignment:0,assigned:1,accepted:2,picked_up:3,in_transit:4,delivered:5})[status] ?? (order.completed_at ? 5 : 0);
+  const terminal = ['refunded','failed','cancelled'].includes(status);
+  const stageIndex = terminal ? -1 : (({pending:0,awaiting_assignment:0,assigned:1,accepted:2,picked_up:3,in_transit:4,delivered:5})[status] ?? (order.completed_at ? 5 : 0));
   const progress = document.createElement('section');
-  progress.className = 'customer-delivery-progress';
+  progress.className = 'customer-delivery-progress' + (terminal ? ' is-terminal' : '');
   progress.setAttribute('aria-label','Delivery progress');
   const heading = document.createElement('div');
   heading.className = 'customer-progress-heading';
@@ -347,6 +348,7 @@ function createCustomerDeliveryProgress(order) {
   const list = document.createElement('ol');
   list.className = 'customer-progress-steps';
   list.setAttribute('aria-label','Booking received, driver assigned, driver accepted, picked up, on the way, delivered');
+  list.hidden = terminal;
   stages.forEach((label,index)=>{
     const item=document.createElement('li');
     item.className=index<stageIndex?'is-complete':index===stageIndex?'is-current':'';
@@ -365,6 +367,7 @@ function createCustomerDeliveryProgress(order) {
     :status==='picked_up'?'Your parcel has been picked up and is awaiting the journey to the destination.'
     :status==='accepted'?'Your driver has accepted. Payment choices are shown above; pickup is confirmed separately.'
     :status==='assigned'?'A driver has been assigned. Waiting for the driver to accept the delivery.'
+    :order.counter_offer_status==='pending'?'Booking received. An Admin counter-offer decision is still pending.'
     :'Booking received. Dispatch is arranging a driver.';
   progress.append(heading,list,note);
   return progress;
