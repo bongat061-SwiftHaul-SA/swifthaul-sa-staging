@@ -4,6 +4,24 @@
   if (!form || !parcel || document.getElementById('cargo-estimator')) return;
   const style = document.createElement('style');
   style.textContent = '#cargo-estimator{margin:12px 0;padding:14px;border:1px solid #dce7df;border-radius:18px;background:linear-gradient(145deg,#fbfdfb,#f0f6f1)}#cargo-estimator h3{margin:0;color:#173d31;font-size:15px;font-weight:850;letter-spacing:-.35px}#cargo-estimator .cargo-intro{margin:5px 0 12px;color:#66786e;font-size:11px;line-height:1.45}#cargo-estimator .cargo-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#cargo-estimator .cargo-category{min-width:0;min-height:94px;padding:8px 4px;border:1px solid #dce6de;border-radius:13px;background:#fff;color:#233b30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}#cargo-estimator .cargo-category[aria-pressed=true]{border:2px solid #1c654b;background:#f1f8f3;box-shadow:0 5px 14px #1d604019;transform:translateY(-1px)}#cargo-estimator .cargo-category svg{width:48px;height:42px;overflow:visible}#cargo-estimator .cargo-category strong{font-size:10px;font-weight:800}#cargo-estimator .cargo-category small{font-size:8px;color:#78877e}#cargo-estimator .cargo-choice-row{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:8px;margin-top:11px}#cargo-estimator label{display:block;color:#4b6256;font-size:9px;font-weight:800;margin-bottom:5px}#cargo-estimator select,#cargo-estimator input{box-sizing:border-box;width:100%;height:39px;padding:8px 10px;border:1px solid #d4e0d7;border-radius:10px;background:#fff;color:#1d352a;font-size:11px}#cargo-estimator .cargo-estimate-note{margin:9px 0 0;padding:9px 10px;border-radius:10px;background:#e9f2eb;color:#4b6656;font-size:10px;line-height:1.4}#cargo-estimator .cargo-dimensions{margin-top:11px;padding-top:10px;border-top:1px solid #dce7df}#cargo-estimator .cargo-dimensions-title{font-size:10px;font-weight:850;color:#243b30;margin-bottom:7px}#cargo-estimator .cargo-vehicle{margin-top:12px;padding:11px;border:1px solid #dce7df;border-radius:14px;background:#fff}#cargo-estimator .cargo-vehicle-head{display:flex;align-items:center;justify-content:space-between;gap:8px}#cargo-estimator .cargo-vehicle-head strong{font-size:11px;color:#20392d}#cargo-estimator .cargo-vehicle-head span{font-size:8px;font-weight:800;color:#1c654b;background:#e9f4ec;border-radius:99px;padding:5px 7px}#cargo-estimator .cargo-vehicle-visual{display:flex;align-items:center;justify-content:center;min-height:76px;margin:4px 0}#cargo-estimator .cargo-vehicle-visual svg{width:min(100%,260px);height:82px}#cargo-estimator .cargo-vehicle-copy{font-size:9px;color:#66786e;line-height:1.4;text-align:center}#cargo-estimator .cargo-empty{color:#77877d;font-size:10px}@media(max-width:430px){#cargo-estimator{padding:11px}#cargo-estimator .cargo-categories{gap:5px}#cargo-estimator .cargo-category{min-height:85px;padding:6px 2px}#cargo-estimator .cargo-category svg{width:42px;height:37px}#cargo-estimator .cargo-category strong{font-size:9px}#cargo-estimator .cargo-category small{font-size:7px}}';
+  style.textContent += `
+    #cargo-estimator{background:linear-gradient(145deg,#0b1b30,#102a46 70%,#0a1b30);border:1px solid #31516f;color:#f3f7fc;box-shadow:0 14px 32px #020b1840}
+    #cargo-estimator h3{color:#f4f8fd;font-size:17px}
+    #cargo-estimator .cargo-intro{color:#b6c6d8;font-size:12px}
+    #cargo-estimator .cargo-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #cargo-estimator .cargo-category{min-height:126px;padding:10px;border:1px solid #355575;border-radius:16px;background:linear-gradient(155deg,#172f4a,#0b1c30);color:#f5f8fc;gap:6px;box-shadow:inset 0 1px #ffffff12,0 8px 18px #02091455}
+    #cargo-estimator .cargo-category[aria-pressed=true]{border:1px solid #42c8f5;background:linear-gradient(155deg,#183c5b,#10243b);box-shadow:0 0 0 2px #42c8f544,0 10px 22px #02091466}
+    #cargo-estimator .cargo-category-art{display:grid;place-items:center;width:100%;height:68px;filter:drop-shadow(0 8px 8px #020812aa)}
+    #cargo-estimator .cargo-category-art svg{width:90px;height:66px;overflow:visible}
+    #cargo-estimator .cargo-category strong{font-size:12px;color:#f4f8fd}
+    #cargo-estimator .cargo-category small{font-size:10px;color:#b6c6d8}
+    #cargo-estimator label{color:#d6e3f1;font-size:11px}
+    #cargo-estimator select,#cargo-estimator input{height:44px;border:1px solid #3a5a79;background:#08182a;color:#f6f9fd;font-size:13px}
+    #cargo-estimator .cargo-estimate-note{background:#102b46;border:1px solid #31516f;color:#c7d8e9;font-size:11px}
+    #cargo-estimator .cargo-selected-row{background:#102b46;border:1px solid #355575;color:#f4f8fd}
+    #cargo-estimator .cargo-empty{color:#b7c6d6}
+    @media(max-width:430px){#cargo-estimator .cargo-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cargo-estimator .cargo-category{min-height:116px}#cargo-estimator .cargo-category-art{height:60px}}
+  `;
   document.head.append(style);
 
   const icons = {
@@ -46,7 +64,10 @@
     button.setAttribute('aria-pressed', 'false');
     const title = document.createElement('strong'); title.textContent = category.name;
     const hint = document.createElement('small'); hint.textContent = category.hint;
-    button.append(title, hint);
+    const visual = document.createElement("span");
+    visual.className = "cargo-category-art";
+    visual.innerHTML = icons[category.id] || "";
+    button.append(visual, title, hint);
     button.addEventListener('click', () => chooseCategory(category.id));
     categoriesNode.append(button);
   });
