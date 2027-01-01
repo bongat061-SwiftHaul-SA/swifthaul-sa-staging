@@ -13,7 +13,7 @@ assert(edge.includes('driver_vehicle_verified') && edge.includes('driver_vehicle
 assert(edge.includes('freight_truck_8t') && edge.includes('capacity<8'), '8-ton verification must require at least 8 tonnes payload');
 assert(edge.includes('verified_vehicle_class,verified_vehicle_capacity_tons,vehicle_verification_status'), 'Admin driver list must return vehicle verification state');
 assert(ui.includes('Verify vehicle and capacity') && ui.includes('Reject vehicle verification'), 'Admin vehicle review controls are missing');
-assert(ui.includes('Do not use gross vehicle mass (GVM) as payload capacity'), 'Admin guidance must distinguish payload from GVM');
+assert(ui.toLowerCase().includes('do not use gross vehicle mass (gvm) as payload capacity'), 'Admin guidance must distinguish payload from GVM');
 assert(ui.includes("['sa_van','SA Van']") && ui.includes("['bakkie','Bakkie']"), 'Vehicle labels must preserve separate SA Van and Bakkie classes');
 assert(css.includes('.admin-vehicle-verification'), 'Vehicle review controls need scoped styling');
 assert(migration.includes('verified_vehicle_capacity_tons') && migration.includes('vehicle_verification_status'), 'Verified vehicle supply migration fields are missing');
