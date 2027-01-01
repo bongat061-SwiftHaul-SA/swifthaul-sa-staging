@@ -214,11 +214,13 @@
         fitLocations();resizeMap();
         $('loc-status').textContent='Map ready. Select addresses from the dropdowns to place the locations.';
       }).catch(error=>{
-        $('loc-status').textContent='Google Maps is unavailable right now. '+(error?.message||'Please reload and try again.');
+        $('loc-status').textContent='Google Maps is unavailable. Loading the backup map…';
+        ensureMapLibre();
       }).finally(()=>{googleMapLoading=null;});
       return;
     }
-    $('loc-status').textContent='Google Maps configuration is missing. Please contact support.';
+    if (window.maplibregl) { $('loc-status').textContent='Loading the backup map…'; ensureMapLibre(); }
+    else $('loc-status').textContent='Map services are unavailable. You can still search and enter addresses; please retry when connected.';
   }
   const clearRoute = () => {
     if(googleRoute) googleRoute.setPath([]);
