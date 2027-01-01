@@ -1,0 +1,21 @@
+name: Validate Customer booking page visual redesign
+on:
+  pull_request:
+    paths:
+      - 'source/public/customer.html'
+      - 'source/public/customer-booking-redesign.css'
+      - 'source/tests/customer-booking-visual-redesign-static-check.cjs'
+      - '.github/workflows/validate-customer-booking-visual-redesign.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Customer booking page assets and four-step flow
+        run: |
+          node --check source/public/booking-wizard.js
+          node source/tests/customer-booking-visual-redesign-static-check.cjs
