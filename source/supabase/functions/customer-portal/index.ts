@@ -13,8 +13,8 @@ const reply = (status: number, body: Record<string, unknown>) =>
 const validText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 500;
 const tariffClasses = {
   motorbike: { label: "Motorbike", capacity: 0, callOutFee: 49, distanceRate: 8, freeMinutes: 0, vehicle: "bike" },
-  light_commercial: { label: "Mini-Van / Light Commercial", capacity: 600, callOutFee: 249, distanceRate: 18, freeMinutes: 20, vehicle: "van" },
-  one_ton_bakkie: { label: "1-Ton Bakkie / Panel Van", capacity: 1000, callOutFee: 249, distanceRate: 18, freeMinutes: 30, vehicle: "van" },
+  light_commercial: { label: "SA Van", capacity: 600, callOutFee: 249, distanceRate: 18, freeMinutes: 20, vehicle: "van" },
+  one_ton_bakkie: { label: "Bakkie", capacity: 1000, callOutFee: 249, distanceRate: 18, freeMinutes: 30, vehicle: "van" },
   closed_truck: { label: "4-Ton H1 / Closed Truck", capacity: 4000, callOutFee: 599, distanceRate: 25, freeMinutes: 45, vehicle: "truck" },
   freight_truck: { label: "4-Ton – 8-Ton Freight Truck", capacity: 8000, callOutFee: 850, distanceRate: 24, freeMinutes: 60, vehicle: "truck" },
 } as const;
