@@ -11,7 +11,7 @@
   function build() {
     if (dialog || document.body.dataset.guestPreview === "true") return;
     const key = "swifthaul-first-use-setup-" + app;
-    try { if (sessionStorage.getItem(key) === "seen") { document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); return; } } catch {}
+    try { if (localStorage.getItem(key) === "seen") { document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); return; } } catch {}
     dialog = document.createElement("section");
     dialog.id = "swifthaul-first-use-setup";
     dialog.setAttribute("role", "dialog");
@@ -62,7 +62,7 @@
         status.textContent = error.code === 1 ? "Location permission was not granted. You can enable it later in device settings." : (error.message || "Could not get a location fix. Check device location settings and try again.");
       }).finally(() => { locate.disabled = false; });
     });
-    skip.addEventListener("click", () => { try { sessionStorage.setItem(key,"seen"); } catch {} close(); document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); });
+    skip.addEventListener("click", () => { try { localStorage.setItem(key,"seen"); } catch { try { sessionStorage.setItem(key,"seen"); } catch {} } close(); document.dispatchEvent(new CustomEvent("swifthaul:first-use-setup-complete")); });
     actions.append(notify, locate, skip); panel.append(title,intro,actions,status,note); dialog.append(panel); document.body.append(dialog);
     dialog.addEventListener("click", e => { if (e.target === dialog) skip.click(); });
     if (!window.SwiftHaulNative?.isNative && supportedPush() && Notification.permission === "granted") {
