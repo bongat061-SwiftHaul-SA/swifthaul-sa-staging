@@ -1,10 +1,10 @@
 const fs = require('node:fs');
 const source = fs.readFileSync('source/public/customer.js','utf8');
 const orderStart = source.indexOf('function addOrder(order');
-const orderEnd = source.indexOf('\nfunction ',orderStart+1);
-if(orderStart<0||orderEnd<0)throw new Error('Customer order renderer was not found');
-const orderRenderer = source.slice(orderStart,orderEnd);
-if(/coordinates:\\s*['"]?\s*\+/.test(orderRenderer)||orderRenderer.includes('location.textContent=label+\' coordinates:\'))throw new Error('Raw pickup/drop-off coordinates are still rendered in Customer order details');
-if(!orderRenderer.includes("https://www.google.com/maps?q="))throw new Error('Customer map links must remain available');
-if(!orderRenderer.includes("Open '+label.toLowerCase()+' pin in Maps"))throw new Error('Human-readable pickup/drop-off map link labels are missing');
+const orderEnd = source.indexOf('\nfunction ', orderStart + 1);
+if (orderStart < 0 || orderEnd < 0) throw new Error('Customer order renderer was not found');
+const orderRenderer = source.slice(orderStart, orderEnd);
+if (orderRenderer.includes('coordinates:')) throw new Error('Raw pickup/drop-off coordinates are still rendered in Customer order details');
+if (!orderRenderer.includes('https://www.google.com/maps?q=')) throw new Error('Customer map links must remain available');
+if (!orderRenderer.includes("Open '+label.toLowerCase()+' pin in Maps")) throw new Error('Human-readable pickup/drop-off map link labels are missing');
 console.log('Customer order address privacy checks passed.');
