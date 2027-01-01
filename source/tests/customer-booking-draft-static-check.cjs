@@ -21,4 +21,8 @@ if (!customer.includes("recalculate your route and fare before booking")) throw 
 if (!wizard.includes("swifthaul:booking-step-change") || !wizard.includes("swifthaul:restore-booking-draft")) throw new Error("Wizard step must be saved and restored");
 if (!cargo.includes("restorePresetItems") || !cargo.includes("cargo-category-art")) throw new Error("Parcel preset selections and category illustrations must restore/render");
 if (!html.includes("customer-booking-draft-recovery-20270101-v1") || !html.includes("parcel-3d-navy-illustrations-20270101-v1")) throw new Error("Customer draft and illustration assets must be cache-busted");
+if (!html.includes('value="one_ton_bakkie"') || !html.includes("<strong>Bakkie</strong>")) throw new Error("Customer must have a distinct Bakkie choice");
+if (!html.includes('value="light_commercial"') || !html.includes("<strong>SA Van</strong>")) throw new Error("Customer must have a distinct SA Van choice");
+if (!html.includes('value="freight_truck" disabled') || !html.includes("Coming Soon · No eligible 8-ton Driver yet")) throw new Error("8-ton Truck must remain unavailable until eligible Driver supply exists");
+if (html.includes("Bakkie / panel van") || html.includes("Mini-Van / Light Commercial")) throw new Error("Customer vehicle labels must use Bakkie and SA Van terminology");
 console.log("Customer booking draft recovery and parcel illustration checks passed.");
