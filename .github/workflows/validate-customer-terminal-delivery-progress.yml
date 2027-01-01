@@ -1,0 +1,22 @@
+name: Validate Customer terminal delivery progress
+on:
+  pull_request:
+    paths:
+      - 'source/public/customer.js'
+      - 'source/public/customer.html'
+      - 'source/public/customer-bookings.css'
+      - 'source/tests/customer-terminal-delivery-progress-static-check.cjs'
+      - '.github/workflows/validate-customer-terminal-delivery-progress.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Customer JavaScript syntax
+        run: node --check source/public/customer.js
+      - name: Check terminal progress regression assertions
+        run: node source/tests/customer-terminal-delivery-progress-static-check.cjs
