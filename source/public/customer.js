@@ -419,10 +419,12 @@ function addOrder(order, prepend = false) {
   for (const [kind,label] of [['pickup','Pickup'],['dropoff','Drop-off']]) {
     const lat=order[kind+'_latitude'],lng=order[kind+'_longitude'];
     if (lat==null || lng==null) continue;
-    const location=document.createElement('p');
-    location.textContent=label+' coordinates: '+Number(lat).toFixed(6)+', '+Number(lng).toFixed(6);
-    routeDetails.append(location);
-    if(lat!=null&&lng!=null){const mapLink=document.createElement('a');mapLink.href='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lng);mapLink.target='_blank';mapLink.rel='noopener noreferrer';mapLink.textContent='Open '+label.toLowerCase()+' pin in Maps ↗';routeDetails.append(mapLink);}
+    // Keep exact coordinates inside the map URL only; never print raw latitude/longitude in the customer UI.
+    const mapLink=document.createElement('a');
+    mapLink.href='https://www.google.com/maps?q='+encodeURIComponent(lat+','+lng);
+    mapLink.target='_blank';mapLink.rel='noopener noreferrer';
+    mapLink.textContent='Open '+label.toLowerCase()+' pin in Maps ↗';
+    routeDetails.append(mapLink);
   }
   const infoDetails=document.createElement('details');infoDetails.className='customer-order-details';
   const infoHeading=document.createElement('summary');infoHeading.textContent='Fare & parcel details';infoDetails.append(infoHeading);
