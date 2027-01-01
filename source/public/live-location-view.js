@@ -125,15 +125,15 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
       map = new maps.Map(mapNode, { center: { lat: center[1], lng: center[0] }, zoom: 13, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, zoomControl: true, gestureHandling: "greedy", backgroundColor: "#17212b", styles: window.SwiftHaulGoogleMaps?.darkStyles || [] });
       const bounds = new maps.LatLngBounds();
       if (hasPickup) {
-        pickupMarker = new maps.Marker({ map, position: { lat: pickup[1], lng: pickup[0] }, title: "Pickup", icon: { path: maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#176b52", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+        pickupMarker = new maps.Marker({ map, position: { lat: pickup[1], lng: pickup[0] }, title: "Pickup", icon: { path: maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#d6dee8", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
         bounds.extend({ lat: pickup[1], lng: pickup[0] });
       }
       if (hasDropoff) {
-        dropoffMarker = new maps.Marker({ map, position: { lat: dropoff[1], lng: dropoff[0] }, title: "Drop-off", icon: { path: maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#9eb6d4", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+        dropoffMarker = new maps.Marker({ map, position: { lat: dropoff[1], lng: dropoff[0] }, title: "Drop-off", icon: { path: maps.SymbolPath.CIRCLE, scale: 9, fillColor: "#8f9eae", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
         bounds.extend({ lat: dropoff[1], lng: dropoff[0] });
       }
       if (hasPickup && hasDropoff) {
-        routeLine = new maps.Polyline({ map, path: [{ lat: pickup[1], lng: pickup[0] }, { lat: dropoff[1], lng: dropoff[0] }], strokeColor: "#42d7ff", strokeOpacity: 1, strokeWeight: 8, geodesic: true, zIndex: 1000 });
+        routeLine = new maps.Polyline({ map, path: [{ lat: pickup[1], lng: pickup[0] }, { lat: dropoff[1], lng: dropoff[0] }], strokeColor: "#d6dee8", strokeOpacity: 1, strokeWeight: 8, geodesic: true, zIndex: 1000 });
         if (!routeRequested) {
           routeRequested = true;
           const service = new maps.DirectionsService();
@@ -141,12 +141,12 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
             if (resultStatus === "OK" && result?.routes?.[0]) {
               routeLine.setMap(map);
               routeLine.setPath(result.routes[0].overview_path);
-              routeLine.setOptions({strokeColor:"#42d7ff",strokeOpacity:1,strokeWeight:8,zIndex:1000});
+              routeLine.setOptions({strokeColor:"#d6dee8",strokeOpacity:1,strokeWeight:8,zIndex:1000});
               map.fitBounds(result.routes[0].bounds, 48);
             } else {
               routeLine?.setMap(map);
               routeLine?.setPath([{lat:pickup[1],lng:pickup[0]},{lat:dropoff[1],lng:dropoff[0]}]);
-              routeLine?.setOptions({strokeColor:"#42d7ff",strokeOpacity:1,strokeWeight:8,zIndex:1000});
+              routeLine?.setOptions({strokeColor:"#d6dee8",strokeOpacity:1,strokeWeight:8,zIndex:1000});
               status.textContent = "Showing a direct pickup-to-drop-off connection; road directions are temporarily unavailable.";
             }
           });

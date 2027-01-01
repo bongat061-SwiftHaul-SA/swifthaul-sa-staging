@@ -1,0 +1,16 @@
+const fs=require('node:fs');
+const live=fs.readFileSync('source/public/live-location-view.js','utf8');
+const endpoint=fs.readFileSync('source/supabase/functions/driver-location/index.ts','utf8');
+const html=fs.readFileSync('source/public/customer.html','utf8');
+if(!live.includes('["accepted", "picked_up", "in_transit"].includes(card.dataset.deliveryStatus)')) throw new Error('Customer tracking must remain hidden before driver acceptance');
+if(live.includes('#42d7ff')) throw new Error('Live tracking route must use the approved silver palette, not bright cyan');
+if(!live.includes('#d6dee8')) throw new Error('Silver route/marker styling missing');
+if(!live.includes('setInterval(refresh, 10000)')) throw new Error('Live location refresh cadence changed unexpectedly');
+if(!endpoint.includes('const activeStatuses = ["accepted", "picked_up", "in_transit"]')) throw new Error('Server must limit live tracking to accepted and active delivery statuses');
+if(!endpoint.includes('const isCustomerOwner = profile.role === "customer" && booking.owner_hash === actorId')) throw new Error('Customer ownership check missing from live location endpoint');
+if(!endpoint.includes('const isAssignedDriver = profile.role === "driver" && booking.driver_user_id === actorId')) throw new Error('Driver identity check missing from live location endpoint');
+if(!endpoint.includes('if (!isCustomerOwner && !isAssignedDriver && !isDispatcher)')) throw new Error('Live location endpoint must deny unrelated accounts');
+if(!endpoint.includes('.eq("driver_user_id", booking.driver_user_id)')) throw new Error('Driver location must be scoped to the booking assigned driver');
+if(!endpoint.includes('Date.now() - Date.parse(location.updated_at) > 120000')) throw new Error('Stale live location must expire after two minutes');
+if(!html.includes('customer-live-tracking-silver-20270101-v1')) throw new Error('Live tracking script must be cache-busted');
+console.log('Customer live tracking privacy and visual checks passed.');
