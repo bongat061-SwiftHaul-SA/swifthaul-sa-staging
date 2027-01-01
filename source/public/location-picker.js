@@ -3,6 +3,7 @@
   const pickup = document.getElementById('custPickup');
   const dropoff = document.getElementById('custDropoff');
   if (!form || !pickup || !dropoff || document.getElementById('delivery-map-stage')) return;
+  const workspace = document.getElementById('workspace');
 
   const style = document.createElement('style');
   style.textContent = [
@@ -71,7 +72,7 @@
     '@media(max-width:650px){#delivery-map-stage{height:78svh;min-height:650px;margin:-22px -18px 22px;border-radius:0 0 20px 20px}.swift-location-sheet{left:10px;right:10px;bottom:10px;max-height:58%;padding:15px 16px;border-radius:21px}.swift-sheet-head{gap:8px}.swift-sheet-head h3{font-size:15px}.swift-route-steps{gap:5px;padding:7px 8px;font-size:8px}.swift-location-fields{gap:6px}.swift-location-fields input{height:40px;min-height:40px}.swift-sheet-tools{gap:6px}.swift-sheet-tools button{padding:7px 9px;font-size:9px}.swift-pin-meta{margin-top:7px}.swift-sheet-quote #quote-result{font-size:10px}}',
   ].join('\n');
   style.textContent += [
-    '#delivery-map-stage{height:520px!important;min-height:440px!important;max-height:62vh!important;margin:0 0 22px!important;border:1px solid #dfe7e1!important;border-radius:18px!important;background:#e9eef0!important;box-shadow:0 8px 26px #14231e12!important}',
+    '#delivery-map-stage{height:clamp(390px,58svh,540px)!important;min-height:360px!important;max-height:62vh!important;margin:0 0 22px!important;border:1px solid #dfe7e1!important;border-radius:18px!important;background:#e9eef0!important;box-shadow:0 8px 26px #14231e12!important}',
     '#global-location-map{background:#e9eef0!important}',
     '#global-location-map .maplibregl-canvas{outline:0!important}',
     '#global-location-map .maplibregl-ctrl-top-right{top:12px!important;right:12px!important}',
@@ -101,9 +102,9 @@
     '.swift-sheet-quote #quote-map{height:140px!important;border-radius:10px!important}',
     '.swift-booking-actions{position:sticky!important;bottom:-14px!important;z-index:5!important;margin:9px -16px -14px!important;padding:9px 16px 11px!important;background:#fff!important;border-top:1px solid #e9eeeb!important;box-shadow:0 -7px 16px #fff!important}',
     '.swift-booking-actions #submit{min-height:46px!important;border-radius:11px!important;background:#142d23!important;font-size:12px!important}',
-    '@media(max-width:650px){#delivery-map-stage{height:430px!important;min-height:390px!important;max-height:58svh!important;margin:0 -4px 16px!important;border-radius:15px!important}.swift-location-sheet{left:8px!important;right:8px!important;bottom:8px!important;max-height:76%!important;padding:11px 12px 10px!important;border-radius:15px!important}.swift-sheet-head h3{font-size:14px!important}.swift-sheet-head p{font-size:9px!important}.swift-route-steps{gap:5px!important;padding:5px 7px!important;font-size:7px!important}.swift-location-fields{gap:4px!important}.swift-location-fields input{height:37px!important;min-height:37px!important;font-size:11px!important}.swift-sheet-tools{gap:5px!important}.swift-sheet-tools button{min-height:29px!important;padding:5px 7px!important;font-size:8px!important}.swift-pin-meta{font-size:8px!important}.swift-sheet-quote #quote-map{height:110px!important}.swift-booking-actions{margin:8px -12px -10px!important;padding:8px 12px 10px!important}}'
+    '@media(max-width:650px){#delivery-map-stage{height:clamp(390px,55svh,520px)!important;min-height:360px!important;max-height:62svh!important;margin:0 -4px 16px!important;border-radius:15px!important}.swift-location-sheet{left:8px!important;right:8px!important;bottom:8px!important;max-height:76%!important;padding:11px 12px 10px!important;border-radius:15px!important}.swift-sheet-head h3{font-size:14px!important}.swift-sheet-head p{font-size:9px!important}.swift-route-steps{gap:5px!important;padding:5px 7px!important;font-size:7px!important}.swift-location-fields{gap:4px!important}.swift-location-fields input{height:37px!important;min-height:37px!important;font-size:11px!important}.swift-sheet-tools{gap:5px!important}.swift-sheet-tools button{min-height:29px!important;padding:5px 7px!important;font-size:8px!important}.swift-pin-meta{font-size:8px!important}.swift-sheet-quote #quote-map{height:110px!important}.swift-booking-actions{margin:8px -12px -10px!important;padding:8px 12px 10px!important}}'
   ].join('\n');
-  style.textContent += '\n.swift-google-check,.swift-pin-button,.swift-pin-meta,.swift-sheet-tools,.swift-geocoder-credit,#loc-status,#loc-continue-booking,#loc-current,#loc-open{display:none!important}';
+  style.textContent += '\n.swift-google-check{display:none!important}.swift-pin-button,.swift-pin-meta,.swift-sheet-tools,#loc-status,#loc-current,#loc-open{display:flex!important}.swift-geocoder-credit{display:none!important}#loc-continue-booking{display:none!important}';
   document.head.append(style);
 
   const pickupWrap = pickup.closest('.field');
@@ -112,10 +113,10 @@
 
   const stage = document.createElement('section');
   stage.id = 'delivery-map-stage';
-  stage.setAttribute('aria-label', 'Delivery route map and location selector');
-  stage.innerHTML = '<div id="global-location-map" role="img" aria-label="Map showing the selected pickup and drop-off addresses."></div>' +
+  stage.setAttribute('aria-label', 'Interactive pickup and drop-off location map');
+  stage.innerHTML = '<div id="global-location-map" role="application" aria-label="Interactive map. Tap to place the active pickup or drop-off pin."></div>' +
     '<section class="swift-location-sheet" aria-label="Pickup and drop-off details">' +
-    '<div class="swift-sheet-head"><div><h3>Pickup and drop-off</h3><p>Choose an address from the suggestions.</p></div>' +
+    '<div class="swift-sheet-head"><div><h3>Confirm delivery locations</h3><p>Search an address or tap the map to place the selected pin.</p></div>' +
     '<div class="swift-route-steps" aria-label="Pickup to drop-off"><span class="step-dot"></span><span>Pickup</span><span class="step-line"></span><span class="step-dot drop"></span><span>Drop-off</span></div></div>' +
     '<div class="swift-location-fields"></div>' +
     '<div class="swift-sheet-tools"><button type="button" id="loc-current" class="swift-current">◎ Use my location</button><button type="button" id="loc-open">Re-centre map</button><button type="button" id="loc-google-pickup" class="swift-google-check">Verify pickup in Google Maps ↗</button><button type="button" id="loc-google-dropoff" class="swift-google-check">Verify drop-off in Google Maps ↗</button></div>' +
@@ -202,16 +203,24 @@
           gestureHandling:'greedy',controlSize:32
         });
         mapLoaded=true;
+        google.maps.event.addListener(googleMap,'click',event=>{
+          const lat=Number(event.latLng.lat()),lng=Number(event.latLng.lng());
+          const input=activeField||pickup;
+          saveLocation(input,lat,lng,'Pin placed. Looking up the nearest street address…');
+          reverseLabel(input,lat,lng);
+        });
       // Address markers are read-only; the selected dropdown result controls their position.
         for(const key of ['pickup','dropoff']) if(state[key]) placeMarker(key,state[key].lat,state[key].lng);
         fitLocations();resizeMap();
         $('loc-status').textContent='Map ready. Select addresses from the dropdowns to place the locations.';
       }).catch(error=>{
-        $('loc-status').textContent='Google Maps is unavailable right now. '+(error?.message||'Please reload and try again.');
+        $('loc-status').textContent='Google Maps is unavailable. Loading the backup map…';
+        ensureMapLibre();
       }).finally(()=>{googleMapLoading=null;});
       return;
     }
-    $('loc-status').textContent='Google Maps configuration is missing. Please contact support.';
+    if (window.maplibregl) { $('loc-status').textContent='Loading the backup map…'; ensureMapLibre(); }
+    else $('loc-status').textContent='Map services are unavailable. You can still search and enter addresses; please retry when connected.';
   }
   const clearRoute = () => {
     if(googleRoute) googleRoute.setPath([]);
@@ -253,6 +262,12 @@
         armWatchdog();
       },10000);
     };
+    map.on('click',event=>{
+      const lat=Number(event.lngLat.lat),lng=Number(event.lngLat.lng);
+      const input=activeField||pickup;
+      saveLocation(input,lat,lng,'Pin placed. Looking up the nearest street address…');
+      reverseLabel(input,lat,lng);
+    });
     map.on('style.load',()=>{
       mapLoaded=true;
       routeStyle();
@@ -469,7 +484,7 @@
 
   for (const [input, label] of [[pickup, 'pickup'], [dropoff, 'drop-off']]) {
     const key = input.name === 'pickup' ? 'pickup' : 'dropoff';
-    input.addEventListener('focus', () => { activeField = input; });
+    input.addEventListener('focus', () => { activeField = input; $('loc-status').textContent='Tap the map to place the '+label+' pin, or choose an address suggestion.'; });
     input.addEventListener('input', () => {
       if (input.dataset.justSelected === 'true') return;
       const previous = state[key];
@@ -491,7 +506,7 @@
       activeField = input;
       ensureMap();
       stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      $('loc-status').textContent = 'Select an address from the dropdown to update its map location.';
+      $('loc-status').textContent = 'Tap anywhere on the map to set the '+label+' pin, or search for an address above.';
       setTimeout(() => map && map.resize(), 140);
     });
     input.insertAdjacentElement('afterend', button);
@@ -534,18 +549,18 @@
       $('loc-status').textContent = error.code === 1 ? 'Location permission was denied. You can still place a pin manually.' : (error.message || 'Could not get your location. Place a pin manually instead.');
     });
   });
-  mapSizeObserver.observe(stage);
-  }
-  const revealObserver = new MutationObserver(() => {
-    if (!workspace?.hidden) {
-      resizeVisibleMap();
-      revealObserver.disconnect();
-    }
-  });
-  if (workspace) revealObserver.observe(workspace, { attributes: true, attributeFilter: ['hidden'] });
-  if (workspace && !workspace.hidden) resizeVisibleMap();
-  window.addEventListener('pageshow', resizeVisibleMap);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') resizeVisibleMap();
-  });
+  const resizeVisibleMap = () => {
+    if (!stage.isConnected || stage.getClientRects().length === 0) return;
+    ensureMap();
+    requestAnimationFrame(resizeMap);
+  };
+  const mapSizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (stage.getClientRects().length) resizeMap();
+  }) : null;
+  mapSizeObserver?.observe(stage);
+  const revealObserver = new MutationObserver(resizeVisibleMap);
+  revealObserver.observe(document.body,{attributes:true,subtree:true,attributeFilter:['hidden','class','style']});
+  resizeVisibleMap();
+  window.addEventListener('pageshow',resizeVisibleMap);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resizeVisibleMap();});
 })();
