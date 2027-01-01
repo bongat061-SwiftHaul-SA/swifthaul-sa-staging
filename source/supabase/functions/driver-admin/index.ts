@@ -207,7 +207,7 @@ Deno.serve(async(req:Request)=>{
    details:{test_only:true,documents_due_at:due.toISOString(),access_expires_at:expires.toISOString(),verification_status_remains:"pending"}
   });
   if(auditError)return reply(500,{error:"staging_test_access_audit_failed"});
-  return reply(200,{staging_test_dispatch_enabled:true,test_only:true,driver_remains_pending:true,can_go_online:false,...updated});
+  return reply(200,{...updated,staging_test_dispatch_enabled:true,test_only:true,driver_remains_pending:true,can_go_online:false});
  }
  if(body.action==="activate"){
   const {data:isTestDriver,error:testDriverError}=await admin.rpc("is_swifthaul_staging_test_driver",{p_driver_user_id:driverId});
