@@ -267,3 +267,40 @@ body[data-app="customer"] #ordersContainer .customer-progress-steps[hidden]{disp
 body[data-app="customer"] #ordersContainer .customer-delivery-progress.is-terminal .customer-progress-note{
   border-left-color:#8996a5!important;background:#202833!important;color:#e0e6ed!important
 }
+
+/* Explicit post-submit confirmation; does not change booking or payment state. */
+body[data-app="customer"] .booking-submission-confirmation{
+  width:min(calc(100% - 28px),480px);max-width:480px;max-height:min(88vh,760px);
+  overflow:auto;padding:24px;border:1px solid #647286;border-radius:22px;
+  background:linear-gradient(150deg,#1b2735,#101823);color:#f2f5f8;
+  box-shadow:0 26px 90px #000c
+}
+body[data-app="customer"] .booking-submission-confirmation::backdrop{background:#05090fdb;backdrop-filter:blur(6px)}
+body[data-app="customer"] .booking-submission-confirmation-mark{
+  display:grid;place-items:center;width:48px;height:48px;margin-bottom:14px;
+  border:1px solid #aeb9c6;border-radius:50%;background:#dce3eb;color:#172332;
+  font-size:25px;font-weight:900
+}
+body[data-app="customer"] .booking-submission-confirmation h2{margin:0 0 8px;font-size:22px;letter-spacing:-.5px}
+body[data-app="customer"] .booking-submission-reference{
+  margin:0 0 14px;padding:11px 12px;border:1px solid #526174;border-radius:11px;
+  background:#111b27;color:#f0f3f7;font-size:12px;font-weight:850;letter-spacing:.04em;
+  overflow-wrap:anywhere
+}
+body[data-app="customer"] .booking-submission-confirmation>p:not(.booking-submission-reference){
+  color:#cbd4de;font-size:12px;line-height:1.6
+}
+body[data-app="customer"] .booking-submission-next-steps{
+  display:grid;gap:9px;margin:16px 0;padding-left:24px;color:#e3e9ef;
+  font-size:11px;line-height:1.55
+}
+body[data-app="customer"] .booking-submission-next-steps li{padding-left:3px}
+body[data-app="customer"] .booking-submission-note{
+  padding:11px;border:1px solid #39495a;border-radius:11px;
+  background:#202d3b;color:#cbd4de!important
+}
+body[data-app="customer"] .booking-submission-actions{display:flex;justify-content:flex-end;margin-top:18px}
+body[data-app="customer"] .booking-submission-actions button{
+  min-height:44px;padding:11px 18px;border:1px solid #dce3eb;border-radius:11px;
+  background:#dce3eb;color:#111923;font-weight:800
+}
