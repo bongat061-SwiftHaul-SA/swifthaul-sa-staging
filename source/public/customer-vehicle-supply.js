@@ -20,6 +20,10 @@
   };
   let requestVersion = 0;
   let refreshTimer = null;
+  function clearCardStates() {
+    fieldset.querySelectorAll(".vehicle-supply-badge").forEach(node => node.remove());
+    fieldset.querySelectorAll(".vehicle").forEach(card => card.classList.remove("vehicle-supply-stale"));
+  }
   function showCardState(vehicle, data) {
     const radio = fieldset.querySelector('input[name="vehicle"][value="' + vehicle + '"]');
     const card = radio?.closest(".vehicle");
@@ -89,16 +93,19 @@
     refreshTimer = setTimeout(refresh, 100);
   });
   document.addEventListener("account-ready", () => {
-    if (form.elements.pickup_latitude?.value && form.elements.pickup_longitude?.value) refresh();
+    if (form.elements.pickup_latitude?.value && form.elements.pickup_longitude?.value && form.elements.dropoff_latitude?.value && form.elements.dropoff_longitude?.value) refresh();
   });
-  form.elements.pickup?.addEventListener("change", () => {
+  function invalidateAvailability() {
     requestVersion++;
-    status.textContent = "Pickup address changed. Confirm its map pin to refresh local vehicle availability.";
-  });
+    clearTimeout(refreshTimer);
+    clearCardStates();
+    status.textContent = "Confirm both map locations to refresh nearby vehicle availability.";
+    status.dataset.state = "pending";
+  }
+  form.elements.pickup?.addEventListener("change", invalidateAvailability);
   form.addEventListener("input", event => {
     if (event.target?.name === "pickup") {
-      requestVersion++;
-      status.textContent = "Pickup address changed. Confirm its map pin to refresh local vehicle availability.";
+      invalidateAvailability();
     }
   });
 })();
