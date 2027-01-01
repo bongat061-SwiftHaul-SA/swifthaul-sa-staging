@@ -248,6 +248,51 @@ async function observeCustomerChatMessages(orders) {
     }
   } finally { customerChatPollRunning=false; }
 }
+function showBookingSubmissionConfirmation(order, counterSelected) {
+  const existing=document.getElementById('booking-submission-confirmation');
+  existing?.remove();
+  const dialog=document.createElement('dialog');
+  dialog.id='booking-submission-confirmation';
+  dialog.className='booking-submission-confirmation';
+  dialog.setAttribute('aria-labelledby','booking-submission-confirmation-title');
+  const mark=document.createElement('span');
+  mark.className='booking-submission-confirmation-mark';
+  mark.setAttribute('aria-hidden','true');
+  mark.textContent='✓';
+  const title=document.createElement('h2');
+  title.id='booking-submission-confirmation-title';
+  title.textContent='Booking request received';
+  const reference=document.createElement('p');
+  reference.className='booking-submission-reference';
+  reference.textContent='Booking reference · '+String(order.waybill||'Pending reference');
+  const summary=document.createElement('p');
+  summary.textContent=counterSelected
+    ?'Your counter-offer has been sent to SwiftHaul Admin. The original fare remains in effect until the offer is accepted.'
+    :'Your booking has been submitted. SwiftHaul Admin will review the request and arrange a driver.';
+  const next=document.createElement('ol');
+  next.className='booking-submission-next-steps';
+  const steps=counterSelected
+    ?['SwiftHaul Admin reviews your counter-offer.','After the decision, dispatch can arrange a driver.','Payment is actioned only after driver acceptance.']
+    :['SwiftHaul Admin reviews your booking.','Dispatch arranges an eligible driver.','After the driver accepts, follow the payment instructions in your booking.'];
+  steps.forEach(label=>{const item=document.createElement('li');item.textContent=label;next.append(item);});
+  const note=document.createElement('p');
+  note.className='booking-submission-note';
+  note.textContent='No payment has been taken with this submission. Your saved booking and its current status are available in My Deliveries.';
+  const actions=document.createElement('div');
+  actions.className='booking-submission-actions';
+  const view=document.createElement('button');
+  view.type='button';view.className='primary';view.textContent='View my booking';
+  view.addEventListener('click',()=>{
+    dialog.close();dialog.remove();
+    const card=[...container.querySelectorAll('.order')].find(node=>node.dataset.waybill===String(order.waybill));
+    card?.scrollIntoView({behavior:'smooth',block:'center'});
+    card?.focus?.({preventScroll:true});
+  });
+  actions.append(view);
+  dialog.append(mark,title,reference,summary,next,note,actions);
+  document.body.append(dialog);
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+}
 function showDriverAcceptedPaymentPrompt(order) {
   if (!order || order.paid_at || order.refunded_at || order.payment_method === 'cash' || order.load?.paymentPreference === 'cash') return;
   if (document.getElementById('driver-accepted-payment-dialog')) return;
@@ -737,8 +782,9 @@ form.addEventListener('submit', async event => {
     await deleteBookingDraft();
     container.querySelector('.empty')?.remove(); addOrder(result.order, true);
     report(counterSelected
-      ? 'Booking request submitted. Your counter-offer is pending SwiftHaul Admin confirmation. The original fare remains until the offer is accepted. Driver assignment and payment follow after the decision and driver acceptance.'
-      : 'Booking request submitted. SwiftHaul Admin will review and assign a driver. Payment is only actioned after the driver accepts.');
+      ? 'Booking request submitted. Your counter-offer is pending SwiftHaul Admin confirmation.'
+      : 'Booking request submitted. SwiftHaul Admin will review and arrange a driver.');
+    showBookingSubmissionConfirmation(result.order,counterSelected);
     resetQuote();
   } catch (error) {
     if (epoch!==accountEpoch) return;
