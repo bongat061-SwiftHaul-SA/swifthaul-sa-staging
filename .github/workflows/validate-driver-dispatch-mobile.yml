@@ -1,0 +1,19 @@
+name: Validate Driver dispatch mobile presentation
+on:
+  pull_request:
+    paths:
+      - 'source/apps/driver/public/driver-dispatch-mobile.css'
+      - 'source/apps/driver/public/index.html'
+      - 'source/tests/driver-dispatch-mobile-static-check.cjs'
+      - '.github/workflows/validate-driver-dispatch-mobile.yml'
+  workflow_dispatch:
+jobs:
+  presentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate compact graphite dispatch UI
+        run: node source/tests/driver-dispatch-mobile-static-check.cjs
