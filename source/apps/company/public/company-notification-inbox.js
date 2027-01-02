@@ -108,11 +108,11 @@
     if (!row || row.is_read) return true;
     const sb = client();
     if (!sb) return false;
-    const { error } = await sb.from('user_notifications')
+    const { data, error } = await sb.from('user_notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', row.id).eq('app_id', APP_ID);
-    if (error) {
-      status.textContent = 'Could not update this notification. Please try again.';
+      .eq('id', row.id).eq('app_id', APP_ID).eq('is_read', false).select('id');
+    if (error || !data?.length) {
+      status.textContent = 'Could not confirm this notification was marked read. Please refresh and try again.';
       return false;
     }
     row.is_read = true;
@@ -208,13 +208,15 @@
     try {
       const sb = client();
       if (!sb) throw new Error('Your secure Company Admin session is not ready.');
-      const { error } = await sb.from('user_notifications')
+      const { data, error } = await sb.from('user_notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
-        .eq('app_id', APP_ID).eq('is_read', false);
+        .eq('app_id', APP_ID).eq('is_read', false).select('id');
       if (error) throw error;
-      rows.forEach(row => { row.is_read = true; });
+      const updated = new Set((data || []).map(row => row.id));
+      rows.forEach(row => { if (updated.has(row.id)) row.is_read = true; });
       updateBadge();
       render();
+      if (rows.some(row => !row.is_read)) status.textContent = 'Some notifications could not be confirmed as read. Please refresh and try again.';
     } catch (error) {
       status.textContent = error?.message || 'Could not mark notifications as read.';
     } finally { markAll.disabled = false; }
