@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
  };
  if(req.method==="GET"){
   const {data:drivers,error}=await admin.from("driver_profiles")
-   .select("user_id,phone,license_number,license_expiry,vehicle_type,vehicle_registration,verification_status,availability_status,created_at,onboarding_status,can_go_online,identity_type,licence_code,prdp_holder,prdp_category,prdp_expiry,vehicle_make,vehicle_model,vehicle_year,vehicle_gvm_kg,bank_name,bank_account_holder,universal_branch_code,sa_id_number_aesgcm,passport_number_aesgcm,account_number_aesgcm,criminal_background_clearance,criminal_background_reviewed_at,staging_test_access,staging_test_access_started_at,staging_test_documents_due_at,staging_test_access_expires_at,user_profiles!inner(full_name)")
+   .select("user_id,phone,license_number,license_expiry,vehicle_type,vehicle_registration,verification_status,availability_status,created_at,onboarding_status,can_go_online,identity_type,licence_code,prdp_holder,prdp_category,prdp_expiry,vehicle_make,vehicle_model,vehicle_year,vehicle_gvm_kg,verified_vehicle_class,verified_vehicle_capacity_tons,vehicle_verification_status,bank_name,bank_account_holder,universal_branch_code,sa_id_number_aesgcm,passport_number_aesgcm,account_number_aesgcm,criminal_background_clearance,criminal_background_reviewed_at,staging_test_access,staging_test_access_started_at,staging_test_documents_due_at,staging_test_access_expires_at,user_profiles!inner(full_name)")
    .order("created_at",{ascending:false}).limit(200);
   if(error)return reply(500,{error:"driver_list_failed"});
   const ids=(drivers??[]).map((d:any)=>d.user_id);
@@ -98,6 +98,34 @@ Deno.serve(async(req:Request)=>{
  const raw=await req.text();if(raw.length>8192)return reply(413,{error:"request_too_large"});
  let body:Record<string,unknown>;try{body=JSON.parse(raw);}catch{return reply(400,{error:"invalid_json"});}
  const actorId=authResult.user.id;
+ if(body.action==="set_vehicle_verification"){
+  const driverId=typeof body.user_id==="string"?body.user_id:"";
+  if(!/^[0-9a-f-]{36}$/i.test(driverId))return reply(400,{error:"invalid_driver_id"});
+  const state=String(body.status||"");
+  if(!["verified","rejected"].includes(state))return reply(400,{error:"invalid_vehicle_verification_status"});
+  const reason=typeof body.reason==="string"?body.reason.trim().slice(0,500):"";
+  if(state==="rejected"&&reason.length<3)return reply(400,{error:"vehicle_rejection_reason_required"});
+  let vehicleClass:string|null=null,capacity:number|null=null;
+  if(state==="verified"){
+   const allowed=new Set(["motorbike","sa_van","bakkie","closed_truck_4t","freight_truck_8t"]);
+   vehicleClass=String(body.verified_vehicle_class||"");
+   capacity=Number(body.verified_vehicle_capacity_tons);
+   if(!allowed.has(vehicleClass)||!Number.isFinite(capacity)||capacity<=0||capacity>80)return reply(400,{error:"valid_vehicle_class_and_payload_required"});
+   if(vehicleClass==="closed_truck_4t"&&capacity<4)return reply(400,{error:"four_ton_payload_minimum_required"});
+   if(vehicleClass==="freight_truck_8t"&&capacity<8)return reply(400,{error:"eight_ton_payload_minimum_required"});
+   const {data:docs,error:docsError}=await admin.from("driver_documents").select("document_type,verification_status,expiry_date").eq("driver_user_id",driverId);
+   if(docsError)return reply(500,{error:"vehicle_documents_lookup_failed"});
+   const valid=(d:any)=>d.verification_status==="approved"&&(!d.expiry_date||d.expiry_date>=today());
+   const has=(types:string[]) => (docs??[]).some((d:any)=>types.includes(d.document_type)&&valid(d));
+   if(!has(["vehicle_document","enatis_certificate"])||!has(["vehicle_licence_disc"]))return reply(409,{error:"approved_vehicle_certificate_and_licence_disc_required"});
+  }
+  const update={verified_vehicle_class:state==="verified"?vehicleClass:null,verified_vehicle_capacity_tons:state==="verified"?capacity:null,vehicle_verification_status:state};
+  const {data:updated,error:updateError}=await admin.from("driver_profiles").update(update).eq("user_id",driverId).select("user_id,verified_vehicle_class,verified_vehicle_capacity_tons,vehicle_verification_status").maybeSingle();
+  if(updateError||!updated)return reply(500,{error:"vehicle_verification_update_failed"});
+  const {error:auditError}=await admin.from("driver_verification_audit").insert({driver_user_id:driverId,actor_user_id:actorId,event_type:state==="verified"?"driver_vehicle_verified":"driver_vehicle_verification_rejected",details:{verified_vehicle_class:vehicleClass,verified_vehicle_capacity_tons:capacity,reason}});
+  if(auditError)return reply(500,{error:"vehicle_verification_audit_failed"});
+  return reply(200,{vehicle_verification:updated});
+ }
  if(body.action==="classify_upload"){
   const uploadId=String(body.upload_id||""),driverId=String(body.user_id||""),type=String(body.document_type||"");
   const allowedTypes=new Set(["id_document","id_front","id_back","profile_selfie","passport","work_permit","traffic_register_number","proof_of_address","bank_confirmation","drivers_licence","licence_front","licence_back","prdp","vehicle_document","vehicle_licence_disc","enatis_certificate","fleet_lease_agreement","vehicle_insurance"]);
@@ -179,7 +207,7 @@ Deno.serve(async(req:Request)=>{
    details:{test_only:true,documents_due_at:due.toISOString(),access_expires_at:expires.toISOString(),verification_status_remains:"pending"}
   });
   if(auditError)return reply(500,{error:"staging_test_access_audit_failed"});
-  return reply(200,{staging_test_dispatch_enabled:true,test_only:true,driver_remains_pending:true,can_go_online:false,...updated});
+  return reply(200,{...updated,staging_test_dispatch_enabled:true,test_only:true,driver_remains_pending:true,can_go_online:false});
  }
  if(body.action==="activate"){
   const {data:isTestDriver,error:testDriverError}=await admin.rpc("is_swifthaul_staging_test_driver",{p_driver_user_id:driverId});

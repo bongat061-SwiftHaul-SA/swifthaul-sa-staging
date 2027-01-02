@@ -157,6 +157,41 @@ if(panel){
       if(app.review_note)profileRows.push('Review note: '+app.review_note);
     }else profileRows.push('No completed onboarding application has been submitted by this driver yet.');
     for(const value of profileRows){const row=document.createElement('p');row.textContent=value;reviewPanel.append(row);}
+    const vehiclePanel=document.createElement('section');vehiclePanel.className='admin-vehicle-verification';
+    const vehicleTitle=document.createElement('strong');vehicleTitle.textContent='Verified vehicle & payload capacity';
+    const vehicleStatus=document.createElement('p');vehicleStatus.className='vehicle-verification-status';
+    const currentVehicleState=driver.vehicle_verification_status||'pending';
+    vehicleStatus.textContent='Vehicle review: '+currentVehicleState.replaceAll('_',' ')+' · Customer availability only counts verified vehicles.';
+    const vehicleClass=document.createElement('select');vehicleClass.setAttribute('aria-label','Verified vehicle class');
+    for(const [value,label] of [['','Choose verified class'],['motorbike','Motorbike'],['sa_van','SA Van'],['bakkie','Bakkie'],['closed_truck_4t','4-ton closed truck'],['freight_truck_8t','8-ton freight truck']]){
+      const option=document.createElement('option');option.value=value;option.textContent=label;vehicleClass.append(option);
+    }
+    vehicleClass.value=driver.verified_vehicle_class||'';
+    const capacity=document.createElement('input');capacity.type='number';capacity.min='0.01';capacity.max='80';capacity.step='0.01';capacity.value=driver.verified_vehicle_capacity_tons??'';capacity.placeholder='Verified payload capacity (tonnes)';capacity.setAttribute('aria-label','Verified payload capacity in tonnes');
+    const evidence=document.createElement('p');evidence.textContent='Before verifying, inspect the approved vehicle registration certificate and current vehicle licence disc. Enter payload capacity from reliable vehicle documentation; do not use gross vehicle mass (GVM) as payload capacity.';
+    const verifyVehicle=document.createElement('button');verifyVehicle.type='button';verifyVehicle.textContent='Verify vehicle and capacity';
+    verifyVehicle.addEventListener('click',async()=>{
+      if(!vehicleClass.value){status.textContent='Choose the vehicle class supported by the reviewed documents.';return;}
+      const tonnes=Number(capacity.value);
+      if(!Number.isFinite(tonnes)||tonnes<=0){status.textContent='Enter a valid verified payload capacity in tonnes.';return;}
+      if(!window.confirm('Confirm that the vehicle certificate and current licence disc have been reviewed, and that the selected class and payload capacity are supported by the documents. This action will be audited.'))return;
+      verifyVehicle.disabled=true;
+      try{await call('POST',{action:'set_vehicle_verification',user_id:driver.user_id,status:'verified',verified_vehicle_class:vehicleClass.value,verified_vehicle_capacity_tons:tonnes});status.textContent='Vehicle class and payload capacity verified. Driver eligibility is checked separately.';await load();}
+      catch(error){status.textContent=error.message;}
+      finally{verifyVehicle.disabled=false;}
+    });
+    const rejectVehicle=document.createElement('button');rejectVehicle.type='button';rejectVehicle.textContent='Reject vehicle verification';
+    rejectVehicle.addEventListener('click',async()=>{
+      const reason=window.prompt('Enter why the vehicle or payload evidence is not acceptable (required):');
+      if(reason===null)return;
+      if(reason.trim().length<3){status.textContent='Enter a rejection reason of at least 3 characters.';return;}
+      rejectVehicle.disabled=true;
+      try{await call('POST',{action:'set_vehicle_verification',user_id:driver.user_id,status:'rejected',reason:reason.trim()});status.textContent='Vehicle verification rejected and recorded. This vehicle is excluded from Customer availability.';await load();}
+      catch(error){status.textContent=error.message;}
+      finally{rejectVehicle.disabled=false;}
+    });
+    vehiclePanel.append(vehicleTitle,vehicleStatus,vehicleClass,capacity,evidence,verifyVehicle,rejectVehicle);
+    reviewPanel.append(vehiclePanel);
     const pendingForDriver=unclassified||[];
     const pendingTitle=document.createElement('strong');pendingTitle.textContent='Unclassified uploads · '+pendingForDriver.length;
     reviewPanel.append(pendingTitle);
