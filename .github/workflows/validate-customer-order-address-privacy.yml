@@ -1,0 +1,21 @@
+name: Validate Customer order address privacy
+on:
+  pull_request:
+    paths:
+      - 'source/public/customer.js'
+      - 'source/public/customer.html'
+      - 'source/tests/customer-order-address-privacy-static-check.cjs'
+      - '.github/workflows/validate-customer-order-address-privacy.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Customer JavaScript syntax
+        run: node --check source/public/customer.js
+      - name: Check Customer order address privacy
+        run: node source/tests/customer-order-address-privacy-static-check.cjs
