@@ -143,7 +143,8 @@
     tracking: { title: 'Track a delivery.', description: 'Follow the planned route and check live driver location when it is shared.', current: 'Tracking' },
     wallet: { title: 'Your wallet.', description: 'Check refund balances, rewards, withdrawals and pay-later activity.', current: 'Wallet' },
     account: { title: 'Your account.', description: 'Manage your profile, picture, sign-in details, PIN and preferences.', current: 'Account' },
-    inbox: { title: 'Your delivery inbox.', description: 'Private messages with the driver assigned to each of your deliveries.', current: 'Inbox' }
+    inbox: { title: 'Your delivery inbox.', description: 'Private messages with the driver assigned to each of your deliveries.', current: 'Inbox' },
+    notifications: { title: 'Your notifications.', description: 'Service updates, delivery alerts and account notifications.', current: 'Notifications' }
   };
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'customer-bottom-nav';
@@ -172,7 +173,7 @@
   const morePanel = document.createElement('div');
   morePanel.className = 'customer-more-panel';
   morePanel.hidden = true;
-  [['wallet','Wallet','R'],['inbox','Delivery inbox','✉'],['account','Account','◎']].forEach(([key,label,icon]) => {
+  [['wallet','Wallet','R'],['inbox','Delivery inbox','✉'],['notifications','Notifications','♧'],['account','Account','◎']].forEach(([key,label,icon]) => {
     const link = document.createElement('a');
     const params = new URLSearchParams(location.search); params.set('page',key);
     link.href = location.pathname + '?' + params.toString();
@@ -230,7 +231,7 @@
       link.classList.toggle('is-active',active);
       if(active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
     });
-    const moreActive = ['wallet','account','inbox'].includes(selected);
+    const moreActive = ['wallet','account','inbox','notifications'].includes(selected);
     moreButton.classList.toggle('is-active',moreActive);
     morePanel.querySelectorAll('a[data-more-page]').forEach(link => {
       const active = link.dataset.morePage === selected;

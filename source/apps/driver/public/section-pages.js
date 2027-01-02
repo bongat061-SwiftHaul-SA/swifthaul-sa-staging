@@ -36,7 +36,8 @@
     membership: { title: 'Premium membership.', description: 'Manage membership, priority benefits and rewards.', show: ['premium'] },
     'insurance-claims': { title: 'Insurance claims.', description: 'Submit and track accident claims linked to your active assigned dispatches.', show: ['insurance-claims'] },
     account: { title: 'Your account.', description: 'Your driver profile and support details.', show: ['account'] },
-    inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] }
+    inbox: { title: 'Your delivery inbox.', description: 'Private conversations with customers linked to your assigned deliveries.', show: ['inbox'] },
+    notifications: { title: 'Your notifications.', description: 'Service updates, delivery alerts and account notifications.', show: [] }
   };
   const pageNodes = { stats, dispatches, history: historyPanel, availability, payouts, cash, premium, account, inbox: inboxPanel, 'insurance-claims': insuranceClaims };
   let currentPageKey = new URLSearchParams(location.search).get('page') || 'home';
@@ -56,7 +57,7 @@
   moreButton.innerHTML='<span aria-hidden="true">•••</span><small>More</small>';
   bottomNav.append(moreButton);
   const morePanel = document.createElement('div'); morePanel.className='driver-more-panel'; morePanel.hidden=true;
-  [['history','History'],['availability','Availability'],['payouts','Payouts'],['cash','Cash & deposits'],['membership','Premium & rewards'],['insurance-claims','Insurance claims'],['inbox','Delivery inbox']].forEach(([key,label])=>{
+  [['history','History'],['availability','Availability'],['payouts','Payouts'],['cash','Cash & deposits'],['membership','Premium & rewards'],['insurance-claims','Insurance claims'],['inbox','Delivery inbox'],['notifications','Notifications']].forEach(([key,label])=>{
     const link=document.createElement('a'); link.href='?page='+key; link.dataset.driverPage=key; link.textContent=label; morePanel.append(link);
   });
   root.append(bottomNav,morePanel);
@@ -95,7 +96,7 @@
       link.classList.toggle('is-active',selected);
       if(selected)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
     });
-    const moreSelected=['history','availability','payouts','cash','membership','insurance-claims','inbox'].includes(currentPageKey);
+    const moreSelected=['history','availability','payouts','cash','membership','insurance-claims','inbox','notifications'].includes(currentPageKey);
     moreButton.classList.toggle('is-active',moreSelected);
     morePanel.querySelectorAll('a[data-driver-page]').forEach(link=>{
       const selected=link.dataset.driverPage===currentPageKey;

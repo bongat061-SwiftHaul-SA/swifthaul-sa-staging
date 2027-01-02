@@ -108,6 +108,8 @@
     deletions: { title:'Account deletion requests.', description:'Review customer and driver account closure requests while protecting active deliveries and financial records.', show:['deletions'] },
     'operations-alerts': { title:'Operations Alerts.', description:'Review, acknowledge and resolve operational events raised by SwiftHaul systems.', show:['operations-alerts'] },
     notifications: { title:'Notifications & sign-up activity.', description:'Review customer registrations, driver applications, WhatsApp and SMS delivery receipts, automatic fallback and failed-message retries.', show:['activity-overview','notifications','signup-notifications'] },
+    'notification-inbox': { title:'Company notifications.', description:'Review notifications delivered to your Company Admin account.', show:[] },
+    'notification-inbox': { title:'Company notifications.', description:'Review notifications delivered to your Company Admin account.', show:[] },
     'dash-rewards': { title:'Dash Rewards verification.', description:'Verify customer game milestones and approve or reject discount rewards.', show:['dash-rewards'] },
     'legal-register': { title:'Legal & consent register.', description:'Review recorded customer booking and driver onboarding terms acceptance. Records are read-only.', show:['legal-register'] },
     'marketing-consent': { title:'Email marketing consent register.', description:'Review and export proof of optional promotional email consent and unsubscribe events.', show:['marketing-consent'] },
@@ -135,6 +137,7 @@
       if(selected) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
     });
     document.title = 'SwiftHaul SA · Company · ' + page.title.replace(/\.$/,'');
+    document.dispatchEvent(new CustomEvent('swifthaul:company-page-change',{detail:{page:key}}));
     if(updateUrl) history.pushState({page:key},'', '?page='+encodeURIComponent(key));
     // Keep the navigation available and preserve the operator's scroll position.
     if(key==='overview') window.swiftHaulLoadOverview?.();

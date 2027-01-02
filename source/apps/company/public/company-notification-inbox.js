@@ -8,6 +8,8 @@
     .sh-company-notification-bell:hover{background:#263442}
     .sh-company-notification-badge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border:2px solid #090b0f;border-radius:20px;background:#d9e1e8;color:#111820;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center}
     .sh-company-notification-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:1400;width:min(390px,calc(100vw - 24px));max-height:min(72vh,620px);overflow:auto;padding:15px;border:1px solid #46515e;border-radius:16px;background:#101720;color:#f4f6f8;box-shadow:0 18px 48px rgba(0,0,0,.42)}
+    .sh-company-notification-panel.is-page{position:fixed;inset:84px 18px 18px;z-index:2200;width:auto;max-height:none;border-radius:18px}
+    .sh-company-notification-panel.is-page .sh-company-notification-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
     .sh-company-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
     .sh-company-notification-head strong{font-size:15px}
     .sh-company-notification-actions{display:flex;gap:8px;align-items:center}
@@ -58,7 +60,13 @@
   const refresh = document.createElement('button');
   refresh.type = 'button';
   refresh.textContent = 'Refresh';
-  actions.append(markAll, refresh);
+  const viewAll = document.createElement('button');
+  viewAll.type = 'button';
+  viewAll.textContent = 'Full inbox';
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.textContent = 'Back';
+  actions.append(markAll, refresh, viewAll, back);
   head.append(heading, actions);
   const status = document.createElement('p');
   status.className = 'sh-company-notification-status';
@@ -85,22 +93,26 @@
     bell.setAttribute('aria-label', unread ? 'Open notifications, ' + unread + ' unread' : 'Open notifications');
   }
   function safeTarget(value) {
-    const raw = String(value || './?page=notifications');
-    if (raw.startsWith('//') || raw.split(/[?#]/)[0].split('/').includes('..')) return './';
+    const routes = new Set(['overview','dispatch','drivers','customers','refunds','payouts','cash-reconciliation','offers','finance','paystack','reports','insurance','insurance-claims','deletions','operations-alerts','notifications','notification-inbox','dash-rewards','legal-register','marketing-consent','human-support','support-agents','whatsapp-activity','cargo-review','account']);
     try {
-      const url = new URL(raw, location.href);
-      return url.origin === location.origin ? url.toString() : './';
-    } catch { return './'; }
+      const raw = String(value || '');
+      if (raw.startsWith('//') || raw.split(/[?#]/)[0].split('/').includes('..')) throw new Error('unsafe path');
+      const url = new URL(raw || location.pathname, location.href);
+      if (url.origin !== location.origin || !['https:','http:'].includes(url.protocol)) throw new Error('foreign origin');
+      let page = url.searchParams.get('page') || 'notification-inbox';
+      if (!routes.has(page)) page = 'notification-inbox';
+      return location.pathname + '?page=' + encodeURIComponent(page);
+    } catch { return location.pathname + '?page=notification-inbox'; }
   }
   async function markRead(row) {
     if (!row || row.is_read) return true;
     const sb = client();
     if (!sb) return false;
-    const { error } = await sb.from('user_notifications')
+    const { data, error } = await sb.from('user_notifications')
       .update({ is_read: true, read_at: new Date().toISOString() })
-      .eq('id', row.id).eq('app_id', APP_ID);
-    if (error) {
-      status.textContent = 'Could not update this notification. Please try again.';
+      .eq('id', row.id).eq('app_id', APP_ID).eq('is_read', false).select('id');
+    if (error || !data?.length) {
+      status.textContent = 'Could not confirm this notification was marked read. Please refresh and try again.';
       return false;
     }
     row.is_read = true;
@@ -175,6 +187,15 @@
       refresh.disabled = false;
     }
   }
+  function setPageMode(active) {
+    panel.classList.toggle('is-page', active);
+    if (active) { panel.hidden = false; bell.setAttribute('aria-expanded', 'true'); void load(); }
+    else { panel.hidden = true; bell.setAttribute('aria-expanded', 'false'); }
+  }
+  viewAll.addEventListener('click', () => location.assign(location.pathname + '?page=notification-inbox'));
+  back.addEventListener('click', () => location.assign(location.pathname + '?page=overview'));
+  document.addEventListener('swifthaul:company-page-change', event => setPageMode(event.detail?.page === 'notification-inbox'));
+  if (new URLSearchParams(location.search).get('page') === 'notification-inbox') setPageMode(true);
   bell.addEventListener('click', async () => {
     const opening = panel.hidden;
     panel.hidden = !opening;
@@ -187,19 +208,21 @@
     try {
       const sb = client();
       if (!sb) throw new Error('Your secure Company Admin session is not ready.');
-      const { error } = await sb.from('user_notifications')
+      const { data, error } = await sb.from('user_notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
-        .eq('app_id', APP_ID).eq('is_read', false);
+        .eq('app_id', APP_ID).eq('is_read', false).select('id');
       if (error) throw error;
-      rows.forEach(row => { row.is_read = true; });
+      const updated = new Set((data || []).map(row => row.id));
+      rows.forEach(row => { if (updated.has(row.id)) row.is_read = true; });
       updateBadge();
       render();
+      if (rows.some(row => !row.is_read)) status.textContent = 'Some notifications could not be confirmed as read. Please refresh and try again.';
     } catch (error) {
       status.textContent = error?.message || 'Could not mark notifications as read.';
     } finally { markAll.disabled = false; }
   });
   document.addEventListener('click', event => {
-    if (!wrap.contains(event.target)) {
+    if (!panel.classList.contains('is-page') && !wrap.contains(event.target)) {
       panel.hidden = true;
       bell.setAttribute('aria-expanded', 'false');
     }
