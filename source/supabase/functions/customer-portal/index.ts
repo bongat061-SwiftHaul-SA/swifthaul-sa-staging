@@ -13,8 +13,8 @@ const reply = (status: number, body: Record<string, unknown>) =>
 const validText = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0 && v.length <= 500;
 const tariffClasses = {
   motorbike: { label: "Motorbike", capacity: 0, callOutFee: 49, distanceRate: 8, freeMinutes: 0, vehicle: "bike" },
-  light_commercial: { label: "Mini-Van / Light Commercial", capacity: 600, callOutFee: 249, distanceRate: 18, freeMinutes: 20, vehicle: "van" },
-  one_ton_bakkie: { label: "1-Ton Bakkie / Panel Van", capacity: 1000, callOutFee: 249, distanceRate: 18, freeMinutes: 30, vehicle: "van" },
+  light_commercial: { label: "SA Van", capacity: 600, callOutFee: 249, distanceRate: 18, freeMinutes: 20, vehicle: "van" },
+  one_ton_bakkie: { label: "Bakkie", capacity: 1000, callOutFee: 249, distanceRate: 18, freeMinutes: 30, vehicle: "van" },
   closed_truck: { label: "4-Ton H1 / Closed Truck", capacity: 4000, callOutFee: 599, distanceRate: 25, freeMinutes: 45, vehicle: "truck" },
   freight_truck: { label: "4-Ton – 8-Ton Freight Truck", capacity: 8000, callOutFee: 850, distanceRate: 24, freeMinutes: 60, vehicle: "truck" },
 } as const;
@@ -195,6 +195,44 @@ Deno.serve(async (req: Request) => {
   let body: Record<string, unknown>;
   try { body = JSON.parse(raw); } catch { return reply(400, { error: "invalid_json" }); }
 
+  if (body.action === "draft_get") {
+    const { data, error } = await admin.from("customer_booking_drafts")
+      .select("draft,wizard_step,updated_at,expires_at")
+      .eq("owner_id", owner).gt("expires_at", new Date().toISOString()).maybeSingle();
+    if (error) return reply(503, { error: "booking_draft_load_failed" });
+    return reply(200, { draft: data?.draft ?? null, wizard_step: data?.wizard_step ?? 0, updated_at: data?.updated_at ?? null });
+  }
+
+  if (body.action === "draft_save") {
+    if (!body.draft || typeof body.draft !== "object" || Array.isArray(body.draft) ||
+        JSON.stringify(body.draft).length > 12000 ||
+        !Number.isInteger(body.wizard_step) || Number(body.wizard_step) < 0 || Number(body.wizard_step) > 3)
+      return reply(400, { error: "invalid_booking_draft" });
+    const allowed = new Set(["pickup","dropoff","pickup_latitude","pickup_longitude","pickup_plus_code","pickup_geohash",
+      "dropoff_latitude","dropoff_longitude","dropoff_plus_code","dropoff_geohash","recipient","scheduled_at",
+      "return_address","return_at","length","width","height","item_description","preset_items","vehicle",
+      "payment_preference","request_return","schedule_later","assistance_requested","assistance_minutes"]);
+    const clean: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(body.draft as Record<string, unknown>)) {
+      if (!allowed.has(key)) continue;
+      if (typeof value === "string" && value.length <= 1000) clean[key] = value;
+      else if (typeof value === "boolean") clean[key] = value;
+      else if (typeof value === "number" && Number.isFinite(value)) clean[key] = value;
+    }
+    const { error } = await admin.from("customer_booking_drafts").upsert({
+      owner_id: owner, draft: clean, wizard_step: Number(body.wizard_step),
+      updated_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 86400000).toISOString()
+    }, { onConflict: "owner_id" });
+    if (error) return reply(503, { error: "booking_draft_save_failed" });
+    return reply(200, { saved: true, updated_at: new Date().toISOString() });
+  }
+
+  if (body.action === "draft_delete") {
+    const { error } = await admin.from("customer_booking_drafts").delete().eq("owner_id", owner);
+    if (error) return reply(503, { error: "booking_draft_delete_failed" });
+    return reply(200, { deleted: true });
+  }
+
   if (body.action === "route_preview") {
     if (typeof body.waybill !== "string" || !body.waybill.trim() || body.waybill.length > 100)
       return reply(400, { error: "booking_reference_required" });
@@ -266,7 +304,8 @@ Deno.serve(async (req: Request) => {
   if (body.action === "quote") {
     if (!validText(body.pickup) || !validText(body.dropoff)) return reply(400, { error: "enter_pickup_and_dropoff" });
     try {
-      const pickupPin = pin(body.pickup_location), dropoffPin = pin(body.dropoff_location), load = calculateLoad(body.parcel, body.selected_vehicle);
+      const pickupPin = pin(body.pickup_location), dropoffPin = pin(body.dropoff_location);
+      const load: ReturnType<typeof calculateLoad> & { customer_description?: string } = calculateLoad(body.parcel, body.selected_vehicle);
       if (body.item_description !== undefined && (typeof body.item_description !== "string" || body.item_description.length > 1000)) return reply(400, { error: "item_description_too_long_or_invalid" });
       const itemDescription = typeof body.item_description === "string" ? body.item_description.trim() : "";
       if (itemDescription) load.customer_description = itemDescription;

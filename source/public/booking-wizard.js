@@ -254,6 +254,7 @@
   const show = index => {
     active=Math.max(0,Math.min(3,index));
     panes.forEach((pane,i)=>pane.hidden=i!==active);
+    document.dispatchEvent(new CustomEvent('swifthaul:booking-step-change',{detail:{step:active}}));
     title.textContent=steps[active].title;
     count.textContent='STEP '+(active+1)+' OF 4';
     hint.textContent=(document.body.dataset.guestPreview === 'true' && active===1) ? 'Preview your parcel dimensions and vehicle recommendation. Sign in to calculate a live mapped fare.' : steps[active].hint;
@@ -308,6 +309,7 @@
   },true);
   form.addEventListener('input',updateReview);
   form.addEventListener('change',updateReview);
+  document.addEventListener('swifthaul:restore-booking-draft',event=>show(Number(event.detail?.step)||0));
   document.addEventListener('account-cleared',()=>show(0));
   show(0);
 })();
