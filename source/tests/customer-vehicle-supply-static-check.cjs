@@ -27,3 +27,6 @@ if (!ui.includes("radio.disabled = true")) throw new Error("8-ton booking must r
 if (!html.includes("customer-vehicle-supply.js?v=verified-location-supply-20270101-v1")) throw new Error("Customer vehicle supply script must be loaded");
 if (!html.includes("<legend>Choose your vehicle</legend>")) throw new Error("Vehicle selection UI missing");
 console.log("Location-aware verified vehicle supply and map-first confirmation regression checks passed.");
+
+if (!endpoint.includes('match(/^Bearer\\\\s+(.+)$/i)')) throw new Error("Availability endpoint must parse standard Bearer authorization headers");
+if (!endpoint.includes('label: "4-Ton Closed Truck"') || endpoint.includes("4-Ton H1 / Closed Truck")) throw new Error("The 4-ton vehicle must use the canonical closed-truck label");
