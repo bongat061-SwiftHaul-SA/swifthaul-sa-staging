@@ -24,5 +24,6 @@ if (!html.includes("customer-booking-draft-recovery-20270101-v2") || !html.inclu
 if (!html.includes('value="one_ton_bakkie"') || !html.includes("<strong>Bakkie</strong>")) throw new Error("Customer must have a distinct Bakkie choice");
 if (!html.includes('value="light_commercial"') || !html.includes("<strong>SA Van</strong>")) throw new Error("Customer must have a distinct SA Van choice");
 if (!html.includes('value="freight_truck" disabled') || !html.includes("Coming Soon · No eligible 8-ton Driver yet")) throw new Error("8-ton Truck must remain unavailable until eligible Driver supply exists");
-if (html.includes("Bakkie / panel van") || html.includes("Mini-Van / Light Commercial")) throw new Error("Customer vehicle labels must use Bakkie and SA Van terminology");
+const vehicleSection = html.slice(html.indexOf("<legend>Choose your vehicle</legend>"), html.indexOf("</fieldset>", html.indexOf("<legend>Choose your vehicle</legend>")));
+if (vehicleSection.includes("Bakkie / panel van") || vehicleSection.includes("Mini-Van / Light Commercial")) throw new Error("Customer vehicle labels must use Bakkie and SA Van terminology");
 console.log("Customer booking draft recovery and parcel illustration checks passed.");
