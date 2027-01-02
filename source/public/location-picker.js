@@ -23,7 +23,7 @@
     '.swift-location-fields .field label{font-size:10px;font-weight:800;color:#526d5d}',
     '.swift-location-fields input{padding:12px 13px;font-size:12px;margin-top:6px}',
     '.swift-location-fields .address-suggestions{z-index:1300}',
-    '.swift-pin-button{margin:7px 0 0!important;padding:7px 9px!important;border-radius:7px!important;font-size:10px!important;background:#f3f6f1!important;color:#315b48!important;border:1px solid #d9e1d9!important}',
+    ' .swift-pin-button{display:none!important}',
     '.swift-pin-button[aria-pressed=true]{background:#e7f1e5!important;border-color:#8eb59a!important}',
     '.swift-sheet-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}',
     '.swift-sheet-tools button{padding:9px 12px;font-size:10px}',
@@ -104,7 +104,7 @@
     '.swift-booking-actions #submit{min-height:46px!important;border-radius:11px!important;background:#142d23!important;font-size:12px!important}',
     '@media(max-width:650px){#delivery-map-stage{height:clamp(390px,55svh,520px)!important;min-height:360px!important;max-height:62svh!important;margin:0 -4px 16px!important;border-radius:15px!important}.swift-location-sheet{left:8px!important;right:8px!important;bottom:8px!important;max-height:76%!important;padding:11px 12px 10px!important;border-radius:15px!important}.swift-sheet-head h3{font-size:14px!important}.swift-sheet-head p{font-size:9px!important}.swift-route-steps{gap:5px!important;padding:5px 7px!important;font-size:7px!important}.swift-location-fields{gap:4px!important}.swift-location-fields input{height:37px!important;min-height:37px!important;font-size:11px!important}.swift-sheet-tools{gap:5px!important}.swift-sheet-tools button{min-height:29px!important;padding:5px 7px!important;font-size:8px!important}.swift-pin-meta{font-size:8px!important}.swift-sheet-quote #quote-map{height:110px!important}.swift-booking-actions{margin:8px -12px -10px!important;padding:8px 12px 10px!important}}'
   ].join('\n');
-  style.textContent += '\n.swift-google-check{display:none!important}.swift-pin-button,.swift-pin-meta,.swift-sheet-tools,#loc-status,#loc-current,#loc-open{display:flex!important}.swift-geocoder-credit{display:none!important}#loc-continue-booking{display:none!important}';
+  style.textContent += '\n.swift-google-check{display:none!important}.swift-pin-button,.swift-pin-meta{display:none!important}.swift-sheet-tools,#loc-status,#loc-current,#loc-open{display:flex!important}.swift-geocoder-credit{display:none!important}#loc-continue-booking{display:none!important}';
   document.head.append(style);
 
   const pickupWrap = pickup.closest('.field');
@@ -116,12 +116,12 @@
   stage.setAttribute('aria-label', 'Interactive pickup and drop-off location map');
   stage.innerHTML = '<div id="global-location-map" role="application" aria-label="Interactive map. Tap to place the active pickup or drop-off pin."></div>' +
     '<section class="swift-location-sheet" aria-label="Pickup and drop-off details">' +
-    '<div class="swift-sheet-head"><div><h3>Confirm delivery locations</h3><p>Search an address or tap the map to place the selected pin.</p></div>' +
+    '<div class="swift-sheet-head"><div><h3>Where should we collect and deliver?</h3><p>Enter an address, then tap the map or drag its pin to the exact entrance.</p></div>' +
     '<div class="swift-route-steps" aria-label="Pickup to drop-off"><span class="step-dot"></span><span>Pickup</span><span class="step-line"></span><span class="step-dot drop"></span><span>Drop-off</span></div></div>' +
     '<div class="swift-location-fields"></div>' +
     '<div class="swift-sheet-tools"><button type="button" id="loc-current" class="swift-current">◎ Use my location</button><button type="button" id="loc-open">Re-centre map</button><button type="button" id="loc-google-pickup" class="swift-google-check">Verify pickup in Google Maps ↗</button><button type="button" id="loc-google-dropoff" class="swift-google-check">Verify drop-off in Google Maps ↗</button></div>' +
-    '<div class="swift-pin-meta"><span>Pin coordinates</span><strong id="loc-coordinates">Choose pickup or drop-off</strong><span>Plus Code</span><strong id="loc-plus-code">Not set</strong></div>' +
-    '<p id="loc-status" role="status" aria-live="polite">Search an address or tap the map. Confirm both pins at the exact gate or entrance.</p>' +
+    '<div class="swift-pin-meta" aria-hidden="true"><strong id="loc-coordinates"></strong><strong id="loc-plus-code"></strong></div>' +
+    '<p id="loc-status" role="status" aria-live="polite">Choose your pickup and drop-off addresses. Tap the map or move a pin to confirm the exact entrance.</p>' +
     '<p class="swift-geocoder-credit">Address data © OpenStreetMap contributors · Nominatim</p>' +
     '<button type="button" id="loc-continue-booking" class="swift-continue-booking" hidden>Continue to Book a delivery →</button>' +
     '<div class="swift-sheet-quote"></div></section>';
@@ -156,6 +156,7 @@
   function hiddenField(name){let field=form.querySelector('[name="'+name+'"]');if(!field){field=document.createElement('input');field.type='hidden';field.name=name;form.append(field);}return field;}
   function geohash(lat,lng,precision=9){const alphabet='0123456789bcdefghjkmnpqrstuvwxyz';let latR=[-90,90],lngR=[-180,180],even=true,bits=0,ch=0,out='';while(out.length<precision){const range=even?lngR:latR,mid=(range[0]+range[1])/2;ch<<=1;if((even?lng:lat)>=mid){ch|=1;range[0]=mid;}else range[1]=mid;even=!even;if(++bits===5){out+=alphabet[ch];bits=0;ch=0;}}return out;}
   const state = { pickup: null, dropoff: null };
+  let lastConfirmedLocations = '';
   let map = null;
   let googleMap = null;
   let googleMapLoading = null;
@@ -212,7 +213,7 @@
       // Address markers are read-only; the selected dropdown result controls their position.
         for(const key of ['pickup','dropoff']) if(state[key]) placeMarker(key,state[key].lat,state[key].lng);
         fitLocations();resizeMap();
-        $('loc-status').textContent='Map ready. Select addresses from the dropdowns to place the locations.';
+        $('loc-status').textContent='Map ready. Choose an address, then adjust its pin directly on the map if needed.';
       }).catch(error=>{
         $('loc-status').textContent='Google Maps is unavailable. Loading the backup map…';
         ensureMapLibre();
@@ -252,7 +253,7 @@
       clearTimeout(tileWatchdog);
       tileWatchdog=setTimeout(()=>{
         if(!map || fallbackUsed) {
-          $('loc-status').textContent='The map tiles are taking too long to load. Address search and exact pin coordinates still work; try again when your connection is stable.';
+          $('loc-status').textContent='The map tiles are taking too long to load. Address search and pin confirmation are still available; try again when your connection is stable.';
           return;
         }
         fallbackUsed=true;
@@ -277,7 +278,7 @@
     });
     map.on('idle',()=>clearTimeout(tileWatchdog));
     map.on('error',event=>{
-      if(event?.error) $('loc-status').textContent='Some map tiles could not load. The address fields and exact pin coordinates remain available.';
+      if(event?.error) $('loc-status').textContent='Some map tiles could not load. The address fields and pin confirmation remain available.';
     });
     armWatchdog();
       // Address markers are read-only; the selected dropdown result controls their position.
@@ -289,13 +290,15 @@
     const addressLabel=input.value.trim() || (key==='pickup'?'Pickup location':'Drop-off location');
     if(googleMap){
       if(state[key].marker?.__swiftGoogleMarker){state[key].marker.setPosition({lat,lng});state[key].marker.setTitle(addressLabel);return;}
-      const marker=new google.maps.Marker({map:googleMap,position:{lat,lng},draggable:false,title:addressLabel,label:{text:key==='pickup'?'P':'D',color:'#ffffff',fontWeight:'800'}});
+      const marker=new google.maps.Marker({map:googleMap,position:{lat,lng},draggable:true,title:addressLabel,label:{text:key==='pickup'?'P':'D',color:'#ffffff',fontWeight:'800'}});
       marker.__swiftGoogleMarker=true;
+      marker.addListener('dragend',event=>{const point=event.latLng;const nextLat=point.lat(),nextLng=point.lng();saveLocation(input,nextLat,nextLng,'Pin moved. Updating the address…');reverseLabel(input,nextLat,nextLng);});
       state[key].marker=marker;return;
     }
     if(state[key].marker){state[key].marker.setLngLat([lng,lat]);state[key].marker.setPopup(new maplibregl.Popup({offset:24}).setText(addressLabel));return;}
-    const marker=new maplibregl.Marker({element:markerNode(key),draggable:false,anchor:'bottom'})
+    const marker=new maplibregl.Marker({element:markerNode(key),draggable:true,anchor:'bottom'})
       .setLngLat([lng,lat]).setPopup(new maplibregl.Popup({offset:24}).setText(addressLabel)).addTo(map);
+    marker.on('dragend',()=>{const point=marker.getLngLat();saveLocation(input,point.lat,point.lng,'Pin moved. Updating the address…');reverseLabel(input,point.lat,point.lng);});
     state[key].marker=marker;
   }
   function removeMarker(marker){if(!marker)return;if(marker.__swiftGoogleMarker)marker.setMap(null);else marker.remove();}
@@ -382,14 +385,16 @@
     state[key]={...state[key],lat,lng};
     const plusCode=encodePlusCode(lat,lng,10);
     Object.entries({latitude:lat,longitude:lng,plus_code:plusCode,geohash:geohash(lat,lng)}).forEach(([suffix,value])=>{hiddenField(key+'_'+suffix).value=String(value);});
-    const pinButton=input.parentElement.querySelector('.swift-pin-button');
-    if(pinButton){pinButton.setAttribute('aria-pressed','true');pinButton.textContent='✓ Address selected';}
     activeField=input;
-    $('loc-coordinates').textContent=lat.toFixed(6)+', '+lng.toFixed(6);
-    $('loc-plus-code').textContent=plusCode||'Unavailable';
     $('loc-status').textContent=message||(key==='pickup'?'Pickup pin saved.':'Drop-off pin saved.');
     if(hasMap()){placeMarker(key,lat,lng);fitLocations();}
     updateContinueButton();
+    const complete = state.pickup && state.dropoff && pickup.value.trim() && dropoff.value.trim();
+    const signature = complete ? [state.pickup.lat,state.pickup.lng,state.dropoff.lat,state.dropoff.lng].map(value=>Number(value).toFixed(6)).join('|') : '';
+    if (complete && signature !== lastConfirmedLocations) {
+      lastConfirmedLocations = signature;
+      document.dispatchEvent(new CustomEvent('swift-haul:locations-confirmed', { detail: { pickup: { latitude: state.pickup.lat, longitude: state.pickup.lng }, dropoff: { latitude: state.dropoff.lat, longitude: state.dropoff.lng } } }));
+    }
   }
 
   const reverseLookupSequence = new WeakMap();
@@ -411,7 +416,7 @@
       const coords=[Number(result?.lon),Number(result?.lat)];
       if(reverseLookupSequence.get(input)!==requestId||input.value.trim()!==original)return;
       if(!Array.isArray(coords)||coords.length<2||!Number.isFinite(Number(coords[0]))||!Number.isFinite(Number(coords[1]))){
-        $('loc-status').textContent='No reliable street address was found. Your exact pin and Plus Code are saved; please enter a street address or nearby landmark if known.';
+        $('loc-status').textContent='No reliable street address was found. Your pin is saved; please enter a street address or nearby landmark if known.';
         return;
       }
       const distance=Math.round(distanceMetres(lat,lng,Number(coords[1]),Number(coords[0])));
@@ -420,8 +425,8 @@
       const label=[street||result?.name||result?.display_name,...locality].filter(Boolean).join(', ');
       if(!label||distance>250){
         $('loc-status').textContent=distance>250
-          ? 'Nearest mapped feature is '+distance+' m from this pin. It is not safe to treat it as this property address. Your exact pin and Plus Code are saved.'
-          : 'No reliable street address was found. Your exact pin and Plus Code are saved; enter a street address or nearby landmark if known.';
+          ? 'Nearest mapped feature is '+distance+' m from this pin. It is not safe to treat it as this property address. Your pin is saved.'
+          : 'No reliable street address was found. Your pin is saved; enter a street address or nearby landmark if known.';
         return;
       }
       if(distance>35){
@@ -490,26 +495,19 @@
       const previous = state[key];
       if (previous?.marker) removeMarker(previous.marker);
       delete state[key];
+      ['latitude','longitude','plus_code','geohash'].forEach(suffix=>{const field=form.querySelector('[name="'+key+'_'+suffix+'"]');if(field)field.value='';});
       updateContinueButton();
       clearRoute();
       const remaining = state.pickup || state.dropoff;
       if (remaining && hasMap()) cameraMove([remaining.lng,remaining.lat],15);
-      const pin = input.parentElement.querySelector('.swift-pin-button');
-      if (pin) { pin.setAttribute('aria-pressed', 'false'); pin.textContent = '◎ Adjust ' + label + ' pin on map'; }
+      lastConfirmedLocations = '';
     });
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'swift-pin-button';
-    button.textContent = '◎ Adjust ' + label + ' pin on map';
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', () => {
+    input.setAttribute('aria-describedby', 'loc-status');
+    input.addEventListener('focus', () => {
       activeField = input;
-      ensureMap();
-      stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      $('loc-status').textContent = 'Tap anywhere on the map to set the '+label+' pin, or search for an address above.';
-      setTimeout(() => map && map.resize(), 140);
+      stage.dataset.activeLocation = label;
+      $('loc-status').textContent = 'Tap the map or drag the ' + label + ' pin to adjust this address.';
     });
-    input.insertAdjacentElement('afterend', button);
   }
 
   function openGoogleMapsFor(key) {
